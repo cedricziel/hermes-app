@@ -223,8 +223,8 @@ ThemeData _buildTheme({
       space: 1,
     ),
     // A plain field gets an outline, so it reads as something to type in. A
-    // field that wants none sets its own `border`; it still shows the focus
-    // outline. The chat composer's field turns all of its borders off.
+    // borderless field (a grouped row, the chat composer) turns the focus
+    // outline off as well.
     inputDecorationTheme: InputDecorationTheme(
       filled: apple,
       fillColor: apple ? scheme.surfaceContainerHighest : null,
