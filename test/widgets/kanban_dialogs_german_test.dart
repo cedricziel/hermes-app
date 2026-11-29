@@ -7,6 +7,7 @@ import 'package:hermes_app/src/kanban/kanban_boards_screen.dart';
 import 'package:hermes_app/src/kanban/kanban_errors.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
+import 'package:hermes_app/src/kanban/kanban_board_settings_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
 
@@ -119,7 +120,12 @@ void main() {
         'auto_promote_children': true,
         'active_profile': 'default',
       })
-      ..on('GET', '/api/plugins/kanban/assignees', {'assignees': <String>[]});
+      ..on('GET', '/api/plugins/kanban/assignees', {'assignees': <String>[]})
+      ..on('GET', '/api/plugins/kanban/profiles', {
+        'profiles': [
+          {'name': 'writer'},
+        ],
+      });
     await open(
       tester,
       () =>
@@ -136,6 +142,37 @@ void main() {
       'Aus: von Hand zerlegen',
       'Unteraufgaben weiterschieben, sobald sie bereit sind',
       'Standardmäßig zuständig',
+      'Profilbeschreibungen',
+      'Noch keine Beschreibung',
+      'Erzeugen',
+      'Abbrechen',
+      'Speichern',
+    ]);
+  });
+
+  testWidgets('board settings are German', (tester) async {
+    final server = FakeHermesServer()
+      ..on('GET', '/api/plugins/kanban/projects', {
+        'projects': [
+          {'id': 'p_1', 'name': 'Hermes'},
+        ],
+      });
+    await open(
+      tester,
+      () =>
+          () => showKanbanBoardSettingsDialog(
+            context,
+            repository: KanbanRepository(server.client()),
+            board: const KanbanBoardInfo(slug: 'ops', name: 'Ops'),
+          ),
+    );
+    expectGerman([
+      'Board-Einstellungen',
+      'Name',
+      'Beschreibung',
+      'Standardordner',
+      'Projekt',
+      'Kein Projekt',
       'Abbrechen',
       'Speichern',
     ]);

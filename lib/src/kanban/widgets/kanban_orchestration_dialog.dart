@@ -38,8 +38,11 @@ class KanbanOrchestrationDialog extends StatefulWidget {
 
 class _KanbanOrchestrationDialogState extends State<KanbanOrchestrationDialog> {
   KanbanOrchestration? _settings;
-  List<String> _profiles = const [];
+  List<KanbanProfile> _profiles = const [];
   bool _failed = false;
+  bool _hasRoster = false;
+  String? _busyProfile;
+  String? _descriptionError;
   late bool _autoDecompose;
   late bool _autoPromote;
   late String _orchestrator;
@@ -54,13 +57,13 @@ class _KanbanOrchestrationDialogState extends State<KanbanOrchestrationDialog> {
   Future<void> _load() async {
     try {
       final settings = await widget.repository.loadOrchestration();
-      final profiles = await widget.repository
-          .loadAssignees(board: widget.board)
-          .catchError((Object _) => <String>[], test: (e) => e is Exception);
+      final roster = await _loadRoster();
+      final profiles = roster ?? await _loadAssignees();
       if (!mounted) return;
       setState(() {
         _settings = settings;
         _profiles = profiles;
+        _hasRoster = roster != null;
         _autoDecompose = settings.autoDecompose;
         _autoPromote = settings.autoPromoteChildren;
         _orchestrator = settings.orchestratorProfile;
@@ -69,6 +72,92 @@ class _KanbanOrchestrationDialogState extends State<KanbanOrchestrationDialog> {
     } on Object catch (e, stack) {
       reportBug(e, stack, 'the Kanban orchestration dialog');
       if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  /// The roster carries each profile's description; when it cannot be read,
+  /// the assignee names still fill the pickers.
+  Future<List<KanbanProfile>?> _loadRoster() async {
+    try {
+      return await widget.repository.loadProfileRoster();
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<List<KanbanProfile>> _loadAssignees() async {
+    final names = await widget.repository
+        .loadAssignees(board: widget.board)
+        .catchError((Object _) => <String>[], test: (e) => e is Exception);
+    return [for (final name in names) KanbanProfile(name: name)];
+  }
+
+  Future<void> _reloadProfiles() async {
+    final roster = await _loadRoster();
+    if (!mounted || roster == null) return;
+    setState(() {
+      _profiles = roster;
+      _hasRoster = true;
+    });
+  }
+
+  Future<void> _editDescription(KanbanProfile profile) async {
+    final l10n = context.l10n;
+    final text = await askKanbanText(
+      context,
+      title: l10n.kanbanOrchestrationEditDescriptionTitle(profile.name),
+      hint: l10n.kanbanOrchestrationDescriptionHint,
+      initial: profile.description,
+      confirm: l10n.kanbanSaveAction,
+      multiline: true,
+    );
+    if (text == null || !mounted || text == profile.description) return;
+    setState(() {
+      _busyProfile = profile.name;
+      _descriptionError = null;
+    });
+    try {
+      await widget.repository.saveProfileDescription(profile.name, text);
+      await _reloadProfiles();
+    } on Object {
+      if (mounted) {
+        setState(
+          () => _descriptionError =
+              context.l10n.kanbanOrchestrationDescriptionSaveFailed,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busyProfile = null);
+    }
+  }
+
+  Future<void> _generateDescription(KanbanProfile profile) async {
+    setState(() {
+      _busyProfile = profile.name;
+      _descriptionError = null;
+    });
+    try {
+      final reason = await widget.repository.generateProfileDescription(
+        profile.name,
+      );
+      if (!mounted) return;
+      if (reason != null) {
+        setState(
+          () => _descriptionError = reason.isEmpty
+              ? context.l10n.kanbanOrchestrationAutoFailed
+              : context.l10n.kanbanOrchestrationAutoRefused(reason),
+        );
+      } else {
+        await _reloadProfiles();
+      }
+    } on Object {
+      if (mounted) {
+        setState(
+          () => _descriptionError = context.l10n.kanbanOrchestrationAutoFailed,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busyProfile = null);
     }
   }
 
@@ -121,13 +210,19 @@ class _KanbanOrchestrationDialogState extends State<KanbanOrchestrationDialog> {
           orchestrator: settings == null ? '' : _orchestrator,
           defaultAssignee: settings == null ? '' : _defaultAssignee,
           activeProfile: settings?.activeProfile ?? '',
+          resolvedOrchestrator: settings?.resolvedOrchestratorProfile ?? '',
+          resolvedAssignee: settings?.resolvedDefaultAssignee ?? '',
           profiles: _profiles,
+          busyProfile: _busyProfile,
+          descriptionError: _descriptionError,
           onDecomposeChanged: (value) => setState(() => _autoDecompose = value),
           onPromoteChanged: (value) => setState(() => _autoPromote = value),
           onOrchestratorChanged: (value) =>
               setState(() => _orchestrator = value),
           onAssigneeChanged: (value) =>
               setState(() => _defaultAssignee = value),
+          onEditDescription: _hasRoster ? _editDescription : null,
+          onGenerateDescription: _hasRoster ? _generateDescription : null,
         ),
       ],
     );

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_fields.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_quick_add.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_edit_fields.dart';
@@ -45,6 +46,8 @@ WidgetbookNode kanbanFormFieldsNode() => WidgetbookFolder(
           'Inherited',
           'Pinned profiles',
           'Stale profile',
+          'With descriptions',
+          'Generated description',
         ])
           ...onEachPlatform(
             state,
@@ -117,10 +120,28 @@ class _OrchestrationPreviewState extends State<_OrchestrationPreview> {
     orchestrator: orchestrator,
     defaultAssignee: assignee,
     activeProfile: 'default',
-    profiles: const ['writer', 'reviewer'],
+    resolvedOrchestrator: widget.state == 'Stale profile' ? 'default' : '',
+    resolvedAssignee: '',
+    profiles: [
+      const KanbanProfile(
+        name: 'writer',
+        description: 'Writes release notes and changelog entries.',
+      ),
+      const KanbanProfile(name: 'reviewer', description: 'Reviews diffs'),
+      if (widget.state == 'Generated description')
+        const KanbanProfile(
+          name: 'ops',
+          description: 'Runs the deploy and keeps the servers in shape.',
+          descriptionAuto: true,
+        )
+      else
+        const KanbanProfile(name: 'ops'),
+    ],
     onDecomposeChanged: (value) => setState(() => decompose = value),
     onPromoteChanged: (value) => setState(() => promote = value),
     onOrchestratorChanged: (value) => setState(() => orchestrator = value),
     onAssigneeChanged: (value) => setState(() => assignee = value),
+    onEditDescription: (_) {},
+    onGenerateDescription: (_) {},
   );
 }

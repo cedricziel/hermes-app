@@ -59,6 +59,26 @@ FakeHermesServer kanbanServer({bool empty = false}) => FakeHermesServer()
   ..on('GET', '$_root/assignees', {
     'assignees': ['coder', 'writer', 'reviewer'],
   })
+  ..on('GET', '$_root/profiles', {
+    'profiles': [
+      {
+        'name': 'coder',
+        'description': 'Writes the patch and runs the tests.',
+        'description_auto': false,
+      },
+      {
+        'name': 'writer',
+        'description': 'Writes release notes and documentation.',
+        'description_auto': true,
+      },
+      {'name': 'reviewer', 'description': '', 'description_auto': false},
+    ],
+  })
+  ..on('GET', '$_root/projects', {
+    'projects': [
+      {'id': 'p_hermes', 'name': 'Hermes', 'slug': 'hermes'},
+    ],
+  })
   ..on('GET', '$_root/model-options', {
     'providers': [
       {
@@ -122,6 +142,29 @@ FakeHermesServer kanbanServer({bool empty = false}) => FakeHermesServer()
     'auto_decompose': false,
     'auto_promote_children': true,
     'active_profile': 'default',
+    'resolved_orchestrator_profile': 'lead',
+    'resolved_default_assignee': 'default',
+  })
+  ..on('GET', '$_root/profiles', {
+    'profiles': [
+      {
+        'name': 'lead',
+        'description': 'Plans the work and picks what to do next.',
+        'description_auto': false,
+        'is_default': false,
+      },
+      {
+        'name': 'coder',
+        'description': 'Writes the patch and runs the tests.',
+        'description_auto': true,
+        'is_default': false,
+      },
+    ],
+  })
+  ..on('GET', '$_root/projects', {
+    'projects': [
+      {'id': 'p_hermes', 'name': 'Hermes', 'slug': 'hermes'},
+    ],
   })
   ..on('PUT', '$_root/orchestration', {
     'orchestrator_profile': 'lead',

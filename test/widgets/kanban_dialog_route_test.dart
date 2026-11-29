@@ -8,6 +8,7 @@ import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/kanban/kanban_boards_screen.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
+import 'package:hermes_app/src/kanban/kanban_board_settings_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
 
@@ -16,9 +17,9 @@ import 'package:hermes_app/src/theme/hermes_theme.dart';
 import '../support/fake_hermes_server.dart';
 import '../support/test_localizations.dart';
 
-/// The four Kanban dialogs with their own actions open through `showAppDialog`:
+/// The five Kanban dialogs with their own actions open through `showAppDialog`:
 /// iOS gets the Cupertino route (a barrier tap keeps it, Esc still closes it),
-/// macOS keeps a click outside for orchestration only, since the three text
+/// macOS keeps a click outside for orchestration only, since the four text
 /// dialogs must not lose typed text to a stray click, and Material is as it was.
 void main() {
   late BuildContext context;
@@ -49,7 +50,8 @@ void main() {
       })
       ..on('GET', '/api/plugins/kanban/assignees', {
         'assignees': ['coder'],
-      });
+      })
+      ..on('GET', '/api/plugins/kanban/projects', {'projects': <Object>[]});
     return KanbanRepository(server.client());
   }
 
@@ -74,6 +76,16 @@ void main() {
       () => showKanbanTaskEditDialog(
         context,
         const KanbanTask(id: 't1', title: 'Write notes', status: 'todo'),
+      ),
+    ),
+    (
+      'board settings',
+      'Board settings',
+      true,
+      () => showKanbanBoardSettingsDialog(
+        context,
+        repository: repository(),
+        board: const KanbanBoardInfo(slug: 'ops', name: 'Ops'),
       ),
     ),
     (
