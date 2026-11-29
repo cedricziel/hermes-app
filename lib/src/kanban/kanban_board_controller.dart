@@ -156,6 +156,12 @@ class KanbanBoardController extends ChangeNotifier {
   }
 
   String? get boardSlug => _boardSlug;
+
+  /// Counts the user's own board picks (`selectBoard`), so a create that
+  /// started earlier can tell whether a pick has happened since. Falling back
+  /// to another board after a list read is not a pick.
+  int get selectionGeneration => _selectionGeneration;
+  int _selectionGeneration = 0;
   String? get tenant => _tenant;
   String? get assignee => _assignee;
   String get query => _query;
@@ -602,6 +608,9 @@ class KanbanBoardController extends ChangeNotifier {
 
   Future<void> selectBoard(String slug) async {
     if (!_canWork) return;
+    // A create that started earlier reads this to tell whether the user has
+    // picked a board since; a list fallback below is not a pick.
+    _selectionGeneration++;
     // Filters belong to the board they were set on; a tenant the new board
     // lacks would hide its tasks with no way to clear it.
     _scopeChanged(() {

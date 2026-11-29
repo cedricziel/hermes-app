@@ -35,9 +35,15 @@ Xcode project change; the work is Dart widgets and strings.
   onto that board instead of making a new one. The form is handed the slugs the
   app knows and refuses one of them, as it refuses a slug longer than the
   plugin's 64-character limit.
-- **A late create leaves a newer choice alone.** The switcher remembers the
-  board it was showing when the create started and only opens the new board if
-  that board is still the one on screen; the list is reloaded either way.
+- **A late create leaves a newer pick alone.** An explicit board pick
+  (`selectBoard`) counts in the controller; the switcher reads that count when
+  the create starts and opens the new board afterwards only if no pick happened
+  since. A list fallback (the current board was dropped or the first read
+  failed) is not a pick, so the new board still opens. The list is reloaded
+  either way.
+- **Every board transition closes the inspector.** A listener on the controller
+  closes the Mac inspector's task when the slug changes, so a fallback after a
+  list read cannot fetch the old task for the new board.
 - **A grouped form, not an alert.** `GroupedDialog` with a
   `GroupedTextFieldRow` is the app's form language (export, import, task edit).
   It also gives the field an inline error slot, so the old snackbar for a name

@@ -18,12 +18,12 @@ String kanbanBoardSlugFor(String name) => name
 
 /// Asks for a new board's name; null when cancelled.
 ///
-/// [takenSlugs] are the boards the app already knows, so a name that would
-/// reuse one is refused before the plugin's idempotent create could rename
-/// that board instead of making a new one.
+/// [takenSlugs] is read at submit time, so a board that arrives while the form
+/// is open (a board-list refresh, for example) still refuses its name instead
+/// of letting the plugin's idempotent create rename that board.
 Future<String?> showKanbanNewBoardDialog(
   BuildContext context, {
-  Set<String> takenSlugs = const {},
+  Set<String> Function()? takenSlugs,
 }) => showKanbanDialog<String>(
   context,
   textEntry: true,
@@ -39,13 +39,14 @@ class KanbanNewBoardDialog extends StatefulWidget {
   const KanbanNewBoardDialog({
     super.key,
     this.initialName = '',
-    this.takenSlugs = const {},
+    this.takenSlugs,
   });
 
   final String initialName;
 
-  /// Slugs that already belong to a board; a name deriving one is refused.
-  final Set<String> takenSlugs;
+  /// Slugs that already belong to a board, read when the form validates
+  /// rather than when it opens; a name deriving one is refused.
+  final Set<String> Function()? takenSlugs;
 
   @override
   State<KanbanNewBoardDialog> createState() => _KanbanNewBoardDialogState();
@@ -62,10 +63,12 @@ class _KanbanNewBoardDialogState extends State<KanbanNewBoardDialog> {
 
   String get _slug => kanbanBoardSlugFor(_name.text);
 
+  Set<String> get _taken => widget.takenSlugs?.call() ?? const {};
+
   bool get _canCreate =>
       _slug.isNotEmpty &&
       _slug.length <= kKanbanBoardSlugMaxLength &&
-      !widget.takenSlugs.contains(_slug);
+      !_taken.contains(_slug);
 
   String? _error(AppLocalizations l10n) {
     if (_name.text.trim().isEmpty) return null;
@@ -73,12 +76,16 @@ class _KanbanNewBoardDialogState extends State<KanbanNewBoardDialog> {
     if (_slug.length > kKanbanBoardSlugMaxLength) {
       return l10n.kanbanBoardsNameTooLong;
     }
-    if (widget.takenSlugs.contains(_slug)) return l10n.kanbanBoardsNameTaken;
+    if (_taken.contains(_slug)) return l10n.kanbanBoardsNameTaken;
     return null;
   }
 
   void _submit() {
-    if (!_canCreate) return;
+    if (!_canCreate) {
+      // The list can have changed since the last build; show why now.
+      setState(() {});
+      return;
+    }
     Navigator.pop(context, _name.text.trim());
   }
 
@@ -102,7 +109,7 @@ class _KanbanNewBoardDialogState extends State<KanbanNewBoardDialog> {
         GroupedSection(
           // The slug is what the plugin, its CLI and other clients name the
           // board by, so it shows while the name is typed.
-          footer: slug.isEmpty || !_canCreate
+          footer: slug.isEmpty || _error(l10n) != null
               ? null
               : l10n.kanbanBoardsSlug(slug),
           children: [
@@ -114,7 +121,10 @@ class _KanbanNewBoardDialogState extends State<KanbanNewBoardDialog> {
               textInputAction: TextInputAction.done,
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _submit(),
-              errorMaxLines: 5,
+              // The shared row leaves the cap to the theme, whose error line is
+              // a single line; these messages are sentences, and the longest
+              // needs a handful of lines even at 3x text.
+              errorMaxLines: 20,
               errorText: _error(l10n),
             ),
           ],

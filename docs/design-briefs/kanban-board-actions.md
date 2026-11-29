@@ -32,7 +32,10 @@ Decisions:
   (`slug: ops-team`), and Cancel / Create in the footer. Create is disabled
   until the name leaves a slug the plugin accepts (at most 64 characters) that
   no known board uses; an impossible, too long or taken name shows the field's
-  error text instead of a snackbar, wrapping to three lines. Enter submits.
+  error text instead of a snackbar, wrapping as far as the message needs (a
+  20-line ceiling, far above the real wrap). The taken slugs are read at submit
+  time, so a board that arrives while the form is open still refuses its name.
+  Enter submits.
 - **A taken name is refused, not posted.** The plugin's create is idempotent,
   so posting an existing slug would rename that board; the form is given the
   slugs the screen knows and refuses one of them.
@@ -46,7 +49,9 @@ Decisions:
 Copy added: "New board…" (menu entry), "Board name" (field hint), "slug: {slug}"
 (footer).
 
-Checked by screenshot: the Mac toolbar at 1280, 680 and 400 pt wide (pill, no
-overflow), the grouped form empty, long-named, taken and invalid, the board
-list on a phone and a wide window, light and dark where the workflow runs them.
-Not checked: the Mac menu opened, the claude.ai canvas viewer, real devices.
+Checked by screenshot: the Mac toolbar at 1280, 1160, 680 and 400 pt wide
+(pill, no overflow; the workflow's large flow is 1160x760, and 1280 was produced
+with `WORKFLOW_SIZE=1280x760`), the grouped form empty, long-named, taken and
+invalid, the board list on a phone and a wide window, light and dark where the
+workflow runs them. Not checked: the Mac menu opened, the claude.ai canvas
+viewer, real devices.

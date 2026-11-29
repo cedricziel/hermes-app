@@ -333,14 +333,67 @@ void main() {
       await settle(tester);
       expect(lastBoardQuery()['board'], 'ops');
 
+      // Back to the board the create started from: that is still a choice.
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Default (2)'),
+      );
+      await settle(tester);
+      expect(lastBoardQuery()['board'], 'default');
+
       created = true;
       post.complete((status: 200, body: {'board': {}}));
       await settle(tester);
 
       // The late answer reloads the list but leaves the picked board alone.
-      expect(lastBoardQuery()['board'], 'ops');
+      expect(lastBoardQuery()['board'], 'default');
     },
   );
+
+  testWidgets('creating from the switcher opens it after a failed first list', (
+    tester,
+  ) async {
+    var lists = 0;
+    var created = false;
+    server
+      ..onRequest('GET', '/api/plugins/kanban/boards', (_) {
+        lists++;
+        if (lists == 1) {
+          return (status: 500, body: {'detail': 'the board list failed'});
+        }
+        return (
+          status: 200,
+          body: kanbanBoardsBody([
+            (slug: 'default', name: 'Default', total: 2, current: true),
+            (slug: 'ops', name: 'Ops', total: 1, current: false),
+            if (created)
+              (slug: 'q3-launch', name: 'Q3 Launch', total: 0, current: false),
+          ]),
+        );
+      })
+      ..onRequest('POST', '/api/plugins/kanban/boards', (_) {
+        created = true;
+        return (status: 200, body: {'board': {}});
+      });
+    await pumpBoard(tester);
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Board name'),
+      'Q3 Launch',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await settle(tester);
+
+    // The reload picked the server's current board; that is not a user pick,
+    // so the created board still opens.
+    expect(lastBoardQuery()['board'], 'q3-launch');
+  });
 
   testWidgets('the live dot says whether the event stream is connected', (
     tester,

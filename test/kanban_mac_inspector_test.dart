@@ -115,7 +115,8 @@ void main() {
           status: 200,
           body: kanbanBoardsBody([
             (slug: 'default', name: 'Default', total: 2, current: true),
-            if (created) (slug: 'ops', name: 'Ops', total: 0, current: false),
+            if (created)
+              (slug: 'ops-team', name: 'Ops team', total: 0, current: false),
           ]),
         ),
       )
@@ -127,7 +128,7 @@ void main() {
         'GET',
         '/api/plugins/kanban/board',
         kanbanBoardBody([]),
-        query: {'board': 'ops'},
+        query: {'board': 'ops-team'},
       );
     await pumpBoard(tester);
 
@@ -146,10 +147,57 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();
+    // The POST and the list/board reads after it use Dio's zero-duration
+    // timers, which the fake clock does not run.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
 
-    // The old task is not carried onto the new board, nor read for it.
+    // The old task is not carried onto the new board, nor read for it, and
+    // the new board itself was fetched.
     expect(find.byType(KanbanTaskPanel), findsNothing);
     expect(find.text('No task selected'), findsOneWidget);
+    expect(
+      server
+          .requestsTo('GET', '/api/plugins/kanban/tasks/t_todo')
+          .where((r) => r.queryParameters['board'] == 'ops-team'),
+      isEmpty,
+    );
+    expect(
+      server
+          .requestsTo('GET', '/api/plugins/kanban/board')
+          .where((r) => r.queryParameters['board'] == 'ops-team'),
+      isNotEmpty,
+    );
+  });
+
+  testWidgets('a list fallback under the manager closes the inspector task', (
+    tester,
+  ) async {
+    server.on(
+      'GET',
+      '/api/plugins/kanban/board',
+      kanbanBoardBody([]),
+      query: {'board': 'ops'},
+    );
+    await pumpBoard(tester);
+
+    await tester.tap(find.text('Write docs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Details here'), findsOneWidget);
+
+    // The refreshed list no longer has the board on screen, so the controller
+    // falls back to the current one while the manager is open.
+    server.on(
+      'GET',
+      '/api/plugins/kanban/boards',
+      kanbanBoardsBody([(slug: 'ops', name: 'Ops', total: 0, current: true)]),
+    );
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage boards…'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(KanbanTaskPanel), findsNothing);
     expect(
       server
           .requestsTo('GET', '/api/plugins/kanban/tasks/t_todo')

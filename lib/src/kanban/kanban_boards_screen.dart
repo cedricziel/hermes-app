@@ -37,7 +37,7 @@ class KanbanBoardsScreen extends StatelessWidget {
   Future<void> _create(BuildContext context) async {
     final name = await showKanbanNewBoardDialog(
       context,
-      takenSlugs: {for (final b in controller.boards) b.slug},
+      takenSlugs: () => {for (final b in controller.boards) b.slug},
     );
     if (name == null || !context.mounted) return;
     final ok = await runKanbanAction(

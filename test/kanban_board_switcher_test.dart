@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
@@ -45,6 +46,8 @@ void main() {
     await pump(tester, switcher());
 
     expect(find.text('Ops team'), findsOneWidget);
+    // With room for it, the board glyph stays beside the name.
+    expect(find.byIcon(CupertinoIcons.square_grid_2x2), findsOneWidget);
     expect(find.tooltip('Switch board'), findsOneWidget);
   });
 

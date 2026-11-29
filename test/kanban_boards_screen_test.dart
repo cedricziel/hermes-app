@@ -153,6 +153,42 @@ void main() {
     },
   );
 
+  testWidgets(
+    'refuses a name taken by a board that arrived while the form was open',
+    (tester) async {
+      await pump(tester);
+
+      await tester.tap(find.tooltip('New board'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Launch');
+      await tester.pumpAndSettle();
+
+      // The manager's list read lands an existing "Launch" board while the form
+      // is still open; the snapshot the form opened with would miss it.
+      server.on(
+        'GET',
+        '/api/plugins/kanban/boards',
+        kanbanBoardsBody([
+          (slug: 'default', name: 'Default', total: 3, current: true),
+          (slug: 'ops', name: 'Ops', total: 1, current: false),
+          (slug: 'launch', name: 'Launch', total: 0, current: false),
+        ]),
+      );
+      await tester.runAsync(controller.loadBoards);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('A board with this name already exists.'),
+        findsOneWidget,
+      );
+      expect(find.byType(GroupedDialog), findsOneWidget);
+      expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+    },
+  );
+
   testWidgets('refuses a name whose short name a board already uses', (
     tester,
   ) async {

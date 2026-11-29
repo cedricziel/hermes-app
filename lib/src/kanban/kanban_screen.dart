@@ -85,6 +85,10 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// The task a Mac window shows beside the board.
   final _inspector = KanbanInspector();
 
+  /// The board the screen last saw, so a transition the controller makes
+  /// (falling back after a list read) closes the inspector's task too.
+  String? _boardSlug;
+
   /// Whether the shell shows this page, and whether the app is on screen; the
   /// event stream runs only while both hold.
   bool _visible = true;
@@ -119,6 +123,8 @@ class _KanbanScreenState extends State<KanbanScreen> {
       prefsKey: 'hermes.kanban.board.${auth.baseUrl}',
       log: repositories?.telemetry.events ?? noopAppEventLogger,
     )..start();
+    _boardSlug = _controller.boardSlug;
+    _controller.addListener(_boardChanged);
     unawaited(_inspector.load());
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) {
@@ -145,10 +151,20 @@ class _KanbanScreenState extends State<KanbanScreen> {
 
   @override
   void dispose() {
+    _controller.removeListener(_boardChanged);
     _inspector.dispose();
     _lifecycle.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  /// The inspector's task belongs to the board that is leaving, however the
+  /// board changed: a pick, a create, or the controller's fallback after a
+  /// list read.
+  void _boardChanged() {
+    if (_controller.boardSlug == _boardSlug) return;
+    _boardSlug = _controller.boardSlug;
+    _inspector.close();
   }
 
   bool get _mac => platformChromeOf(context) == PlatformChrome.macos;
@@ -225,20 +241,20 @@ class _KanbanScreenState extends State<KanbanScreen> {
   Future<void> _newBoard() async {
     final name = await showKanbanNewBoardDialog(
       context,
-      takenSlugs: {for (final b in _controller.boards) b.slug},
+      takenSlugs: () => {for (final b in _controller.boards) b.slug},
     );
     if (name == null || !mounted) return;
     final slug = kanbanBoardSlugFor(name);
-    // The user may pick another board while the create runs; the late answer
-    // must not take that choice back.
-    final origin = _controller.boardSlug;
+    // Only an explicit pick since the form opened takes precedence; the list
+    // fallback after a failed first read must not block opening the new board.
+    final selections = _controller.selectionGeneration;
     final ok = await runKanbanAction(
       context,
       () => _repository.createBoard(slug: slug, name: name),
     );
     if (!ok || !mounted) return;
     await _controller.loadBoards();
-    if (!mounted || _controller.boardSlug != origin) return;
+    if (!mounted || _controller.selectionGeneration != selections) return;
     await _selectBoard(slug);
   }
 

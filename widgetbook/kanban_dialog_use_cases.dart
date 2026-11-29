@@ -26,6 +26,10 @@ Widget _text({String? initial}) => openOnShow(
   ),
 );
 
+/// The taken-slug source of the catalog's "Name already taken" case; the
+/// form reads it at validation time.
+Set<String> _takenOpsTeam() => const {'ops-team'};
+
 const _describedTask = KanbanTask(
   id: 't_1a2b3c',
   title: 'Write the release notes',
@@ -78,7 +82,7 @@ WidgetbookNode kanbanDialogsNode() => WidgetbookFolder(
           (_) => frame(
             const KanbanNewBoardDialog(
               initialName: 'Ops team',
-              takenSlugs: {'ops-team'},
+              takenSlugs: _takenOpsTeam,
             ),
           ),
         ),
