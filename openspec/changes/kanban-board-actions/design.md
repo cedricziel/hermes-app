@@ -30,21 +30,33 @@ Xcode project change; the work is Dart widgets and strings.
 - **One form, two entry points.** The switcher and the boards page call the
   same `showKanbanNewBoardDialog`, so the two paths cannot drift. The switcher
   opens the created board; the boards page reloads its list and stays.
+- **A known slug is refused before the write.** The plugin's create is
+  idempotent: posting the slug of an existing board would write the typed name
+  onto that board instead of making a new one. The form is handed the slugs the
+  app knows and refuses one of them, as it refuses a slug longer than the
+  plugin's 64-character limit.
+- **A late create leaves a newer choice alone.** The switcher remembers the
+  board it was showing when the create started and only opens the new board if
+  that board is still the one on screen; the list is reloaded either way.
 - **A grouped form, not an alert.** `GroupedDialog` with a
   `GroupedTextFieldRow` is the app's form language (export, import, task edit).
   It also gives the field an inline error slot, so the old snackbar for a name
-  with no slug goes away.
+  with no slug goes away; the error wraps rather than truncating.
 - **The slug is shown while typing.** It is what the plugin, its CLI and other
   clients call the board; the plugin's desktop form previews it the same way.
 - **The Mac switcher names the board in an outlined pill.** The toolbar is
   otherwise icon-only, but the owner asked for the name beside the glyph with
   an outline, and the subtitle then drops the duplicated name. The outline is
   the `outlineVariant` hairline at the 6-point radius the toolbar's controls
-  use; the glyph is 14 points and the label takes a text-theme role.
+  use; the glyph is 14 points and the label takes a text-theme role. The pill is
+  the toolbar's flexible child: below 72 points the glyph leaves, below 44 the
+  chevron too, so a very narrow window still has no overflow and the name
+  ellipsizes.
 - **The list is retried when the manager opens.** A failed list read at start
   used to hide the switcher for the rest of the session; opening "Manage
   boards…" now reloads it, and the switcher no longer disappears when the list
-  is empty.
+  is empty. A board-list read that is superseded by a newer one is discarded,
+  so the manager's opening read cannot overwrite a create's reload.
 
 ## Accessibility
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
@@ -46,7 +48,10 @@ void main() {
       );
   });
 
-  Future<void> pumpBoard(WidgetTester tester) async {
+  Future<void> pumpBoard(
+    WidgetTester tester, {
+    TargetPlatform? platform,
+  }) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -54,7 +59,7 @@ void main() {
       ChangeNotifierProvider<AuthController>(
         create: (_) => AuthController(),
         child: MaterialApp(
-          theme: buildHermesLightTheme(),
+          theme: buildHermesLightTheme(platform: platform),
           home: KanbanScreen(
             repository: KanbanRepository(server.client()),
             connect: ({required since, board}) async {
@@ -238,6 +243,104 @@ void main() {
     );
     expect(lastBoardQuery()['board'], 'q3-launch');
   });
+
+  for (final (label, platform) in [
+    ('phone', null),
+    ('Mac', TargetPlatform.macOS),
+  ]) {
+    testWidgets(
+      'a failed board list still lets the manager recover it, $label',
+      (tester) async {
+        var lists = 0;
+        server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+          lists++;
+          if (lists == 1) {
+            return (status: 500, body: {'detail': 'the board list failed'});
+          }
+          return (
+            status: 200,
+            body: kanbanBoardsBody([
+              (slug: 'default', name: 'Default', total: 2, current: true),
+              (slug: 'ops', name: 'Ops', total: 1, current: false),
+            ]),
+          );
+        });
+        await pumpBoard(tester, platform: platform);
+        expect(lists, 1);
+
+        // The switcher is offered although the list never arrived, and both
+        // entries are there.
+        await tester.tap(find.tooltip('Switch board'));
+        await tester.pumpAndSettle();
+        expect(find.text('New board…'), findsOneWidget);
+        expect(find.text('Manage boards…'), findsOneWidget);
+
+        await tester.tap(find.text('Manage boards…'));
+        await settle(tester);
+
+        expect(lists, 2);
+        expect(find.text('Default'), findsOneWidget);
+        expect(find.text('Ops'), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets(
+    'a late create answer does not take back a board picked meanwhile',
+    (tester) async {
+      final post = Completer<FakeResponse>();
+      var created = false;
+      server
+        ..onRequest(
+          'GET',
+          '/api/plugins/kanban/boards',
+          (_) => (
+            status: 200,
+            body: kanbanBoardsBody([
+              (slug: 'default', name: 'Default', total: 2, current: true),
+              (slug: 'ops', name: 'Ops', total: 1, current: false),
+              if (created)
+                (
+                  slug: 'q3-launch',
+                  name: 'Q3 Launch',
+                  total: 0,
+                  current: false,
+                ),
+            ]),
+          ),
+        )
+        ..onRequest('POST', '/api/plugins/kanban/boards', (_) => post.future);
+      await pumpBoard(tester);
+
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New board…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Board name'),
+        'Q3 Launch',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+      await tester.pumpAndSettle();
+
+      // The create is still in flight; pick another board.
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Ops (1)'),
+      );
+      await settle(tester);
+      expect(lastBoardQuery()['board'], 'ops');
+
+      created = true;
+      post.complete((status: 200, body: {'board': {}}));
+      await settle(tester);
+
+      // The late answer reloads the list but leaves the picked board alone.
+      expect(lastBoardQuery()['board'], 'ops');
+    },
+  );
 
   testWidgets('the live dot says whether the event stream is connected', (
     tester,

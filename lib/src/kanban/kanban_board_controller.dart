@@ -120,6 +120,10 @@ class KanbanBoardController extends ChangeNotifier {
   /// was; a failure only when it is the newest fetch.
   int _fetches = 0;
   int _appliedFetch = 0;
+
+  /// Counts board-list reads, so a slower, older answer cannot replace a
+  /// newer list.
+  int _boardListFetches = 0;
   int _cursor = 0;
   // ignore: cancel_subscriptions
   StreamSubscription<String>? _events;
@@ -319,14 +323,18 @@ class KanbanBoardController extends ChangeNotifier {
   Future<void> loadBoards() async {
     final generation = _generation;
     if (!_current(generation)) return;
+    // Two reads can overlap (opening the manager, then a create's reload); a
+    // slower, older answer must not replace a newer list.
+    final fetch = ++_boardListFetches;
+    bool newest() => _current(generation) && fetch == _boardListFetches;
     try {
       final boards = await repository.listBoards();
-      if (!_current(generation)) return;
+      if (!newest()) return;
       _boards = boards;
       if (_boardSlug == null) {
         final saved = await prefs?.getString(prefsKey);
         // A board picked while the preference was loading wins over it.
-        if (!_current(generation) || _boardSlug != null) return;
+        if (!newest() || _boardSlug != null) return;
         _scopeChanged(
           () => _boardSlug =
               boards.where((b) => b.slug == saved).firstOrNull?.slug ??
@@ -343,7 +351,7 @@ class KanbanBoardController extends ChangeNotifier {
         });
         await _restart();
       }
-      if (_current(generation)) notifyListeners();
+      if (newest()) notifyListeners();
     } on Object catch (e, stack) {
       // The switcher is optional; the board still loads without it.
       reportBug(e, stack, 'the Kanban board list');

@@ -18,15 +18,23 @@ void main() {
   }
 
   KanbanBoardSwitcher switcher({
-    String selected = 'ops',
+    String? selected = 'ops',
+    List<KanbanBoardInfo>? boards,
     VoidCallback? onNewBoard,
     VoidCallback? onManage,
     ValueChanged<String>? onSelected,
   }) => KanbanBoardSwitcher(
-    boards: const [
-      KanbanBoardInfo(slug: 'default', name: 'Default', total: 2),
-      KanbanBoardInfo(slug: 'ops', name: 'Ops team', total: 1, isCurrent: true),
-    ],
+    boards:
+        boards ??
+        const [
+          KanbanBoardInfo(slug: 'default', name: 'Default', total: 2),
+          KanbanBoardInfo(
+            slug: 'ops',
+            name: 'Ops team',
+            total: 1,
+            isCurrent: true,
+          ),
+        ],
     selected: selected,
     onSelected: onSelected ?? (_) {},
     onNewBoard: onNewBoard ?? () {},
@@ -52,11 +60,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('New board…'), findsOneWidget);
     expect(find.text('Manage boards…'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('New board…')).dy,
+      lessThan(tester.getTopLeft(find.text('Manage boards…')).dy),
+    );
 
     await tester.tap(find.text('New board…'));
     await tester.pumpAndSettle();
     expect(newBoard, 1);
     expect(manage, 0);
+  });
+
+  testWidgets('with no boards, its menu has no divider and both actions', (
+    tester,
+  ) async {
+    await pump(tester, switcher(boards: const [], selected: null));
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PopupMenuDivider), findsNothing);
+    expect(find.text('New board…'), findsOneWidget);
+    expect(find.text('Manage boards…'), findsOneWidget);
   });
 
   testWidgets('the menu still switches boards', (tester) async {

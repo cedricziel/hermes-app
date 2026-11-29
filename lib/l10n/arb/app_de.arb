@@ -763,6 +763,8 @@
   "kanbanBoardsNameHint": "Name",
   "kanbanBoardsNameInvalid": "Verwende Buchstaben oder Zahlen im Namen des Boards.",
   "kanbanBoardsNamePlaceholder": "Board-Name",
+  "kanbanBoardsNameTaken": "Ein Board mit diesem Namen gibt es schon.",
+  "kanbanBoardsNameTooLong": "Verwende einen kürzeren Namen: Der Kurzname des Boards darf höchstens 64 Zeichen lang sein.",
   "kanbanBoardsNew": "Neues Board",
   "kanbanBoardsPreviousTitle": "Kanban",
   "kanbanBoardsRename": "Umbenennen",

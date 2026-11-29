@@ -2,7 +2,7 @@
 
 ### Requirement: A board is named in a form
 
-The board switcher's "New board…" entry and the boards page's New board action SHALL open one grouped form with a name field, the slug the plugin will use under it, Cancel and Create. Create SHALL be disabled until the name leaves a slug, and the form SHALL say under the field why a name leaves none. Enter SHALL create when the name is valid. A created board SHALL open when the form came from the switcher; from the boards page the list SHALL reload instead. The plugin's refusal SHALL be shown.
+The board switcher's "New board…" and the boards page's New board SHALL open one grouped form with a name field, the slug under it, Cancel and Create. Create SHALL stay disabled, with the reason under the field, while the name leaves no slug, a slug longer than 64 characters, or one a known board uses. Enter SHALL create a valid name; from the switcher the new board SHALL open, and from the boards page the list SHALL reload. The plugin's refusal SHALL be shown.
 
 #### Scenario: Name a board from the switcher
 
@@ -14,6 +14,16 @@ The board switcher's "New board…" entry and the boards page's New board action
 - **WHEN** the typed name has no letter or digit
 - **THEN** Create is disabled, the reason is shown under the field, and nothing is sent
 
+#### Scenario: Name already taken
+
+- **WHEN** the name derives the slug of a board the app knows, such as "Default"
+- **THEN** Create is disabled and the form says the board exists, so the existing board is not renamed or reused
+
+#### Scenario: Name too long
+
+- **WHEN** the name derives a slug longer than 64 characters
+- **THEN** Create is disabled and the form explains the limit
+
 ### Requirement: The Mac board switcher names the open board
 
 The Mac toolbar's board switcher SHALL show the open board's name beside the board glyph inside a hairline outline, and SHALL have the tooltip and accessible name "Switch board". Its menu SHALL list every board with its task count and a check on the open one, then "New board…" and "Manage boards…". The switcher SHALL be offered even before the board list has arrived.
@@ -24,6 +34,25 @@ The Mac toolbar's board switcher SHALL show the open board's name beside the boa
 - **THEN** the switcher reads "Default", its menu marks it as open, and the entries "New board…" and "Manage boards…" follow the boards
 
 ## MODIFIED Requirements
+
+### Requirement: Board data is read from the plugin's REST routes
+
+The system SHALL load the board with `GET /api/plugins/kanban/board` (`board`, `tenant`, `include_archived`) and the board list with `GET /api/plugins/kanban/boards`. Bodies SHALL be parsed leniently: missing or malformed fields fall back to defaults and non-object task or column entries are skipped. A board carries its columns, tenants, assignees and `latest_event_id`; a task carries an id, a title, a status and optional details.
+
+#### Scenario: Initial load
+
+- **WHEN** the Kanban page opens
+- **THEN** the app requests the board list first, selects the remembered board (or, when there is none or it no longer exists, the board flagged as current), and then requests that board
+
+#### Scenario: Board list request fails
+
+- **WHEN** the board list cannot be loaded but the board itself can
+- **THEN** the board is shown with a board switcher that offers "New board…" and "Manage boards…", and opening the manager reads the list again
+
+#### Scenario: Sparse task row
+
+- **WHEN** the server sends a task without optional fields
+- **THEN** the task is shown with its id and title and without the optional details
 
 ### Requirement: The Mac board has a unified toolbar
 

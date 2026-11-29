@@ -3794,6 +3794,14 @@
   "@kanbanBoardsNamePlaceholder": {
     "description": "Placeholder of the field that names a new Kanban board."
   },
+  "kanbanBoardsNameTaken": "A board with this name already exists.",
+  "@kanbanBoardsNameTaken": {
+    "description": "Error under the name field of the new-board form when its short name belongs to an existing board."
+  },
+  "kanbanBoardsNameTooLong": "Use a shorter name: the board's short name can be at most 64 characters.",
+  "@kanbanBoardsNameTooLong": {
+    "description": "Error under the name field of the new-board form when the name derives a slug longer than the plugin accepts (64 characters)."
+  },
   "kanbanBoardsNew": "New board",
   "@kanbanBoardsNew": {
     "description": "Title of the prompt that names a new Kanban board, and the label of the boards page button that opens it."

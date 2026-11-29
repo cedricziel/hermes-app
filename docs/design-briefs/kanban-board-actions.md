@@ -30,8 +30,15 @@ Decisions:
   "New board", one section with a `GroupedTextFieldRow` (label "Name", hint
   "Board name", autofocused), the derived slug as the section footer
   (`slug: ops-team`), and Cancel / Create in the footer. Create is disabled
-  until the name leaves a slug; an impossible name shows the field's error text
-  instead of a snackbar. Enter submits.
+  until the name leaves a slug the plugin accepts (at most 64 characters) that
+  no known board uses; an impossible, too long or taken name shows the field's
+  error text instead of a snackbar, wrapping to three lines. Enter submits.
+- **A taken name is refused, not posted.** The plugin's create is idempotent,
+  so posting an existing slug would rename that board; the form is given the
+  slugs the screen knows and refuses one of them.
+- **The toolbar pill adapts.** It is the toolbar's flexible child and gives up
+  its glyph below 72 pt of width and its chevron below 44 pt, so a 400 pt Mac
+  window has no overflow and the name ellipsizes instead.
 - **Where a created board goes.** From the switcher, the new board opens. From
   the boards page the list reloads and stays, as before. Both paths share the
   one form.
@@ -39,7 +46,7 @@ Decisions:
 Copy added: "New board…" (menu entry), "Board name" (field hint), "slug: {slug}"
 (footer).
 
-Checked by screenshot: the Mac toolbar at 1280 and 680 pt wide (pill, no
-overflow), the grouped form empty, long-named and invalid, the board list on a
-phone and a wide window, light and dark where the workflow runs them. Not
-checked: the Mac menu opened, the claude.ai canvas viewer, real devices.
+Checked by screenshot: the Mac toolbar at 1280, 680 and 400 pt wide (pill, no
+overflow), the grouped form empty, long-named, taken and invalid, the board
+list on a phone and a wide window, light and dark where the workflow runs them.
+Not checked: the Mac menu opened, the claude.ai canvas viewer, real devices.

@@ -103,6 +103,61 @@ void main() {
       )
       .selected;
 
+  testWidgets('creating a board closes the task the inspector held', (
+    tester,
+  ) async {
+    var created = false;
+    server
+      ..onRequest(
+        'GET',
+        '/api/plugins/kanban/boards',
+        (_) => (
+          status: 200,
+          body: kanbanBoardsBody([
+            (slug: 'default', name: 'Default', total: 2, current: true),
+            if (created) (slug: 'ops', name: 'Ops', total: 0, current: false),
+          ]),
+        ),
+      )
+      ..onRequest('POST', '/api/plugins/kanban/boards', (_) {
+        created = true;
+        return (status: 200, body: {'board': {}});
+      })
+      ..on(
+        'GET',
+        '/api/plugins/kanban/board',
+        kanbanBoardBody([]),
+        query: {'board': 'ops'},
+      );
+    await pumpBoard(tester);
+
+    await tester.tap(find.text('Write docs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Details here'), findsOneWidget);
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Board name'),
+      'Ops team',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+
+    // The old task is not carried onto the new board, nor read for it.
+    expect(find.byType(KanbanTaskPanel), findsNothing);
+    expect(find.text('No task selected'), findsOneWidget);
+    expect(
+      server
+          .requestsTo('GET', '/api/plugins/kanban/tasks/t_todo')
+          .where((r) => r.queryParameters['board'] == 'ops'),
+      isEmpty,
+    );
+  });
+
   testWidgets('View > Reload reads the board again', (tester) async {
     final commands = MacCommandRegistry();
     addTearDown(commands.dispose);

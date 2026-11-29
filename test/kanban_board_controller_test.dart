@@ -843,6 +843,38 @@ void main() {
     },
   );
 
+  test('an older board-list answer does not replace a newer one', () async {
+    final older = Completer<FakeResponse>();
+    var calls = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      calls++;
+      if (calls == 1) return older.future;
+      return (
+        status: 200,
+        body: kanbanBoardsBody([
+          (slug: 'default', name: 'Default', total: 0, current: true),
+          (slug: 'new', name: 'New', total: 0, current: false),
+        ]),
+      );
+    });
+
+    final first = controller.loadBoards();
+    await until(() => calls == 1);
+    await controller.loadBoards();
+    expect(controller.boards.map((b) => b.slug), ['default', 'new']);
+
+    older.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 0, current: true),
+        (slug: 'stale', name: 'Stale', total: 0, current: false),
+      ]),
+    ));
+    await first;
+
+    expect(controller.boards.map((b) => b.slug), ['default', 'new']);
+  });
+
   test('two quick changes leave one event stream, not two', () async {
     serveBoard([kanbanTaskRow(id: 't1')]);
     var opened = 0;

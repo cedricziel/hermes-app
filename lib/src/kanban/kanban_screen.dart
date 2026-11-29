@@ -200,9 +200,10 @@ class _KanbanScreenState extends State<KanbanScreen> {
       ),
   };
 
-  void _selectBoard(String slug) {
+  Future<void> _selectBoard(String slug) async {
+    // The inspector's task belongs to the board that is leaving.
     _inspector.close();
-    _controller.selectBoard(slug);
+    await _controller.selectBoard(slug);
   }
 
   void _manageBoards() {
@@ -222,16 +223,23 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// Names a new board, creates it and opens it, so the form's result is the
   /// board itself rather than a row in a list two taps away.
   Future<void> _newBoard() async {
-    final name = await showKanbanNewBoardDialog(context);
+    final name = await showKanbanNewBoardDialog(
+      context,
+      takenSlugs: {for (final b in _controller.boards) b.slug},
+    );
     if (name == null || !mounted) return;
     final slug = kanbanBoardSlugFor(name);
+    // The user may pick another board while the create runs; the late answer
+    // must not take that choice back.
+    final origin = _controller.boardSlug;
     final ok = await runKanbanAction(
       context,
       () => _repository.createBoard(slug: slug, name: name),
     );
     if (!ok || !mounted) return;
     await _controller.loadBoards();
-    await _controller.selectBoard(slug);
+    if (!mounted || _controller.boardSlug != origin) return;
+    await _selectBoard(slug);
   }
 
   PreferredSizeWidget _macToolbar() => KanbanMacToolbar(

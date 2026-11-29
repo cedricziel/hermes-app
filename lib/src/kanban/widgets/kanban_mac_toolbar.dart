@@ -116,12 +116,14 @@ class KanbanMacToolbar extends StatelessWidget implements PreferredSizeWidget {
                 ),
             ],
           ),
-        KanbanBoardSwitcher(
-          boards: boards,
-          selected: board,
-          onSelected: onSelectBoard,
-          onNewBoard: onNewBoard,
-          onManage: onManageBoards,
+        Flexible(
+          child: KanbanBoardSwitcher(
+            boards: boards,
+            selected: board,
+            onSelected: onSelectBoard,
+            onNewBoard: onNewBoard,
+            onManage: onManageBoards,
+          ),
         ),
         const MacToolbarSeparator(),
         MacToolbarButton(

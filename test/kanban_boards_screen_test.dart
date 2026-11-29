@@ -118,6 +118,88 @@ void main() {
     expect(body['name'], 'Q3 Launch');
   });
 
+  testWidgets(
+    'Enter creates a valid name and sends nothing for an invalid one',
+    (tester) async {
+      server.on('POST', '/api/plugins/kanban/boards', {'board': {}});
+      await pump(tester);
+
+      await tester.tap(find.tooltip('New board'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Q3 Launch');
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(
+        jsonBody(
+          server.requestsTo('POST', '/api/plugins/kanban/boards').single,
+        ),
+        containsPair('slug', 'q3-launch'),
+      );
+
+      await tester.tap(find.tooltip('New board'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '日本語');
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(
+        server.requestsTo('POST', '/api/plugins/kanban/boards'),
+        hasLength(1),
+      );
+      expect(find.byType(GroupedDialog), findsOneWidget);
+    },
+  );
+
+  testWidgets('refuses a name whose short name a board already uses', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    await tester.tap(find.tooltip('New board'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'DeFaUlt!');
+    await tester.pumpAndSettle();
+
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
+          .onPressed,
+      isNull,
+    );
+    expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+  });
+
+  testWidgets(
+    'refuses a name whose short name is longer than the plugin allows',
+    (tester) async {
+      await pump(tester);
+
+      await tester.tap(find.tooltip('New board'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'a' * 65);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          "Use a shorter name: the board's short name can be at most "
+          '64 characters.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
+            .onPressed,
+        isNull,
+      );
+      expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+    },
+  );
+
   testWidgets('will not send a name that leaves no slug', (tester) async {
     await pump(tester);
 
@@ -149,7 +231,7 @@ void main() {
 
     await tester.tap(find.tooltip('New board'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Ops');
+    await tester.enterText(find.byType(TextField), 'New Team');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();

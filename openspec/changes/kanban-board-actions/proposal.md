@@ -16,8 +16,11 @@ board.
   accepts it, opens the new board.
 - The new-board form becomes a grouped form with a name field, a live preview
   of the slug the plugin will store, Cancel and Create. Create stays disabled
-  until the name leaves a slug; Enter creates. No dialog opens for a board that
-  cannot be named.
+  until the name leaves a slug the plugin accepts and no known board uses; Enter
+  creates. No dialog opens for a board that cannot be named, and an existing
+  board is never renamed by a create.
+- A late create answer reloads the board list but does not take back a board the
+  user picked while it ran; an older board-list read never replaces a newer one.
 - The Mac toolbar's board switcher shows the open board's name beside the board
   glyph inside a hairline outline, like the toolbar's other pickers. The board's
   name leaves the toolbar subtitle, which keeps the profile filter and the task

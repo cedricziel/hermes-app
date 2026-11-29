@@ -60,7 +60,7 @@ List<PopupMenuEntry<String>> kanbanBoardMenuItems(
       checked: b.slug == selected,
       child: Text('${b.name} (${b.total})'),
     ),
-  const PopupMenuDivider(),
+  if (boards.isNotEmpty) const PopupMenuDivider(),
   PopupMenuItem(value: kanbanNewBoardValue, child: Text(l10n.kanbanBoardNew)),
   PopupMenuItem(
     value: kanbanBoardManageValue,

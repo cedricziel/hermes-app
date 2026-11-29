@@ -73,6 +73,15 @@ WidgetbookNode kanbanDialogsNode() => WidgetbookFolder(
           'No slug possible',
           (_) => frame(const KanbanNewBoardDialog(initialName: '日本語')),
         ),
+        ...onEachPlatform(
+          'Name already taken',
+          (_) => frame(
+            const KanbanNewBoardDialog(
+              initialName: 'Ops team',
+              takenSlugs: {'ops-team'},
+            ),
+          ),
+        ),
       ],
     ),
     // The two widgets the openers above build, in each state their options
