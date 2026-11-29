@@ -10,8 +10,6 @@ import '../../chat/media/quick_look_telemetry.dart';
 import '../../theme/breakpoints.dart';
 import '../../theme/platform_chrome.dart';
 
-import '../../models/model_provider_option.dart';
-import '../../models/widgets/model_picker.dart';
 import '../kanban_errors.dart';
 import '../kanban_files.dart';
 import '../kanban_models.dart';
@@ -20,6 +18,7 @@ import '../kanban_task_controller.dart';
 import 'kanban_task_log_dialog.dart';
 import 'kanban_task_choice_dialog.dart';
 import 'kanban_task_edit_dialog.dart';
+import 'kanban_task_model_picker.dart';
 import 'task_panel/kanban_task_actions.dart';
 import 'task_panel/kanban_task_attachments.dart';
 import 'task_panel/kanban_task_channels.dart';
@@ -288,44 +287,13 @@ class _KanbanTaskPanelState extends State<KanbanTaskPanel> {
 
   /// Opens the model picker and applies the last pick once it closes, so
   /// choosing a model and then an effort is one change.
-  Future<void> _editModel(KanbanTask task) async {
-    final options = await _task.modelOptions();
-    if (!mounted) return;
-    if (options.providers.isEmpty) {
-      final name = await askKanbanText(
-        context,
-        title: context.l10n.kanbanTaskModel,
-        hint: context.l10n.kanbanTaskModelHint,
-        initial: task.modelOverride,
-        confirm: context.l10n.kanbanSaveAction,
-      );
-      if (name != null && mounted) await _run(() => _task.setModelName(name));
-      return;
-    }
-    final model = task.modelOverride;
-    var picked = model == null
-        ? null
-        : ModelChoice(
-            task.providerOverride ?? '',
-            model,
-            effort: task.reasoningEffort,
-          );
-    var touched = false;
-    await showModelPicker(
-      context,
-      options: options,
-      selected: picked,
-      onChanged: (choice) {
-        picked = choice;
-        touched = true;
-      },
-      onUseDefault: () {
-        picked = null;
-        touched = true;
-      },
-    );
-    if (touched && mounted) await _run(() => _task.setModel(picked));
-  }
+  Future<void> _editModel(KanbanTask task) => pickKanbanTaskModel(
+    context,
+    task: task,
+    loadOptions: _task.modelOptions,
+    onChoice: (choice) => _run(() => _task.setModel(choice)),
+    onName: (name) => _run(() => _task.setModelName(name)),
+  );
 
   Future<void> _addParent() async {
     final id = await askKanbanText(

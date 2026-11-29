@@ -779,7 +779,9 @@ void main() {
       } else {
         await tester.longPress(find.text(cluster1));
         await tester.pumpAndSettle();
-        // A long press picks the task and starts selecting.
+        await tester.tap(find.text('Select'));
+        await tester.pumpAndSettle();
+        // Select from the card's menu picks the task and starts selecting.
         expect(find.text('1 selected'), findsOneWidget);
         expect(cardSelected(tester, cluster1), isTrue);
         // Picking the only task again leaves nothing selected.

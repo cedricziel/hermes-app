@@ -3900,6 +3900,22 @@
   "@kanbanCardInProgress": {
     "description": "Accessibility label of the thin progress bar on a running task card."
   },
+  "kanbanCardMenuCopyId": "Copy ID",
+  "@kanbanCardMenuCopyId": {
+    "description": "Item of a task card's context menu that copies the task's id."
+  },
+  "kanbanCardMenuIdCopied": "Task ID copied",
+  "@kanbanCardMenuIdCopied": {
+    "description": "Message after Copy ID put the task's id on the clipboard."
+  },
+  "kanbanCardMenuOpen": "Open",
+  "@kanbanCardMenuOpen": {
+    "description": "First item of a task card's context menu: opens the task as a tap does."
+  },
+  "kanbanCardMenuSelect": "Select",
+  "@kanbanCardMenuSelect": {
+    "description": "Item of a task card's context menu that starts selection mode with this task."
+  },
   "kanbanCardProgress": "{done} of {total} done",
   "@kanbanCardProgress": {
     "description": "Accessibility value of the progress bar on a running task card: how many of its subtasks are done. {done} and {total} are counts.",

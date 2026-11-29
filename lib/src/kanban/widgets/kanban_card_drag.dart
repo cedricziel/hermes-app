@@ -30,18 +30,23 @@ class KanbanDragFeedback extends StatelessWidget {
 /// A card in a column that can be dragged to another. A mouse or trackpad
 /// drags at once; a finger has to hold first, or it could not scroll the
 /// column. Which one applies follows the pointer in use, not the platform: a
-/// tablet takes both.
+/// tablet takes both. [touchDrag] is false where the card drags by its handle
+/// instead, so a long press is free for the card's menu.
 class KanbanDraggableCard extends StatelessWidget {
   const KanbanDraggableCard({
     super.key,
     required this.task,
     required this.child,
+    this.touchDrag = true,
   });
 
   final KanbanTask task;
 
   /// The card as shown at rest.
   final Widget child;
+
+  /// Whether a finger drags the card itself after a long press.
+  final bool touchDrag;
 
   @override
   Widget build(BuildContext context) {
@@ -53,12 +58,14 @@ class KanbanDraggableCard extends StatelessWidget {
       data: task,
       feedback: KanbanDragFeedback(task: task),
       childWhenDragging: childWhenDragging,
-      child: _TouchDraggable(
-        data: task,
-        feedback: KanbanDragFeedback(task: task),
-        childWhenDragging: childWhenDragging,
-        child: child,
-      ),
+      child: touchDrag
+          ? _TouchDraggable(
+              data: task,
+              feedback: KanbanDragFeedback(task: task),
+              childWhenDragging: childWhenDragging,
+              child: child,
+            )
+          : child,
     );
   }
 }

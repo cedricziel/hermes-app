@@ -183,6 +183,37 @@ void main() {
     );
   });
 
+  test('a move carries the block reason and the result', () async {
+    serveBoard([kanbanTaskRow(id: 't1', status: 'running')]);
+    server.on('PATCH', '/api/plugins/kanban/tasks/t1', {'ok': true});
+    await controller.start();
+    final task = controller.board!.columns
+        .expand((c) => c.tasks)
+        .firstWhere((t) => t.id == 't1');
+
+    await controller.moveTask(task, 'blocked', reason: 'Waiting on design');
+    await controller.moveTask(task, 'done', result: 'Shipped');
+
+    final bodies = [
+      for (final r in server.requestsTo(
+        'PATCH',
+        '/api/plugins/kanban/tasks/t1',
+      ))
+        jsonBody(r) as Map,
+    ];
+    expect(
+      bodies.first,
+      allOf(
+        containsPair('status', 'blocked'),
+        containsPair('block_reason', 'Waiting on design'),
+      ),
+    );
+    expect(
+      bodies.last,
+      allOf(containsPair('status', 'done'), containsPair('result', 'Shipped')),
+    );
+  });
+
   test('an older refetch answering last does not replace a newer', () async {
     serveBoard([kanbanTaskRow(id: 't1', status: 'todo')]);
     await controller.start();

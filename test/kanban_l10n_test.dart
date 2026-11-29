@@ -623,6 +623,8 @@ void main() {
       await pump(tester);
       await tester.longPress(find.text('Migrate webhooks'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Auswählen'));
+      await tester.pumpAndSettle();
       expect(find.text('1 ausgewählt'), findsOneWidget);
       expect(find.tooltip('Auswahl abbrechen'), findsOneWidget);
 
@@ -837,6 +839,10 @@ void main() {
           });
         await pump(tester, locale: locale);
         await tester.longPress(find.text('Task number 1'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text(locale.languageCode == 'de' ? 'Auswählen' : 'Select'),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.text('Task number 2'));
         await tester.tap(find.text('Task number 3'));

@@ -1,11 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/widgets/adaptive_dialog.dart';
 import 'package:hermes_app/src/widgets/grouped_dialog.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/kanban_screen.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_card.dart';
 import 'package:hermes_app/src/shell/shell_navigation.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:provider/provider.dart';
@@ -79,6 +82,14 @@ void main() {
       kanbanTaskRow(id: 't_todo', title: 'Write docs', status: 'todo'),
     ]),
   );
+
+  /// Starts selection mode from the card's menu, as a long press does.
+  Future<void> selectCard(WidgetTester tester, String title) async {
+    await tester.longPress(find.text(title));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+  }
 
   testWidgets('a phone shows one status at a time behind chips', (
     tester,
@@ -239,6 +250,227 @@ void main() {
     expect(find.text('Details here'), findsOneWidget);
   });
 
+  testWidgets('a long press opens the card menu instead of selecting', (
+    tester,
+  ) async {
+    serveTasks();
+    server.on(
+      'GET',
+      '/api/plugins/kanban/tasks/t_run',
+      kanbanTaskDetailBody(
+        kanbanTaskRow(
+          id: 't_run',
+          title: 'Migrate webhooks',
+          status: 'running',
+        ),
+      ),
+    );
+    await pumpBoard(tester, size: const Size(400, 800));
+
+    await tester.longPress(find.text('Migrate webhooks'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('1 selected'), findsNothing);
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(
+      server.requestsTo('GET', '/api/plugins/kanban/tasks/t_run'),
+      isNotEmpty,
+    );
+  });
+
+  testWidgets('a card menu completes the task with a result', (tester) async {
+    serveTasks();
+    server.on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    await tester.tap(find.text('Write docs'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Complete'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).last, 'Shipped it');
+    await tester.tap(find.widgetWithText(AppDialogAction, 'Complete'));
+    await tester.pumpAndSettle();
+
+    expect(
+      jsonBody(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t_todo').single,
+      ),
+      allOf(
+        containsPair('status', 'done'),
+        containsPair('result', 'Shipped it'),
+      ),
+    );
+  });
+
+  testWidgets('a card menu moves the task to the picked status', (
+    tester,
+  ) async {
+    serveTasks();
+    server.on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    await tester.tap(find.text('Write docs'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move to…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+
+    expect(
+      jsonBody(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t_todo').single,
+      ),
+      containsPair('status', 'review'),
+    );
+  });
+
+  testWidgets('a card menu changes the priority', (tester) async {
+    serveTasks();
+    server.on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    await tester.tap(find.text('Write docs'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Priority'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('P1'));
+    await tester.pumpAndSettle();
+
+    expect(
+      jsonBody(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t_todo').single,
+      ),
+      containsPair('priority', 1),
+    );
+  });
+
+  testWidgets('a card menu takes a typed model when the server lists none', (
+    tester,
+  ) async {
+    serveTasks();
+    server
+      ..on('GET', '/api/plugins/kanban/model-options', {'providers': []})
+      ..on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    await tester.tap(find.text('Write docs'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Model'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).last, 'gpt-x');
+    await tester.tap(find.widgetWithText(AppDialogAction, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(
+      jsonBody(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t_todo').single,
+      ),
+      containsPair('model_override', 'gpt-x'),
+    );
+  });
+
+  testWidgets('a card menu asks before deleting, and a cancel sends nothing', (
+    tester,
+  ) async {
+    serveTasks();
+    server.on('DELETE', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    Future<void> openDelete() async {
+      await tester.tap(find.text('Write docs'), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+    }
+
+    await openDelete();
+    expect(find.text('Delete this task for good?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppDialogAction, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(
+      server.requestsTo('DELETE', '/api/plugins/kanban/tasks/t_todo'),
+      isEmpty,
+    );
+
+    await openDelete();
+    await tester.tap(find.widgetWithText(AppDialogAction, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(
+      server.requestsTo('DELETE', '/api/plugins/kanban/tasks/t_todo'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('a card menu selects the task and copies its id', (tester) async {
+    serveTasks();
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    await tester.tap(find.text('Write docs'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
+  });
+
+  testWidgets('Copy ID says the id is on the clipboard', (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    serveTasks();
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    await tester.tap(find.text('Write docs'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy ID'));
+    await tester.pumpAndSettle();
+
+    expect(copied, ['t_todo']);
+    expect(find.text('Task ID copied'), findsOneWidget);
+  });
+
   testWidgets('dragging a card to another column moves it', (tester) async {
     serveTasks();
     server.on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
@@ -246,8 +478,10 @@ void main() {
 
     final from = tester.getCenter(find.text('Write docs'));
     final to = tester.getCenter(find.text('Blocked  0'));
-    final gesture = await tester.startGesture(from);
-    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+    final gesture = await tester.startGesture(
+      from,
+      kind: PointerDeviceKind.mouse,
+    );
     await gesture.moveTo(to);
     await tester.pump();
     await gesture.up();
@@ -294,12 +528,43 @@ void main() {
       expect(await dragWithoutHolding(tester, PointerDeviceKind.mouse), 1);
     });
 
-    testWidgets('a finger must hold before dragging on $platform', (
+    testWidgets('a finger does not drag a card at once on $platform', (
       tester,
     ) async {
       expect(await dragWithoutHolding(tester, PointerDeviceKind.touch), 0);
     });
   }
+
+  testWidgets('a touch board drags a card by its handle', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      serveTasks();
+      server.on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+      await pumpBoard(tester, size: const Size(1600, 900));
+
+      final handle = find.descendant(
+        of: find.ancestor(
+          of: find.text('Write docs'),
+          matching: find.byType(KanbanCard),
+        ),
+        matching: find.byIcon(Icons.drag_indicator),
+      );
+      final gesture = await tester.startGesture(tester.getCenter(handle));
+      await gesture.moveTo(tester.getCenter(find.text('Blocked  0')));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(
+        jsonBody(
+          server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t_todo').single,
+        ),
+        containsPair('status', 'blocked'),
+      );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 
   testWidgets('a phone drags a card by its handle onto a status', (
     tester,
@@ -339,8 +604,10 @@ void main() {
     final from = tester.getCenter(find.text('Write docs'));
     final to = tester.getCenter(find.text('Blocked  0'));
 
-    final gesture = await tester.startGesture(from);
-    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+    final gesture = await tester.startGesture(
+      from,
+      kind: PointerDeviceKind.mouse,
+    );
     await gesture.moveTo(to);
     await tester.pump();
     await gesture.up();
@@ -614,7 +881,7 @@ void main() {
     expect(find.widgetWithText(TextField, 'Title'), findsOneWidget);
   });
 
-  testWidgets('long-pressing a card selects it and archives the selection', (
+  testWidgets('a card’s menu selects it and archives the selection', (
     tester,
   ) async {
     serveTasks();
@@ -625,8 +892,7 @@ void main() {
     });
     await pumpBoard(tester, size: const Size(400, 800));
 
-    await tester.longPress(find.text('Migrate webhooks'));
-    await tester.pumpAndSettle();
+    await selectCard(tester, 'Migrate webhooks');
     expect(find.text('1 selected'), findsOneWidget);
     await tester.tap(find.text('Archive'));
     await tester.pumpAndSettle();
@@ -649,8 +915,7 @@ void main() {
     await pumpBoard(tester, size: const Size(400, 800));
 
     Future<void> pickEffort(String label) async {
-      await tester.longPress(find.text('Migrate webhooks'));
-      await tester.pumpAndSettle();
+      await selectCard(tester, 'Migrate webhooks');
       await tester.tap(find.text('Effort'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
@@ -705,8 +970,7 @@ void main() {
     });
     await pumpBoard(tester, size: const Size(400, 800));
 
-    await tester.longPress(find.text('Migrate webhooks'));
-    await tester.pumpAndSettle();
+    await selectCard(tester, 'Migrate webhooks');
     await tester.tap(find.text('Archive'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Archive'));
@@ -797,8 +1061,7 @@ void main() {
     });
     await pumpBoard(tester, size: const Size(400, 800));
 
-    await tester.longPress(find.text('Alpha'));
-    await tester.pumpAndSettle();
+    await selectCard(tester, 'Alpha');
     await tester.tap(find.text('Beta'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Archive'));
@@ -832,8 +1095,7 @@ void main() {
     });
     await pumpBoard(tester, size: const Size(400, 800));
 
-    await tester.longPress(find.text('Migrate webhooks'));
-    await tester.pumpAndSettle();
+    await selectCard(tester, 'Migrate webhooks');
     await tester.tap(find.text('Archive'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Archive'));
@@ -859,8 +1121,7 @@ void main() {
     final handle = tester.ensureSemantics();
     serveTasks();
     await pumpBoard(tester, size: const Size(400, 800));
-    await tester.longPress(find.text('Migrate webhooks'));
-    await tester.pumpAndSettle();
+    await selectCard(tester, 'Migrate webhooks');
 
     expect(
       tester.getSemantics(find.byIcon(Icons.close)),
@@ -878,8 +1139,7 @@ void main() {
       size: const Size(400, 800),
       windowControlsInset: 78,
     );
-    await tester.longPress(find.text('Migrate webhooks'));
-    await tester.pumpAndSettle();
+    await selectCard(tester, 'Migrate webhooks');
 
     expect(tester.getTopLeft(find.byIcon(Icons.close)).dx, greaterThan(78));
   });
