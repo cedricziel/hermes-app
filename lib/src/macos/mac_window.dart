@@ -193,6 +193,7 @@ class _MacWindowDragAreaState extends State<MacWindowDragArea> {
         press != null &&
         first != null &&
         firstPress != null &&
+        at >= first &&
         at - first <= doubleClickInterval &&
         (press - firstPress).distance < _slop) {
       _forget();

@@ -250,6 +250,19 @@ void main() {
     expect(methods, ['startDrag']);
   });
 
+  testWidgets('a third click does not zoom again', (tester) async {
+    await tester.pumpWidget(area());
+    final at = tester.getCenter(find.byType(MacWindowDragArea));
+    for (final ms in [0, 50, 100]) {
+      await click(tester, at, Duration(milliseconds: ms));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    expect(methods, [
+      'titlebarDoubleClick',
+    ], reason: 'a triple click is one double-click, as on a title bar');
+  });
+
   testWidgets('a control in the drag area answers at once and does not zoom', (
     tester,
   ) async {
