@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_menu.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_board_switcher.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_toolbar.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_bulk_bar.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_card.dart';
@@ -77,6 +78,7 @@ KanbanMacToolbar _macToolbar({
   inspectorShown: inspectorShown,
   onNewTask: () {},
   onSelectBoard: (_) {},
+  onNewBoard: () {},
   onManageBoards: () {},
   onProfileChanged: (_) {},
   onToggleInspector: () {},
@@ -385,7 +387,66 @@ WidgetbookNode kanbanNode() => WidgetbookFolder(
             boards: _boards,
             selected: 'default',
             onSelected: (_) {},
+            onNewBoard: () {},
             onManage: () {},
+          ),
+        ),
+        _use(
+          'No boards yet',
+          KanbanBoardMenu(
+            boards: const [],
+            selected: null,
+            onSelected: (_) {},
+            onNewBoard: () {},
+            onManage: () {},
+          ),
+        ),
+      ],
+    ),
+    WidgetbookComponent(
+      name: 'KanbanBoardSwitcher',
+      useCases: [
+        _use(
+          'The open board',
+          _mac(
+            KanbanBoardSwitcher(
+              boards: _boards,
+              selected: 'default',
+              onSelected: (_) {},
+              onNewBoard: () {},
+              onManage: () {},
+            ),
+          ),
+        ),
+        _use(
+          'No boards yet',
+          _mac(
+            KanbanBoardSwitcher(
+              boards: const [],
+              selected: null,
+              onSelected: (_) {},
+              onNewBoard: () {},
+              onManage: () {},
+            ),
+          ),
+        ),
+        _use(
+          'A long name',
+          _mac(
+            KanbanBoardSwitcher(
+              boards: const [
+                KanbanBoardInfo(
+                  slug: 'long',
+                  name: 'Operations and infrastructure for the whole platform',
+                  total: 0,
+                  isCurrent: true,
+                ),
+              ],
+              selected: 'long',
+              onSelected: (_) {},
+              onNewBoard: () {},
+              onManage: () {},
+            ),
           ),
         ),
       ],
