@@ -5832,6 +5832,10 @@
       "recipient": {"type": "String", "example": "Research"}
     }
   },
+  "profilesRefreshFailed": "Could not refresh the profiles.",
+  "@profilesRefreshFailed": {
+    "description": "Banner above a profile list that is still shown after its last refresh failed."
+  },
   "profilesSectionHelperModelsDetail": "Models for side tasks",
   "@profilesSectionHelperModelsDetail": {
     "description": "Detail of the Helper models row of a profile on the Mac Profiles page."
@@ -6087,10 +6091,6 @@
   "profilesSoulStatusSaved": "Saved. New chats use it.",
   "@profilesSoulStatusSaved": {
     "description": "Status line under the editor after the personality was saved. Chats that are already running keep the old one."
-  },
-  "profilesRefreshFailed": "Could not refresh the profiles.",
-  "@profilesRefreshFailed": {
-    "description": "Banner above a profile list that is still shown after its last refresh failed."
   },
   "profilesSoulTitle": "Personality",
   "@profilesSoulTitle": {

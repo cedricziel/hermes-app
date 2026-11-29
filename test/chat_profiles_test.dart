@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show CancelToken;
+import 'package:flutter/foundation.dart' show FlutterError, FlutterErrorDetails;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/profiles/chat_profiles.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
@@ -377,6 +379,32 @@ void main() {
     },
   );
 
+  test(
+    'a bug in a list read is reported, and the list says it failed',
+    () async {
+      final reported = _captureBugs();
+      final broken = ChatProfiles(_BrokenProfiles(server.client().raw));
+      addTearDown(broken.dispose);
+
+      await broken.load();
+
+      expect(reported, [isStateError]);
+      expect(broken.failed, isTrue);
+    },
+  );
+
+  test('a bug in a pick read is reported, and the pick fails', () async {
+    final reported = _captureBugs();
+    final broken = ChatProfiles(_BrokenProfiles(server.client().raw));
+    addTearDown(broken.dispose);
+    broken.showing('default');
+
+    expect(await broken.switchTo('work'), isFalse);
+
+    expect(reported, [isStateError]);
+    expect(broken.current, 'default');
+  });
+
   test('a pick a newer read overtook restores the reported profile', () async {
     await profiles.load();
     profiles.showing('default');
@@ -422,4 +450,25 @@ void main() {
     expect(profiles.profiles.map((p) => p.name), ['default']);
     expect(seen, isNotEmpty);
   });
+}
+
+/// Captures what `reportBug` hands to the crash reporter, and keeps the
+/// default handler in place for anything else.
+List<Object> _captureBugs() {
+  final reported = <Object>[];
+  final previous = FlutterError.onError;
+  FlutterError.onError = (FlutterErrorDetails details) {
+    reported.add(details.exception);
+  };
+  addTearDown(() => FlutterError.onError = previous);
+  return reported;
+}
+
+/// A list read that fails with a bug rather than a request failure.
+class _BrokenProfiles extends HermesProfilesRepository {
+  _BrokenProfiles(super.api);
+
+  @override
+  Future<List<HermesProfile>> list({CancelToken? cancelToken}) =>
+      throw StateError('a broken profile list');
 }

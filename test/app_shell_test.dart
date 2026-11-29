@@ -3099,6 +3099,45 @@ void main() {
       expect(reads(), before);
     });
 
+    testWidgets('a create does not speak after the session ended', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+      await openInSidebar(tester, 'Profiles');
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      // The session ends, and the answer lands before the frame that would
+      // take the page away.
+      auth.depart();
+      post.complete((
+        status: 500,
+        body: {'detail': 'Traceback (most recent call last):'},
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Could not create the profile'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
     testWidgets('a sidebar create does not open its refusal over Chat', (
       tester,
     ) async {

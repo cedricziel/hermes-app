@@ -27,7 +27,9 @@ extension _AppShellProfiles on _AppShellState {
             createProfile(
               context,
               profiles.create,
-              isShown: () => _current == origin,
+              // The destination it was opened on, and the session it was
+              // opened under: a signed-out app shows no create's answer.
+              isShown: () => _current == origin && _authorizedOwner,
             ),
           );
         },
