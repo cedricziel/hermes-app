@@ -44,6 +44,7 @@ import 'widgets/kanban_card_drag.dart';
 import 'widgets/kanban_drop_strip.dart';
 import 'widgets/kanban_inspector_layout.dart';
 import 'widgets/kanban_mac_toolbar.dart';
+import 'widgets/kanban_new_board_dialog.dart';
 import 'widgets/kanban_status_chips.dart';
 import 'widgets/kanban_orchestration_dialog.dart';
 import 'widgets/kanban_quick_add.dart';
@@ -85,6 +86,10 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// The task a Mac window shows beside the board.
   final _inspector = KanbanInspector();
 
+  /// The board the screen last saw, so a transition the controller makes
+  /// (falling back after a list read) closes the inspector's task too.
+  String? _boardSlug;
+
   /// Whether the shell shows this page, and whether the app is on screen; the
   /// event stream runs only while both hold.
   bool _visible = true;
@@ -119,6 +124,8 @@ class _KanbanScreenState extends State<KanbanScreen> {
       prefsKey: 'hermes.kanban.board.${auth.baseUrl}',
       log: repositories?.telemetry.events ?? noopAppEventLogger,
     )..start();
+    _boardSlug = _controller.boardSlug;
+    _controller.addListener(_boardChanged);
     unawaited(_inspector.load());
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) {
@@ -145,10 +152,20 @@ class _KanbanScreenState extends State<KanbanScreen> {
 
   @override
   void dispose() {
+    _controller.removeListener(_boardChanged);
     _inspector.dispose();
     _lifecycle.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  /// The inspector's task belongs to the board that is leaving, however the
+  /// board changed: a pick, a create, or the controller's fallback after a
+  /// list read.
+  void _boardChanged() {
+    if (_controller.boardSlug == _boardSlug) return;
+    _boardSlug = _controller.boardSlug;
+    _inspector.close();
   }
 
   bool get _mac => platformChromeOf(context) == PlatformChrome.macos;
@@ -223,17 +240,88 @@ class _KanbanScreenState extends State<KanbanScreen> {
       ),
   };
 
-  void _selectBoard(String slug) {
+  Future<void> _selectBoard(String slug) async {
+    // The inspector's task belongs to the board that is leaving.
     _inspector.close();
-    _controller.selectBoard(slug);
+    await _controller.selectBoard(slug);
   }
 
-  void _manageBoards() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) =>
-          KanbanBoardsScreen(controller: _controller, repository: _repository),
-    ),
-  );
+  void _manageBoards() {
+    // The list is read once at start; opening the page retries it, so a board
+    // the plugin has that a failed read missed shows up here.
+    unawaited(_controller.loadBoards());
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => KanbanBoardsScreen(
+          controller: _controller,
+          repository: _repository,
+        ),
+      ),
+    );
+  }
+
+  /// Names a new board, creates it and opens it, so the form's result is the
+  /// board itself rather than a row in a list two taps away.
+  Future<void> _newBoard() async {
+    if (!await _boardNamesKnown()) return;
+    if (!mounted || !_inFront) return;
+    final name = await showKanbanNewBoardDialog(
+      context,
+      takenSlugs: () => {
+        'default',
+        for (final b in _controller.boards) b.slug,
+        ..._controller.submittedSlugs,
+      },
+      slugsChanged: _controller,
+    );
+    if (name == null || !mounted) return;
+    final slug = kanbanBoardSlugFor(name);
+    // Only the latest create across both screens and the latest explicit pick
+    // may take over; the list fallback after a failed first read is not a pick.
+    final selections = _controller.selectionGeneration;
+    final created = await runKanbanBoardCreate(
+      context,
+      repository: _repository,
+      controller: _controller,
+      slug: slug,
+      name: name,
+    );
+    if (!created.ok || !mounted) return;
+    await _controller.loadBoards();
+    if (!mounted ||
+        !_controller.isLatestBoardCreate(created.create) ||
+        _controller.selectionGeneration != selections) {
+      return;
+    }
+    await _selectBoard(slug);
+  }
+
+  /// Whether this page is the one in front: on screen, in the foreground and
+  /// not under a pushed route.
+  bool get _inFront {
+    if (!mounted || !_visible || !_foreground) return false;
+    final route = ModalRoute.of(context);
+    return route == null || route.isCurrent;
+  }
+
+  /// The form refuses a name only when it knows the boards; without a
+  /// successful list read it cannot tell whether a slug is free, so nothing is
+  /// opened and the user is asked to try again.
+  Future<bool> _boardNamesKnown() async {
+    // A refresh already under way decides which names are free; wait for it.
+    await _controller.boardsSettled;
+    if (_controller.boardsKnown) return true;
+    await _controller.loadBoards();
+    // A newer read may have started while this retry ran; wait for the
+    // authoritative answer before accepting a name.
+    await _controller.boardsSettled;
+    if (!mounted || !_inFront) return false;
+    if (_controller.boardsKnown) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.kanbanBoardsCheckFailed)),
+    );
+    return false;
+  }
 
   PreferredSizeWidget _macToolbar() => KanbanMacToolbar(
     taskCount: _controller.columns.fold(0, (n, c) => n + c.tasks.length),
@@ -245,6 +333,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
     inspectorShown: _inspector.shown,
     onNewTask: _newTask,
     onSelectBoard: _selectBoard,
+    onNewBoard: _newBoard,
     onManageBoards: _manageBoards,
     onProfileChanged: _controller.setAssignee,
     onToggleInspector: _inspector.toggle,
@@ -287,13 +376,13 @@ class _KanbanScreenState extends State<KanbanScreen> {
                 leading: ShellMenu.button(context),
                 title: Text(context.l10n.kanbanTitle),
                 actions: [
-                  if (_controller.boards.isNotEmpty)
-                    KanbanBoardMenu(
-                      boards: _controller.boards,
-                      selected: _controller.boardSlug,
-                      onSelected: _selectBoard,
-                      onManage: _manageBoards,
-                    ),
+                  KanbanBoardMenu(
+                    boards: _controller.boards,
+                    selected: _controller.boardSlug,
+                    onSelected: _selectBoard,
+                    onNewBoard: _newBoard,
+                    onManage: _manageBoards,
+                  ),
                   KanbanLiveDot(live: _controller.live),
                   if (_controller.board != null) _moreMenu(),
                   const SizedBox(width: 4),

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/l10n/generated/app_localizations_de.dart';
 import 'package:hermes_app/l10n/l10n.dart';
@@ -20,12 +19,12 @@ import 'support/kanban_fixtures.dart';
 import 'support/test_localizations.dart';
 import 'support/tooltip_finder.dart';
 
-/// What a user sees and can do in the Kanban text prompt (new board, rename
-/// board, the task panel's Block and Complete prompts) and the task edit
-/// dialog, both built from their own widgets. Each case drives the real
-/// screen and asserts the app's own output: texts, the actions' semantics,
-/// whether confirm is enabled, what the dialog answers, the macOS barrier and
-/// the field's line limits. Nothing reads a framework widget's private state.
+/// What a user sees and can do in the Kanban text prompt (rename board, the
+/// task panel's Block and Complete prompts) and the task edit dialog, both
+/// built from their own widgets. Each case drives the real screen and asserts
+/// the app's own output: texts, the actions' semantics, whether confirm is
+/// enabled, what the dialog answers, the macOS barrier and the field's line
+/// limits. Nothing reads a framework widget's private state.
 
 Widget _app(
   Widget home, {
@@ -46,21 +45,6 @@ List<String> _texts(WidgetTester tester, Finder within) => [
   ))
     w.data ?? w.textSpan?.toPlainText() ?? '',
 ];
-
-/// Label, button flag, tap action, enabled flag and default flag of the action
-/// whose text is [label] inside [within].
-String _action(WidgetTester tester, Finder within, String label) {
-  final finder = find.descendant(
-    of: within,
-    matching: find.widgetWithText(AppDialogAction, label),
-  );
-  final node = tester.getSemantics(finder);
-  final data = node.getSemanticsData();
-  final action = tester.widget<AppDialogAction>(finder);
-  return '${node.label}|button=${data.flagsCollection.isButton}'
-      '|tap=${data.hasAction(SemanticsAction.tap)}'
-      '|enabled=${action.onPressed != null}|default=${action.isDefault}';
-}
 
 /// German with its OK relabelled, so a confirm label that is not read from
 /// the localizations shows. The real German OK is the English one.
@@ -174,11 +158,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openNewBoard(WidgetTester tester) async {
-    await tester.tap(find.tooltip('New board'));
-    await tester.pumpAndSettle();
-  }
-
   Future<void> openRename(WidgetTester tester) async {
     await tester.tap(find.byType(PopupMenuButton<RowAction>).last);
     await tester.pumpAndSettle();
@@ -195,34 +174,6 @@ void main() {
   int patches(String path) => server.requestsTo('PATCH', path).length;
 
   group('askKanbanText', () {
-    testWidgets('new board shows its title, hint and actions', (tester) async {
-      final handle = tester.ensureSemantics();
-      await openBoards(tester);
-      await openNewBoard(tester);
-
-      final dialog = find.byType(AppAlertDialog);
-      expect(_texts(tester, dialog), ['New board', 'Name', 'Cancel', 'Create']);
-      expect(find.widgetWithText(TextField, 'Name'), findsOneWidget);
-      expect(
-        _action(tester, dialog, 'Cancel'),
-        'Cancel|button=true|tap=true|enabled=true|default=false',
-      );
-      expect(
-        _action(tester, dialog, 'Create'),
-        'Create|button=true|tap=true|enabled=true|default=true',
-      );
-      handle.dispose();
-    });
-
-    testWidgets('the same dialog speaks German', (tester) async {
-      await openBoards(tester, locale: const Locale('de'));
-      await tester.tap(find.tooltip('Neues Board'));
-      await tester.pumpAndSettle();
-
-      expect(find.widgetWithText(AppDialogAction, 'Abbrechen'), findsOneWidget);
-      expect(find.text('Cancel'), findsNothing);
-    });
-
     testWidgets('with no confirm label the button reads the localized OK', (
       tester,
     ) async {
@@ -272,26 +223,6 @@ void main() {
       expect(find.byType(AppAlertDialog), findsNothing);
     });
 
-    testWidgets('Create stays enabled on an empty field and sends nothing', (
-      tester,
-    ) async {
-      await openBoards(tester);
-      await openNewBoard(tester);
-      expect(
-        tester
-            .widget<AppDialogAction>(
-              find.widgetWithText(AppDialogAction, 'Create'),
-            )
-            .onPressed,
-        isNotNull,
-      );
-      await tester.tap(find.widgetWithText(AppDialogAction, 'Create'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(AppAlertDialog), findsNothing);
-      expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
-    });
-
     testWidgets('Cancel answers null: Block sends nothing', (tester) async {
       await openPanel(tester);
       await tester.tap(find.text('Block'));
@@ -329,14 +260,6 @@ void main() {
       ) as Map;
       expect(body['status'], 'done');
       expect(body['result'], 'shipped\nall of it');
-    });
-
-    testWidgets('a single-line prompt allows one line', (tester) async {
-      await openBoards(tester);
-      await openNewBoard(tester);
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.minLines, 1);
-      expect(field.maxLines, 1);
     });
   });
 
