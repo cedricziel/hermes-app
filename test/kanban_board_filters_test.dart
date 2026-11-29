@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
 import 'package:hermes_app/src/kanban/kanban_boards_screen.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
@@ -16,6 +17,7 @@ import 'package:stream_channel/stream_channel.dart';
 
 import 'support/fake_hermes_server.dart';
 import 'support/kanban_fixtures.dart';
+import 'support/test_localizations.dart';
 import 'support/tooltip_finder.dart';
 
 const _board = '/api/plugins/kanban/board';
@@ -53,6 +55,7 @@ void main() {
   Future<void> pumpBoard(
     WidgetTester tester, {
     TargetPlatform? platform,
+    Locale? locale,
   }) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -61,6 +64,9 @@ void main() {
       ChangeNotifierProvider<AuthController>(
         create: (_) => AuthController(),
         child: MaterialApp(
+          locale: locale,
+          localizationsDelegates: kTestLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: buildHermesLightTheme(platform: platform),
           home: KanbanScreen(
             repository: KanbanRepository(server.client()),
@@ -648,7 +654,7 @@ void main() {
 
     // A 403 whose JSON body is truncated is still the plugin's own refusal;
     // the create reads the status without decoding the body.
-    post.complete((status: 403, body: const FakeJsonBody('{"detail":')));
+    post.complete((status: 403, body: const FakeBrokenBody('{"detail":')));
     await settle(tester);
 
     expect(find.text('A board with this name already exists.'), findsNothing);
@@ -657,6 +663,34 @@ void main() {
           .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
           .onPressed,
       isNotNull,
+    );
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('a refusal without a reason is localized', (tester) async {
+    server.on(
+      'POST',
+      '/api/plugins/kanban/boards',
+      <String, Object?>{},
+      status: 403,
+    );
+    await pumpBoard(tester, locale: const Locale('de'));
+
+    await tester.tap(find.tooltip('Board wechseln'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Neues Board…'));
+    await settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Alpha');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Erstellen'));
+    await settle(tester);
+
+    expect(
+      find.text('Etwas ist schiefgelaufen. Versuche es noch einmal.'),
+      findsOneWidget,
     );
     expect(
       server.requestsTo('POST', '/api/plugins/kanban/boards'),

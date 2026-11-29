@@ -449,13 +449,21 @@ void main() {
     tester,
   ) async {
     final held = Completer<FakeResponse>();
+    final restart = Completer<FakeResponse>();
     var reads = 0;
-    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
-      reads++;
-      return reads == 1
-          ? (status: 500, body: {'detail': 'the board list failed'})
-          : held.future;
-    });
+    server
+      ..onRequest('GET', '/api/plugins/kanban/boards', (_) {
+        reads++;
+        return reads == 1
+            ? (status: 500, body: {'detail': 'the board list failed'})
+            : held.future;
+      })
+      ..onRequest(
+        'GET',
+        '/api/plugins/kanban/board',
+        (_) => restart.future,
+        query: {'board': 'default'},
+      );
     final local = KanbanBoardController(
       repository: KanbanRepository(server.client()),
       connect: ({required since, board}) async =>
@@ -491,7 +499,7 @@ void main() {
         (slug: 'ops', name: 'Ops', total: 1, current: false),
       ]),
     ));
-    // The manager finished applying the list once its board restart read.
+    // The list applied and its board restart read has begun.
     for (var i = 0; i < 200; i++) {
       if (server.requestsTo('GET', '/api/plugins/kanban/board').length >
           boardReadsBefore) {
@@ -505,6 +513,15 @@ void main() {
       greaterThan(boardReadsBefore),
     );
 
+    // Finish the restart so the availability check really completes.
+    restart.complete((status: 200, body: kanbanBoardBody([])));
+    for (var i = 0; i < 200 && local.readingBoards; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(local.readingBoards, isFalse);
+    await tester.pumpAndSettle();
+
     // The import dialog keeps its place; the new-board form does not appear.
     expect(find.widgetWithText(TextField, 'Archive path'), findsOneWidget);
     expect(find.text('Board name'), findsNothing);
@@ -514,6 +531,7 @@ void main() {
     tester,
   ) async {
     final stale = Completer<FakeResponse>();
+    final latest = Completer<FakeResponse>();
     var reads = 0;
     server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
       reads++;
@@ -527,14 +545,7 @@ void main() {
         );
       }
       if (reads == 2) return stale.future;
-      return (
-        status: 200,
-        body: kanbanBoardsBody([
-          (slug: 'default', name: 'Default', total: 3, current: true),
-          (slug: 'ops', name: 'Ops', total: 1, current: false),
-          (slug: 'alpha', name: 'Alpha', total: 0, current: false),
-        ]),
-      );
+      return latest.future;
     });
     final local = KanbanBoardController(
       repository: KanbanRepository(server.client()),
@@ -561,23 +572,35 @@ void main() {
     await tester.pump();
     expect(find.text('Board name'), findsNothing);
 
-    // Read 3 supersedes it and brings an existing alpha board.
+    // Read 3 supersedes it and is held too.
     unawaited(local.loadBoards());
-    for (
-      var i = 0;
-      i < 200 && !local.boards.any((b) => b.slug == 'alpha');
-      i++
-    ) {
+    for (var i = 0; i < 200 && reads < 3; i++) {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 1));
     }
-    expect(local.boards.map((b) => b.slug), contains('alpha'));
+    expect(reads, 3);
 
+    // The older read answers first, but the newer one is still in flight.
     stale.complete((
       status: 200,
       body: kanbanBoardsBody([
         (slug: 'default', name: 'Default', total: 3, current: true),
         (slug: 'ops', name: 'Ops', total: 1, current: false),
+      ]),
+    ));
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(find.text('Board name'), findsNothing);
+
+    // The newer read brings an existing alpha board; the form uses it.
+    latest.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 3, current: true),
+        (slug: 'ops', name: 'Ops', total: 1, current: false),
+        (slug: 'alpha', name: 'Alpha', total: 0, current: false),
       ]),
     ));
     for (
@@ -651,10 +674,11 @@ void main() {
         (slug: 'ops', name: 'Ops', total: 1, current: false),
       ]),
     ));
-    for (var i = 0; i < 100; i++) {
+    for (var i = 0; i < 200 && local.readingBoards; i++) {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 1));
     }
+    expect(local.readingBoards, isFalse);
     await tester.pumpAndSettle();
 
     // The successful refresh does not put the form over the import dialog.
@@ -711,10 +735,11 @@ void main() {
         (slug: 'ops', name: 'Ops', total: 1, current: false),
       ]),
     ));
-    for (var i = 0; i < 100; i++) {
+    for (var i = 0; i < 200 && local.readingBoards; i++) {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 1));
     }
+    expect(local.readingBoards, isFalse);
     await tester.pumpAndSettle();
     expect(find.text('Board name'), findsNothing);
 
@@ -723,6 +748,90 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.text('Board name'), findsNothing);
+  });
+
+  testWidgets('a refresh that fails while the form is open refuses to post', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.tooltip('New board'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Alpha');
+    await tester.pumpAndSettle();
+
+    // The list stops being known while the form is open.
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'detail': 'down',
+    }, status: 500);
+    await tester.runAsync(controller.loadBoards);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+
+    expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a newer read supersedes the availability retry', (tester) async {
+    final retry = Completer<FakeResponse>();
+    var reads = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      reads++;
+      if (reads == 1) {
+        return (status: 500, body: {'detail': 'the board list failed'});
+      }
+      if (reads == 2) return retry.future;
+      return (
+        status: 200,
+        body: kanbanBoardsBody([
+          (slug: 'default', name: 'Default', total: 3, current: true),
+          (slug: 'ops', name: 'Ops', total: 1, current: false),
+        ]),
+      );
+    });
+    final local = KanbanBoardController(
+      repository: KanbanRepository(server.client()),
+      connect: ({required since, board}) async =>
+          StreamChannelController<String>().foreign,
+    );
+    addTearDown(local.dispose);
+    await tester.runAsync(local.start);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHermesLightTheme(platform: platform),
+        home: KanbanBoardsScreen(
+          controller: local,
+          repository: KanbanRepository(server.client()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The availability retry is read 2; read 3 supersedes it and succeeds.
+    await tester.tap(find.tooltip('New board'));
+    await tester.pump();
+    unawaited(local.loadBoards());
+    for (var i = 0; i < 200 && reads < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    retry.complete((status: 500, body: {'detail': 'the retry failed'}));
+
+    // The form waits for the authoritative read and opens against it.
+    for (
+      var i = 0;
+      i < 200 && find.text('Board name').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(find.widgetWithText(TextField, 'Board name'), findsOneWidget);
+    expect(local.boardsKnown, isTrue);
   });
 
   testWidgets('will not send a name that leaves no slug', (tester) async {

@@ -53,6 +53,8 @@ class KanbanBoardsScreen extends StatelessWidget {
     if (!inFront()) return;
     if (!controller.boardsKnown) {
       await controller.loadBoards();
+      // A newer read may have started while the retry ran.
+      await controller.boardsSettled;
       if (!inFront()) return;
       if (!controller.boardsKnown) {
         if (!context.mounted) return;

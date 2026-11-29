@@ -390,6 +390,17 @@ class KanbanBoardController extends ChangeNotifier {
     }
   }
 
+  /// Whether a board-list read is in flight. A view waits on [boardsSettled]
+  /// rather than polling.
+  bool get readingBoards => _boardListRead != null;
+
+  /// Whether [slug] belongs to a known board, including `default`, which the
+  /// plugin always has.
+  bool boardSlugTaken(String slug) =>
+      slug == 'default' ||
+      _boards.any((b) => b.slug == slug) ||
+      _submittedSlugs.contains(slug);
+
   Future<void> _loadBoards() async {
     if (!_canWork) return;
     // Two reads can overlap (opening the manager, then a create's reload); a
@@ -428,6 +439,7 @@ class KanbanBoardController extends ChangeNotifier {
       }
       if (newest()) notifyListeners();
     } on Object catch (e, stack) {
+      if (!newest()) return;
       // The cached rows stay for display, but they no longer vouch for a name:
       // the next create retries the read before it accepts one.
       _boardsKnown = false;

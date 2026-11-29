@@ -24,6 +24,14 @@ class FakeJsonBody {
   final String text;
 }
 
+/// A body that announces `application/json` and whose stream fails after
+/// [prefix], such as a connection that closes mid-body.
+class FakeBrokenBody {
+  const FakeBrokenBody(this.prefix);
+
+  final String prefix;
+}
+
 /// Stands in for the Hermes dashboard at the HTTP layer, so tests drive the
 /// real generated client and the real Dio pipeline rather than a mock of it.
 class FakeHermesServer implements HttpClientAdapter {
@@ -124,6 +132,20 @@ class FakeHermesServer implements HttpClientAdapter {
             ),
           )
         : await answer;
+    if (body is FakeBrokenBody) {
+      final stream = StreamController<List<int>>();
+      stream
+        ..add(utf8.encode(body.prefix))
+        ..addError(StateError('the body stream closed'));
+      unawaited(stream.close());
+      return ResponseBody(
+        stream.stream.map(Uint8List.fromList),
+        status,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     if (body is FakeJsonBody) {
       return ResponseBody.fromString(
         body.text,

@@ -25,8 +25,6 @@ Future<({bool ok, int create})> runKanbanBoardCreate(
   required String slug,
   required String name,
 }) async {
-  final create = controller.beginBoardCreate(slug);
-
   void warn(String Function(AppLocalizations l10n) text) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
@@ -35,6 +33,20 @@ Future<({bool ok, int create})> runKanbanBoardCreate(
 
   String unconfirmed(AppLocalizations l10n) =>
       l10n.kanbanBoardsCreateUnconfirmed;
+
+  // A refresh may have failed, or another create may have taken the name,
+  // while the form was open. Check the latest answer before reserving or
+  // posting: an unchecked slug could rename an existing board.
+  await controller.boardsSettled;
+  if (!controller.boardsKnown) {
+    warn((l10n) => l10n.kanbanBoardsCheckFailed);
+    return (ok: false, create: -1);
+  }
+  if (controller.boardSlugTaken(slug)) {
+    warn((l10n) => l10n.kanbanBoardsNameTaken);
+    return (ok: false, create: -1);
+  }
+  final create = controller.beginBoardCreate(slug);
 
   try {
     await repository.createBoard(slug: slug, name: name);

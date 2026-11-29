@@ -6,6 +6,7 @@ import 'package:hermes_api/hermes_api.dart';
 
 import '../api/hermes_api_client.dart';
 import '../api/request_timeout.dart';
+import '../api/response_status.dart';
 import '../models/model_provider_option.dart';
 import 'kanban_models.dart';
 
@@ -523,16 +524,16 @@ class KanbanRepository {
   }
 
   /// Creates a board and throws [KanbanException] carrying the response's
-  /// status. `validateStatus` sees the status before the body is decoded, so a
-  /// truncated or closed error body still says whether the plugin refused.
-  /// Any status outside 2xx is a failure; a redirect is neither a create nor a
-  /// refusal, so it ends as an unconfirmed answer.
+  /// status. The status is recorded before the body is decoded, so a truncated
+  /// or closed error body still says whether the plugin refused, while the
+  /// managed 401 path can still recover. Redirects are not followed: a followed
+  /// POST can become a GET whose 200 is not a create.
   Future<void> createBoard({
     required String slug,
     String? name,
     String? description,
   }) async {
-    int? status;
+    final responseStatus = ResponseStatus();
     try {
       await _api.createBoardEndpointApiPluginsKanbanBoardsPost(
         createBoardBody: CreateBoardBody(
@@ -540,14 +541,16 @@ class KanbanRepository {
           name: name,
           description: description,
         ),
+        extra: {kResponseStatusExtra: responseStatus, kNoRedirectExtra: true},
         validateStatus: (value) {
-          status = value;
+          responseStatus.value = value;
           return value != null && value >= 200 && value < 300;
         },
       );
     } on Object catch (e) {
       final code =
-          status ?? (e is DioException ? e.response?.statusCode : null);
+          (e is DioException ? e.response?.statusCode : null) ??
+          responseStatus.value;
       if (code != null && code >= 400) {
         throw KanbanException(
           _refusalDetail(e is DioException ? e.response?.data : null) ?? '',

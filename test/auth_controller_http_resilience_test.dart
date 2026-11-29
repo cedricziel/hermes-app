@@ -3,6 +3,7 @@ import 'package:flutter_otel/flutter_otel.dart'
     show LogRecord, Logger, StatusCode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
+import 'package:hermes_app/src/api/response_status.dart';
 import 'package:hermes_app/src/chat/gateway/ticket_mint_gate.dart';
 import 'package:hermes_app/src/models/hermes_session.dart';
 import 'package:hermes_app/src/telemetry/telemetry.dart';
@@ -243,5 +244,28 @@ void main() {
 
     expect(controller.state, HermesConnectionState.ready);
     expect(controller.api!.sessionEpoch, isNot(before));
+  });
+
+  test('a 401 whose body stream fails still refreshes and replays', () async {
+    var calls = 0;
+    server.onRequest('POST', '/api/auth/ws-ticket', (_) {
+      calls++;
+      return calls == 1
+          ? (status: 401, body: const FakeBrokenBody('{"detail":'))
+          : (status: 200, body: {'ticket': 'tkt'});
+    });
+    await controller.bootstrap();
+
+    final responseStatus = ResponseStatus();
+    final response = await controller.api!.raw.authWsTicketApiAuthWsTicketPost(
+      extra: {kResponseStatusExtra: responseStatus, kNoRedirectExtra: true},
+      validateStatus: (value) {
+        responseStatus.value = value;
+        return value != null && value >= 200 && value < 300;
+      },
+    );
+
+    expect(calls, 2);
+    expect(response.statusCode, 200);
   });
 }

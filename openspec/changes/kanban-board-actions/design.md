@@ -51,10 +51,13 @@ Xcode project change; the work is Dart widgets and strings.
   refresh keeps the cached rows for display but marks names unchecked. Leaving
   the page, pushing a route over it, or pausing the app while that read runs
   opens nothing over what replaced it.
-- **The status survives a broken body.** The create reads the response status
-  through the generated client's `validateStatus`, which runs before the body
-  is decoded, so a truncated refusal still frees the name. A 401 stays on the
-  managed token-recovery path, and only a 2xx counts as created.
+- **The status survives a broken body.** The create records the response
+  status through the generated client's `validateStatus`, which runs before the
+  body is decoded, so a truncated or closed refusal still frees the name. The
+  managed client reads that recorded status too, so a 401 whose body fails
+  still refreshes and replays, and the retry's own answer is what counts.
+  Redirects are not followed: a followed POST can become a GET whose 200 is not
+  a create, and only a 2xx counts as created.
 - **Submitted slugs stay reserved.** A create reserves its slug until a loaded
   list shows it, so a second submission of the same or a long name that derives
   it is refused even while the create is pending or after its reload failed.

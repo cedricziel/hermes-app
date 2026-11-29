@@ -312,8 +312,9 @@ class _KanbanScreenState extends State<KanbanScreen> {
     await _controller.boardsSettled;
     if (_controller.boardsKnown) return true;
     await _controller.loadBoards();
-    // The page may have been left, or a route pushed over it, while the read
-    // ran; a form or a message must not appear over what replaced it.
+    // A newer read may have started while this retry ran; wait for the
+    // authoritative answer before accepting a name.
+    await _controller.boardsSettled;
     if (!mounted || !_inFront) return false;
     if (_controller.boardsKnown) return true;
     ScaffoldMessenger.of(context).showSnackBar(
