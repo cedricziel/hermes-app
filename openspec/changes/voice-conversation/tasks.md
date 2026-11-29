@@ -8,7 +8,7 @@ Ordered. Catalog widgets first (`component-catalog` skill), then logic, then wir
 4. `feat(voice): voice calls on Android and desktop` (groups 6 and 8)
 5. `feat(voice): turn list and speak-replies switch` (group 9; can be cut without weakening the safety rules)
 
-No OpenAPI or OpenRPC change. Never hand-edit `packages/hermes_api`. Strings go to `lib/l10n/arb/app_en.arb` and `app_de.arb` under the voice anchor, read with `context.l10n`.
+No OpenAPI or OpenRPC change. Never hand-edit the generated `hermes_api` package. Strings go to `lib/l10n/arb/app_en.arb` and `app_de.arb` under the voice anchor, read with `context.l10n`.
 
 ## 1. Catalog widgets (plain models, no controller)
 
