@@ -1213,8 +1213,9 @@
 
   "@@x-area-profiles": "",
   "profilesCreateFailed": "Das Profil konnte nicht erstellt werden.",
+  "profilesCreateFailedTitle": "Das Profil konnte nicht erstellt werden",
   "profilesCreateRefused": "Das Profil konnte nicht erstellt werden: Der Server antwortete mit {status}.",
-  "profilesCreateUnanswered": "Das Profil konnte nicht erstellt werden: Der Server hat nicht geantwortet.",
+  "profilesCreateUnconfirmed": "Das Profil konnte nicht bestätigt werden. Prüfe die Profilliste, ob es angelegt wurde.",
   "profilesRecipientChoose": "Empfänger wählen",
   "profilesRecipientFallbackName": "Empfänger",
   "profilesRecipientLoadFailed": "Empfänger konnten nicht geladen werden",

@@ -197,6 +197,7 @@ const _noPlural = <String, _Reason>{
   'memoryEntryWaiting': _Reason(
     '"n waiting", "n wartend": the word after the count does not change',
   ),
+  'profilesCreateRefused': _Reason('an HTTP status code takes no inflection'),
   'providersConnectedCount': _Reason('"n connected": a participle'),
   'providersDetailShowAll': _Reason('"Show all n": no noun after the number'),
   'serverCareChannelsConnected': _Reason('"n of m connected": participles'),

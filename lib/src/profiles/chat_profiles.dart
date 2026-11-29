@@ -34,11 +34,20 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
   /// Lets the chat follow a switch made here; null detaches it.
   void attach(ValueChanged<String>? onSwitch) => _onSwitch = onSwitch;
 
+  /// Counts list requests, so only the newest one writes [profiles]. A listing
+  /// that started before a create can answer after it with a list that predates
+  /// the profile, and what the create acknowledged is newer than that read.
+  int _listEpoch = 0;
+
   Future<void> load() async {
+    final epoch = ++_listEpoch;
     try {
-      _profiles = await repository.list();
+      final profiles = await repository.list();
+      if (disposed || epoch != _listEpoch) return;
+      _profiles = profiles;
       _failed = false;
     } on Object {
+      if (disposed || epoch != _listEpoch) return;
       _failed = true;
     }
     notifyListeners();
@@ -57,6 +66,7 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
     final generation = ++_selectionGeneration;
     _pendingSelection = null;
     if (name == _current) return true;
+    final epoch = ++_listEpoch;
     _pendingSelection = generation;
     List<HermesProfile>? available;
     try {
@@ -71,7 +81,8 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
       showing(_reportedProfile);
       return false;
     }
-    _profiles = available;
+    // A newer read owns the list; this one only proves the name is there.
+    if (epoch == _listEpoch) _profiles = available;
     _failed = false;
     _current = name;
     notifyListeners();
@@ -84,15 +95,17 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
   ///
   /// The profile the server made is listed at once, before the read below: a
   /// read that fails must not leave a profile that exists out of the
-  /// switcher, and the read is the slower of the two.
+  /// switcher, and the read is the slower of the two. Publishing it retires
+  /// every listing already in flight, so none of them can answer afterwards
+  /// with a list that predates the profile.
   Future<void> create(String name, {String? description}) async {
     final created = await repository.create(name, description: description);
-    if (_profiles.any((profile) => profile.name == created.name)) {
-      await load();
-      return;
+    if (disposed) return;
+    _listEpoch++;
+    if (_profiles.every((profile) => profile.name != created.name)) {
+      _profiles = [..._profiles, created];
+      notifyListeners();
     }
-    _profiles = [..._profiles, created];
-    notifyListeners();
     await load();
   }
 }

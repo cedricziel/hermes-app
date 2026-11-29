@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/server_refusal.dart';
 import '../../../l10n/l10n.dart';
 import '../../theme/platform_chrome.dart';
+import '../../widgets/adaptive_dialog.dart';
+import '../../widgets/dialog_presentation.dart';
 import '../../widgets/grouped_dialog.dart';
 import '../../widgets/grouped_form.dart';
 import '../../widgets/grouped_list.dart';
@@ -105,17 +107,47 @@ Future<void> createProfile(
   try {
     await create(created.name, description: created.description);
   } on Object catch (error) {
-    final message = serverRefusalDetail(error) ?? _failedInWords(error, l10n);
-    messenger?.showSnackBar(SnackBar(content: Text(message)));
+    final reason = serverRefusalDetail(error);
+    // The dashboard's own sentence can be a paragraph: a snack bar cuts it
+    // off at the largest text size, so it gets a dialog whose text scrolls.
+    if (reason != null) {
+      if (context.mounted) await showProfileCreateFailure(context, reason);
+      return;
+    }
+    messenger?.showSnackBar(
+      SnackBar(content: Text(_failedInWords(error, l10n))),
+    );
   }
 }
 
-/// What to say when the server gave no reason of its own: whether it answered
-/// at all, and with which status.
+/// Says why the dashboard refused a new profile, in its own words, where the
+/// whole of a long reason stays reachable at the largest text size.
+Future<void> showProfileCreateFailure(BuildContext context, String reason) {
+  final l10n = context.l10n;
+  return showAppDialog<void>(
+    context: context,
+    builder: (dialog) => AppAlertDialog(
+      scrollable: true,
+      title: Text(l10n.profilesCreateFailedTitle),
+      content: Text(reason),
+      actions: [
+        AppDialogAction(
+          isDefault: true,
+          onPressed: () => Navigator.pop(dialog),
+          child: Text(l10n.widgetsOk),
+        ),
+      ],
+    ),
+  );
+}
+
+/// What to say when the server gave no reason of its own: whether it answered,
+/// and with which status. A create that got no answer may still have been
+/// carried out, and it is never sent again.
 String _failedInWords(Object error, AppLocalizations l10n) => switch (error) {
   DioException(:final response?) => l10n.profilesCreateRefused(
     response.statusCode ?? 0,
   ),
-  DioException() => l10n.profilesCreateUnanswered,
+  DioException() => l10n.profilesCreateUnconfirmed,
   _ => l10n.profilesCreateFailed,
 };

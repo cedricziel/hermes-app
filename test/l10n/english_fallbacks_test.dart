@@ -534,13 +534,15 @@ void main() {
 
       expect(
         find.text(
-          'Das Profil konnte nicht erstellt werden: Der Server hat nicht '
-          'geantwortet.',
+          'Das Profil konnte nicht bestätigt werden. Prüfe die Profilliste, '
+          'ob es angelegt wurde.',
         ),
         findsOneWidget,
       );
       expect(
-        find.text('Could not create the profile: the server did not answer.'),
+        find.text(
+          "Couldn't confirm the profile was created. Check the profile list.",
+        ),
         findsNothing,
       );
     });

@@ -56,10 +56,10 @@ void main() {
     );
   });
 
-  test('a proxy error page is not a reason', () {
+  test('a proxy error page is not a reason, even on a 4xx', () {
     expect(
       serverRefusalDetail(
-        _refused('<html><body>Bad Gateway</body></html>', status: 502),
+        _refused('<html><body>Bad Request</body></html>', status: 400),
       ),
       isNull,
     );

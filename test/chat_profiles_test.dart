@@ -197,9 +197,59 @@ void main() {
   test('a created profile that is already listed is not added twice', () async {
     await profiles.load();
     server.on('POST', '/api/profiles', {'ok': true, 'name': 'work'});
+    final listing = Completer<FakeResponse>();
+    server.onRequest('GET', '/api/profiles', (_) => listing.future);
+    final seen = <List<String>>[];
+    profiles.addListener(
+      () => seen.add([for (final p in profiles.profiles) p.name]),
+    );
 
-    await profiles.create('work');
+    final created = profiles.create('work');
+    await pumpEventQueue();
 
+    // The duplicate would be visible until the read that follows answers.
     expect(profiles.profiles.where((p) => p.name == 'work'), hasLength(1));
+    expect(
+      seen.where((names) => names.where((n) => n == 'work').length > 1),
+      isEmpty,
+    );
+
+    listing.complete((
+      status: 200,
+      body: profileListBody([
+        profileRow(name: 'default', isDefault: true),
+        profileRow(name: 'work'),
+      ]),
+    ));
+    await created;
+    expect(profiles.profiles.where((p) => p.name == 'work'), hasLength(1));
+  });
+
+  test('a listing that started before the create cannot erase it', () async {
+    final stale = Completer<FakeResponse>();
+    server.onRequest('GET', '/api/profiles', (_) => stale.future);
+    final loading = profiles.load();
+    await pumpEventQueue();
+
+    server.on('POST', '/api/profiles', {'ok': true, 'name': 'writer'});
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([
+        profileRow(name: 'default', isDefault: true),
+        profileRow(name: 'writer'),
+      ]),
+    );
+    await profiles.create('writer');
+    expect(profiles.profiles.map((p) => p.name), contains('writer'));
+
+    // The read that started first answers last, with the list from before.
+    stale.complete((
+      status: 200,
+      body: profileListBody([profileRow(name: 'default', isDefault: true)]),
+    ));
+    await loading;
+
+    expect(profiles.profiles.map((p) => p.name), contains('writer'));
   });
 }

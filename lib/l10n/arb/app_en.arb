@@ -5757,6 +5757,10 @@
   "@profilesCreateFailed": {
     "description": "Snack bar when a new profile could not be made and the server gave no reason."
   },
+  "profilesCreateFailedTitle": "Could not create the profile",
+  "@profilesCreateFailedTitle": {
+    "description": "Title of the dialog that shows the dashboard's own reason for refusing a new profile."
+  },
   "profilesCreateRefused": "Could not create the profile: the server answered {status}.",
   "@profilesCreateRefused": {
     "description": "Snack bar when a new profile could not be made and the server's answer held no reason of its own. {status} is the HTTP status code.",
@@ -5766,9 +5770,9 @@
       }
     }
   },
-  "profilesCreateUnanswered": "Could not create the profile: the server did not answer.",
-  "@profilesCreateUnanswered": {
-    "description": "Snack bar when a new profile could not be made because the request never reached the server or its answer never came back."
+  "profilesCreateUnconfirmed": "Couldn't confirm the profile was created. Check the profile list.",
+  "@profilesCreateUnconfirmed": {
+    "description": "Snack bar when the answer to a create never came back, so the profile may or may not exist. The app never sends the create again."
   },
   "profilesRecipientChoose": "Choose a recipient",
   "@profilesRecipientChoose": {
