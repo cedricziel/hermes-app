@@ -15,12 +15,12 @@ ArtifactTelemetry artifactTelemetryOf(BuildContext context) {
   var events = _noop;
   try {
     crumbs = context.read<Breadcrumbs>();
-  } on Object {
+  } on ProviderNotFoundException {
     // Telemetry is off.
   }
   try {
     events = context.read<AppEventLogger>();
-  } on Object {
+  } on ProviderNotFoundException {
     // Telemetry is off.
   }
   return (crumbs: crumbs, events: events);

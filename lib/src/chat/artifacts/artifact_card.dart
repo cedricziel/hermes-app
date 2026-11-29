@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../files/widgets/safe_path_text.dart' show wellFormedText;
 import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
+import '../../theme/focus_ring.dart';
 import '../../theme/hermes_theme.dart';
 import 'artifact_display.dart';
 import 'artifact_index.dart';
@@ -31,66 +32,69 @@ class ArtifactCard extends StatelessWidget {
     final l10n = context.l10n;
     final title = wellFormedText(artifactDisplayTitle(context, artifact));
     final kind = artifactKindLabel(context, artifact.kind);
-    final lines = l10n.artifactCardLines(artifact.lineCount);
+    final lines = l10n.chatArtifactCardLines(artifact.lineCount);
     final language = artifact.language;
     final meta = language.isEmpty || language == artifact.kind.name
         ? '$kind · $lines'
         : '$kind · ${language.toUpperCase()} · $lines';
     return Semantics(
       button: true,
-      label: '$title, $meta, ${l10n.artifactCardOpen}',
+      label: '$title, $meta, ${l10n.chatArtifactCardOpen}',
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Material(
           type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(kHermesRadius),
-            onTap: () => _open(context),
-            child: Ink(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(kHermesRadius),
-                border: Border.all(color: scheme.outlineVariant),
-                color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  AppIcon(
-                    AppIcons.artifact,
-                    size: 20,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleSmall,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          meta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+          child: FocusRing(
+            radius: kHermesRadius - 2,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(kHermesRadius),
+              onTap: () => _open(context),
+              child: Ink(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(kHermesRadius),
+                  border: Border.all(color: scheme.outlineVariant),
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                ),
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    AppIcon(
+                      AppIcons.artifact,
+                      size: 20,
+                      color: scheme.onSurfaceVariant,
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  AppIcon(
-                    AppIcons.chevronRight,
-                    size: 18,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleSmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            meta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    AppIcon(
+                      AppIcons.chevronRight,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

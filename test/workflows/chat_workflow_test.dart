@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hermes_app/src/api/hermes_repositories.dart';
+import 'package:hermes_app/src/chat/artifacts/artifact_card.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/chat_screen.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
@@ -33,6 +34,18 @@ const _longTitle =
 const _unbroken =
     'https://staging.example.internal/api/v2/jobs/2f9d6c1e-7a4b-4c1f-9e0d-'
     '5b7a1c3e8f42/artifacts/nightly-backup-analytics-warehouse-2026-09-19.tar.zst';
+
+/// A model-written page long enough to become an artifact: an HTML document
+/// over the 1,000-character threshold, with a title the card shows.
+String _artifactPage() {
+  final rows = [
+    for (var i = 1; i <= 40; i++)
+      '<tr><td>Region $i</td><td>${i * 37}.42M</td><td>${i * 11}%</td></tr>',
+  ].join('\n');
+  return '<!DOCTYPE html>\n<html>\n<head><title>Q3 revenue by region</title>'
+      '</head>\n<body>\n<h1>Q3 revenue</h1>\n<table>\n$rows\n</table>\n'
+      '</body>\n</html>';
+}
 
 /// A conversation on a phone and on a desktop: reading history, sending a
 /// message, and answering what the agent asks along the way.
@@ -627,6 +640,25 @@ void main() {
       });
     }
 
+    testWidgets('$name: a long reply becomes an artifact', (tester) async {
+      final shots = ScreenshotRecorder('chat-artifact-$name');
+      await pumpChat(tester, shots, size: size);
+      final reply = await startReply(
+        tester,
+        's1',
+        'Show me the revenue dashboard as a page.',
+      );
+      final page = _artifactPage();
+      final text = 'Here it is, ready to open.\n\n```html\n$page\n```\n';
+      await emit(tester, reply, const ReplyStarted(), settle: false);
+      await emit(tester, reply, ReplyCompleted(text));
+      await shots.capture(tester, 'artifact-card');
+      expect(find.byType(ArtifactCard), findsOneWidget);
+      await tester.tap(find.byType(ArtifactCard));
+      await tester.pumpAndSettle();
+      await shots.capture(tester, 'artifact-viewer');
+    });
+
     testWidgets('$name: dark theme', (tester) async {
       final shots = ScreenshotRecorder('chat-$name-dark');
       await pumpChat(tester, shots, size: size, brightness: Brightness.dark);
@@ -638,6 +670,20 @@ void main() {
       await shots.capture(tester, 'approval-requested');
       await emit(tester, reply, const ClarifyRequested(clarify));
       await shots.capture(tester, 'clarify-requested');
+    });
+
+    testWidgets('$name: an artifact in dark', (tester) async {
+      final shots = ScreenshotRecorder('chat-artifact-$name-dark');
+      await pumpChat(tester, shots, size: size, brightness: Brightness.dark);
+      final reply = await startReply(tester, 's1', 'Draw it as a page.');
+      final page = _artifactPage();
+      final text = 'Here it is.\n\n```html\n$page\n```\n';
+      await emit(tester, reply, const ReplyStarted(), settle: false);
+      await emit(tester, reply, ReplyCompleted(text));
+      await shots.capture(tester, 'artifact-card');
+      await tester.tap(find.byType(ArtifactCard));
+      await tester.pumpAndSettle();
+      await shots.capture(tester, 'artifact-viewer');
     });
   }
 

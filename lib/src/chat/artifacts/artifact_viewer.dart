@@ -11,6 +11,7 @@ import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/app_markdown_theme.dart';
 import '../../widgets/bounded_markdown.dart';
+import '../../widgets/named_icon_button.dart';
 import '../../widgets/hermes_code_block.dart';
 import '../media/file_export.dart';
 import 'artifact_display.dart';
@@ -56,13 +57,7 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
   @override
   void dispose() {
     final temp = _temp;
-    if (temp != null) {
-      try {
-        temp.delete().ignore();
-      } on Object {
-        // A temp file is best effort.
-      }
-    }
+    if (temp != null) temp.delete().ignore();
     super.dispose();
   }
 
@@ -72,9 +67,9 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
     final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: l10n.artifactViewerClose,
-          icon: const AppIcon(AppIcons.close),
+        leading: NamedIconButton(
+          label: l10n.chatArtifactViewerClose,
+          icon: AppIcons.close,
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text(
@@ -83,20 +78,20 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          IconButton(
-            tooltip: l10n.artifactViewerCopy,
-            icon: const AppIcon(AppIcons.copy),
+          NamedIconButton(
+            label: l10n.chatArtifactViewerCopy,
+            icon: AppIcons.copy,
             onPressed: _copy,
           ),
-          IconButton(
-            tooltip: l10n.artifactViewerSave,
-            icon: const AppIcon(AppIcons.download),
+          NamedIconButton(
+            label: l10n.chatArtifactViewerSave,
+            icon: AppIcons.download,
             onPressed: _save,
           ),
           if (_canShare)
-            IconButton(
-              tooltip: l10n.artifactViewerShare,
-              icon: const AppIcon(AppIcons.attach),
+            NamedIconButton(
+              label: l10n.chatArtifactViewerShare,
+              icon: AppIcons.attach,
               onPressed: _share,
             ),
         ],
@@ -120,20 +115,23 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          IconButton(
-            tooltip: l10n.artifactViewerPrevious,
-            icon: const AppIcon(AppIcons.chevronLeft),
+          NamedIconButton(
+            label: l10n.chatArtifactViewerPrevious,
+            icon: AppIcons.chevronLeft,
             onPressed: _index > 0 ? () => setState(() => _index--) : null,
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Text(
-              l10n.artifactViewerVersion(_index + 1, widget.versions.length),
+              l10n.chatArtifactViewerVersion(
+                _index + 1,
+                widget.versions.length,
+              ),
             ),
           ),
-          IconButton(
-            tooltip: l10n.artifactViewerNext,
-            icon: const AppIcon(AppIcons.chevronRight),
+          NamedIconButton(
+            label: l10n.chatArtifactViewerNext,
+            icon: AppIcons.chevronRight,
             onPressed: _index < widget.versions.length - 1
                 ? () => setState(() => _index++)
                 : null,
@@ -175,7 +173,7 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
     Clipboard.setData(ClipboardData(text: _artifact.body));
     telemetry.events('artifact.copied', {'kind': _artifact.kind.name});
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.artifactViewerCopied)));
+        .showSnackBar(SnackBar(content: Text(l10n.chatArtifactViewerCopied)));
   }
 
   Future<void> _save() async {
@@ -195,10 +193,10 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
           'how': 'save',
         });
       }
-    } on Object {
+    } on Exception {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.artifactSaveFailed)));
+          .showSnackBar(SnackBar(content: Text(l10n.chatArtifactSaveFailed)));
     }
   }
 
@@ -218,11 +216,11 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
         'kind': artifact.kind.name,
         'how': 'share',
       });
-    } on Object {
+    } on Exception {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.artifactSaveFailed)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.chatArtifactSaveFailed)),
+      );
     }
   }
 }
