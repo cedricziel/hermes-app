@@ -30,13 +30,15 @@ class WebhookCreate {
 
     this.skills = const [],
 
-    this.deliver = 'log',
+    this.deliver,
 
     this.deliverOnly = false,
 
     this.deliverChatId,
 
     this.secret,
+
+    this.signature,
   });
 
   @JsonKey(name: r'name', required: true, includeIfNull: false)
@@ -67,12 +69,7 @@ class WebhookCreate {
   )
   final List<String>? skills;
 
-  @JsonKey(
-    defaultValue: 'log',
-    name: r'deliver',
-    required: false,
-    includeIfNull: false,
-  )
+  @JsonKey(name: r'deliver', required: false, includeIfNull: false)
   final String? deliver;
 
   @JsonKey(
@@ -89,6 +86,14 @@ class WebhookCreate {
   @JsonKey(name: r'secret', required: false, includeIfNull: false)
   final String? secret;
 
+  @JsonKey(
+    name: r'signature',
+    required: false,
+    includeIfNull: false,
+    unknownEnumValue: WebhookCreateSignatureEnum.unknownDefaultOpenApi,
+  )
+  final WebhookCreateSignatureEnum? signature;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -102,7 +107,8 @@ class WebhookCreate {
           other.deliver == deliver &&
           other.deliverOnly == deliverOnly &&
           other.deliverChatId == deliverChatId &&
-          other.secret == secret;
+          other.secret == secret &&
+          other.signature == signature;
 
   @override
   int get hashCode =>
@@ -115,7 +121,8 @@ class WebhookCreate {
       deliver.hashCode +
       deliverOnly.hashCode +
       (deliverChatId == null ? 0 : deliverChatId.hashCode) +
-      (secret == null ? 0 : secret.hashCode);
+      (secret == null ? 0 : secret.hashCode) +
+      (signature == null ? 0 : signature.hashCode);
 
   factory WebhookCreate.fromJson(Map<String, dynamic> json) =>
       _$WebhookCreateFromJson(json);
@@ -126,4 +133,24 @@ class WebhookCreate {
   String toString() {
     return toJson().toString();
   }
+}
+
+enum WebhookCreateSignatureEnum {
+  @JsonValue(r'generic')
+  generic(r'generic'),
+  @JsonValue(r'github')
+  github(r'github'),
+  @JsonValue(r'gitlab')
+  gitlab(r'gitlab'),
+  @JsonValue(r'linear')
+  linear(r'linear'),
+  @JsonValue(r'unknown_default_open_api')
+  unknownDefaultOpenApi(r'unknown_default_open_api');
+
+  const WebhookCreateSignatureEnum(this.value);
+
+  final String value;
+
+  @override
+  String toString() => value;
 }

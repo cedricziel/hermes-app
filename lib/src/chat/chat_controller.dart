@@ -1236,7 +1236,13 @@ class ChatController extends ChangeNotifier with SafeNotifier {
           ..title = fresh.title
           ..named = fresh.named
           ..pinned = fresh.pinned
-          ..updatedAt = fresh.updatedAt;
+          ..updatedAt = fresh.updatedAt
+          ..runtimeRevision = newerRuntimeRevision(
+            thread.runtimeRevision,
+            fresh.runtimeRevision,
+          )
+          ..runtimeGeneration =
+              fresh.runtimeGeneration ?? thread.runtimeGeneration;
         // The open chat was marked read when it opened; the list may be older.
         if (thread.id != _selectedId) thread.unread = fresh.unread;
       }
@@ -1922,9 +1928,19 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     thread.unread = false;
     unawaited(
       repository
-          .markRead(thread.id, profile: _profile)
+          .markRead(
+            thread.id,
+            profile: _profile,
+            revision: thread.runtimeRevision,
+            generation: thread.runtimeGeneration,
+          )
           .then<void>(
-            (_) {},
+            (written) {
+              thread
+                ..runtimeRevision = written.revision ?? thread.runtimeRevision
+                ..runtimeGeneration =
+                    written.generation ?? thread.runtimeGeneration;
+            },
             onError: (Object e) {
               thread.unread = true;
               events('chat.mark_read_failed', {

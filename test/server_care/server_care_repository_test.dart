@@ -306,6 +306,22 @@ void main() {
       expect(f.message, isNull);
     });
 
+    test('an uninitialized store reads as a window with no usage', () async {
+      server.on('GET', '/api/analytics/usage', {
+        'detail':
+            "Session store is not initialized. Start this profile's "
+            'gateway to initialize it.',
+      }, status: 503);
+
+      final report = ok(
+        await repo.usage(profile: 'p', days: 7, today: DateTime(2026, 11, 14)),
+      );
+
+      expect(report.days, hasLength(7));
+      expect(report.days.last.day, DateTime.utc(2026, 11, 14));
+      expect(report.isEmpty, isTrue);
+    });
+
     test('a 200 that is not an object is unreadable', () async {
       server.on('GET', '/api/hermes/update/check', ['x']);
       expect(failed(await repo.checkUpdate()).kind, CareFailureKind.unreadable);

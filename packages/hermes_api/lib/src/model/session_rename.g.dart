@@ -7,6 +7,12 @@ part of 'session_rename.dart';
 // **************************************************************************
 
 abstract class _$SessionRenameCWProxy {
+  SessionRename requestId(String? requestId);
+
+  SessionRename expectedRevision(int? expectedRevision);
+
+  SessionRename expectedGeneration(int? expectedGeneration);
+
   SessionRename title(String? title);
 
   SessionRename archived(bool? archived);
@@ -28,6 +34,9 @@ abstract class _$SessionRenameCWProxy {
   /// SessionRename(...).copyWith(id: 12, name: "My name")
   /// ```
   SessionRename call({
+    String? requestId,
+    int? expectedRevision,
+    int? expectedGeneration,
     String? title,
     bool? archived,
     bool? hidden,
@@ -43,6 +52,17 @@ class _$SessionRenameCWProxyImpl implements _$SessionRenameCWProxy {
   const _$SessionRenameCWProxyImpl(this._value);
 
   final SessionRename _value;
+
+  @override
+  SessionRename requestId(String? requestId) => call(requestId: requestId);
+
+  @override
+  SessionRename expectedRevision(int? expectedRevision) =>
+      call(expectedRevision: expectedRevision);
+
+  @override
+  SessionRename expectedGeneration(int? expectedGeneration) =>
+      call(expectedGeneration: expectedGeneration);
 
   @override
   SessionRename title(String? title) => call(title: title);
@@ -72,6 +92,9 @@ class _$SessionRenameCWProxyImpl implements _$SessionRenameCWProxy {
   /// ```
   @override
   SessionRename call({
+    Object? requestId = const $CopyWithPlaceholder(),
+    Object? expectedRevision = const $CopyWithPlaceholder(),
+    Object? expectedGeneration = const $CopyWithPlaceholder(),
     Object? title = const $CopyWithPlaceholder(),
     Object? archived = const $CopyWithPlaceholder(),
     Object? hidden = const $CopyWithPlaceholder(),
@@ -80,6 +103,18 @@ class _$SessionRenameCWProxyImpl implements _$SessionRenameCWProxy {
     Object? profile = const $CopyWithPlaceholder(),
   }) {
     return SessionRename(
+      requestId: requestId == const $CopyWithPlaceholder()
+          ? _value.requestId
+          // ignore: cast_nullable_to_non_nullable
+          : requestId as String?,
+      expectedRevision: expectedRevision == const $CopyWithPlaceholder()
+          ? _value.expectedRevision
+          // ignore: cast_nullable_to_non_nullable
+          : expectedRevision as int?,
+      expectedGeneration: expectedGeneration == const $CopyWithPlaceholder()
+          ? _value.expectedGeneration
+          // ignore: cast_nullable_to_non_nullable
+          : expectedGeneration as int?,
       title: title == const $CopyWithPlaceholder()
           ? _value.title
           // ignore: cast_nullable_to_non_nullable
@@ -120,20 +155,41 @@ extension $SessionRenameCopyWith on SessionRename {
 // **************************************************************************
 
 SessionRename _$SessionRenameFromJson(Map<String, dynamic> json) =>
-    $checkedCreate('SessionRename', json, ($checkedConvert) {
-      final val = SessionRename(
-        title: $checkedConvert('title', (v) => v as String?),
-        archived: $checkedConvert('archived', (v) => v as bool?),
-        hidden: $checkedConvert('hidden', (v) => v as bool?),
-        pinned: $checkedConvert('pinned', (v) => v as bool?),
-        unread: $checkedConvert('unread', (v) => v as bool?),
-        profile: $checkedConvert('profile', (v) => v as String?),
-      );
-      return val;
-    });
+    $checkedCreate(
+      'SessionRename',
+      json,
+      ($checkedConvert) {
+        final val = SessionRename(
+          requestId: $checkedConvert('request_id', (v) => v as String?),
+          expectedRevision: $checkedConvert(
+            'expected_revision',
+            (v) => (v as num?)?.toInt(),
+          ),
+          expectedGeneration: $checkedConvert(
+            'expected_generation',
+            (v) => (v as num?)?.toInt(),
+          ),
+          title: $checkedConvert('title', (v) => v as String?),
+          archived: $checkedConvert('archived', (v) => v as bool?),
+          hidden: $checkedConvert('hidden', (v) => v as bool?),
+          pinned: $checkedConvert('pinned', (v) => v as bool?),
+          unread: $checkedConvert('unread', (v) => v as bool?),
+          profile: $checkedConvert('profile', (v) => v as String?),
+        );
+        return val;
+      },
+      fieldKeyMap: const {
+        'requestId': 'request_id',
+        'expectedRevision': 'expected_revision',
+        'expectedGeneration': 'expected_generation',
+      },
+    );
 
 Map<String, dynamic> _$SessionRenameToJson(SessionRename instance) =>
     <String, dynamic>{
+      'request_id': ?instance.requestId,
+      'expected_revision': ?instance.expectedRevision,
+      'expected_generation': ?instance.expectedGeneration,
       'title': ?instance.title,
       'archived': ?instance.archived,
       'hidden': ?instance.hidden,

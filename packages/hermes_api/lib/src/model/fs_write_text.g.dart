@@ -11,6 +11,8 @@ abstract class _$FsWriteTextCWProxy {
 
   FsWriteText content(String content);
 
+  FsWriteText sessionId(String? sessionId);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `FsWriteText(...).copyWith.fieldName(value)`.
@@ -19,7 +21,7 @@ abstract class _$FsWriteTextCWProxy {
   /// ```dart
   /// FsWriteText(...).copyWith(id: 12, name: "My name")
   /// ```
-  FsWriteText call({String path, String content});
+  FsWriteText call({String path, String content, String? sessionId});
 }
 
 /// Callable proxy for `copyWith` functionality.
@@ -35,6 +37,9 @@ class _$FsWriteTextCWProxyImpl implements _$FsWriteTextCWProxy {
   @override
   FsWriteText content(String content) => call(content: content);
 
+  @override
+  FsWriteText sessionId(String? sessionId) => call(sessionId: sessionId);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `FsWriteText(...).copyWith.fieldName(value)`.
@@ -47,6 +52,7 @@ class _$FsWriteTextCWProxyImpl implements _$FsWriteTextCWProxy {
   FsWriteText call({
     Object? path = const $CopyWithPlaceholder(),
     Object? content = const $CopyWithPlaceholder(),
+    Object? sessionId = const $CopyWithPlaceholder(),
   }) {
     return FsWriteText(
       path: path == const $CopyWithPlaceholder() || path == null
@@ -57,6 +63,10 @@ class _$FsWriteTextCWProxyImpl implements _$FsWriteTextCWProxy {
           ? _value.content
           // ignore: cast_nullable_to_non_nullable
           : content as String,
+      sessionId: sessionId == const $CopyWithPlaceholder()
+          ? _value.sessionId
+          // ignore: cast_nullable_to_non_nullable
+          : sessionId as String?,
     );
   }
 }
@@ -78,9 +88,14 @@ FsWriteText _$FsWriteTextFromJson(Map<String, dynamic> json) =>
       final val = FsWriteText(
         path: $checkedConvert('path', (v) => v as String),
         content: $checkedConvert('content', (v) => v as String),
+        sessionId: $checkedConvert('session_id', (v) => v as String?),
       );
       return val;
-    });
+    }, fieldKeyMap: const {'sessionId': 'session_id'});
 
 Map<String, dynamic> _$FsWriteTextToJson(FsWriteText instance) =>
-    <String, dynamic>{'path': instance.path, 'content': instance.content};
+    <String, dynamic>{
+      'path': instance.path,
+      'content': instance.content,
+      'session_id': ?instance.sessionId,
+    };

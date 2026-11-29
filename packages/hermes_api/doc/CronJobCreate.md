@@ -24,6 +24,10 @@ Name | Type | Description | Notes
 **enabledToolsets** | **List&lt;String&gt;** |  | [optional] 
 **workdir** | **String** |  | [optional] 
 **noAgent** | **bool** |  | [optional] [default to false]
+**timezone** | **String** |  | [optional] 
+**graceMinutes** | **Object** |  | [optional] 
+**catchUp** | **bool** |  | [optional] 
+**wrapResponse** | **bool** |  | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

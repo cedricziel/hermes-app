@@ -31,6 +31,13 @@ Known generator limitations worked around here:
    names enum values after their text, so `""` becomes a member with no
    name (`CustomEndpointUpdateApiModeEnum.`). Dropping the `enum` leaves a
    plain `String`, which still accepts every value.
+5. A model with an enum nested in an `anyOf` and another string property
+   with a `default`, such as `WebhookCreate` (`signature` is
+   `anyOf: [enum, null]`, `deliver` defaults to `"log"`). The template
+   renders that default through the enum (`defaultValue:
+   WebhookCreateSignatureEnum.log`, a member that does not exist) and the
+   generated sources do not compile. Dropping the `default` is safe: the
+   field stays nullable and the server applies its own default.
 """
 
 import json
@@ -93,6 +100,10 @@ def patch(spec: dict) -> dict:
 
     for model_name in ("MoaConfigPayload", "MoaPresetPayload"):
         schemas[model_name]["properties"]["aggregator"].pop("default", None)
+
+    # See fix 5: the one model where an anyOf-wrapped enum captures another
+    # property's string default.
+    schemas["WebhookCreate"]["properties"]["deliver"].pop("default", None)
 
     _drop_composed_any(schemas)
     _drop_mixed_primitives(schemas)

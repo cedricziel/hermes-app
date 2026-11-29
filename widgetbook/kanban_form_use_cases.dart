@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_fields.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_quick_add.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_edit_fields.dart';
 import 'package:widgetbook/widgetbook.dart';
 
@@ -8,6 +9,23 @@ import 'frame.dart';
 WidgetbookNode kanbanFormFieldsNode() => WidgetbookFolder(
   name: 'Kanban form fields',
   children: [
+    WidgetbookComponent(
+      name: 'Quick add',
+      useCases: [
+        ...onEachPlatform(
+          'Empty',
+          (_) => frame(
+            SizedBox(
+              width: 260,
+              child: KanbanQuickAdd(
+                hint: 'Add a card',
+                onSubmit: (_) async => true,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
     WidgetbookComponent(
       name: 'Task editing',
       useCases: [

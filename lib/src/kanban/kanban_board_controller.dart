@@ -169,6 +169,10 @@ class KanbanBoardController extends ChangeNotifier {
     if (_submittedSlugs.remove(slug)) notifyListeners();
   }
 
+  /// The selected board's entry in the board list, with its workspace
+  /// defaults; null while the list has not loaded or does not know it.
+  KanbanBoardInfo? get boardInfo =>
+      _boards.where((b) => b.slug == _boardSlug).firstOrNull;
   Object? get error => _error;
   bool get loading => _loading;
 

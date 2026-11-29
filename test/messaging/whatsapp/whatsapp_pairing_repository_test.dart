@@ -41,10 +41,12 @@ void main() {
       final request = server.requests.single;
       expect(request.path, waStartPath);
       expect(request.queryParameters, isEmpty);
+      // The start body carries the server's `reset_session` default.
       expect(jsonBody(request), {
         'mode': 'self-chat',
         'allowed_users': '+15555550100',
         'profile': 'atlas',
+        'reset_session': false,
       });
     });
 
@@ -52,7 +54,10 @@ void main() {
       server.on('POST', waStartPath, waStartFresh);
       await HermesMessagingRepository(server.client().raw)
           .startWhatsAppPairing(mode: WhatsAppMode.bot);
-      expect(jsonBody(server.requests.single), {'mode': 'bot'});
+      expect(jsonBody(server.requests.single), {
+        'mode': 'bot',
+        'reset_session': false,
+      });
     });
 
     test('a fresh start is working, with the id and the deadline', () async {

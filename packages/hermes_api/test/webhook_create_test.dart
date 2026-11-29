@@ -37,7 +37,7 @@ void main() {
       // TODO
     });
 
-    // String deliver (default value: 'log')
+    // String deliver
     test('to test the property `deliver`', () async {
       // TODO
     });
@@ -54,6 +54,11 @@ void main() {
 
     // String secret
     test('to test the property `secret`', () async {
+      // TODO
+    });
+
+    // String signature
+    test('to test the property `signature`', () async {
       // TODO
     });
   });

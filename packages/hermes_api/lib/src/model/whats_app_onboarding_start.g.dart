@@ -13,6 +13,8 @@ abstract class _$WhatsAppOnboardingStartCWProxy {
 
   WhatsAppOnboardingStart profile(String? profile);
 
+  WhatsAppOnboardingStart resetSession(bool? resetSession);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `WhatsAppOnboardingStart(...).copyWith.fieldName(value)`.
@@ -25,6 +27,7 @@ abstract class _$WhatsAppOnboardingStartCWProxy {
     String? mode,
     String? allowedUsers,
     String? profile,
+    bool? resetSession,
   });
 }
 
@@ -46,6 +49,10 @@ class _$WhatsAppOnboardingStartCWProxyImpl
   @override
   WhatsAppOnboardingStart profile(String? profile) => call(profile: profile);
 
+  @override
+  WhatsAppOnboardingStart resetSession(bool? resetSession) =>
+      call(resetSession: resetSession);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `WhatsAppOnboardingStart(...).copyWith.fieldName(value)`.
@@ -59,6 +66,7 @@ class _$WhatsAppOnboardingStartCWProxyImpl
     Object? mode = const $CopyWithPlaceholder(),
     Object? allowedUsers = const $CopyWithPlaceholder(),
     Object? profile = const $CopyWithPlaceholder(),
+    Object? resetSession = const $CopyWithPlaceholder(),
   }) {
     return WhatsAppOnboardingStart(
       mode: mode == const $CopyWithPlaceholder()
@@ -73,6 +81,10 @@ class _$WhatsAppOnboardingStartCWProxyImpl
           ? _value.profile
           // ignore: cast_nullable_to_non_nullable
           : profile as String?,
+      resetSession: resetSession == const $CopyWithPlaceholder()
+          ? _value.resetSession
+          // ignore: cast_nullable_to_non_nullable
+          : resetSession as bool?,
     );
   }
 }
@@ -91,14 +103,26 @@ extension $WhatsAppOnboardingStartCopyWith on WhatsAppOnboardingStart {
 
 WhatsAppOnboardingStart _$WhatsAppOnboardingStartFromJson(
   Map<String, dynamic> json,
-) => $checkedCreate('WhatsAppOnboardingStart', json, ($checkedConvert) {
-  final val = WhatsAppOnboardingStart(
-    mode: $checkedConvert('mode', (v) => v as String?),
-    allowedUsers: $checkedConvert('allowed_users', (v) => v as String?),
-    profile: $checkedConvert('profile', (v) => v as String?),
-  );
-  return val;
-}, fieldKeyMap: const {'allowedUsers': 'allowed_users'});
+) => $checkedCreate(
+  'WhatsAppOnboardingStart',
+  json,
+  ($checkedConvert) {
+    final val = WhatsAppOnboardingStart(
+      mode: $checkedConvert('mode', (v) => v as String?),
+      allowedUsers: $checkedConvert('allowed_users', (v) => v as String?),
+      profile: $checkedConvert('profile', (v) => v as String?),
+      resetSession: $checkedConvert(
+        'reset_session',
+        (v) => v as bool? ?? false,
+      ),
+    );
+    return val;
+  },
+  fieldKeyMap: const {
+    'allowedUsers': 'allowed_users',
+    'resetSession': 'reset_session',
+  },
+);
 
 Map<String, dynamic> _$WhatsAppOnboardingStartToJson(
   WhatsAppOnboardingStart instance,
@@ -106,4 +130,5 @@ Map<String, dynamic> _$WhatsAppOnboardingStartToJson(
   'mode': ?instance.mode,
   'allowed_users': ?instance.allowedUsers,
   'profile': ?instance.profile,
+  'reset_session': ?instance.resetSession,
 };

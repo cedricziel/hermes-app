@@ -12,6 +12,11 @@ void main() {
       // TODO
     });
 
+    // String soul
+    test('to test the property `soul`', () async {
+      // TODO
+    });
+
     // String cloneFrom
     test('to test the property `cloneFrom`', () async {
       // TODO
@@ -59,6 +64,16 @@ void main() {
 
     // List<String> keepSkills (default value: [])
     test('to test the property `keepSkills`', () async {
+      // TODO
+    });
+
+    // bool mirrorCredentials (default value: true)
+    test('to test the property `mirrorCredentials`', () async {
+      // TODO
+    });
+
+    // bool shareAuth (default value: true)
+    test('to test the property `shareAuth`', () async {
       // TODO
     });
 

@@ -3947,17 +3947,63 @@
   "@kanbanCreateAssignment": {
     "description": "Header of the new task form section that holds the assignee and the model."
   },
+  "kanbanCreateDependencies": "Dependencies",
+  "@kanbanCreateDependencies": {
+    "description": "Header of the new task form section that picks the new task's parent."
+  },
   "kanbanCreateEstimate": "Estimate the work",
   "@kanbanCreateEstimate": {
     "description": "Row on the new task form that asks the plugin for a rough size of the task; it shows the result below."
+  },
+  "kanbanCreateGoalMode": "Goal mode",
+  "@kanbanCreateGoalMode": {
+    "description": "Switch on the new task form: the worker keeps going until the task's goal is met."
+  },
+  "kanbanCreateGoalModeHint": "The worker keeps going until the task’s goal is met.",
+  "@kanbanCreateGoalModeHint": {
+    "description": "Line under the goal mode switch on the new task form, saying what the switch does."
+  },
+  "kanbanCreateIn": "New task in {status}",
+  "@kanbanCreateIn": {
+    "description": "Title of the new task form when it was opened from a column, naming that column, such as Todo.",
+    "placeholders": {
+      "status": {
+        "type": "String",
+        "example": "Todo"
+      }
+    }
   },
   "kanbanCreateModelFooter": "Leave the model empty for the profile default.",
   "@kanbanCreateModelFooter": {
     "description": "Footer under the free-text model field of the new task form, shown when the plugin lists no models."
   },
+  "kanbanCreateNoParent": "— no parent —",
+  "@kanbanCreateNoParent": {
+    "description": "Choice in the new task form's parent menu that leaves the task without a parent."
+  },
+  "kanbanCreateParent": "Parent task",
+  "@kanbanCreateParent": {
+    "description": "Label of the menu on the new task form that picks the task's parent."
+  },
+  "kanbanCreateParentFooter": "The task stays blocked until the parent is done.",
+  "@kanbanCreateParentFooter": {
+    "description": "Footer under the new task form's parent menu, saying what a parent does."
+  },
+  "kanbanCreateSkills": "Skills",
+  "@kanbanCreateSkills": {
+    "description": "Label of the skills field on the new task form."
+  },
+  "kanbanCreateSkillsPlaceholder": "Optional, comma-separated",
+  "@kanbanCreateSkillsPlaceholder": {
+    "description": "Placeholder of the skills field on the new task form: it takes one or more skill names separated by commas."
+  },
   "kanbanCreateStartAs": "Start as",
   "@kanbanCreateStartAs": {
     "description": "Header of the new task form section that picks the status a new task starts in (triage or to-do)."
+  },
+  "kanbanCreateWorkspace": "Workspace",
+  "@kanbanCreateWorkspace": {
+    "description": "Label of the menu on the new task form that picks the workspace kind (temporary, git worktree, existing directory)."
   },
   "kanbanDelete": "Delete",
   "@kanbanDelete": {
@@ -4251,6 +4297,20 @@
   "kanbanOrchestrationTitle": "Orchestration",
   "@kanbanOrchestrationTitle": {
     "description": "Title of the dialog that edits how Kanban tasks are split up and picked up."
+  },
+  "kanbanQuickAddHint": "Add a card",
+  "@kanbanQuickAddHint": {
+    "description": "Placeholder of the one-line add field at the end of a Kanban column's cards."
+  },
+  "kanbanQuickAddTo": "Add a task to {status}",
+  "@kanbanQuickAddTo": {
+    "description": "Accessibility name of the add button in a Kanban column's header, naming the column, such as Ready.",
+    "placeholders": {
+      "status": {
+        "type": "String",
+        "example": "Ready"
+      }
+    }
   },
   "kanbanRefreshAction": "Refresh",
   "@kanbanRefreshAction": {
@@ -4661,6 +4721,40 @@
   "kanbanWorkersTitle": "Active workers",
   "@kanbanWorkersTitle": {
     "description": "Title of the page that lists the workers running tasks now."
+  },
+  "kanbanWorkspaceDir": "Existing directory",
+  "@kanbanWorkspaceDir": {
+    "description": "Workspace kind on the new task form: the task works in a directory that stays after it completes."
+  },
+  "kanbanWorkspacePath": "Workspace path",
+  "@kanbanWorkspacePath": {
+    "description": "Label of the path field on the new task form, shown for the git worktree and existing directory workspace kinds."
+  },
+  "kanbanWorkspacePathHint": "Leave empty to use the board’s folder.",
+  "@kanbanWorkspacePathHint": {
+    "description": "Hint under the workspace path field when the board has no folder of its own."
+  },
+  "kanbanWorkspacePathHintDir": "The board’s folder is {path}.",
+  "@kanbanWorkspacePathHintDir": {
+    "description": "Hint under the workspace path field: an empty path means the board's own folder, whose server path is shown.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/srv/app"
+      }
+    }
+  },
+  "kanbanWorkspaceScratch": "Temporary",
+  "@kanbanWorkspaceScratch": {
+    "description": "Workspace kind on the new task form: a temporary folder that is deleted when the task completes."
+  },
+  "kanbanWorkspaceScratchWarning": "This workspace and any files left in it are deleted when the task completes.",
+  "@kanbanWorkspaceScratchWarning": {
+    "description": "Warning under the workspace kind on the new task form while the temporary kind is chosen."
+  },
+  "kanbanWorkspaceWorktree": "Git worktree",
+  "@kanbanWorkspaceWorktree": {
+    "description": "Workspace kind on the new task form: the task works in a git worktree that stays after it completes."
   },
 
   "@@x-area-live_activities": "",

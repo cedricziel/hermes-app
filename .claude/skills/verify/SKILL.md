@@ -276,8 +276,8 @@ Then add a row to "Covered behaviour" below and run `scripts/verify.sh` twice.
   parallel, use another worktree.
 - The Linux build can rewrite tracked `linux/flutter/generated_plugin*`
   files: check `git status` and `git restore` them.
-- The first run installs Hermes with `npm ci`, which runs third-party install
-  scripts (as root in a container), as CI does.
+- The first run installs Hermes with upstream's pinned `pnpm` steps, which run
+  third-party install scripts (as root in a container), as CI does.
 - If isolation is unavailable (no `/proc`, cannot write `/tmp`, not Linux),
   do not run it; use `verify-in-app` on a Mac or report the check as not run.
 

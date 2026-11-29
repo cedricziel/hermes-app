@@ -13,6 +13,8 @@ on:
       - "pubspec.lock"
       - ".fvmrc"
       - "scripts/dev-backend.sh"
+      - "scripts/install-hermes.sh"
+      - "scripts/install-hermes-venv.sh"
       - "scripts/hermes_contracts.py"
       - "scripts/test_hermes_contracts.py"
       - "openapi/HERMES_REF"
@@ -26,6 +28,8 @@ on:
       - "pubspec.lock"
       - ".fvmrc"
       - "scripts/dev-backend.sh"
+      - "scripts/install-hermes.sh"
+      - "scripts/install-hermes-venv.sh"
       - "scripts/hermes_contracts.py"
       - "scripts/test_hermes_contracts.py"
       - "openapi/HERMES_REF"
@@ -87,20 +91,37 @@ jobs:
           path: ~/hermes-agent/hermes_cli/web_dist
           key: hermes-web-${{ steps.ref.outputs.sha }}
 
+      - name: Read the pinned tool versions
+        id: tools
+        run: |
+          python3 - <<'PY' >>"$GITHUB_OUTPUT"
+          import json, os, pathlib
+          lock = json.loads((pathlib.Path(os.environ["HOME"]) / "hermes-agent" / "pm" / "lock.json").read_text())
+          print(f"node={lock['packages']['node']['version']}")
+          print(f"pnpm={lock['packages']['pnpm']['version']}")
+          PY
+
       - uses: actions/setup-node@v7
         if: steps.web.outputs.cache-hit != 'true'
         with:
-          node-version: "24"
+          node-version: ${{ steps.tools.outputs.node }}
+
+      - uses: pnpm/action-setup@v4
+        if: steps.web.outputs.cache-hit != 'true'
+        with:
+          version: ${{ steps.tools.outputs.pnpm }}
 
       - name: Build the web UI
         if: steps.web.outputs.cache-hit != 'true'
         run: |
           cd "$HOME/hermes-agent"
-          npm ci --workspace web --include=dev --no-audit --no-fund
-          npm run build --workspace web
+          # Hermes pins Node and its package manager in pm/lock.json, and its
+          # root preinstall refuses npm.
+          node scripts/build/node-deps.mjs --source . --workspace web
+          node scripts/build/web.mjs
 
-      # Installing Hermes takes about ten seconds, and there is no lockfile
-      # here for a uv cache to key on.
+      # The checkout is a tarball outside the workspace, so the uv cache has no
+      # lockfile in the repository to key on here; installing takes seconds.
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: false
@@ -109,8 +130,7 @@ jobs:
       - name: Install Hermes Agent
         id: install
         run: |
-          uv venv --python 3.14 "$HOME/hermes-agent/.venv"
-          uv pip install --python "$HOME/hermes-agent/.venv/bin/python" -e "$HOME/hermes-agent[mcp]"
+          scripts/install-hermes-venv.sh "$HOME/hermes-agent" "$HOME/hermes-agent/.venv" --extra mcp
           echo "$HOME/hermes-agent/.venv/bin" >> "$GITHUB_PATH"
           echo "HERMES_WEB_DIST=$HOME/hermes-agent/hermes_cli/web_dist" >> "$GITHUB_ENV"
 

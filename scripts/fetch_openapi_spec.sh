@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Rebuilds openapi/hermes-agent.openapi.json from a hermes-agent commit,
 # branch or tag (default: main): installs that Hermes into a throwaway
-# virtualenv and dumps the dashboard's FastAPI schema in-process, with a
-# throwaway HERMES_HOME. A tarball has no history for Hermes to take its
-# version from, so the spec's info.version becomes the short commit SHA.
-# Regenerate packages/hermes_api afterwards.
+# virtualenv from the uv.lock it ships and dumps the dashboard's FastAPI
+# schema in-process, with a throwaway HERMES_HOME. A tarball has no history
+# for Hermes to take its version from, so the spec's info.version becomes the
+# short commit SHA. Regenerate packages/hermes_api afterwards.
 #
 #   scripts/fetch_openapi_spec.sh [ref]
 #
@@ -15,7 +15,11 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REF="${1:-main}"
 REPO="NousResearch/hermes-agent"
 OUT="$ROOT_DIR/openapi/hermes-agent.openapi.json"
-WORK="$(mktemp -d -t hermes-openapi.XXXXXX)"
+# An explicit template under $TMPDIR: macOS's `mktemp -t` ignores it and puts
+# the tree in the system temp dir, out of reach of the guard below and of a
+# caller that set TMPDIR.
+TMP_BASE="${TMPDIR:-/tmp}"
+WORK="$(mktemp -d "${TMP_BASE%/}/hermes-openapi.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 # shellcheck source=profile-names.sh
 source "$ROOT_DIR/scripts/profile-names.sh"
@@ -33,8 +37,7 @@ curl -fsSL --retry 3 --retry-all-errors "https://codeload.github.com/$REPO/tar.g
   tar xz -C "$WORK/src" --strip-components=1
 
 echo "==> Installing Hermes into a throwaway virtualenv"
-UV_NO_CONFIG=1 uv venv --quiet --python 3.14 "$WORK/venv"
-UV_NO_CONFIG=1 uv pip install --quiet --python "$WORK/venv/bin/python" -e "$WORK/src"
+"$ROOT_DIR/scripts/install-hermes-venv.sh" "$WORK/src" "$WORK/venv"
 
 echo "==> Dumping the schema"
 (cd "$WORK" && HERMES_HOME="$WORK_CANON/home" "$WORK/venv/bin/python" -I -c '

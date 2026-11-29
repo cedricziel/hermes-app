@@ -86,5 +86,25 @@ void main() {
     test('to test the property `noAgent`', () async {
       // TODO
     });
+
+    // String timezone
+    test('to test the property `timezone`', () async {
+      // TODO
+    });
+
+    // Object graceMinutes
+    test('to test the property `graceMinutes`', () async {
+      // TODO
+    });
+
+    // bool catchUp
+    test('to test the property `catchUp`', () async {
+      // TODO
+    });
+
+    // bool wrapResponse
+    test('to test the property `wrapResponse`', () async {
+      // TODO
+    });
   });
 }

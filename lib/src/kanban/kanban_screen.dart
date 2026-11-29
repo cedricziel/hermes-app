@@ -47,6 +47,7 @@ import 'widgets/kanban_mac_toolbar.dart';
 import 'widgets/kanban_new_board_dialog.dart';
 import 'widgets/kanban_status_chips.dart';
 import 'widgets/kanban_orchestration_dialog.dart';
+import 'widgets/kanban_quick_add.dart';
 import 'widgets/kanban_task_panel.dart';
 import 'widgets/new_task_fab.dart';
 
@@ -186,6 +187,29 @@ class _KanbanScreenState extends State<KanbanScreen> {
       : 0;
 
   bool _reloading = false;
+
+  /// The lanes a person may add a card to: the ones the app may set, minus
+  /// the dispatcher's Scheduled and Running and the workflow's Review, which
+  /// the desktop board also locks.
+  static const _lockedAddStatuses = {
+    'scheduled',
+    'running',
+    'review',
+    'archived',
+  };
+
+  bool _canAddTo(String status) =>
+      kanbanSettableStatuses.contains(status) &&
+      !_lockedAddStatuses.contains(status) &&
+      !_controller.selecting;
+
+  /// The board's tasks, as choices for the new task's parent.
+  List<KanbanParentOption> get _parentOptions => [
+    for (final task
+        in _controller.board?.columns.expand((c) => c.tasks) ??
+            const <KanbanTask>[])
+      KanbanParentOption(id: task.id, title: task.title),
+  ];
 
   /// A reload the user asked for, from the toolbar or View > Reload.
   Future<void> _reload() async {
@@ -395,17 +419,64 @@ class _KanbanScreenState extends State<KanbanScreen> {
     );
   }
 
-  Future<void> _create() async {
+  Future<void> _create({String? status}) async {
+    final boardInfo = _controller.boardInfo;
     final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => KanbanCreateScreen(
           repository: _repository,
           board: _controller.boardSlug,
           tenant: _controller.tenant,
+          initialStatus: status,
+          parentOptions: _parentOptions,
+          defaultWorkspaceKind:
+              boardInfo?.defaultWorkspaceKind ?? kanbanDefaultWorkspaceKind,
+          defaultWorkdir: boardInfo?.defaultWorkdir,
         ),
       ),
     );
     if (created == true) unawaited(_controller.refresh());
+  }
+
+  /// Creates a title-only card in [status] from the quick add row. The plugin
+  /// creates Triage or Ready, so the card is moved afterwards when needed.
+  Future<bool> _quickAdd(String status, String title) async {
+    final l10n = context.l10n;
+    String? moveError;
+    final ok = await runKanbanAction(context, () async {
+      final result = await _repository.createTask(
+        title: title,
+        tenant: _controller.tenant,
+        triage: status == 'triage',
+        board: _controller.boardSlug,
+        workspaceKind:
+            _controller.boardInfo?.defaultWorkspaceKind ??
+            kanbanDefaultWorkspaceKind,
+      );
+      final id = result.taskId;
+      if (id != null && result.status != null && result.status != status) {
+        try {
+          await _repository.updateTask(
+            id,
+            status: status,
+            board: _controller.boardSlug,
+          );
+        } on KanbanException catch (e) {
+          moveError = e.message;
+        } on Object {
+          // The card exists; only the move is unconfirmed, so the row clears
+          // rather than inviting a second create.
+          moveError = l10n.kanbanSomethingWentWrong;
+        }
+      }
+    });
+    if (!mounted) return false;
+    if (moveError != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(moveError!)));
+    }
+    if (ok) unawaited(_controller.refresh());
+    return ok;
   }
 
   Widget? _inspectorPanel() {
@@ -627,6 +698,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
       _offsets = PageStorageBucket();
     }
     final scope = '$_offsetsGeneration\u0000$shown';
+    final addable = _canAddTo(shown);
     return PageStorage(
       bucket: _offsets,
       child: Column(
@@ -641,28 +713,27 @@ class _KanbanScreenState extends State<KanbanScreen> {
               children: [
                 PlatformRefresh(
                   onRefresh: _controller.refresh,
-                  child: tasks.isEmpty
-                      ? ListView(
-                          key: PageStorageKey<String>(scope),
-                          children: [
-                            const SizedBox(height: 80),
-                            Center(child: Text(context.l10n.kanbanEmptyColumn)),
-                          ],
-                        )
-                      : ListView.separated(
-                          // One saved offset per status chip.
-                          key: PageStorageKey<String>(scope),
-                          padding: EdgeInsets.fromLTRB(
-                            12,
-                            12,
-                            12,
-                            12 + _fabInset,
-                          ),
-                          itemCount: tasks.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (_, i) => _item(tasks[i], narrow: true),
+                  child: ListView(
+                    // One saved offset per status chip.
+                    key: PageStorageKey<String>(scope),
+                    padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + _fabInset),
+                    children: [
+                      if (tasks.isEmpty) ...[
+                        const SizedBox(height: 80),
+                        Center(child: Text(context.l10n.kanbanEmptyColumn)),
+                      ] else
+                        for (final (i, task) in tasks.indexed) ...[
+                          if (i > 0) const SizedBox(height: 10),
+                          _item(task, narrow: true),
+                        ],
+                      if (addable)
+                        KanbanQuickAdd(
+                          key: Key('kanban-quick-add-$shown'),
+                          hint: context.l10n.kanbanQuickAddHint,
+                          onSubmit: (title) => _quickAdd(shown, title),
                         ),
+                    ],
+                  ),
                 ),
                 if (tasks.any((t) => t.id == _dragId))
                   Positioned(
@@ -683,6 +754,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
     final columns = _controller.columns;
     final mac = _mac;
     return ListView.separated(
+      key: const Key('kanban-columns'),
       scrollDirection: Axis.horizontal,
       padding: EdgeInsets.all(mac ? 16 : 12),
       itemCount: columns.length,
@@ -690,6 +762,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
       itemBuilder: (context, i) {
         final column = columns[i];
         final droppable = kanbanSettableStatuses.contains(column.name);
+        final addable = _canAddTo(column.name);
         return SizedBox(
           width: mac ? 232 : 260,
           child: DragTarget<KanbanTask>(
@@ -708,10 +781,29 @@ class _KanbanScreenState extends State<KanbanScreen> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8, left: 4),
-                    child: Text(
-                      '${kanbanStatusLabel(context.l10n, column.name)}  '
-                      '${column.tasks.length}',
-                      style: Theme.of(context).textTheme.labelLarge,
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '${kanbanStatusLabel(context.l10n, column.name)}  '
+                            '${column.tasks.length}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                        ),
+                        if (addable) ...[
+                          const Spacer(),
+                          NamedIconButton(
+                            key: Key('kanban-add-${column.name}'),
+                            label: context.l10n.kanbanQuickAddTo(
+                              kanbanStatusLabel(context.l10n, column.name),
+                            ),
+                            icon: AppIcons.add,
+                            onPressed: () => _create(status: column.name),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   Expanded(
@@ -719,10 +811,16 @@ class _KanbanScreenState extends State<KanbanScreen> {
                       padding: _fabShown
                           ? EdgeInsets.only(bottom: _fabInset)
                           : null,
-                      itemCount: column.tasks.length,
+                      itemCount: column.tasks.length + (addable ? 1 : 0),
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (_, j) =>
-                          _item(column.tasks[j], narrow: false),
+                      itemBuilder: (_, j) => j == column.tasks.length
+                          ? KanbanQuickAdd(
+                              key: Key('kanban-quick-add-${column.name}'),
+                              hint: context.l10n.kanbanQuickAddHint,
+                              onSubmit: (title) =>
+                                  _quickAdd(column.name, title),
+                            )
+                          : _item(column.tasks[j], narrow: false),
                     ),
                   ),
                 ],

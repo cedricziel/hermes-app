@@ -262,6 +262,24 @@ void main() {
 
       expect(repository.loadThreads(), throwsA(isA<DioException>()));
     });
+
+    test('a profile whose store is not initialized lists no chats', () async {
+      server.on('GET', '/api/sessions', {
+        'detail':
+            "Session store is not initialized. Start this profile's "
+            'gateway to initialize it.',
+      }, status: 503);
+
+      expect(await repository.loadThreads(), isEmpty);
+    });
+
+    test('another 503 still surfaces as a DioException', () async {
+      server.on('GET', '/api/sessions', {
+        'detail': 'storage_unavailable',
+      }, status: 503);
+
+      expect(repository.loadThreads(), throwsA(isA<DioException>()));
+    });
   });
 
   group('loadThreadPage', () {
@@ -342,10 +360,41 @@ void main() {
 
       final stored = await repository.renameThread('s1', 'Release notes');
 
-      expect(stored, 'Release notes');
-      final request = server.requestsTo('PATCH', '/api/sessions/s1').single;
-      expect(jsonBody(request), {'title': 'Release notes'});
+      expect(stored.title, 'Release notes');
+      final body = (jsonBody(
+        server.requestsTo('PATCH', '/api/sessions/s1').single,
+      ) as Map).cast<String, Object?>();
+      expect(body['title'], 'Release notes');
     });
+
+    test(
+      'a mutation hands back the revision it left, for the next one',
+      () async {
+        server.on('PATCH', '/api/sessions/s1', {
+          'ok': true,
+          'revision': 6,
+          'execution_generation': 2,
+        });
+
+        final written = await repository.setPinned(
+          's1',
+          true,
+          revision: 5,
+          generation: 2,
+        );
+
+        expect(written.revision, 6);
+        expect(written.generation, 2);
+        // The counter the answer named is what the next mutation must send.
+        server.on('PATCH', '/api/sessions/s1', sessionPatchBody());
+        await repository.setPinned('s1', false, revision: written.revision);
+        expect(
+          (jsonBody(server.requestsTo('PATCH', '/api/sessions/s1').last)
+              as Map)['expected_revision'],
+          6,
+        );
+      },
+    );
 
     test('surfaces a rejected title as a DioException', () async {
       server.on('PATCH', '/api/sessions/s1', {
@@ -370,8 +419,10 @@ void main() {
 
         await repository.setPinned('s1', pinned);
 
-        final request = server.requestsTo('PATCH', '/api/sessions/s1').single;
-        expect(jsonBody(request), {'pinned': pinned});
+        final body = (jsonBody(
+          server.requestsTo('PATCH', '/api/sessions/s1').single,
+        ) as Map).cast<String, Object?>();
+        expect(body['pinned'], pinned);
       });
     }
   });
@@ -386,8 +437,10 @@ void main() {
 
       await repository.archiveThread('s1');
 
-      final request = server.requestsTo('PATCH', '/api/sessions/s1').single;
-      expect(jsonBody(request), {'archived': true});
+      final body = (jsonBody(
+        server.requestsTo('PATCH', '/api/sessions/s1').single,
+      ) as Map).cast<String, Object?>();
+      expect(body['archived'], true);
     });
 
     test('surfaces a missing session as a DioException', () async {
@@ -620,8 +673,11 @@ void main() {
 
       await repository.markRead('s1', profile: 'work');
 
-      final request = server.requestsTo('PATCH', '/api/sessions/s1').single;
-      expect(jsonBody(request), {'unread': false, 'profile': 'work'});
+      final body = (jsonBody(
+        server.requestsTo('PATCH', '/api/sessions/s1').single,
+      ) as Map).cast<String, Object?>();
+      expect(body['unread'], false);
+      expect(body['profile'], 'work');
     });
   });
 
@@ -638,6 +694,183 @@ void main() {
       server.on('DELETE', '/api/sessions/s1', {'detail': 'boom'}, status: 500);
 
       expect(repository.deleteThread('s1'), throwsA(isA<DioException>()));
+    });
+  });
+
+  group('the mutation fence', () {
+    void snapshot(int revision, int generation) =>
+        server.on('GET', '/api/sessions/s1/mutation-snapshot', {
+          'session_id': 's1',
+          'exists': true,
+          'runtime_revision': revision,
+          'runtime_generation': generation,
+        });
+
+    Map<String, Object?> patched() =>
+        (jsonBody(server.requestsTo('PATCH', '/api/sessions/s1').single) as Map)
+            .cast<String, Object?>();
+
+    test('a patch names the row the snapshot reported', () async {
+      snapshot(7, 3);
+      server.on(
+        'PATCH',
+        '/api/sessions/s1',
+        sessionPatchBody(flags: {'pinned': true}),
+      );
+
+      await repository.setPinned('s1', true);
+
+      expect(patched()['expected_revision'], 7);
+      expect(patched()['expected_generation'], 3);
+      expect(patched()['request_id'], isA<String>());
+    });
+
+    test('a delete names the same row in its query', () async {
+      snapshot(7, 3);
+      server.on('DELETE', '/api/sessions/s1', {'ok': true});
+
+      await repository.deleteThread('s1');
+
+      final query = server
+          .requestsTo('DELETE', '/api/sessions/s1')
+          .single
+          .queryParameters;
+      expect(query['expected_revision'], 7);
+      expect(query['expected_generation'], 3);
+    });
+
+    test('a stale counter reads the snapshot once and sends again', () async {
+      snapshot(9, 2);
+      var calls = 0;
+      server.onRequest('PATCH', '/api/sessions/s1', (request) {
+        calls++;
+        return calls == 1
+            ? (status: 409, body: {'detail': 'revision_conflict'})
+            : (status: 200, body: sessionPatchBody(flags: {'pinned': true}));
+      });
+
+      await repository.setPinned('s1', true, revision: 5);
+
+      expect(calls, 2);
+      expect(
+        (jsonBody(server.requestsTo('PATCH', '/api/sessions/s1').last)
+            as Map)['expected_revision'],
+        9,
+      );
+    });
+
+    test('a second conflict surfaces after one retry', () async {
+      snapshot(9, 2);
+      var calls = 0;
+      server.onRequest('PATCH', '/api/sessions/s1', (request) {
+        calls++;
+        return (status: 409, body: {'detail': 'revision_conflict'});
+      });
+
+      await expectLater(
+        repository.setPinned('s1', true, revision: 5),
+        throwsA(isA<DioException>()),
+      );
+      expect(calls, 2);
+      expect(
+        server.requestsTo('GET', '/api/sessions/s1/mutation-snapshot'),
+        hasLength(1),
+      );
+    });
+
+    for (final detail in ['session_busy', 'client_upgrade_required: old app']) {
+      test('a $detail 409 is not retried', () async {
+        var calls = 0;
+        server.onRequest('PATCH', '/api/sessions/s1', (request) {
+          calls++;
+          return (status: 409, body: {'detail': detail});
+        });
+
+        await expectLater(
+          repository.setPinned('s1', true, revision: 5),
+          throwsA(isA<DioException>()),
+        );
+        expect(calls, 1);
+        expect(
+          server.requestsTo('GET', '/api/sessions/s1/mutation-snapshot'),
+          isEmpty,
+        );
+      });
+    }
+
+    test('a delete retry names the snapshot revision and generation', () async {
+      snapshot(9, 3);
+      var calls = 0;
+      server.onRequest('DELETE', '/api/sessions/s1', (request) {
+        calls++;
+        return calls == 1
+            ? (status: 409, body: {'detail': 'stale_generation'})
+            : (status: 200, body: {'ok': true});
+      });
+
+      await repository.deleteThread('s1', revision: 5);
+
+      final query = server
+          .requestsTo('DELETE', '/api/sessions/s1')
+          .last
+          .queryParameters;
+      expect(query['expected_revision'], 9);
+      expect(query['expected_generation'], 3);
+      expect(calls, 2);
+    });
+
+    test('a listed row carries its counters, so no snapshot is read', () async {
+      server
+        ..on(
+          'GET',
+          '/api/sessions',
+          sessionListBody([
+            {
+              ...sessionRow(id: 's1'),
+              'runtime_revision': 5,
+              'runtime_generation': 2,
+            },
+          ]),
+        )
+        ..on('PATCH', '/api/sessions/s1', sessionPatchBody());
+      final thread = (await repository.loadThreads()).single;
+      expect(thread.runtimeRevision, 5);
+      expect(thread.runtimeGeneration, 2);
+
+      await repository.markRead(
+        's1',
+        revision: thread.runtimeRevision,
+        generation: thread.runtimeGeneration,
+      );
+
+      expect(
+        server.requestsTo('GET', '/api/sessions/s1/mutation-snapshot'),
+        isEmpty,
+      );
+      expect(patched()['expected_revision'], 5);
+    });
+
+    test('a session the snapshot does not hold is revision zero', () async {
+      server.on('GET', '/api/sessions/s1/mutation-snapshot', {
+        'session_id': 's1',
+        'exists': false,
+        'runtime_revision': 0,
+        'runtime_generation': null,
+      });
+      server.on('DELETE', '/api/sessions/s1', {
+        'ok': true,
+        'already_absent': true,
+      });
+
+      await repository.deleteThread('s1');
+
+      expect(
+        server
+            .requestsTo('DELETE', '/api/sessions/s1')
+            .single
+            .queryParameters['expected_revision'],
+        0,
+      );
     });
   });
 
@@ -659,22 +892,31 @@ void main() {
     test('renaming names it in the body', () async {
       await repository.renameThread('s1', 'New', profile: 'work');
 
-      final request = server.requestsTo('PATCH', '/api/sessions/s1').single;
-      expect(jsonBody(request), {'title': 'New', 'profile': 'work'});
+      final body = (jsonBody(
+        server.requestsTo('PATCH', '/api/sessions/s1').single,
+      ) as Map).cast<String, Object?>();
+      expect(body['title'], 'New');
+      expect(body['profile'], 'work');
     });
 
     test('pinning names it in the body', () async {
       await repository.setPinned('s1', true, profile: 'work');
 
-      final request = server.requestsTo('PATCH', '/api/sessions/s1').single;
-      expect(jsonBody(request), {'pinned': true, 'profile': 'work'});
+      final body = (jsonBody(
+        server.requestsTo('PATCH', '/api/sessions/s1').single,
+      ) as Map).cast<String, Object?>();
+      expect(body['pinned'], true);
+      expect(body['profile'], 'work');
     });
 
     test('archiving names it in the body', () async {
       await repository.archiveThread('s1', profile: 'work');
 
-      final request = server.requestsTo('PATCH', '/api/sessions/s1').single;
-      expect(jsonBody(request), {'archived': true, 'profile': 'work'});
+      final body = (jsonBody(
+        server.requestsTo('PATCH', '/api/sessions/s1').single,
+      ) as Map).cast<String, Object?>();
+      expect(body['archived'], true);
+      expect(body['profile'], 'work');
     });
 
     test('deleting names it in the query', () async {
