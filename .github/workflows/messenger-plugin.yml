@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - "plugins/hermes-app/**"
-      - "openapi/HERMES_REF"
       - "openrpc/HERMES_REF"
       - "scripts/hermes_contracts.py"
       - ".github/workflows/messenger-plugin.yml"
@@ -12,7 +11,6 @@ on:
     branches: [main]
     paths:
       - "plugins/hermes-app/**"
-      - "openapi/HERMES_REF"
       - "openrpc/HERMES_REF"
       - "scripts/hermes_contracts.py"
       - ".github/workflows/messenger-plugin.yml"

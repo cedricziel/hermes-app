@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs Hermes Agent at the revision this checkout's API contracts are
-# pinned to (openapi/HERMES_REF and openrpc/HERMES_REF), the way
+# pinned to (openrpc/HERMES_REF), the way
 # .github/workflows/real-backend-contract.yml does, and prints the install
 # directory. Reuses a finished install.
 #

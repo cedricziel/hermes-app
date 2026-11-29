@@ -11,21 +11,6 @@ updates:
         patterns:
           - "*"
 
-  # Generated-client constraints belong to codegen. Compatible updates are
-  # checked by verify-hermes-api-client; major upgrades need generator changes.
-  - package-ecosystem: "pub"
-    directory: "/packages/hermes_api"
-    schedule:
-      interval: "weekly"
-    versioning-strategy: "increase-if-necessary"
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
-    groups:
-      generated-client-packages:
-        patterns:
-          - "*"
-
   # Fastlane and its release-tool dependencies.
   - package-ecosystem: "bundler"
     directory: "/"

@@ -59,12 +59,6 @@ SAFE_VARS = {
             ],
         },
     },
-    "scripts/fetch_openapi_spec.sh": {
-        "WORK_CANON": {
-            "assign": ['WORK_CANON="$(canonical_resolved_path "$WORK")" || {'],
-            "requires": [],
-        },
-    },
     "scripts/store-screenshots.sh": {
         "SCREENSHOT_HOME_CANON": {
             "assign": [
@@ -515,14 +509,13 @@ class RealScripts(unittest.TestCase):
             {
                 "dev-backend.sh",
                 "verify.sh",
-                "fetch_openapi_spec.sh",
+                "install-hermes.sh",
                 "store-screenshots.sh",
             }
             <= names
         )
         assigned = {(s.path, s.value) for s in check_repo() if s.value is not None}
         self.assertIn(("scripts/dev-backend.sh", '"$HOME_DIR"'), assigned)
-        self.assertIn(("scripts/fetch_openapi_spec.sh", '"$WORK_CANON/home"'), assigned)
         self.assertIn(
             ("scripts/store-screenshots.sh", '"$SCREENSHOT_HOME_CANON"'), assigned
         )
@@ -664,72 +657,6 @@ class ScriptSites(unittest.TestCase):
         for name in files:
             shutil.copy(ROOT / "scripts" / name, repo / "scripts" / name)
         return repo
-
-    # -- fetch_openapi_spec.sh ---------------------------------------------
-
-    def fetch(self, tmpdir, lock=True):
-        repo = self.layout(
-            self.tmp / "fetch",
-            ["fetch_openapi_spec.sh", "install-hermes-venv.sh", "profile-names.sh"],
-        )
-        (repo / "openapi").mkdir()
-        tree = self.tmp / "tree"
-        tree.mkdir()
-        if lock:
-            (tree / "uv.lock").write_text("version = 1\n")
-        tarball = self.tmp / "tree.tgz"
-        subprocess.run(["tar", "czf", str(tarball), "-C", str(tree), "."], check=True)
-        self.stub("gh", "echo 0123456789abcdef0123456789abcdef01234567\n")
-        self.stub("curl", f'cat "{tarball}"\n')
-        # `uv sync` puts the interpreter in $UV_PROJECT_ENVIRONMENT; it is a
-        # stub that records its HERMES_HOME and writes the schema.
-        self.stub(
-            "uv",
-            'if [[ "$1" == sync ]]; then\n'
-            '  dir="$UV_PROJECT_ENVIRONMENT"; mkdir -p "$dir/bin"\n'
-            '  printf \'#!/usr/bin/env bash\\necho "python HERMES_HOME=$HERMES_HOME" >>"$STUB_LOG"\\necho {} >"$4"\\n\' >"$dir/bin/python"\n'
-            '  chmod +x "$dir/bin/python"\n'
-            "fi\n",
-        )
-        return self.run_script(
-            repo / "scripts" / "fetch_openapi_spec.sh",
-            TMPDIR=str(tmpdir),
-            X="../outside",
-        )
-
-    def test_fetch_gives_hermes_the_resolved_temp_dir(self):
-        tmpdir = self.tmp / "plain"
-        tmpdir.mkdir()
-        result = self.fetch(tmpdir)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertRegex(
-            self.logged(),
-            rf"HERMES_HOME={re.escape(str(tmpdir))}/hermes-openapi\.\w+/home\n",
-        )
-
-    def test_fetch_refuses_a_temp_dir_whose_name_hermes_would_expand(self):
-        tmpdir = self.tmp / "$X"
-        tmpdir.mkdir()
-        result = self.fetch(tmpdir)
-        self.assertEqual(result.returncode, 3, result.stderr)
-        self.assertIn("refusing", result.stderr)
-        self.assertEqual(self.logged(), "", "hermes ran")
-
-    def test_fetch_refuses_a_temp_dir_that_resolves_to_a_name_hermes_would_expand(self):
-        target = self.tmp / "t" / "$X"
-        target.mkdir(parents=True)
-        (self.tmp / "t" / "link").symlink_to(target)
-        result = self.fetch(self.tmp / "t" / "link")
-        self.assertEqual(result.returncode, 3, result.stderr)
-        self.assertEqual(self.logged(), "", "hermes ran")
-
-    def test_fetch_names_a_missing_lockfile_instead_of_resolving_from_scratch(self):
-        tmpdir = self.tmp / "plain"
-        tmpdir.mkdir()
-        result = self.fetch(tmpdir, lock=False)
-        self.assertEqual(result.returncode, 4, result.stderr)
-        self.assertIn("uv.lock", result.stderr)
-        self.assertEqual(self.logged(), "", "hermes ran")
 
     # -- store-screenshots.sh ----------------------------------------------
 

@@ -17,7 +17,6 @@ on:
       - "scripts/install-hermes-venv.sh"
       - "scripts/hermes_contracts.py"
       - "scripts/test_hermes_contracts.py"
-      - "openapi/HERMES_REF"
       - "openrpc/HERMES_REF"
       - ".github/workflows/real-backend-contract.yml"
   pull_request:
@@ -32,7 +31,6 @@ on:
       - "scripts/install-hermes-venv.sh"
       - "scripts/hermes_contracts.py"
       - "scripts/test_hermes_contracts.py"
-      - "openapi/HERMES_REF"
       - "openrpc/HERMES_REF"
       - ".github/workflows/real-backend-contract.yml"
   workflow_dispatch:
@@ -106,7 +104,7 @@ jobs:
         with:
           node-version: ${{ steps.tools.outputs.node }}
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         if: steps.web.outputs.cache-hit != 'true'
         with:
           version: ${{ steps.tools.outputs.pnpm }}

@@ -8,7 +8,6 @@ B = "SF:lib/src/chat/a.dart\nDA:1,0\nDA:2,3\nend_of_record\n"
 C = (
     "SF:lib/src/auth/b.dart\nDA:1,0\nend_of_record\n"
     "SF:lib/src/auth/b.g.dart\nDA:1,1\nend_of_record\n"
-    "SF:packages/hermes_api/lib/x.dart\nDA:1,1\nend_of_record\n"
 )
 
 
