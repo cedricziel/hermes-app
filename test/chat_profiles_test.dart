@@ -207,6 +207,7 @@ void main() {
         {'ok': false, 'name': 'writer'},
         {'name': 'writer'},
         {'ok': true},
+        {'ok': true, 'name': ' '},
         {'login': true},
       ]) {
         server.on('POST', '/api/profiles', answer);
@@ -216,9 +217,34 @@ void main() {
         );
         expect(profiles.profiles.map((p) => p.name), ['default', 'work']);
       }
-      expect(server.requestsTo('POST', '/api/profiles'), hasLength(4));
+      expect(server.requestsTo('POST', '/api/profiles'), hasLength(5));
     },
   );
+
+  test('an older read that fails cannot mark a newer one as failed', () async {
+    await profiles.load();
+    final older = Completer<FakeResponse>();
+    server.onRequest('GET', '/api/profiles', (_) => older.future);
+    final stale = profiles.load();
+    await pumpEventQueue();
+
+    // A newer read answers first and succeeds.
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([profileRow(name: 'default')]),
+    );
+    await profiles.load();
+    expect(profiles.profiles.map((p) => p.name), ['default']);
+    expect(profiles.failed, isFalse);
+
+    // The read that started first now fails: it owns nothing any more.
+    older.complete((status: 500, body: {'detail': 'no'}));
+    await stale;
+
+    expect(profiles.profiles.map((p) => p.name), ['default']);
+    expect(profiles.failed, isFalse);
+  });
 
   test(
     'a refresh without a profile list keeps the rows and offers Retry',
