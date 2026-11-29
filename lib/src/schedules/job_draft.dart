@@ -19,6 +19,7 @@ class JobDraft {
     this.contextFrom = const [],
     this.workdir = '',
     this.paused = false,
+    this.catchUp,
     this.profile,
   });
 
@@ -33,6 +34,7 @@ class JobDraft {
     script: job.script ?? '',
     contextFrom: job.contextFrom,
     workdir: job.workdir ?? '',
+    catchUp: job.catchUp,
     profile: job.profile,
   );
 
@@ -47,7 +49,16 @@ class JobDraft {
   List<String> contextFrom;
   String workdir;
   bool paused;
+
+  /// Whether a missed run is caught up. Null means the job stores no
+  /// override, so the server's policy applies.
+  bool? catchUp;
   String? profile;
+
+  /// The switch's position: the stored override, or what the server does
+  /// without one. A recurring task catches up once by default; a one-shot
+  /// skips.
+  bool get catchesUp => catchUp ?? spec is! OnceSpec;
 
   /// Names separated by commas or lines, as typed in the form.
   static List<String> parseNames(String text) => [
@@ -81,6 +92,7 @@ class JobDraft {
     contextFrom: contextFrom.isEmpty ? null : contextFrom,
     workdir: _absent(workdir),
     paused: paused,
+    catchUp: catchUp,
   );
 
   /// The `updates` for `PUT /api/cron/jobs/{id}`: only what differs from
@@ -103,6 +115,9 @@ class JobDraft {
     text('script', script, original.script);
     text('workdir', workdir, original.workdir);
     if (deliver != original.deliver) updates['deliver'] = deliver;
+    if (catchUp != original.catchUp && catchUp != null) {
+      updates['catch_up'] = catchUp!;
+    }
     names('skills', skills, original.skills);
     names('context_from', contextFrom, original.contextFrom);
     if (whenTouched) updates['schedule'] = spec.toSchedule();

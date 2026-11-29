@@ -30,6 +30,7 @@ class CronJob {
     this.contextFrom = const [],
     this.repeatTimes,
     this.repeatCompleted = 0,
+    this.catchUp,
     this.profile,
   });
 
@@ -60,6 +61,10 @@ class CronJob {
   final List<String> contextFrom;
   final int? repeatTimes;
   final int repeatCompleted;
+
+  /// Whether a missed run is caught up. Null when the job stores no override,
+  /// so the server's own policy applies.
+  final bool? catchUp;
   final String? profile;
 
   /// Unique across profiles: another profile can hold a job with this id.
@@ -143,6 +148,7 @@ class CronJob {
     contextFrom: contextFrom,
     repeatTimes: repeatTimes,
     repeatCompleted: repeatCompleted,
+    catchUp: catchUp,
     profile: profile,
   );
 
@@ -186,6 +192,7 @@ class CronJob {
       contextFrom: _list(row['context_from']),
       repeatTimes: (repeat['times'] as num?)?.toInt(),
       repeatCompleted: (repeat['completed'] as num?)?.toInt() ?? 0,
+      catchUp: row['catch_up'] is bool ? row['catch_up'] as bool : null,
       profile: _text(row['profile_name']) ?? _text(row['profile']),
     );
   }
@@ -251,6 +258,7 @@ class CronRun {
     required this.startedAt,
     this.endedAt,
     this.isActive = false,
+    this.schedulerOwned = false,
     this.title,
     this.profile,
   });
@@ -259,10 +267,18 @@ class CronRun {
   final DateTime startedAt;
   final DateTime? endedAt;
 
-  /// Still going: the server saw activity recently and no end.
+  /// The server saw activity recently and no end.
   final bool isActive;
+
+  /// The scheduler still holds this run's in-flight attempt, so it is alive
+  /// even inside a long tool call with no recent activity.
+  final bool schedulerOwned;
   final String? title;
   final String? profile;
+
+  /// Going on now, as the server reports it. [isActive] alone misses a run
+  /// that has not written a heartbeat for five minutes.
+  bool get isLive => isActive || schedulerOwned;
 
   Duration? get duration => endedAt?.difference(startedAt);
 
@@ -276,6 +292,7 @@ class CronRun {
           _epoch(row['started_at']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       endedAt: _epoch(row['ended_at']),
       isActive: row['is_active'] == true,
+      schedulerOwned: row['scheduler_owned'] == true,
       title: row['title'] is String ? row['title'] as String : null,
       profile: row['profile'] is String ? row['profile'] as String : null,
     );
@@ -284,6 +301,21 @@ class CronRun {
   static DateTime? _epoch(Object? seconds) => seconds is num
       ? DateTime.fromMillisecondsSinceEpoch((seconds * 1000).round())
       : null;
+}
+
+/// The dashboard's answer to a cancel request. `cancelled` is false when no
+/// run was in flight; null when the body did not say, which the app still
+/// reads as an accepted cancel.
+class RunCancel {
+  const RunCancel({this.cancelled});
+
+  final bool? cancelled;
+
+  static RunCancel fromJson(Object? body) => RunCancel(
+    cancelled: body is Map && body['cancelled'] is bool
+        ? body['cancelled'] as bool
+        : null,
+  );
 }
 
 class DeliveryTarget {

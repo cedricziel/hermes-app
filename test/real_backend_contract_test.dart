@@ -2838,6 +2838,47 @@ void main() {
         await cron.delete(job.id, profile: job.profile);
       }
     }, skip: skip);
+
+    test('a job with nothing running has nothing to cancel', () async {
+      final cron = HermesCronRepository(client.raw);
+      final job = await cron.createJob(
+        JobDraft(
+          name: 'contract-cancel',
+          prompt: 'contract test, never run',
+          spec: const EverySpec(6, EveryUnit.hours),
+          paused: true,
+        ),
+      );
+      try {
+        final answer = await cron.cancelRun(job.id, profile: job.profile);
+        expect(answer.cancelled, isFalse);
+        expect(await cron.listRuns(job.id, profile: job.profile), isEmpty);
+      } finally {
+        await cron.delete(job.id, profile: job.profile);
+      }
+    }, skip: skip);
+
+    test('catch_up is stored and changed', () async {
+      final cron = HermesCronRepository(client.raw);
+      final job = await cron.createJob(
+        JobDraft(
+          name: 'contract-catch-up',
+          prompt: 'contract test, never run',
+          spec: const EverySpec(24, EveryUnit.hours),
+          paused: true,
+          catchUp: true,
+        ),
+      );
+      try {
+        expect(job.catchUp, isTrue);
+        final off = await cron.updateJob(job.id, {
+          'catch_up': false,
+        }, profile: job.profile);
+        expect(off.catchUp, isFalse);
+      } finally {
+        await cron.delete(job.id, profile: job.profile);
+      }
+    }, skip: skip);
   });
 
   group('kanban', () {

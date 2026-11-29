@@ -53,6 +53,13 @@ void main() {
       );
       expect(parsed.title, 'Check the price of the GPU');
     });
+
+    test('reads catch_up as a stored override, absent when not a bool', () {
+      expect(job(cronJobRow(catchUp: true)).catchUp, isTrue);
+      expect(job(cronJobRow(catchUp: false)).catchUp, isFalse);
+      expect(job(cronJobRow()).catchUp, isNull);
+      expect(job(cronJobRow()..['catch_up'] = 'yes').catchUp, isNull);
+    });
   });
 
   group('outcome', () {
@@ -245,6 +252,42 @@ void main() {
     expect(run.duration, const Duration(seconds: 42));
     expect(run.isActive, isFalse);
     expect(CronRun.fromJson({'started_at': 1}), isNull);
+  });
+
+  group('CronRun.isLive', () {
+    test('follows recent activity', () {
+      final run = CronRun.fromJson(
+        cronRunRow(id: 'r', startedAt: 1000, active: true),
+      )!;
+      expect(run.isLive, isTrue);
+    });
+
+    test('follows scheduler ownership inside a long tool call', () {
+      final run = CronRun.fromJson(
+        cronRunRow(id: 'r', startedAt: 1000, schedulerOwned: true),
+      )!;
+      expect(run.isActive, isFalse);
+      expect(run.isLive, isTrue);
+    });
+
+    test('is false for a session that ended or was abandoned', () {
+      expect(
+        CronRun.fromJson(cronRunRow(id: 'r', startedAt: 1000, endedAt: 1042))!
+            .isLive,
+        isFalse,
+      );
+      expect(
+        CronRun.fromJson(cronRunRow(id: 'r', startedAt: 1000))!.isLive,
+        isFalse,
+      );
+    });
+  });
+
+  test('RunCancel reads cancelled only from a boolean', () {
+    expect(RunCancel.fromJson({'cancelled': true}).cancelled, isTrue);
+    expect(RunCancel.fromJson({'cancelled': false}).cancelled, isFalse);
+    expect(RunCancel.fromJson({'detail': 'ok'}).cancelled, isNull);
+    expect(RunCancel.fromJson('nope').cancelled, isNull);
   });
 
   test('DeliveryTarget reads whether a home channel is set', () {

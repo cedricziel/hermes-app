@@ -754,6 +754,16 @@ final cronRuns = [
   ),
 ];
 
+/// The same history with a run that is going on now.
+final cronLiveRuns = [
+  CronRun(
+    sessionId: 'run-live',
+    startedAt: _now.subtract(const Duration(minutes: 2)),
+    isActive: true,
+  ),
+  ...cronRuns,
+];
+
 /// Input levels of a dictation, oldest first.
 const dictationLevels = [
   0.05, 0.1, 0.3, 0.55, 0.7, 0.45, 0.6, 0.8, 0.65, 0.4, 0.2, 0.35, 0.5, //

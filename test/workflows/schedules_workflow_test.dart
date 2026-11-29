@@ -19,6 +19,7 @@ import 'package:hermes_app/src/schedules/schedule_models.dart';
 import 'package:hermes_app/src/schedules/schedules_controller.dart';
 import 'package:hermes_app/src/schedules/schedules_list.dart';
 import 'package:hermes_app/src/schedules/schedules_screen.dart';
+import 'package:hermes_app/src/schedules/widgets/schedule_stop.dart';
 import 'package:hermes_app/src/share/share_controller.dart';
 import 'package:hermes_app/src/theme/breakpoints.dart';
 import 'package:hermes_app/src/shell/app_shell.dart';
@@ -913,6 +914,83 @@ void main() {
       expect(_row('Morning brief'), findsNothing);
       expect(find.byType(JobTile), findsNWidgets(6));
       expect(_row('Price watch'), findsOneWidget);
+    });
+
+    testWidgets('phone: stop a live run', (tester) async {
+      final shots = ScreenshotRecorder('schedules-phone-stop');
+      await pumpSchedules(tester, shots, size: phoneSize);
+      await _openTile(tester, 'Morning brief');
+      await shots.capture(tester, 'run-live');
+      expect(find.text('Stops the run in progress'), findsOneWidget);
+
+      await tester.tap(find.text('Stop run'));
+      await _settle(tester);
+      await shots.capture(tester, 'stop-confirm');
+      expect(find.text('Stop this run?'), findsOneWidget);
+      expect(find.text('Keep running'), findsOneWidget);
+      await tester.tap(find.text('Keep running'));
+      await _settle(tester);
+      await shots.capture(tester, 'stop-kept-running');
+      expect(server.requestsTo('POST', '/api/cron/jobs/job1/cancel'), isEmpty);
+
+      await tester.tap(find.text('Stop run'));
+      await _settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await _settle(tester);
+      await shots.capture(tester, 'stopped');
+      expect(find.text('Stopping the run'), findsOneWidget);
+      expect(
+        server
+            .requestsTo('POST', '/api/cron/jobs/job1/cancel')
+            .single
+            .queryParameters['profile'],
+        'work',
+      );
+      expect(find.text('Stop run'), findsNothing);
+      expect(find.byKey(const Key('job-stop-run')), findsNothing);
+    });
+
+    testWidgets('phone: a stop with no answer is not sent twice', (
+      tester,
+    ) async {
+      server.onRequest(
+        'POST',
+        '/api/cron/jobs/job1/cancel',
+        (request) => throw DioException.connectionError(
+          requestOptions: request,
+          reason: 'down',
+        ),
+      );
+      final shots = ScreenshotRecorder('schedules-phone-stop-lost');
+      await pumpSchedules(tester, shots, size: phoneSize);
+      await _openTile(tester, 'Morning brief');
+
+      await tester.tap(find.text('Stop run'));
+      await _settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await _settle(tester);
+      await shots.capture(tester, 'stop-lost');
+
+      expect(
+        find.text(
+          "Couldn't confirm the stop. Check the run before trying again.",
+        ),
+        findsOneWidget,
+      );
+      expect(
+        server.requestsTo('POST', '/api/cron/jobs/job1/cancel'),
+        hasLength(1),
+      );
     });
 
     testWidgets('phone: refused pause, run now and delete', (tester) async {
@@ -1868,6 +1946,9 @@ void main() {
       // Neither the profile nor a paused start can be changed here.
       expect(find.text('Start paused'), findsNothing);
       expect(find.byKey(const Key('job-profile')), findsNothing);
+      expect(find.text('Catch up missed runs'), findsOneWidget);
+      expect(catchUpOn(tester), isTrue);
+      await shots.capture(tester, 'catch-up-on');
       expect(enabled(tester, save), isTrue);
       await type(tester, 'job-prompt', 'Say good morning, kindly');
       await tapVisible(tester, save);
@@ -2365,6 +2446,23 @@ class _Cron {
           return (status: 200, body: {'id': id});
         })
         ..on('POST', '$base/trigger', {'ok': true})
+        ..onRequest('POST', '$base/cancel', (_) {
+          final live = runs[id]
+              ?.where(
+                (run) =>
+                    run['is_active'] == true || run['scheduler_owned'] == true,
+              )
+              .firstOrNull;
+          if (live != null) {
+            live
+              ..['ended_at'] = now.millisecondsSinceEpoch ~/ 1000
+              ..['is_active'] = false;
+          }
+          return (
+            status: 200,
+            body: {'success': true, 'cancelled': live != null, 'job_id': id},
+          );
+        })
         ..onRequest('DELETE', base, (_) {
           rows.removeWhere((r) => r['id'] == id);
           return (status: 200, body: {'ok': true});
@@ -2409,6 +2507,16 @@ bool _muted(WidgetTester tester) => tester
 Switch _rowSwitch(WidgetTester tester, String title) => tester.widget<Switch>(
   find.descendant(of: _row(title), matching: find.byType(Switch)),
 );
+
+/// Whether the form's Catch up missed runs switch is on.
+bool catchUpOn(WidgetTester tester) => tester
+    .widget<Switch>(
+      find.descendant(
+        of: find.byKey(const Key('job-catch-up')),
+        matching: find.byType(Switch),
+      ),
+    )
+    .value;
 
 /// Whether the row of [above] sits higher in the list than the row of
 /// [below].

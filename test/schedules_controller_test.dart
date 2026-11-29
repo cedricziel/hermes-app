@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -346,6 +347,74 @@ void main() {
         contains('Could not delete'),
       );
       expect(controller.jobs, hasLength(1));
+    });
+  });
+
+  group('stop run', () {
+    setUp(() async {
+      server.on('GET', '/api/cron/jobs', [cronJobRow()]);
+      await controller.refresh();
+    });
+
+    test('cancels with the job profile and reports the request', () async {
+      server.onCronCancel('job1');
+
+      expect(
+        await controller.stopRun(controller.jobs.single),
+        RunStopOutcome.requested,
+      );
+
+      final cancel = server
+          .requestsTo('POST', '/api/cron/jobs/job1/cancel')
+          .single;
+      expect(cancel.queryParameters['profile'], 'work');
+      expect(controller.jobs, hasLength(1));
+    });
+
+    test('says when nothing was in flight', () async {
+      server.onCronCancel('job1', cancelled: false);
+      expect(
+        await controller.stopRun(controller.jobs.single),
+        RunStopOutcome.nothingRunning,
+      );
+    });
+
+    test('reports a refusal and keeps the job', () async {
+      server.on('POST', '/api/cron/jobs/job1/cancel', {}, status: 500);
+      expect(
+        await controller.stopRun(controller.jobs.single),
+        RunStopOutcome.refused,
+      );
+      expect(controller.jobs, hasLength(1));
+    });
+
+    test('a lost answer is sent once and never resent', () async {
+      server.onRequest(
+        'POST',
+        '/api/cron/jobs/job1/cancel',
+        (request) => throw DioException.connectionError(
+          requestOptions: request,
+          reason: 'down',
+        ),
+      );
+
+      expect(
+        await controller.stopRun(controller.jobs.single),
+        RunStopOutcome.unconfirmed,
+      );
+      expect(
+        server.requestsTo('POST', '/api/cron/jobs/job1/cancel'),
+        hasLength(1),
+      );
+    });
+
+    test('a job that is already gone is dropped', () async {
+      server.on('POST', '/api/cron/jobs/job1/cancel', {}, status: 404);
+      expect(
+        await controller.stopRun(controller.jobs.single),
+        RunStopOutcome.gone,
+      );
+      expect(controller.jobs, isEmpty);
     });
   });
 

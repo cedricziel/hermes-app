@@ -8,6 +8,7 @@ import 'schedule_actions.dart';
 import 'schedule_models.dart';
 import 'schedules_controller.dart';
 import 'widgets/schedule_detail_view.dart';
+import 'widgets/schedule_stop.dart';
 import '../../l10n/l10n.dart';
 
 /// Asks the chat to show the session of a run.
@@ -42,6 +43,8 @@ class _ScheduleDetailState extends State<ScheduleDetail> {
   bool _runsFailed = false;
   int _limit = _pageSize;
   int _load = 0;
+  bool _stopping = false;
+  String? _stopProblem;
 
   SchedulesController get _controller => widget.controller;
 
@@ -58,6 +61,8 @@ class _ScheduleDetailState extends State<ScheduleDetail> {
       _runs = null;
       _runsFailed = false;
       _limit = _pageSize;
+      _stopping = false;
+      _stopProblem = null;
       _refresh();
     }
   }
@@ -118,6 +123,46 @@ class _ScheduleDetailState extends State<ScheduleDetail> {
         if (mounted) await _loadRuns(++_load);
       }
     } on SchedulesActivitySuspended {
+      return;
+    }
+  }
+
+  bool get _live => _runs?.any((run) => run.isLive) ?? false;
+
+  /// Asks, then stops the run in progress. Nothing is sent when the question
+  /// is dismissed, and a lost answer is not sent again.
+  Future<void> _stop() async {
+    final l10n = context.l10n;
+    try {
+      final epoch = _controller.captureActivity();
+      final confirmed = await confirmStopRun(context, widget.job.title);
+      if (!confirmed) return;
+      _controller.requireActivity(epoch);
+      if (!mounted) return;
+      setState(() {
+        _stopping = true;
+        _stopProblem = null;
+      });
+      final outcome = await _controller.stopRun(widget.job);
+      _controller.requireActivity(epoch);
+      if (!mounted) return;
+      setState(() => _stopping = false);
+      switch (outcome) {
+        case RunStopOutcome.requested:
+          _say(l10n.schedulesStopRunRequested);
+        case RunStopOutcome.nothingRunning:
+          _say(l10n.schedulesStopRunAlreadyFinished);
+        case RunStopOutcome.refused:
+          _say(l10n.schedulesStopRunRefused(widget.job.title));
+        case RunStopOutcome.unconfirmed:
+          setState(() => _stopProblem = l10n.schedulesStopRunUnconfirmed);
+        case RunStopOutcome.gone:
+          _say(l10n.schedulesStopRunGone);
+          return;
+      }
+      await _loadRuns(++_load);
+    } on SchedulesActivitySuspended {
+      if (mounted) setState(() => _stopping = false);
       return;
     }
   }
@@ -192,6 +237,13 @@ class _ScheduleDetailState extends State<ScheduleDetail> {
       onEdit: _edit,
       onTogglePaused: _togglePaused,
       onDelete: _delete,
+      onStopRun: _stop,
+      stopState: _stopping
+          ? StopRunState.stopping
+          : _live
+          ? StopRunState.live
+          : null,
+      stopError: _stopProblem,
       onOpenRun: (run) => widget.onOpenRun(run, job),
       onRetryRuns: () => _loadRuns(++_load),
       onShowMoreRuns: _canShowMore ? _showMore : null,

@@ -170,6 +170,16 @@ class HermesCronRepository {
     ),
   );
 
+  /// Stops the job's live run, leaving its schedule as it is. A job with
+  /// nothing in flight answers with `cancelled: false`.
+  Future<RunCancel> cancelRun(String id, {String? profile}) => _guard(() async {
+    final response = await _api.cancelCronJobApiCronJobsJobIdCancelPost(
+      jobId: id,
+      profile: profile,
+    );
+    return RunCancel.fromJson(response.data);
+  });
+
   Future<void> delete(String id, {String? profile}) => _guard(
     () => _api.deleteCronJobApiCronJobsJobIdDelete(jobId: id, profile: profile),
   );
