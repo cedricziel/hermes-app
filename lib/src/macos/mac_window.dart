@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:macos_window_utils/macos_window_utils.dart';
 
+import '../chat/media/quick_look.dart' show doubleClickInterval;
+
 /// The height of the unified toolbar area at the top of a macOS window, which
 /// the traffic lights are centred in.
 const double kMacToolbarHeight = 52;
@@ -99,6 +101,13 @@ abstract final class MacWindow {
 
   static Future<void> startDrag() =>
       _run('drag', () => _channel.invokeMethod<void>('startDrag'));
+
+  /// Does what the system does when a title bar is double-clicked, as System
+  /// Settings > Desktop & Dock sets it: fill, zoom, minimize or nothing.
+  static Future<void> titlebarDoubleClick() => _run(
+    'title bar double-click',
+    () => _channel.invokeMethod<void>('titlebarDoubleClick'),
+  );
 }
 
 /// Wraps the app so that, on macOS, its screens clear the title bar and the
@@ -134,16 +143,103 @@ class _MacWindowChromeState extends State<MacWindowChrome> {
   }
 }
 
-/// Lets the window be dragged by the area it covers, as a title bar does.
-class MacWindowDragArea extends StatelessWidget {
+/// Lets the window be dragged by the area it covers, as a title bar does, and
+/// answers a double-click on its empty room the way the system's title bar
+/// setting says.
+///
+/// The Flutter view covers the native title bar, so AppKit never gets that
+/// click; the runner performs the action on this area's behalf, on the release
+/// of a click that did not become a drag, as AppKit does. The double-click is
+/// counted from press to press on the engine's event timeline, within the
+/// app's reading of the system's own interval ([doubleClickInterval], also
+/// what Quick Look counts with) rather than Flutter's fixed one, and it sits
+/// on a layer behind [child], not around it: a gesture ancestor would hold
+/// every control's tap for the double-click window and make the toolbar feel
+/// slow.
+class MacWindowDragArea extends StatefulWidget {
   const MacWindowDragArea({super.key, required this.child});
 
   final Widget child;
 
   @override
+  State<MacWindowDragArea> createState() => _MacWindowDragAreaState();
+}
+
+class _MacWindowDragAreaState extends State<MacWindowDragArea> {
+  /// How near the second press must be to the first, as a title bar counts it.
+  static const _slop = 8.0;
+
+  /// The press in hand: it only becomes a click once its tap succeeds.
+  Duration? _pendingAt;
+  Offset? _pendingPress;
+
+  /// The press behind the last click that succeeded.
+  Duration? _tapAt;
+  Offset? _tapPress;
+
+  void _pressed(PointerDownEvent event) {
+    _pendingAt = event.timeStamp;
+    _pendingPress = event.position;
+  }
+
+  void _tapped() {
+    final at = _pendingAt;
+    final press = _pendingPress;
+    _pendingAt = null;
+    _pendingPress = null;
+    final first = _tapAt;
+    final firstPress = _tapPress;
+    if (at != null &&
+        press != null &&
+        first != null &&
+        firstPress != null &&
+        at >= first &&
+        at - first <= doubleClickInterval &&
+        (press - firstPress).distance < _slop) {
+      _forget();
+      MacWindow.titlebarDoubleClick();
+      return;
+    }
+    _tapAt = at;
+    _tapPress = press;
+  }
+
+  void _forget() {
+    _pendingAt = null;
+    _pendingPress = null;
+    _tapAt = null;
+    _tapPress = null;
+  }
+
+  @override
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.translucent,
-    onPanStart: (_) => MacWindow.startDrag(),
-    child: child,
+    onPanStart: (_) {
+      // A press that starts a drag is not a click, and it breaks the pair: a
+      // window moved by its toolbar and clicked again is not a double-click.
+      _forget();
+      MacWindow.startDrag();
+    },
+    child: Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // The tap does two jobs: it acts on a double-click, and, by
+            // winning the arena, it keeps a click from starting a window drag
+            // (with the pan as the only member, the sweep would hand it the
+            // pointer on release).
+            onTap: _tapped,
+            excludeFromSemantics: true,
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: _pressed,
+            ),
+          ),
+        ),
+        widget.child,
+      ],
+    ),
   );
 }

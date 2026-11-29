@@ -28,6 +28,17 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       expect(find.byType(GroupedDialog), findsOneWidget);
+      // An empty description field names itself: on Apple the label is the
+      // placeholder, on Material it floats over the field.
+      expect(find.text('Description'), findsOneWidget);
+      final description = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const Key('new-profile-description')),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(description.minLines, 3);
+      expect(description.maxLines, 5);
       await tester.enterText(
         find.byKey(const Key('new-profile-name')),
         'bad/name',
@@ -40,16 +51,36 @@ void main() {
         isNull,
       );
       await tester.enterText(
+        find.byKey(const Key('new-profile-description')),
+        ' Careful editing\non two lines ',
+      );
+      await tester.enterText(
         find.byKey(const Key('new-profile-name')),
         ' writer ',
       );
-      await tester.enterText(
+      // A text area's keyboard offers Newline, and that key adds a line
+      // instead of creating the profile.
+      await tester.showKeyboard(
         find.byKey(const Key('new-profile-description')),
-        ' Careful editing ',
+      );
+      expect(
+        tester.testTextInput.setClientArgs?['inputAction'],
+        TextInputAction.newline.toString(),
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await tester.pumpAndSettle();
+      expect(result, isNull);
+      expect(find.byType(GroupedDialog), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        ' writer ',
       );
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(result, (name: 'writer', description: 'Careful editing'));
+      expect(result, (
+        name: 'writer',
+        description: 'Careful editing\non two lines',
+      ));
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));

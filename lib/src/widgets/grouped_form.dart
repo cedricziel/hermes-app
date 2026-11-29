@@ -396,10 +396,17 @@ class GroupedTextFieldRow extends StatelessWidget {
     final hintStyle = TextStyle(fontSize: metrics.titleSize, color: muted);
     final InputDecoration decoration;
     if (apple) {
-      decoration = InputDecoration.collapsed(
-        hintText: oneLine ? hint : hint ?? label,
-        hintStyle: hintStyle,
-      ).copyWith(filled: false);
+      // Borderless in every state: the group's card is the field's edge, and
+      // the theme's focus outline is for a field that stands on its own.
+      decoration =
+          InputDecoration.collapsed(
+            hintText: oneLine ? hint : hint ?? label,
+            hintStyle: hintStyle,
+          ).copyWith(
+            filled: false,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+          );
     } else {
       decoration = InputDecoration(
         labelText: label,
