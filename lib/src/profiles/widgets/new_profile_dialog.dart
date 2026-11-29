@@ -79,9 +79,9 @@ class _NewProfileDialogState extends State<_NewProfileDialog> {
             GroupedTextFieldRow(
               key: const Key('new-profile-description'),
               label: 'Description',
-              hint: 'Optional',
               controller: _description,
-              onSubmitted: (_) => _save(),
+              minLines: 3,
+              maxLines: 5,
             ),
           ],
         ),
