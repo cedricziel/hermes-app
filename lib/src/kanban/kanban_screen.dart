@@ -275,7 +275,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// Whether this page is the one in front: on screen, in the foreground and
   /// not under a pushed route.
   bool get _inFront {
-    if (!mounted || !_visible) return false;
+    if (!mounted || !_visible || !_foreground) return false;
     final route = ModalRoute.of(context);
     return route == null || route.isCurrent;
   }

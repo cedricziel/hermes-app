@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hermes_app/src/widgets/dialog_presentation.dart';
 import 'package:hermes_app/src/widgets/adaptive_dialog.dart';
 
+import 'package:dio/dio.dart';
+
 import '../../l10n/l10n.dart';
 import '../telemetry/report_bug.dart';
 import '../theme/platform_chrome.dart';
@@ -11,9 +13,10 @@ import 'kanban_repository.dart';
 import 'widgets/kanban_text_dialog.dart';
 
 /// Starts and runs a board create. The slug is reserved until a loaded list
-/// shows it, and freed only when the plugin itself refused the request; a
+/// shows it, and freed only when the plugin answered with a 4xx refusal; a
 /// lost or 5xx answer may still have created the board, so the name stays
-/// taken until a list read reconciles it.
+/// taken until a list read reconciles it. The status is read from the response
+/// itself, so a refusal body the app does not recognize still counts.
 Future<({bool ok, int create})> runKanbanBoardCreate(
   BuildContext context, {
   required KanbanRepository repository,
@@ -22,16 +25,20 @@ Future<({bool ok, int create})> runKanbanBoardCreate(
   required String name,
 }) async {
   final create = controller.beginBoardCreate(slug);
-  KanbanException? refusal;
+  int? status;
   final ok = await runKanbanAction(context, () async {
     try {
       await repository.createBoard(slug: slug, name: name);
     } on KanbanException catch (e) {
-      refusal = e;
+      status = e.status;
+      rethrow;
+    } on DioException catch (e) {
+      status = e.response?.statusCode;
       rethrow;
     }
   });
-  if (!ok && (refusal?.refused ?? false)) controller.releaseBoardSlug(slug);
+  final refused = status != null && status! >= 400 && status! < 500;
+  if (!ok && refused) controller.releaseBoardSlug(slug);
   return (ok: ok, create: create);
 }
 

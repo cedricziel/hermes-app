@@ -38,6 +38,10 @@ class KanbanBoardsScreen extends StatelessWidget {
     if (!controller.boardsKnown) {
       await controller.loadBoards();
       if (!context.mounted) return;
+      // A dialog (Import) or another route may sit over the manager now; the
+      // form or its message must not take its place.
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
       if (!controller.boardsKnown) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.kanbanBoardsCheckFailed)),

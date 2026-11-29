@@ -442,6 +442,32 @@ void main() {
     expect(repository.listBoards(), throwsA(isA<KanbanException>()));
   });
 
+  test('an empty board list is unreadable', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {'boards': <Object>[]});
+
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
+  test('a padded board slug makes the list unreadable', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'boards': [
+        {'slug': ' default '},
+      ],
+    });
+
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
+  test('the menu reserved value is not a board slug', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'boards': [
+        {'slug': '\u0000new'},
+      ],
+    });
+
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
   test('reads runs, attachments and diagnostics with the task', () async {
     server.on(
       'GET',

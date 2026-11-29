@@ -598,6 +598,48 @@ void main() {
     );
   });
 
+  testWidgets('a 4xx with an unrecognized body still frees the name', (
+    tester,
+  ) async {
+    final post = Completer<FakeResponse>();
+    server.onRequest('POST', '/api/plugins/kanban/boards', (_) => post.future);
+    await pumpBoard(tester);
+
+    Future<void> openForm(String name) async {
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New board…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Board name'),
+        name,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await openForm('Alpha');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+    await openForm('Alpha!');
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+
+    // A 403 without a `detail` is still the plugin's own refusal.
+    post.complete((status: 403, body: <String, Object?>{}));
+    await settle(tester);
+
+    expect(find.text('A board with this name already exists.'), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
+          .onPressed,
+      isNotNull,
+    );
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+  });
+
   testWidgets('a pending list read opens nothing over a pushed page', (
     tester,
   ) async {
@@ -639,6 +681,110 @@ void main() {
       findsNothing,
     );
     expect(find.text('Boards'), findsOneWidget);
+  });
+
+  testWidgets('a pending list read that lands while paused opens nothing', (
+    tester,
+  ) async {
+    final held = Completer<FakeResponse>();
+    var reads = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      reads++;
+      return reads == 1
+          ? (status: 500, body: {'detail': 'the board list failed'})
+          : held.future;
+    });
+    await pumpBoard(tester);
+    expect(reads, 1);
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board…'));
+    await tester.pump();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    held.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 0, current: true),
+      ]),
+    ));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a manager create is newer than a pending switcher create', (
+    tester,
+  ) async {
+    final created = <String>{};
+    final posts = <String, Completer<FakeResponse>>{};
+    server
+      ..onRequest(
+        'GET',
+        '/api/plugins/kanban/boards',
+        (_) => (
+          status: 200,
+          body: kanbanBoardsBody([
+            (slug: 'default', name: 'Default', total: 2, current: true),
+            for (final slug in created)
+              (slug: slug, name: slug, total: 0, current: false),
+          ]),
+        ),
+      )
+      ..onRequest('POST', '/api/plugins/kanban/boards', (request) {
+        final body = jsonDecode(request.data as String) as Map;
+        return (posts[body['slug'] as String] ??= Completer<FakeResponse>())
+            .future;
+      });
+    await pumpBoard(tester);
+
+    // Alpha from the switcher, still pending.
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Board name'),
+      'Alpha',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+    expect(posts.keys, contains('alpha'));
+
+    // Beta from the manager, also pending and newer.
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage boards…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.tooltip('New board'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Board name'),
+      'Beta',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+    expect(posts.keys, contains('beta'));
+
+    // The older switcher answer must not select its board.
+    created.add('alpha');
+    posts['alpha']!.complete((status: 200, body: {'board': {}}));
+    await settle(tester);
+    expect(lastBoardQuery()['board'], 'default');
+
+    created.add('beta');
+    posts['beta']!.complete((status: 200, body: {'board': {}}));
+    await settle(tester);
+    expect(lastBoardQuery()['board'], 'default');
   });
 
   for (final (label, platform) in [

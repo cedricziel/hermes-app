@@ -428,6 +428,60 @@ void main() {
     expect(controller.boards.map((b) => b.slug), contains('alpha'));
   });
 
+  testWidgets('a list read that finishes over Import opens no form', (
+    tester,
+  ) async {
+    final held = Completer<FakeResponse>();
+    var reads = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      reads++;
+      return reads == 1
+          ? (status: 500, body: {'detail': 'the board list failed'})
+          : held.future;
+    });
+    final local = KanbanBoardController(
+      repository: KanbanRepository(server.client()),
+      connect: ({required since, board}) async =>
+          StreamChannelController<String>().foreign,
+    );
+    addTearDown(local.dispose);
+    await tester.runAsync(local.start);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHermesLightTheme(platform: platform),
+        home: KanbanBoardsScreen(
+          controller: local,
+          repository: KanbanRepository(server.client()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // New board starts the availability read, then Import goes over the page.
+    await tester.tap(find.tooltip('New board'));
+    await tester.pump();
+    await tester.tap(find.tooltip('Import a board'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Archive path'), findsOneWidget);
+
+    held.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 3, current: true),
+        (slug: 'ops', name: 'Ops', total: 1, current: false),
+      ]),
+    ));
+    // The applied list may restart the board, so let those real turns run.
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+    }
+
+    // The import dialog keeps its place; the new-board form does not appear.
+    expect(find.widgetWithText(TextField, 'Archive path'), findsOneWidget);
+    expect(find.text('Board name'), findsNothing);
+  });
+
   testWidgets('will not send a name that leaves no slug', (tester) async {
     await pump(tester);
 

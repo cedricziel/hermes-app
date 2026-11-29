@@ -21,9 +21,6 @@ class KanbanException implements Exception {
   /// answer) may still have been applied.
   final int? status;
 
-  /// Whether the plugin itself rejected the request, so it did not act.
-  bool get refused => status != null && status! >= 400 && status! < 500;
-
   @override
   String toString() => message;
 }
@@ -534,21 +531,27 @@ class KanbanRepository {
     ),
   );
 
+  /// The plugin's slug grammar, from `CreateBoardBody`'s validation: 1–64
+  /// lowercase alphanumerics, hyphens or underscores, not starting with a
+  /// hyphen or underscore.
+  static final _boardSlug = RegExp(r'^[a-z0-9][a-z0-9\-_]{0,63}$');
+
   Future<List<KanbanBoardInfo>> listBoards() async {
     final response = await _api.listBoardsApiPluginsKanbanBoardsGet();
     final boards = _map(response.data)['boards'];
     // An answer without the list is not an empty board list: the plugin always
     // has at least `default`, and treating a malformed body as empty would let
     // a create reuse an existing slug.
-    if (boards is! List) {
-      throw const KanbanException('the plugin sent no board list');
+    if (boards is! List || boards.isEmpty) {
+      throw const KanbanException('the plugin sent no usable board list');
     }
-    // Every row needs a usable slug; a row without one cannot vouch for any
-    // name, and the list is the evidence a create relies on.
+    // Every row needs a canonical slug; the list is the evidence a create
+    // relies on, so a padded, reserved or otherwise unusable slug makes the
+    // whole answer unreadable instead of merely dropping the row.
     for (final b in boards) {
       final slug = b is Map ? b['slug'] : null;
-      if (slug is! String || slug.isEmpty) {
-        throw const KanbanException('the plugin sent a board without a slug');
+      if (slug is! String || !_boardSlug.hasMatch(slug)) {
+        throw const KanbanException('the plugin sent an unusable board slug');
       }
     }
     return [
