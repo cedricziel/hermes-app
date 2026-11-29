@@ -54,14 +54,9 @@ class MacToolbar extends StatelessWidget implements PreferredSizeWidget {
     final menu = context.dependOnInheritedWidgetOfExactType<ShellMenu>();
     final sidebar = MacSidebarScope.maybeOf(context);
     final theme = Theme.of(context);
-    return MacWindowDragArea(
+    final bar = MacWindowDragArea(
       child: Container(
         height: kMacToolbarHeight,
-        decoration: border
-            ? BoxDecoration(
-                border: Border(bottom: BorderSide(color: theme.dividerColor)),
-              )
-            : null,
         padding: const EdgeInsets.only(right: 12),
         child: Row(
           children: [
@@ -101,6 +96,17 @@ class MacToolbar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
     );
+    // The hairline stays outside the drag area: a BoxDecoration claims every
+    // point of the bar in hit testing, so a decorated bar would swallow the
+    // double-click its drag area answers in the room beside the controls.
+    return border
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: theme.dividerColor)),
+            ),
+            child: bar,
+          )
+        : bar;
   }
 }
 
@@ -129,15 +135,19 @@ class MacToolbarTitle extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            height: 1.25,
-            color: onSurface,
+        // The title reads as the title bar: a double-click on it asks for the
+        // system's title bar action like a double-click beside it.
+        IgnorePointer(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              height: 1.25,
+              color: onSurface,
+            ),
           ),
         ),
         // The toolbar is 52 pt high however large the text is, so from 1.5x
@@ -156,7 +166,7 @@ class MacToolbarTitle extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 11, height: 1.25, color: muted),
     );
-    return subtitleBuilder?.call(context, text) ?? text;
+    return subtitleBuilder?.call(context, text) ?? IgnorePointer(child: text);
   }
 }
 
