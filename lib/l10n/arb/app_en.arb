@@ -5845,6 +5845,180 @@
   "@pluginsUpdateFailed": {
     "description": "Snack bar when the server refused a change to a plugin and gave no reason."
   },
+  "pluginsUpdatesHeader": "Plugin updates",
+  "@pluginsUpdatesHeader": {
+    "description": "Header of the group on the Installed tab that holds the update-all action and the auto-update switch."
+  },
+  "pluginsAutoUpdateTitle": "Update plugins automatically",
+  "@pluginsAutoUpdateTitle": {
+    "description": "Title of the switch that follows the profile's plugins.auto_apply setting."
+  },
+  "pluginsAutoUpdateSubtitle": "Hermes installs the updates that need no review and holds back ones that would break your setup. Updated code loads in new sessions.",
+  "@pluginsAutoUpdateSubtitle": {
+    "description": "Line under the auto-update switch when the server gave no check interval."
+  },
+  "pluginsAutoUpdateSubtitleHours": "Hermes checks every {hours, plural, =1{hour} other{{hours} hours}} and installs the updates that need no review. Ones that would break your setup are held back. Updated code loads in new sessions.",
+  "@pluginsAutoUpdateSubtitleHours": {
+    "description": "Line under the auto-update switch, with how often the server checks (check_hours).",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "24"
+      }
+    }
+  },
+  "pluginsAutoUpdateSaving": "Saving…",
+  "@pluginsAutoUpdateSaving": {
+    "description": "Line under the auto-update switch while its PUT is out."
+  },
+  "pluginsAutoUpdateReadFailed": "Couldn't read this setting.",
+  "@pluginsAutoUpdateReadFailed": {
+    "description": "Line where the auto-update switch would be when its read failed; the row offers Try again."
+  },
+  "pluginsAutoUpdateRefused": "Could not change auto-update",
+  "@pluginsAutoUpdateRefused": {
+    "description": "Line under the auto-update switch when the server refused the change without giving a reason."
+  },
+  "pluginsAutoUpdateLost": "Couldn't confirm the setting. Pull to refresh.",
+  "@pluginsAutoUpdateLost": {
+    "description": "Line under the auto-update switch when the PUT got no usable answer; the switch was put back and confirmed by reading."
+  },
+  "pluginsTryAgain": "Try again",
+  "@pluginsTryAgain": {
+    "description": "Button that reads the auto-update setting again after a failed read."
+  },
+  "pluginsUpdateAll": "Update all",
+  "@pluginsUpdateAll": {
+    "description": "Action that runs the unattended update of every plugin with an update; also its confirmation's button."
+  },
+  "pluginsUpdateAllRunning": "Updating plugins…",
+  "@pluginsUpdateAllRunning": {
+    "description": "Line the update-all action shows while the run is out."
+  },
+  "pluginsUpdateAllCandidates": "{count, plural, =1{1 plugin can update.} other{{count} plugins can update.}}",
+  "@pluginsUpdateAllCandidates": {
+    "description": "Line under Update all naming how many installed plugins the server offers to update.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "pluginsUpdateAllCheckAll": "Hermes checks every installed plugin for updates.",
+  "@pluginsUpdateAllCheckAll": {
+    "description": "Line under Update all when the hub says no installed plugin can be updated."
+  },
+  "pluginsUpdateAllTitle": "Update all plugins?",
+  "@pluginsUpdateAllTitle": {
+    "description": "Title of the confirmation before the update-all POST."
+  },
+  "pluginsUpdateAllQuestion": "{count, plural, =1{1 plugin can update.} other{{count} plugins can update.}} Hermes also checks the rest and holds back updates that would break your setup.",
+  "@pluginsUpdateAllQuestion": {
+    "description": "Confirmation body before the update-all POST, naming how many plugins can update.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "pluginsUpdateAllQuestionUnknown": "Hermes checks every installed plugin and updates the ones with an update. Updates that would break your setup are held back.",
+  "@pluginsUpdateAllQuestionUnknown": {
+    "description": "Confirmation body before the update-all POST when the app cannot name a count."
+  },
+  "pluginsUpdateAllFailed": "Could not update plugins",
+  "@pluginsUpdateAllFailed": {
+    "description": "Title of the banner when the server refused the update-all run without giving a reason."
+  },
+  "pluginsUpdateAllLostTitle": "Couldn't confirm the update",
+  "@pluginsUpdateAllLostTitle": {
+    "description": "Title of the banner when the update-all POST got no usable answer."
+  },
+  "pluginsUpdateAllLostDetail": "It may still be running on the server. Pull the list down to check.",
+  "@pluginsUpdateAllLostDetail": {
+    "description": "Line under the lost update-all answer's title; the list was refreshed but the run's result is unknown."
+  },
+  "pluginsUpdateAllDone": "{count, plural, =1{Updated 1 plugin} other{Updated {count} plugins}}",
+  "@pluginsUpdateAllDone": {
+    "description": "Title of the banner after an update-all run, with how many plugins moved.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "pluginsUpdateAllNone": "No plugins needed an update",
+  "@pluginsUpdateAllNone": {
+    "description": "Title of the banner after an update-all run that moved nothing."
+  },
+  "pluginsUpdateAllFinished": "Update finished",
+  "@pluginsUpdateAllFinished": {
+    "description": "Title of the banner after an update-all run whose answer named no plugin; the list was refreshed."
+  },
+  "pluginsUpdateAllNeedsReview": "{count, plural, =1{1 needs review} other{{count} need review}}",
+  "@pluginsUpdateAllNeedsReview": {
+    "description": "Part of the update-all banner's detail: plugins whose update was held back for review.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "pluginsUpdateAllSkipped": "{count, plural, =1{1 skipped} other{{count} skipped}}",
+  "@pluginsUpdateAllSkipped": {
+    "description": "Part of the update-all banner's detail: plugins Hermes did not try to update.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "pluginsUpdateAllFailedCount": "{count, plural, =1{1 failed} other{{count} failed}}",
+  "@pluginsUpdateAllFailedCount": {
+    "description": "Part of the update-all banner's detail: plugins whose update failed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "pluginsUpdateAllResultsHeader": "This run",
+  "@pluginsUpdateAllResultsHeader": {
+    "description": "Header of the group listing each plugin the last update-all run named."
+  },
+  "pluginsUpdateAllReviewNote": "Updates that need review are held back. Use the plugin's own Update action to review one.",
+  "@pluginsUpdateAllReviewNote": {
+    "description": "Footer under the update-all results when at least one plugin needs review."
+  },
+  "pluginsUpdateStatusUpdated": "Updated",
+  "@pluginsUpdateStatusUpdated": {
+    "description": "Status word of a plugin the update-all run moved."
+  },
+  "pluginsUpdateStatusCurrent": "Already up to date",
+  "@pluginsUpdateStatusCurrent": {
+    "description": "Status word of a plugin the update-all run found current."
+  },
+  "pluginsUpdateStatusNeedsReview": "Needs review",
+  "@pluginsUpdateStatusNeedsReview": {
+    "description": "Status word of a plugin whose update was held back for review; nothing changed."
+  },
+  "pluginsUpdateStatusFailed": "Failed",
+  "@pluginsUpdateStatusFailed": {
+    "description": "Status word of a plugin whose update failed."
+  },
+  "pluginsUpdateStatusSkipped": "Skipped",
+  "@pluginsUpdateStatusSkipped": {
+    "description": "Status word of a plugin the update-all run did not try to update."
+  },
+  "pluginsUpdateStatusFinished": "Finished",
+  "@pluginsUpdateStatusFinished": {
+    "description": "Status word of a plugin whose update-all status the app does not know."
+  },
 
   "@@x-area-profiles": "",
   "profilesRecipientChoose": "Choose a recipient",
