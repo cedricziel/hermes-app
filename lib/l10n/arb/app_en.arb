@@ -3730,6 +3730,10 @@
       "name": {"type": "String", "example": "Ops"}
     }
   },
+  "kanbanBoardsCheckFailed": "Couldn't check the board names. Try again.",
+  "@kanbanBoardsCheckFailed": {
+    "description": "Shown when the board list cannot be read, so the app cannot tell whether a board name is free; nothing is created."
+  },
   "kanbanBoardsCount": "{count, plural, =1{1 board} other{{count} boards}}",
   "@kanbanBoardsCount": {
     "description": "Subtitle of the boards page: how many boards there are.",

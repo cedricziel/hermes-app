@@ -2,7 +2,7 @@
 
 ### Requirement: A board is named in a form
 
-The board switcher's "New board…" and the boards page's New board SHALL open one grouped form with a name field, the slug under it, Cancel and Create. Create SHALL stay disabled, with the reason under the field, while the name leaves no slug, a slug longer than 64 characters, or one a known board uses. Enter SHALL create a valid name; from the switcher the new board SHALL open, and from the boards page the list SHALL reload. The plugin's refusal SHALL be shown.
+The board switcher's "New board…" and the boards page's New board SHALL open one grouped form with a name field, the slug under it, Cancel and Create. Create SHALL stay disabled, with the reason under the field, while the name leaves no slug, a slug longer than 64 characters, or one a known board uses. Enter SHALL create a valid name; from the switcher the newest submitted board SHALL open, and from the boards page the list SHALL reload. The plugin's refusal SHALL be shown.
 
 #### Scenario: Name a board from the switcher
 
@@ -23,6 +23,20 @@ The board switcher's "New board…" and the boards page's New board SHALL open o
 
 - **WHEN** the name derives a slug longer than 64 characters
 - **THEN** Create is disabled and the form explains the limit
+
+### Requirement: A board is created only from a known list
+
+The New board form SHALL open only after a successful board-list read, reading the list first when it has never loaded; when that read fails, no form opens and the app says the board names could not be checked. Of two submissions before either answers, only the newer SHALL open its board. A create SHALL reload the board list.
+
+#### Scenario: The board list never loaded
+
+- **WHEN** the board-list read fails and the user chooses New board
+- **THEN** no form opens, the app says the names could not be checked, and nothing is sent
+
+#### Scenario: Two boards submitted before an answer
+
+- **WHEN** the user submits one new board and then another before the first answer arrives
+- **THEN** only the newer board opens, and both appear in the list
 
 ### Requirement: The Mac board switcher names the open board
 

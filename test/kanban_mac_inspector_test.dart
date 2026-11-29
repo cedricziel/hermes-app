@@ -97,6 +97,21 @@ void main() {
   final inspector = find.byKey(const Key('kanban-inspector'));
   final toggle = find.byKey(const Key('kanban-inspector-toggle'));
 
+  /// Gives the fake server real turns until it has served the board read for
+  /// [slug], so a later assertion sees what that read caused.
+  Future<void> waitForBoardRead(WidgetTester tester, String slug) async {
+    await tester.runAsync(() async {
+      for (var i = 0; i < 200; i++) {
+        final read = server
+            .requestsTo('GET', '/api/plugins/kanban/board')
+            .any((r) => r.queryParameters['board'] == slug);
+        if (read) return;
+        await Future<void>.delayed(Duration.zero);
+      }
+    });
+    await tester.pumpAndSettle();
+  }
+
   bool cardSelected(WidgetTester tester, String title) => tester
       .widget<KanbanCard>(
         find.ancestor(of: find.text(title), matching: find.byType(KanbanCard)),
@@ -147,10 +162,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();
-    // The POST and the list/board reads after it use Dio's zero-duration
-    // timers, which the fake clock does not run.
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.pumpAndSettle();
+    await waitForBoardRead(tester, 'ops-team');
 
     // The old task is not carried onto the new board, nor read for it, and
     // the new board itself was fetched.
@@ -196,8 +208,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Manage boards…'));
     await tester.pumpAndSettle();
+    await waitForBoardRead(tester, 'ops');
+
+    // The manager covers the board; look at the inspector once it is gone.
+    await tester.tap(find.byKey(const Key('settings-back')));
+    await tester.pumpAndSettle();
 
     expect(find.byType(KanbanTaskPanel), findsNothing);
+    expect(find.text('No task selected'), findsOneWidget);
     expect(
       server
           .requestsTo('GET', '/api/plugins/kanban/tasks/t_todo')

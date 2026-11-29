@@ -89,6 +89,10 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// (falling back after a list read) closes the inspector's task too.
   String? _boardSlug;
 
+  /// Counts creates started from the switcher, so only the latest one opens
+  /// its board when two forms are submitted before the first answer arrives.
+  int _createGeneration = 0;
+
   /// Whether the shell shows this page, and whether the app is on screen; the
   /// event stream runs only while both hold.
   bool _visible = true;
@@ -239,14 +243,17 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// Names a new board, creates it and opens it, so the form's result is the
   /// board itself rather than a row in a list two taps away.
   Future<void> _newBoard() async {
+    if (!await _boardNamesKnown()) return;
+    if (!mounted) return;
     final name = await showKanbanNewBoardDialog(
       context,
       takenSlugs: () => {for (final b in _controller.boards) b.slug},
     );
     if (name == null || !mounted) return;
     final slug = kanbanBoardSlugFor(name);
-    // Only an explicit pick since the form opened takes precedence; the list
-    // fallback after a failed first read must not block opening the new board.
+    // Only the latest create and the latest explicit pick may take over; the
+    // list fallback after a failed first read is not a pick.
+    final create = ++_createGeneration;
     final selections = _controller.selectionGeneration;
     final ok = await runKanbanAction(
       context,
@@ -254,8 +261,27 @@ class _KanbanScreenState extends State<KanbanScreen> {
     );
     if (!ok || !mounted) return;
     await _controller.loadBoards();
-    if (!mounted || _controller.selectionGeneration != selections) return;
+    if (!mounted ||
+        create != _createGeneration ||
+        _controller.selectionGeneration != selections) {
+      return;
+    }
     await _selectBoard(slug);
+  }
+
+  /// The form refuses a name only when it knows the boards; without a
+  /// successful list read it cannot tell whether a slug is free, so nothing is
+  /// opened and the user is asked to try again.
+  Future<bool> _boardNamesKnown() async {
+    if (_controller.boardsKnown) return true;
+    await _controller.loadBoards();
+    if (_controller.boardsKnown) return true;
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.kanbanBoardsCheckFailed)),
+      );
+    }
+    return false;
   }
 
   PreferredSizeWidget _macToolbar() => KanbanMacToolbar(

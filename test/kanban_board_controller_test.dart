@@ -875,6 +875,37 @@ void main() {
     expect(controller.boards.map((b) => b.slug), ['default', 'new']);
   });
 
+  test(
+    'a board-list read still applies when a board is picked meanwhile',
+    () async {
+      final held = Completer<FakeResponse>();
+      var started = false;
+      server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+        started = true;
+        return held.future;
+      });
+      serveBoard([]);
+
+      final reading = controller.loadBoards();
+      await until(() => started);
+      await controller.selectBoard('ops');
+
+      held.complete((
+        status: 200,
+        body: kanbanBoardsBody([
+          (slug: 'default', name: 'Default', total: 0, current: true),
+          (slug: 'ops', name: 'Ops', total: 0, current: false),
+          (slug: 'launch', name: 'Launch', total: 0, current: false),
+        ]),
+      ));
+      await reading;
+
+      // The pick stands, and the newer list is still applied.
+      expect(controller.boardSlug, 'ops');
+      expect(controller.boards.map((b) => b.slug), contains('launch'));
+    },
+  );
+
   test('two quick changes leave one event stream, not two', () async {
     serveBoard([kanbanTaskRow(id: 't1')]);
     var opened = 0;

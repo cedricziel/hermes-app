@@ -44,6 +44,13 @@ Xcode project change; the work is Dart widgets and strings.
 - **Every board transition closes the inspector.** A listener on the controller
   closes the Mac inspector's task when the slug changes, so a fallback after a
   list read cannot fetch the old task for the new board.
+- **A form opens only when the free slugs are known.** Both entry points read
+  the board list first when it has never loaded; if that read fails, the form
+  does not open and the app says the names could not be checked. Overlapping
+  creates are counted, so only the latest submission opens its board.
+- **A list read is not discarded by a pick.** A board picked while a board-list
+  read is in flight decides which board stays open; the read still applies, so
+  a board it brings back is not lost from the switcher.
 - **A grouped form, not an alert.** `GroupedDialog` with a
   `GroupedTextFieldRow` is the app's form language (export, import, task edit).
   It also gives the field an inline error slot, so the old snackbar for a name

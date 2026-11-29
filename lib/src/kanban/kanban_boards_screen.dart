@@ -35,6 +35,16 @@ class KanbanBoardsScreen extends StatelessWidget {
   static String slugFor(String name) => kanbanBoardSlugFor(name);
 
   Future<void> _create(BuildContext context) async {
+    if (!controller.boardsKnown) {
+      await controller.loadBoards();
+      if (!context.mounted) return;
+      if (!controller.boardsKnown) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.kanbanBoardsCheckFailed)),
+        );
+        return;
+      }
+    }
     final name = await showKanbanNewBoardDialog(
       context,
       takenSlugs: () => {for (final b in controller.boards) b.slug},

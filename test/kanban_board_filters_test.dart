@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -244,6 +245,83 @@ void main() {
     expect(lastBoardQuery()['board'], 'q3-launch');
   });
 
+  testWidgets('does not open the form when the board list cannot be read', (
+    tester,
+  ) async {
+    server.onRequest(
+      'GET',
+      '/api/plugins/kanban/boards',
+      (_) => (status: 500, body: {'detail': 'the board list failed'}),
+    );
+    await pumpBoard(tester);
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board…'));
+    await settle(tester);
+
+    // Without the list the free slugs are unknown, so nothing is created.
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsOneWidget,
+    );
+    expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+  });
+
+  testWidgets('the latest of two creates opens its board', (tester) async {
+    final created = <String>{};
+    final posts = <String, Completer<FakeResponse>>{};
+    server
+      ..onRequest(
+        'GET',
+        '/api/plugins/kanban/boards',
+        (_) => (
+          status: 200,
+          body: kanbanBoardsBody([
+            (slug: 'default', name: 'Default', total: 2, current: true),
+            for (final slug in created)
+              (slug: slug, name: slug, total: 0, current: false),
+          ]),
+        ),
+      )
+      ..onRequest('POST', '/api/plugins/kanban/boards', (request) {
+        final body = jsonDecode(request.data as String) as Map;
+        final slug = body['slug'] as String;
+        return (posts[slug] ??= Completer<FakeResponse>()).future;
+      });
+    await pumpBoard(tester);
+
+    Future<void> submit(String name) async {
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New board…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Board name'),
+        name,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+      await tester.pumpAndSettle();
+    }
+
+    await submit('Alpha');
+    await submit('Beta');
+    expect(posts.keys, containsAll(['alpha', 'beta']));
+
+    created.add('beta');
+    posts['beta']!.complete((status: 200, body: {'board': {}}));
+    await settle(tester);
+    expect(lastBoardQuery()['board'], 'beta');
+
+    // Alpha's answer lands later but its create is no longer the latest.
+    created.add('alpha');
+    posts['alpha']!.complete((status: 200, body: {'board': {}}));
+    await settle(tester);
+    expect(lastBoardQuery()['board'], 'beta');
+  });
+
   for (final (label, platform) in [
     ('phone', null),
     ('Mac', TargetPlatform.macOS),
@@ -381,7 +459,8 @@ void main() {
     await tester.tap(find.tooltip('Switch board'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New board…'));
-    await tester.pumpAndSettle();
+    await settle(tester);
+    // The first list read failed; the form's own check reads it again first.
     await tester.enterText(
       find.widgetWithText(TextField, 'Board name'),
       'Q3 Launch',

@@ -41,7 +41,11 @@ Decisions:
   slugs the screen knows and refuses one of them.
 - **The toolbar pill adapts.** It is the toolbar's flexible child and gives up
   its glyph below 72 pt of width and its chevron below 44 pt, so a 400 pt Mac
-  window has no overflow and the name ellipsizes instead.
+  window has no overflow and the name ellipsizes instead; a long board name at
+  that width is a regression case.
+- **The pill takes the keyboard ring.** The Mac popup's own focus fill is
+  cleared by the theme, so the pill is wrapped in the shared 2 px outside ring,
+  which shows on keyboard focus only.
 - **Where a created board goes.** From the switcher, the new board opens. From
   the boards page the list reloads and stays, as before. Both paths share the
   one form.

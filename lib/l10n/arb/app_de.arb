@@ -750,6 +750,7 @@
   "kanbanBoardReconnecting": "Verbindung wird wiederhergestellt…",
   "kanbanBoardSwitch": "Board wechseln",
   "kanbanBoardsArchiveTitle": "„{name}“ archivieren?",
+  "kanbanBoardsCheckFailed": "Die Namen der Boards konnten nicht geprüft werden. Versuche es erneut.",
   "kanbanBoardsCount": "{count, plural, =1{1 Board} other{{count} Boards}}",
   "kanbanBoardsCreate": "Erstellen",
   "kanbanBoardsCurrent": "Aktuell",

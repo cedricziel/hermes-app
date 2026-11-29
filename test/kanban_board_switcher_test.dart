@@ -1,11 +1,18 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_switcher.dart';
+import 'package:hermes_app/src/theme/focus_ring.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 
 import 'support/tooltip_finder.dart';
+
+/// What [FocusRing] paints.
+final _ring = find.byWidgetPredicate(
+  (w) => w is CustomPaint && w.foregroundPainter is FocusRingPainter,
+);
 
 void main() {
   Future<void> pump(WidgetTester tester, KanbanBoardSwitcher switcher) async {
@@ -49,6 +56,25 @@ void main() {
     // With room for it, the board glyph stays beside the name.
     expect(find.byIcon(CupertinoIcons.square_grid_2x2), findsOneWidget);
     expect(find.tooltip('Switch board'), findsOneWidget);
+  });
+
+  testWidgets('shows a keyboard focus ring when reached by Tab', (
+    tester,
+  ) async {
+    resetFocusRingInput();
+    addTearDown(forgetFocusRingWatchers);
+    await pump(tester, switcher());
+    expect(_ring, findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.binding.focusManager.primaryFocus?.hasFocus,
+      isTrue,
+      reason: 'the trigger takes focus from Tab',
+    );
+    expect(_ring, findsOneWidget);
   });
 
   testWidgets('offers a new board above managing them all', (tester) async {

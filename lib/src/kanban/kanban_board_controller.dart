@@ -133,6 +133,11 @@ class KanbanBoardController extends ChangeNotifier {
 
   KanbanBoard? get board => _board;
   List<KanbanBoardInfo> get boards => _boards;
+
+  /// Whether [boards] came from a read that succeeded; an empty list from a
+  /// failed first read does not say which slugs are free.
+  bool get boardsKnown => _boardsKnown;
+  bool _boardsKnown = false;
   Object? get error => _error;
   bool get loading => _loading;
 
@@ -327,16 +332,18 @@ class KanbanBoardController extends ChangeNotifier {
   /// Reads the board list; on the first read, opens the board chosen last
   /// time, else the one the server has current.
   Future<void> loadBoards() async {
-    final generation = _generation;
-    if (!_current(generation)) return;
+    if (!_canWork) return;
     // Two reads can overlap (opening the manager, then a create's reload); a
-    // slower, older answer must not replace a newer list.
+    // slower, older answer must not replace a newer list. A board pick during
+    // the read does not make the list stale: it only decides which board to
+    // open.
     final fetch = ++_boardListFetches;
-    bool newest() => _current(generation) && fetch == _boardListFetches;
+    bool newest() => _canWork && fetch == _boardListFetches;
     try {
       final boards = await repository.listBoards();
       if (!newest()) return;
       _boards = boards;
+      _boardsKnown = true;
       if (_boardSlug == null) {
         final saved = await prefs?.getString(prefsKey);
         // A board picked while the preference was loading wins over it.
