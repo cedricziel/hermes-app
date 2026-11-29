@@ -10,6 +10,7 @@ import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/kanban_screen.dart';
 import 'package:hermes_app/src/kanban/kanban_workers_screen.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_menu.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_board_switcher.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_log_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
 import 'package:hermes_app/src/models/model_provider_option.dart';
@@ -711,7 +712,14 @@ void main() {
       );
 
       expect(find.text('Läuft  2'), findsOneWidget);
-      expect(find.text('Default · alle Profile · 3 Aufgaben'), findsOneWidget);
+      expect(find.text('alle Profile · 3 Aufgaben'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(KanbanBoardSwitcher),
+          matching: find.text('Default'),
+        ),
+        findsOneWidget,
+      );
       expect(find.tooltip('Neue Aufgabe ⌘N'), findsOneWidget);
       expect(find.tooltip('Informationen ausblenden ⌥⌘I'), findsOneWidget);
       expect(find.bySemanticsLabel('Nach Profil filtern'), findsOneWidget);
@@ -733,7 +741,7 @@ void main() {
         find.widgetWithText(CheckedPopupMenuItem<({String? profile})>, 'coder'),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Default · coder · 1 Aufgabe'), findsOneWidget);
+      expect(find.text('coder · 1 Aufgabe'), findsOneWidget);
       expect(find.tooltip('Informationen ausblenden ⌥⌘I'), findsOneWidget);
       await tester.tap(find.byKey(const Key('kanban-inspector-toggle')));
       await tester.pumpAndSettle();
