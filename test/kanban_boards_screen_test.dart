@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/widgets/grouped_dialog.dart';
@@ -311,6 +313,119 @@ void main() {
     );
     expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
     expect(reads, 3);
+  });
+
+  testWidgets('the manager reserves a submitted name until the list shows it', (
+    tester,
+  ) async {
+    final post = Completer<FakeResponse>();
+    var created = false;
+    var failLists = false;
+    server
+      ..onRequest(
+        'GET',
+        '/api/plugins/kanban/boards',
+        (_) => failLists
+            ? (status: 500, body: {'detail': 'the board list failed'})
+            : (
+                status: 200,
+                body: kanbanBoardsBody([
+                  (slug: 'default', name: 'Default', total: 3, current: true),
+                  (slug: 'ops', name: 'Ops', total: 1, current: false),
+                  if (created)
+                    (slug: 'alpha', name: 'Alpha', total: 0, current: false),
+                ]),
+              ),
+      )
+      ..onRequest('POST', '/api/plugins/kanban/boards', (_) => post.future);
+    await pump(tester);
+
+    Future<void> settle() async {
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openForm(String name) async {
+      await tester.tap(find.tooltip('New board'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), name);
+      await tester.pumpAndSettle();
+    }
+
+    await openForm('Alpha');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+
+    await openForm('Alpha!');
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+
+    // The create succeeds but its list reload fails; the name stays reserved.
+    created = true;
+    failLists = true;
+    post.complete((status: 200, body: {'board': {}}));
+    await settle();
+
+    await openForm('Alpha!');
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('a create under the manager reloads after leaving it', (
+    tester,
+  ) async {
+    final post = Completer<FakeResponse>();
+    var created = false;
+    server
+      ..onRequest(
+        'GET',
+        '/api/plugins/kanban/boards',
+        (_) => (
+          status: 200,
+          body: kanbanBoardsBody([
+            (slug: 'default', name: 'Default', total: 3, current: true),
+            if (created)
+              (slug: 'alpha', name: 'Alpha', total: 0, current: false),
+          ]),
+        ),
+      )
+      ..onRequest('POST', '/api/plugins/kanban/boards', (_) {
+        created = true;
+        return post.future;
+      });
+    await pump(tester);
+
+    await tester.tap(find.tooltip('New board'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Alpha');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+
+    // Leave the manager while the POST is in flight.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    post.complete((status: 200, body: {'board': {}}));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+
+    // The controller, not the route, owns the reload.
+    expect(controller.boards.map((b) => b.slug), contains('alpha'));
   });
 
   testWidgets('will not send a name that leaves no slug', (tester) async {

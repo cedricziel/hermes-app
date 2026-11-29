@@ -6,8 +6,34 @@ import '../../l10n/l10n.dart';
 import '../telemetry/report_bug.dart';
 import '../theme/platform_chrome.dart';
 import '../widgets/route_dismissal.dart';
+import 'kanban_board_controller.dart';
 import 'kanban_repository.dart';
 import 'widgets/kanban_text_dialog.dart';
+
+/// Starts and runs a board create. The slug is reserved until a loaded list
+/// shows it, and freed only when the plugin itself refused the request; a
+/// lost or 5xx answer may still have created the board, so the name stays
+/// taken until a list read reconciles it.
+Future<({bool ok, int create})> runKanbanBoardCreate(
+  BuildContext context, {
+  required KanbanRepository repository,
+  required KanbanBoardController controller,
+  required String slug,
+  required String name,
+}) async {
+  final create = controller.beginBoardCreate(slug);
+  KanbanException? refusal;
+  final ok = await runKanbanAction(context, () async {
+    try {
+      await repository.createBoard(slug: slug, name: name);
+    } on KanbanException catch (e) {
+      refusal = e;
+      rethrow;
+    }
+  });
+  if (!ok && (refusal?.refused ?? false)) controller.releaseBoardSlug(slug);
+  return (ok: ok, create: create);
+}
 
 /// Runs a write, and tells the user why when the plugin refuses it. Returns
 /// whether it went through.

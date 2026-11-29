@@ -464,6 +464,183 @@ void main() {
     expect(lastBoardQuery()['board'], 'beta');
   });
 
+  testWidgets('the latest create opens its board when it answers first', (
+    tester,
+  ) async {
+    final created = <String>{};
+    final posts = <String, Completer<FakeResponse>>{};
+    server
+      ..onRequest(
+        'GET',
+        '/api/plugins/kanban/boards',
+        (_) => (
+          status: 200,
+          body: kanbanBoardsBody([
+            (slug: 'default', name: 'Default', total: 2, current: true),
+            for (final slug in created)
+              (slug: slug, name: slug, total: 0, current: false),
+          ]),
+        ),
+      )
+      ..onRequest('POST', '/api/plugins/kanban/boards', (request) {
+        final body = jsonDecode(request.data as String) as Map;
+        return (posts[body['slug'] as String] ??= Completer<FakeResponse>())
+            .future;
+      });
+    await pumpBoard(tester);
+
+    Future<void> submit(String name) async {
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New board…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Board name'),
+        name,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+      await tester.pumpAndSettle();
+    }
+
+    await submit('Alpha');
+    await submit('Beta');
+
+    created.add('beta');
+    posts['beta']!.complete((status: 200, body: {'board': {}}));
+    await settle(tester);
+    expect(lastBoardQuery()['board'], 'beta');
+
+    // The older answer lands afterwards and leaves the newer board alone.
+    created.add('alpha');
+    posts['alpha']!.complete((status: 200, body: {'board': {}}));
+    await settle(tester);
+    expect(lastBoardQuery()['board'], 'beta');
+  });
+
+  testWidgets('keeps a reserved name when the create answer is ambiguous', (
+    tester,
+  ) async {
+    server.on('POST', '/api/plugins/kanban/boards', {
+      'detail': 'bad gateway',
+    }, status: 502);
+    await pumpBoard(tester);
+
+    Future<void> openForm(String name) async {
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New board…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Board name'),
+        name,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await openForm('Alpha');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await settle(tester);
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+
+    // A 5xx may still have created the board, so the name stays reserved.
+    await openForm('Alpha!');
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('frees a reserved name when the plugin refuses the create', (
+    tester,
+  ) async {
+    final post = Completer<FakeResponse>();
+    server.onRequest('POST', '/api/plugins/kanban/boards', (_) => post.future);
+    await pumpBoard(tester);
+
+    Future<void> openForm(String name) async {
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New board…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Board name'),
+        name,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await openForm('Alpha');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+
+    await openForm('Alpha!');
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+
+    // The plugin refuses the first create; the open form revalidates itself.
+    post.complete((status: 400, body: {'detail': 'invalid board slug'}));
+    await settle(tester);
+
+    expect(find.text('A board with this name already exists.'), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
+          .onPressed,
+      isNotNull,
+    );
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('a pending list read opens nothing over a pushed page', (
+    tester,
+  ) async {
+    final held = Completer<FakeResponse>();
+    var reads = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      reads++;
+      return reads == 1
+          ? (status: 500, body: {'detail': 'the board list failed'})
+          : held.future;
+    });
+    await pumpBoard(tester);
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board…'));
+    await tester.pump();
+
+    // Push the manager while the availability read is still pending.
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage boards…'));
+    await tester.pumpAndSettle();
+    expect(find.text('Boards'), findsOneWidget);
+
+    held.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 0, current: true),
+      ]),
+    ));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+
+    // Neither the form nor its retry message appears over the manager.
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsNothing,
+    );
+    expect(find.text('Boards'), findsOneWidget);
+  });
+
   for (final (label, platform) in [
     ('phone', null),
     ('Mac', TargetPlatform.macOS),

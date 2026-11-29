@@ -432,6 +432,16 @@ void main() {
     expect(repository.listBoards(), throwsA(isA<KanbanException>()));
   });
 
+  test('a board row without a slug makes the list unreadable', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'boards': [
+        {'name': 'Default'},
+      ],
+    });
+
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
   test('reads runs, attachments and diagnostics with the task', () async {
     server.on(
       'GET',

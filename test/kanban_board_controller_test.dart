@@ -906,6 +906,61 @@ void main() {
     },
   );
 
+  test('the newest board create wins across both screens', () {
+    final first = controller.beginBoardCreate('alpha');
+    final second = controller.beginBoardCreate('beta');
+
+    expect(controller.isLatestBoardCreate(first), isFalse);
+    expect(controller.isLatestBoardCreate(second), isTrue);
+  });
+
+  test(
+    'a reservation clears when the list shows it, and frees on removal',
+    () async {
+      controller.beginBoardCreate('alpha');
+      expect(controller.submittedSlugs, contains('alpha'));
+
+      server.on(
+        'GET',
+        '/api/plugins/kanban/boards',
+        kanbanBoardsBody([
+          (slug: 'default', name: 'Default', total: 0, current: true),
+          (slug: 'ops', name: 'Ops', total: 0, current: false),
+          (slug: 'alpha', name: 'Alpha', total: 0, current: false),
+        ]),
+      );
+      await controller.loadBoards();
+      expect(controller.submittedSlugs, isEmpty);
+
+      // The board is archived elsewhere; the name can be used again.
+      server.on(
+        'GET',
+        '/api/plugins/kanban/boards',
+        kanbanBoardsBody([
+          (slug: 'default', name: 'Default', total: 0, current: true),
+          (slug: 'ops', name: 'Ops', total: 0, current: false),
+        ]),
+      );
+      await controller.loadBoards();
+      expect(controller.submittedSlugs, isEmpty);
+      expect(
+        controller.isLatestBoardCreate(controller.beginBoardCreate('alpha')),
+        isTrue,
+      );
+    },
+  );
+
+  test('releasing a reservation notifies the open form once', () {
+    controller.beginBoardCreate('alpha');
+    var notified = 0;
+    controller.addListener(() => notified++);
+
+    controller.releaseBoardSlug('alpha');
+    controller.releaseBoardSlug('alpha');
+
+    expect(notified, 1);
+  });
+
   test('two quick changes leave one event stream, not two', () async {
     serveBoard([kanbanTaskRow(id: 't1')]);
     var opened = 0;

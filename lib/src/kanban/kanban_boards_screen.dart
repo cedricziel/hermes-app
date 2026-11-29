@@ -48,6 +48,7 @@ class KanbanBoardsScreen extends StatelessWidget {
     final name = await showKanbanNewBoardDialog(
       context,
       takenSlugs: () => {
+        'default',
         for (final b in controller.boards) b.slug,
         ...controller.submittedSlugs,
       },
@@ -55,16 +56,16 @@ class KanbanBoardsScreen extends StatelessWidget {
     );
     if (name == null || !context.mounted) return;
     final slug = kanbanBoardSlugFor(name);
-    controller.reserveBoardSlug(slug);
-    final ok = await runKanbanAction(
+    final created = await runKanbanBoardCreate(
       context,
-      () => repository.createBoard(slug: slug, name: name),
+      repository: repository,
+      controller: controller,
+      slug: slug,
+      name: name,
     );
-    if (!ok) {
-      controller.releaseBoardSlug(slug);
-      return;
-    }
-    if (!context.mounted) return;
+    if (!created.ok) return;
+    // The list belongs to the controller, not this route: it reloads even if
+    // the manager was left while the create ran.
     await controller.loadBoards();
   }
 

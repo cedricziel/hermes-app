@@ -67,10 +67,11 @@ Xcode project change; the work is Dart widgets and strings.
   otherwise icon-only, but the owner asked for the name beside the glyph with
   an outline, and the subtitle then drops the duplicated name. The outline is
   the `outlineVariant` hairline at the 6-point radius the toolbar's controls
-  use; the glyph is 14 points and the label takes a text-theme role. The pill is
-  the toolbar's flexible child: below 72 points the glyph leaves, below 44 the
-  chevron too, so a very narrow window still has no overflow and the name
-  ellipsizes.
+  use; the glyph is 14 points and the label takes a text-theme role. The pill
+  is a fixed control, not a flexible slot, so the trailing actions keep the
+  toolbar's 12-point inset: its widest is 220 points, 160 from 680 points of
+  window width and 60 below, where the glyph and the chevron step out and the
+  name ellipsizes.
 - **The list is retried when the manager opens.** A failed list read at start
   used to hide the switcher for the rest of the session; opening "Manage
   boards…" now reloads it, and the switcher no longer disappears when the list

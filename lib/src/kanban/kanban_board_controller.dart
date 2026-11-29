@@ -145,11 +145,30 @@ class KanbanBoardController extends ChangeNotifier {
   final _submittedSlugs = <String>{};
   Set<String> get submittedSlugs => Set.unmodifiable(_submittedSlugs);
 
-  /// Reserves [slug] for a create about to be sent.
-  void reserveBoardSlug(String slug) => _submittedSlugs.add(slug);
+  /// Counts started board creates across both screens, so an older create's
+  /// answer cannot take over a newer submission.
+  int _boardCreateGeneration = 0;
 
-  /// Frees [slug] again when the create was refused.
-  void releaseBoardSlug(String slug) => _submittedSlugs.remove(slug);
+  /// Starts a create for [slug] and returns its order. The slug stays
+  /// reserved until a loaded list shows it.
+  int beginBoardCreate(String slug) {
+    _submittedSlugs.add(slug);
+    _boardCreateGeneration++;
+    if (!_disposed) notifyListeners();
+    return _boardCreateGeneration;
+  }
+
+  /// Whether [generation] is still the newest create that was started.
+  bool isLatestBoardCreate(int generation) =>
+      generation == _boardCreateGeneration;
+
+  /// Frees [slug] again when the plugin itself refused the create. A lost or
+  /// 5xx answer keeps it, because the create may have been applied.
+  void releaseBoardSlug(String slug) {
+    if (_disposed) return;
+    if (_submittedSlugs.remove(slug)) notifyListeners();
+  }
+
   Object? get error => _error;
   bool get loading => _loading;
 

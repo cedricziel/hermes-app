@@ -12,9 +12,17 @@ import 'kanban_models.dart';
 /// The plugin refused a request and said why (`{"detail": "..."}`), for
 /// example a task that cannot move to `ready` while a parent is open.
 class KanbanException implements Exception {
-  const KanbanException(this.message);
+  const KanbanException(this.message, {this.status});
 
   final String message;
+
+  /// The HTTP status of the refusal, when it came from a response. A 4xx is
+  /// the plugin's own decision; anything else (a proxy's 5xx or a lost
+  /// answer) may still have been applied.
+  final int? status;
+
+  /// Whether the plugin itself rejected the request, so it did not act.
+  bool get refused => status != null && status! >= 400 && status! < 500;
 
   @override
   String toString() => message;
@@ -34,11 +42,15 @@ Future<T> _guard<T>(Future<T> Function() run) async {
       }
     }
     final detail = data is Map ? data['detail'] : null;
-    if (detail is String) throw KanbanException(detail);
+    if (detail is String) {
+      throw KanbanException(detail, status: e.response?.statusCode);
+    }
     // A request the plugin could not validate lists what was wrong.
     if (detail is List && detail.isNotEmpty && detail.first is Map) {
       final message = (detail.first as Map)['msg'];
-      if (message is String) throw KanbanException(message);
+      if (message is String) {
+        throw KanbanException(message, status: e.response?.statusCode);
+      }
     }
     rethrow;
   }
@@ -530,6 +542,14 @@ class KanbanRepository {
     // a create reuse an existing slug.
     if (boards is! List) {
       throw const KanbanException('the plugin sent no board list');
+    }
+    // Every row needs a usable slug; a row without one cannot vouch for any
+    // name, and the list is the evidence a create relies on.
+    for (final b in boards) {
+      final slug = b is Map ? b['slug'] : null;
+      if (slug is! String || slug.isEmpty) {
+        throw const KanbanException('the plugin sent a board without a slug');
+      }
     }
     return [
       for (final b in boards)

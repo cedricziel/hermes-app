@@ -89,10 +89,6 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// (falling back after a list read) closes the inspector's task too.
   String? _boardSlug;
 
-  /// Counts creates started from the switcher, so only the latest one opens
-  /// its board when two forms are submitted before the first answer arrives.
-  int _createGeneration = 0;
-
   /// Whether the shell shows this page, and whether the app is on screen; the
   /// event stream runs only while both hold.
   bool _visible = true;
@@ -244,10 +240,11 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// board itself rather than a row in a list two taps away.
   Future<void> _newBoard() async {
     if (!await _boardNamesKnown()) return;
-    if (!mounted || !_visible) return;
+    if (!mounted || !_inFront) return;
     final name = await showKanbanNewBoardDialog(
       context,
       takenSlugs: () => {
+        'default',
         for (final b in _controller.boards) b.slug,
         ..._controller.submittedSlugs,
       },
@@ -255,27 +252,32 @@ class _KanbanScreenState extends State<KanbanScreen> {
     );
     if (name == null || !mounted) return;
     final slug = kanbanBoardSlugFor(name);
-    // Only the latest create and the latest explicit pick may take over; the
-    // list fallback after a failed first read is not a pick.
-    final create = ++_createGeneration;
+    // Only the latest create across both screens and the latest explicit pick
+    // may take over; the list fallback after a failed first read is not a pick.
     final selections = _controller.selectionGeneration;
-    _controller.reserveBoardSlug(slug);
-    final ok = await runKanbanAction(
+    final created = await runKanbanBoardCreate(
       context,
-      () => _repository.createBoard(slug: slug, name: name),
+      repository: _repository,
+      controller: _controller,
+      slug: slug,
+      name: name,
     );
-    if (!ok) {
-      _controller.releaseBoardSlug(slug);
-      return;
-    }
-    if (!mounted) return;
+    if (!created.ok || !mounted) return;
     await _controller.loadBoards();
     if (!mounted ||
-        create != _createGeneration ||
+        !_controller.isLatestBoardCreate(created.create) ||
         _controller.selectionGeneration != selections) {
       return;
     }
     await _selectBoard(slug);
+  }
+
+  /// Whether this page is the one in front: on screen, in the foreground and
+  /// not under a pushed route.
+  bool get _inFront {
+    if (!mounted || !_visible) return false;
+    final route = ModalRoute.of(context);
+    return route == null || route.isCurrent;
   }
 
   /// The form refuses a name only when it knows the boards; without a
@@ -284,9 +286,9 @@ class _KanbanScreenState extends State<KanbanScreen> {
   Future<bool> _boardNamesKnown() async {
     if (_controller.boardsKnown) return true;
     await _controller.loadBoards();
-    // The page may have been left while the read ran; a form or a message
-    // must not appear over the page that replaced it.
-    if (!mounted || !_visible) return false;
+    // The page may have been left, or a route pushed over it, while the read
+    // ran; a form or a message must not appear over what replaced it.
+    if (!mounted || !_inFront) return false;
     if (_controller.boardsKnown) return true;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.kanbanBoardsCheckFailed)),
