@@ -7902,7 +7902,8 @@ $extra''',
             await ask('session.usage', on: id, rec: 'usage_after'),
           );
           expect(after, isNot(contains('context_used')));
-          expect(after['compressions'], 1);
+          // 0.23 counts the archived rows a compaction writes, not runs.
+          expect(after['compressions'], greaterThanOrEqualTo(1));
           final local = ok(
             await ask(
               'session.context_breakdown',
