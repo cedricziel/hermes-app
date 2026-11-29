@@ -3254,6 +3254,85 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
+    testWidgets('a create submitted after a recovery still says why', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+      await openInSidebar(tester, 'Profiles');
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+
+      // The session expires and recovers under the same owner while the form
+      // is open; the create is submitted afterwards.
+      auth.expire();
+      auth.recover();
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Could not create the profile: the server answered 500.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a sidebar create submitted after a recovery says why', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Profile…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+
+      auth.expire();
+      auth.recover();
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Could not create the profile: the server answered 500.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a sidebar create does not open its refusal over Chat', (
       tester,
     ) async {
