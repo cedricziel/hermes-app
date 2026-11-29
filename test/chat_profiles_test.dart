@@ -252,4 +252,71 @@ void main() {
 
     expect(profiles.profiles.map((p) => p.name), contains('writer'));
   });
+
+  test(
+    'a pick that answers after a newer read cannot select a removed one',
+    () async {
+      final pick = Completer<FakeResponse>();
+      server.onRequest('GET', '/api/profiles', (_) => pick.future);
+      final moved = <String>[];
+      profiles
+        ..attach(moved.add)
+        ..showing('default');
+      final selected = profiles.switchTo('work');
+      await pumpEventQueue();
+
+      // A newer read finishes first, without `work`.
+      server.on(
+        'GET',
+        '/api/profiles',
+        profileListBody([profileRow(name: 'default')]),
+      );
+      await profiles.load();
+
+      // The pick's own answer still lists it; that list is older than the read.
+      pick.complete((
+        status: 200,
+        body: profileListBody([
+          profileRow(name: 'default'),
+          profileRow(name: 'work'),
+        ]),
+      ));
+
+      expect(await selected, isFalse);
+      expect(profiles.current, 'default');
+      expect(profiles.profiles.map((p) => p.name), ['default']);
+      expect(profiles.failed, isFalse);
+      expect(moved, isEmpty);
+    },
+  );
+
+  test('a failed pick offers Retry when it is the newest read', () async {
+    final late = Completer<FakeResponse>();
+    server.onRequest('GET', '/api/profiles', (_) => late.future);
+    final refresh = profiles.load();
+    await pumpEventQueue();
+
+    server.on('GET', '/api/profiles', {'detail': 'no'}, status: 500);
+    expect(await profiles.switchTo('work'), isFalse);
+    expect(profiles.failed, isTrue);
+
+    // The read the pick retired cannot clear the failure when it answers.
+    late.complete((
+      status: 200,
+      body: profileListBody([
+        profileRow(name: 'default'),
+        profileRow(name: 'work'),
+      ]),
+    ));
+    await refresh;
+    expect(profiles.failed, isTrue);
+
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([profileRow(name: 'default'), profileRow(name: 'work')]),
+    );
+    await profiles.load();
+    expect(profiles.failed, isFalse);
+  });
 }

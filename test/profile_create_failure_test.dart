@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,14 +87,14 @@ void main() {
     );
   });
 
-  testWidgets('a long refusal stays readable at three times the text size', (
+  testWidgets('a long refusal is shown whole, and its end is reachable', (
     tester,
   ) async {
-    final reason = List.filled(
-      12,
-      'The dashboard refused this name because it carries no profile identity '
-      'file and that directory may still hold files.',
-    ).join(' ');
+    final reason =
+        '${List.filled(6, 'The dashboard could not carry this name over '
+        'because that directory carries no profile identity file and '
+        'may still hold files. ').join()}'
+        'Every file in that folder stays where it is.';
     await _createFailing(
       tester,
       _refused({'detail': reason}),
@@ -100,8 +102,9 @@ void main() {
       textScale: 3,
     );
 
-    // No cut-off: the dialog scrolls instead of overflowing.
+    // No cut-off on the way in, and no overflow on screen.
     expect(tester.takeException(), isNull);
+    expect(find.text(reason), findsOneWidget);
     final scrollable = find
         .descendant(
           of: find.byType(AppAlertDialog),
@@ -110,10 +113,61 @@ void main() {
         .first;
     final position = tester.state<ScrollableState>(scrollable).position;
     expect(position.maxScrollExtent, greaterThan(0));
-    // The end of the reason is reachable, not cut off.
-    await tester.fling(scrollable, const Offset(0, -4000), 4000);
+    await tester.drag(scrollable, Offset(0, -position.maxScrollExtent));
     await tester.pumpAndSettle();
-    expect(position.pixels, position.maxScrollExtent);
+    expect(position.pixels, moreOrLessEquals(position.maxScrollExtent));
+
+    // The reason's last line sits inside the dialog, not clipped away.
+    final text = tester.getRect(find.text(reason));
+    final dialog = tester.getRect(find.byType(AppAlertDialog));
+    expect(text.bottom, lessThanOrEqualTo(dialog.bottom));
+    expect(text.bottom, greaterThan(dialog.top));
+  });
+
+  testWidgets('a create that answers after its screen is gone says nothing', (
+    tester,
+  ) async {
+    final answer = Completer<Exception>();
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => createProfile(
+                context,
+                (name, {description}) =>
+                    answer.future.then<void>((e) => throw e),
+              ),
+              child: const Text('New'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('New'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    // The screen that asked is replaced while the create is still out.
+    navigator.currentState!.pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('another screen')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    answer.complete(
+      _refused({'detail': 'Traceback (most recent call last):'}, status: 500),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('another screen'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(AppAlertDialog), findsNothing);
   });
 
   testWidgets('a 5xx answer names its status', (tester) async {

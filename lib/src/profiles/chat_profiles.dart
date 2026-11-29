@@ -62,6 +62,10 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
 
   /// Selects [name] for chatting without changing the server default. Returns
   /// false if the profile list cannot be read or [name] is no longer available.
+  ///
+  /// A pick reads the list to check that [name] is still there. That read is
+  /// the newest while it is out; when it is not, the pick is checked against
+  /// what the newer read published instead, and that read's state stands.
   Future<bool> switchTo(String name) async {
     final generation = ++_selectionGeneration;
     _pendingSelection = null;
@@ -76,14 +80,26 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
     }
     if (disposed || generation != _selectionGeneration) return false;
     _pendingSelection = null;
-    if (available == null ||
-        !available.any((profile) => profile.name == name)) {
+    final newest = epoch == _listEpoch;
+    final List<HermesProfile> known;
+    if (newest) {
+      if (available == null) {
+        // No newer read exists to answer instead: the page offers Retry.
+        _failed = true;
+        notifyListeners();
+        showing(_reportedProfile);
+        return false;
+      }
+      _profiles = available;
+      _failed = false;
+      known = available;
+    } else {
+      known = _profiles;
+    }
+    if (!known.any((profile) => profile.name == name)) {
       showing(_reportedProfile);
       return false;
     }
-    // A newer read owns the list; this one only proves the name is there.
-    if (epoch == _listEpoch) _profiles = available;
-    _failed = false;
     _current = name;
     notifyListeners();
     _onSwitch?.call(name);

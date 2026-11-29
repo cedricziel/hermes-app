@@ -107,11 +107,13 @@ Future<void> createProfile(
   try {
     await create(created.name, description: created.description);
   } on Object catch (error) {
+    // The screen that asked may be gone: its snack bar would land on the next.
+    if (!context.mounted) return;
     final reason = serverRefusalDetail(error);
     // The dashboard's own sentence can be a paragraph: a snack bar cuts it
     // off at the largest text size, so it gets a dialog whose text scrolls.
     if (reason != null) {
-      if (context.mounted) await showProfileCreateFailure(context, reason);
+      await showProfileCreateFailure(context, reason);
       return;
     }
     messenger?.showSnackBar(

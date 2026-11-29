@@ -1,0 +1,55 @@
+# Design record: a new profile that could not be made
+
+Where a refusal from `POST /api/profiles` is shown, and why it moved out of the
+snack bar.
+
+## Design (written record, no canvas)
+
+Claude Design was unavailable when this record was written (the owner's weekly
+limit), and the change adds no new visual language: the surface is the existing
+`AppAlertDialog` alert with its `scrollable` body, in the app's own chrome on
+every platform. The decisions below are the spec for the change.
+
+- **Who and why.** A person who picked New Profile and whose name the dashboard
+  refused needs to read a sentence that can be a paragraph: Hermes names the
+  directory it could not use, or quotes the line of a config that would not
+  parse. A snack bar cut that off — on a 390 × 844 phone at 3× text size it ran
+  past the bottom of the screen.
+- **Surface.** A server refusal (the `detail` of a 4xx) opens `AppAlertDialog`
+  with `scrollable: true`: the title "Could not create the profile", the
+  server's sentence as the content, and one OK action. The alert's existing
+  chrome puts the title and text in one scrolling region and keeps the action
+  in view, which is what the longest reason needs.
+- **The reason is shown whole.** Nothing truncates a structured refusal on the
+  way in; only an untyped body (a proxy's page or a stray line) is cut at 300
+  characters, since nothing guarantees its length.
+- **What stays a snack bar.** The app's own short wordings: which status
+  answered (a 5xx, or a 4xx that carries no reason), and "Couldn't confirm the
+  profile was created. Check the profile list." for a create whose answer never
+  came back. They are one line each; a dialog for them would be noise.
+- **Never resent.** A create that got no answer is reported as unconfirmed and
+  is not sent again, matching the lost-answer rule: the profile list is what
+  tells the truth.
+- **Dismissal.** One OK action, on the alert's platform default (Return on a
+  Mac, the barrier where the platform allows it). Nothing is destructive, so
+  there is no Cancel/default pairing to get right.
+- **Where it is not shown.** If the screen that opened the dialog is gone when
+  the answer lands, nothing is shown: a snack bar from a disposed screen appears
+  over whatever replaced it.
+- **Catalog.** `Dialogs and sheets / New profile / Refused` shows the alert with
+  a real refusal, in both themes and on every platform the catalog builds.
+
+Copy added: "Could not create the profile" (dialog title, English and German);
+"Couldn't confirm the profile was created. Check the profile list." and its
+German. The existing "Could not create the profile: the server answered
+{status}." stays, for the snack bar.
+
+## Checked
+
+- A 390 × 844 phone at 3× text size: the alert scrolls to the end of a reason
+  longer than 300 characters, its last line sits inside the dialog, and no
+  overflow is reported (`test/profile_create_failure_test.dart`).
+- The catalog case renders in both themes and every platform the catalog builds
+  (`flutter test test/widgetbook_test.dart -j 1 --name '^Dialogs and sheets / New profile '`).
+- Not checked: a real device, and the claude.ai viewer (there is no canvas to
+  view).

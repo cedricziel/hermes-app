@@ -80,11 +80,12 @@ void main() {
     expect(serverRefusalDetail(StateError('not a request failure')), isNull);
   });
 
-  test('a long reason is cut and marked', () {
-    final reason = serverRefusalDetail(
-      _refused({'detail': 'x' * 400}),
-      limit: 10,
-    );
-    expect(reason, '${'x' * 10}…');
+  test('a structured reason is kept whole, past the cut limit', () {
+    final reason = '${'x' * 400} Every file stays where it is.';
+    expect(serverRefusalDetail(_refused({'detail': reason})), reason);
+  });
+
+  test('an untyped body is cut and marked', () {
+    expect(serverRefusalDetail(_refused('x' * 400), limit: 10), '${'x' * 10}…');
   });
 }

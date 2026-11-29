@@ -3074,6 +3074,30 @@ void main() {
       expect(reads(), before + 1);
       expect(find.text('writer'), findsOneWidget);
     });
+
+    testWidgets('a phone does not read this list when it resumes', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(400, 800),
+        platform: TargetPlatform.iOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+      final before = reads();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      // The recipient picker reads its own list; nothing here consumes it.
+      expect(reads(), before);
+    });
   });
 }
 
