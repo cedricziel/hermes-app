@@ -244,10 +244,14 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// board itself rather than a row in a list two taps away.
   Future<void> _newBoard() async {
     if (!await _boardNamesKnown()) return;
-    if (!mounted) return;
+    if (!mounted || !_visible) return;
     final name = await showKanbanNewBoardDialog(
       context,
-      takenSlugs: () => {for (final b in _controller.boards) b.slug},
+      takenSlugs: () => {
+        for (final b in _controller.boards) b.slug,
+        ..._controller.submittedSlugs,
+      },
+      slugsChanged: _controller,
     );
     if (name == null || !mounted) return;
     final slug = kanbanBoardSlugFor(name);
@@ -255,11 +259,16 @@ class _KanbanScreenState extends State<KanbanScreen> {
     // list fallback after a failed first read is not a pick.
     final create = ++_createGeneration;
     final selections = _controller.selectionGeneration;
+    _controller.reserveBoardSlug(slug);
     final ok = await runKanbanAction(
       context,
       () => _repository.createBoard(slug: slug, name: name),
     );
-    if (!ok || !mounted) return;
+    if (!ok) {
+      _controller.releaseBoardSlug(slug);
+      return;
+    }
+    if (!mounted) return;
     await _controller.loadBoards();
     if (!mounted ||
         create != _createGeneration ||
@@ -275,12 +284,13 @@ class _KanbanScreenState extends State<KanbanScreen> {
   Future<bool> _boardNamesKnown() async {
     if (_controller.boardsKnown) return true;
     await _controller.loadBoards();
+    // The page may have been left while the read ran; a form or a message
+    // must not appear over the page that replaced it.
+    if (!mounted || !_visible) return false;
     if (_controller.boardsKnown) return true;
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.kanbanBoardsCheckFailed)),
-      );
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.kanbanBoardsCheckFailed)),
+    );
     return false;
   }
 

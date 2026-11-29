@@ -269,6 +269,148 @@ void main() {
     expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
   });
 
+  testWidgets('does not open the form when the list answer has no boards', (
+    tester,
+  ) async {
+    server.on('GET', '/api/plugins/kanban/boards', {});
+    await pumpBoard(tester);
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board…'));
+    await settle(tester);
+
+    // An answer without `boards` is not an empty list, so nothing is created.
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsOneWidget,
+    );
+    expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+  });
+
+  testWidgets('reserves a submitted slug until the list shows it', (
+    tester,
+  ) async {
+    final post = Completer<FakeResponse>();
+    var posts = 0;
+    var failLists = false;
+    server
+      ..onRequest(
+        'GET',
+        '/api/plugins/kanban/boards',
+        (_) => failLists
+            ? (status: 500, body: {'detail': 'the board list failed'})
+            : (
+                status: 200,
+                body: kanbanBoardsBody([
+                  (slug: 'default', name: 'Default', total: 2, current: true),
+                  (slug: 'ops', name: 'Ops', total: 1, current: false),
+                ]),
+              ),
+      )
+      ..onRequest('POST', '/api/plugins/kanban/boards', (_) {
+        posts++;
+        return post.future;
+      });
+    await pumpBoard(tester);
+
+    Future<void> openForm(String name) async {
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New board…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Board name'),
+        name,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await openForm('Alpha');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+    expect(posts, 1);
+
+    // While the create is pending, the same slug is already taken.
+    await openForm('Alpha!');
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(posts, 1);
+
+    // The create succeeds but its list reload fails; the slug stays reserved.
+    failLists = true;
+    post.complete((status: 200, body: {'board': {}}));
+    await settle(tester);
+
+    await openForm('Alpha!');
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    expect(posts, 1);
+  });
+
+  testWidgets('a list read that lands after leaving Kanban opens nothing', (
+    tester,
+  ) async {
+    final held = Completer<FakeResponse>();
+    var reads = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      reads++;
+      return reads == 1
+          ? (status: 500, body: {'detail': 'the board list failed'})
+          : held.future;
+    });
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthController>(
+        create: (_) => AuthController(),
+        child: MaterialApp(
+          theme: buildHermesLightTheme(),
+          home: _KanbanTabs(
+            kanban: KanbanScreen(
+              repository: KanbanRepository(server.client()),
+              connect: ({required since, board}) async =>
+                  StreamChannelController<String>().foreign,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    // New board starts the read that the form waits for.
+    await tester.tap(find.text('New board…'));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('leave-kanban')));
+    await tester.pumpAndSettle();
+    expect(find.text('Chat page'), findsOneWidget);
+
+    held.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 0, current: true),
+      ]),
+    ));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+
+    // Neither the form nor its retry message appears over the chat page.
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsNothing,
+    );
+  });
+
   testWidgets('the latest of two creates opens its board', (tester) async {
     final created = <String>{};
     final posts = <String, Completer<FakeResponse>>{};
@@ -310,14 +452,14 @@ void main() {
     await submit('Beta');
     expect(posts.keys, containsAll(['alpha', 'beta']));
 
-    created.add('beta');
-    posts['beta']!.complete((status: 200, body: {'board': {}}));
-    await settle(tester);
-    expect(lastBoardQuery()['board'], 'beta');
-
-    // Alpha's answer lands later but its create is no longer the latest.
+    // Alpha's answer lands while Beta is still in flight: it must not jump in.
     created.add('alpha');
     posts['alpha']!.complete((status: 200, body: {'board': {}}));
+    await settle(tester);
+    expect(lastBoardQuery()['board'], 'default');
+
+    created.add('beta');
+    posts['beta']!.complete((status: 200, body: {'board': {}}));
     await settle(tester);
     expect(lastBoardQuery()['board'], 'beta');
   });
@@ -500,4 +642,42 @@ void main() {
     expect(sockets, hasLength(2));
     expect(find.tooltip('Live'), findsOneWidget);
   });
+}
+
+/// The shell's pattern: the Kanban page stays mounted while a chat page takes
+/// the screen, so its `_visible` turns false without disposing it.
+class _KanbanTabs extends StatefulWidget {
+  const _KanbanTabs({required this.kanban});
+
+  final Widget kanban;
+
+  @override
+  State<_KanbanTabs> createState() => _KanbanTabsState();
+}
+
+class _KanbanTabsState extends State<_KanbanTabs> {
+  var _kanban = true;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Visibility(visible: _kanban, maintainState: true, child: widget.kanban),
+      if (!_kanban)
+        const Positioned.fill(
+          child: ColoredBox(
+            color: Colors.white,
+            child: Center(child: Text('Chat page')),
+          ),
+        ),
+      Positioned(
+        top: 0,
+        left: 0,
+        child: TextButton(
+          key: const Key('leave-kanban'),
+          onPressed: () => setState(() => _kanban = false),
+          child: const Text('Chat'),
+        ),
+      ),
+    ],
+  );
 }

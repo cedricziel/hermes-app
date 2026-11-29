@@ -39,10 +39,11 @@ Decisions:
 - **A taken name is refused, not posted.** The plugin's create is idempotent,
   so posting an existing slug would rename that board; the form is given the
   slugs the screen knows and refuses one of them.
-- **The toolbar pill adapts.** It is the toolbar's flexible child and gives up
-  its glyph below 72 pt of width and its chevron below 44 pt, so a 400 pt Mac
-  window has no overflow and the name ellipsizes instead; a long board name at
-  that width is a regression case.
+- **The toolbar pill adapts.** It stays a fixed control so the trailing actions
+  keep the toolbar's 12 pt inset on wide windows: its widest is 220 pt, 160 pt
+  from 680 pt of window width and 60 pt below, where the glyph and the chevron
+  step out too and the name ellipsizes. A 400 pt window with a long board name
+  is a regression case.
 - **The pill takes the keyboard ring.** The Mac popup's own focus fill is
   cleared by the theme, so the pill is wrapped in the shared 2 px outside ring,
   which shows on keyboard focus only.

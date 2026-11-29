@@ -47,14 +47,25 @@ class KanbanBoardsScreen extends StatelessWidget {
     }
     final name = await showKanbanNewBoardDialog(
       context,
-      takenSlugs: () => {for (final b in controller.boards) b.slug},
+      takenSlugs: () => {
+        for (final b in controller.boards) b.slug,
+        ...controller.submittedSlugs,
+      },
+      slugsChanged: controller,
     );
     if (name == null || !context.mounted) return;
+    final slug = kanbanBoardSlugFor(name);
+    controller.reserveBoardSlug(slug);
     final ok = await runKanbanAction(
       context,
-      () => repository.createBoard(slug: kanbanBoardSlugFor(name), name: name),
+      () => repository.createBoard(slug: slug, name: name),
     );
-    if (ok) await controller.loadBoards();
+    if (!ok) {
+      controller.releaseBoardSlug(slug);
+      return;
+    }
+    if (!context.mounted) return;
+    await controller.loadBoards();
   }
 
   Future<void> _rename(

@@ -25,8 +25,9 @@ board.
   glyph inside a hairline outline, like the toolbar's other pickers. The board's
   name leaves the toolbar subtitle, which keeps the profile filter and the task
   count, so it is not said twice.
-- The switcher is offered even before the board list has loaded, so creating
-  the first board never depends on the list arriving.
+- The switcher is offered even before the board list has loaded; creating a
+  board itself waits for a successful list read, so no name can reuse a slug
+  the app has not seen yet.
 
 ## Non-goals
 

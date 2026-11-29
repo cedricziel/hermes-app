@@ -75,6 +75,15 @@ class KanbanMacToolbar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final width = MediaQuery.sizeOf(context).width;
+    // A pill that shrinks with the window; the title keeps the rest, and the
+    // actions stay at the trailing inset instead of a flexible slot leaving
+    // unused room after them.
+    final pillWidth = width >= 900
+        ? 220.0
+        : width >= 680
+        ? 160.0
+        : 60.0;
     return MacToolbar(
       title: l10n.kanbanTitle,
       subtitle: _subtitle(l10n),
@@ -116,14 +125,13 @@ class KanbanMacToolbar extends StatelessWidget implements PreferredSizeWidget {
                 ),
             ],
           ),
-        Flexible(
-          child: KanbanBoardSwitcher(
-            boards: boards,
-            selected: board,
-            onSelected: onSelectBoard,
-            onNewBoard: onNewBoard,
-            onManage: onManageBoards,
-          ),
+        KanbanBoardSwitcher(
+          boards: boards,
+          selected: board,
+          onSelected: onSelectBoard,
+          onNewBoard: onNewBoard,
+          onManage: onManageBoards,
+          maxWidth: pillWidth,
         ),
         const MacToolbarSeparator(),
         MacToolbarButton(

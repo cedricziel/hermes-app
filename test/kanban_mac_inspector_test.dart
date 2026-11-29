@@ -98,17 +98,16 @@ void main() {
   final toggle = find.byKey(const Key('kanban-inspector-toggle'));
 
   /// Gives the fake server real turns until it has served the board read for
-  /// [slug], so a later assertion sees what that read caused.
+  /// [slug], alternating with widget pumps so both clocks move.
   Future<void> waitForBoardRead(WidgetTester tester, String slug) async {
-    await tester.runAsync(() async {
-      for (var i = 0; i < 200; i++) {
-        final read = server
-            .requestsTo('GET', '/api/plugins/kanban/board')
-            .any((r) => r.queryParameters['board'] == slug);
-        if (read) return;
-        await Future<void>.delayed(Duration.zero);
-      }
-    });
+    bool seen() => server
+        .requestsTo('GET', '/api/plugins/kanban/board')
+        .any((r) => r.queryParameters['board'] == slug);
+    for (var i = 0; i < 200 && !seen(); i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(seen(), isTrue, reason: 'no board read for $slug');
     await tester.pumpAndSettle();
   }
 
@@ -222,6 +221,15 @@ void main() {
           .where((r) => r.queryParameters['board'] == 'ops'),
       isEmpty,
     );
+  });
+
+  testWidgets('the Mac toolbar keeps its last action at the trailing inset', (
+    tester,
+  ) async {
+    await pumpBoard(tester);
+
+    final more = tester.getRect(find.tooltip('More'));
+    expect(more.right, closeTo(1400 - 12, 0.5));
   });
 
   testWidgets('View > Reload reads the board again', (tester) async {

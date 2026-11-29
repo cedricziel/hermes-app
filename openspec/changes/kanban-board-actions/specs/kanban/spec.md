@@ -26,12 +26,22 @@ The board switcher's "New board…" and the boards page's New board SHALL open o
 
 ### Requirement: A board is created only from a known list
 
-The New board form SHALL open only after a successful board-list read, reading the list first when it has never loaded; when that read fails, no form opens and the app says the board names could not be checked. Of two submissions before either answers, only the newer SHALL open its board. A create SHALL reload the board list.
+The New board form SHALL open only after a successful board-list read, reading the list first when it has never loaded; when that read fails or its answer carries no board list, no form opens and the app says the board names could not be checked. A submitted slug SHALL stay reserved until the loaded list shows it, so the same name is not posted twice. Of two submissions before either answers, only the newer SHALL open its board. A create SHALL reload the board list.
 
 #### Scenario: The board list never loaded
 
 - **WHEN** the board-list read fails and the user chooses New board
 - **THEN** no form opens, the app says the names could not be checked, and nothing is sent
+
+#### Scenario: The list answer has no board list
+
+- **WHEN** the board-list request answers without a `boards` array
+- **THEN** it counts as unreadable like a failure, and no form opens
+
+#### Scenario: The same name twice
+
+- **WHEN** the user submits "Alpha" and then "Alpha!" before the list shows the board
+- **THEN** the second form refuses the name and only one create is sent
 
 #### Scenario: Two boards submitted before an answer
 

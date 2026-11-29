@@ -177,13 +177,20 @@ void main() {
       await tester.runAsync(controller.loadBoards);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
-      await tester.pumpAndSettle();
-
+      // The open form revalidates itself instead of offering Create.
       expect(
         find.text('A board with this name already exists.'),
         findsOneWidget,
       );
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+      await tester.pumpAndSettle();
+
       expect(find.byType(GroupedDialog), findsOneWidget);
       expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
     },
@@ -235,6 +242,76 @@ void main() {
       expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
     },
   );
+
+  testWidgets('the manager reads the list before it can name a board', (
+    tester,
+  ) async {
+    var reads = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      reads++;
+      if (reads <= 2) {
+        return (status: 500, body: {'detail': 'the board list failed'});
+      }
+      return (
+        status: 200,
+        body: kanbanBoardsBody([
+          (slug: 'default', name: 'Default', total: 3, current: true),
+          (slug: 'ops', name: 'Ops', total: 1, current: false),
+        ]),
+      );
+    });
+    final local = KanbanBoardController(
+      repository: KanbanRepository(server.client()),
+      connect: ({required since, board}) async =>
+          StreamChannelController<String>().foreign,
+    );
+    addTearDown(local.dispose);
+    // The first list read fails; run it in real time so Dio's timers run.
+    await tester.runAsync(local.start);
+    expect(reads, 1);
+
+    Future<void> settle() async {
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHermesLightTheme(platform: platform),
+        home: KanbanBoardsScreen(
+          controller: local,
+          repository: KanbanRepository(server.client()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The list never loaded and the first retry fails: no form.
+    await tester.tap(find.tooltip('New board'));
+    await settle();
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsOneWidget,
+    );
+    expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+
+    // The second retry succeeds; the form now knows which names are taken.
+    await tester.tap(find.tooltip('New board'));
+    await settle();
+    await tester.enterText(find.byType(TextField), 'Default!');
+    await tester.pumpAndSettle();
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
+          .onPressed,
+      isNull,
+    );
+    expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+    expect(reads, 3);
+  });
 
   testWidgets('will not send a name that leaves no slug', (tester) async {
     await pump(tester);

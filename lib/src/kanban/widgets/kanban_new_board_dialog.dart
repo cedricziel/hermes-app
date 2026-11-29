@@ -20,14 +20,18 @@ String kanbanBoardSlugFor(String name) => name
 ///
 /// [takenSlugs] is read at submit time, so a board that arrives while the form
 /// is open (a board-list refresh, for example) still refuses its name instead
-/// of letting the plugin's idempotent create rename that board.
+/// of letting the plugin's idempotent create rename that board. [slugsChanged]
+/// rebuilds the form when that source changes, so Create turns disabled as
+/// soon as it can.
 Future<String?> showKanbanNewBoardDialog(
   BuildContext context, {
   Set<String> Function()? takenSlugs,
+  Listenable? slugsChanged,
 }) => showKanbanDialog<String>(
   context,
   textEntry: true,
-  builder: (_) => KanbanNewBoardDialog(takenSlugs: takenSlugs),
+  builder: (_) =>
+      KanbanNewBoardDialog(takenSlugs: takenSlugs, slugsChanged: slugsChanged),
 );
 
 /// Names a new board: the name, and the slug the plugin derives from it. Pops
@@ -40,6 +44,7 @@ class KanbanNewBoardDialog extends StatefulWidget {
     super.key,
     this.initialName = '',
     this.takenSlugs,
+    this.slugsChanged,
   });
 
   final String initialName;
@@ -47,6 +52,10 @@ class KanbanNewBoardDialog extends StatefulWidget {
   /// Slugs that already belong to a board, read when the form validates
   /// rather than when it opens; a name deriving one is refused.
   final Set<String> Function()? takenSlugs;
+
+  /// Notifies when [takenSlugs] can have changed, so the open form validates
+  /// again and Create does not stay enabled for a slug that was just taken.
+  final Listenable? slugsChanged;
 
   @override
   State<KanbanNewBoardDialog> createState() => _KanbanNewBoardDialogState();
@@ -91,6 +100,15 @@ class _KanbanNewBoardDialogState extends State<KanbanNewBoardDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final listenable = widget.slugsChanged;
+    if (listenable == null) return _dialog(context);
+    return ListenableBuilder(
+      listenable: listenable,
+      builder: (context, _) => _dialog(context),
+    );
+  }
+
+  Widget _dialog(BuildContext context) {
     final l10n = context.l10n;
     final slug = _slug;
     return GroupedDialog(

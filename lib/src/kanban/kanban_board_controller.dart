@@ -138,6 +138,18 @@ class KanbanBoardController extends ChangeNotifier {
   /// failed first read does not say which slugs are free.
   bool get boardsKnown => _boardsKnown;
   bool _boardsKnown = false;
+
+  /// Slugs a create has submitted and that the loaded list does not show yet.
+  /// A second create must not post one of them, even while the list is stale
+  /// or a reload after a successful create failed.
+  final _submittedSlugs = <String>{};
+  Set<String> get submittedSlugs => Set.unmodifiable(_submittedSlugs);
+
+  /// Reserves [slug] for a create about to be sent.
+  void reserveBoardSlug(String slug) => _submittedSlugs.add(slug);
+
+  /// Frees [slug] again when the create was refused.
+  void releaseBoardSlug(String slug) => _submittedSlugs.remove(slug);
   Object? get error => _error;
   bool get loading => _loading;
 
@@ -344,6 +356,9 @@ class KanbanBoardController extends ChangeNotifier {
       if (!newest()) return;
       _boards = boards;
       _boardsKnown = true;
+      // The list now vouches for these; a create's reservation survives only
+      // until its board shows up here.
+      _submittedSlugs.removeWhere((s) => boards.any((b) => b.slug == s));
       if (_boardSlug == null) {
         final saved = await prefs?.getString(prefsKey);
         // A board picked while the preference was loading wins over it.

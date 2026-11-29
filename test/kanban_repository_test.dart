@@ -426,6 +426,12 @@ void main() {
     expect(deletes.map((r) => r.queryParameters['delete']), [false, true]);
   });
 
+  test('a board list answer without the list is an error, not empty', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {});
+
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
   test('reads runs, attachments and diagnostics with the task', () async {
     server.on(
       'GET',

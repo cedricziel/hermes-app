@@ -525,10 +525,15 @@ class KanbanRepository {
   Future<List<KanbanBoardInfo>> listBoards() async {
     final response = await _api.listBoardsApiPluginsKanbanBoardsGet();
     final boards = _map(response.data)['boards'];
+    // An answer without the list is not an empty board list: the plugin always
+    // has at least `default`, and treating a malformed body as empty would let
+    // a create reuse an existing slug.
+    if (boards is! List) {
+      throw const KanbanException('the plugin sent no board list');
+    }
     return [
-      if (boards is List)
-        for (final b in boards)
-          if (b is Map<String, dynamic>) KanbanBoardInfo.fromJson(b),
+      for (final b in boards)
+        if (b is Map<String, dynamic>) KanbanBoardInfo.fromJson(b),
     ];
   }
 }

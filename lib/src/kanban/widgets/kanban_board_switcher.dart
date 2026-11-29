@@ -19,6 +19,7 @@ class KanbanBoardSwitcher extends StatelessWidget {
     required this.onSelected,
     required this.onNewBoard,
     required this.onManage,
+    this.maxWidth = 220,
   });
 
   final List<KanbanBoardInfo> boards;
@@ -28,6 +29,10 @@ class KanbanBoardSwitcher extends StatelessWidget {
   final ValueChanged<String> onSelected;
   final VoidCallback onNewBoard;
   final VoidCallback onManage;
+
+  /// The widest the pill may be. The toolbar narrows it in a small window so
+  /// the trailing actions keep their place.
+  final double maxWidth;
 
   /// The open board's name, or the page's own name while no board is known.
   String _label(AppLocalizations l10n) =>
@@ -65,7 +70,7 @@ class KanbanBoardSwitcher extends StatelessWidget {
               excludeSemantics: true,
               child: Container(
                 height: 28,
-                constraints: const BoxConstraints(maxWidth: 220),
+                constraints: BoxConstraints(maxWidth: maxWidth),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 decoration: BoxDecoration(
                   border: Border.all(color: scheme.outlineVariant),
