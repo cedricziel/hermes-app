@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show FlutterError, FlutterErrorDetails;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/profiles/chat_profiles.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
+import 'package:hermes_app/src/profiles/profile_create_unconfirmed.dart';
 
 import 'support/fake_hermes_server.dart';
 
@@ -200,14 +201,43 @@ void main() {
     'an answer that does not acknowledge the create publishes nothing',
     () async {
       await profiles.load();
-      server.on('POST', '/api/profiles', {'ok': true});
-      await expectLater(profiles.create('writer'), throwsA(isA<Exception>()));
+      // A refusal in band, a name without the acknowledgement, and a page that
+      // is not a create at all: none of them made a profile.
+      for (final answer in [
+        {'ok': false, 'name': 'writer'},
+        {'ok': true},
+        {'login': true},
+      ]) {
+        server.on('POST', '/api/profiles', answer);
+        await expectLater(
+          profiles.create('writer'),
+          throwsA(isA<ProfileCreateUnconfirmed>()),
+        );
+        expect(profiles.profiles.map((p) => p.name), ['default', 'work']);
+      }
+      expect(server.requestsTo('POST', '/api/profiles'), hasLength(3));
+    },
+  );
+
+  test(
+    'a refresh without a profile list keeps the rows and offers Retry',
+    () async {
+      await profiles.load();
       expect(profiles.profiles.map((p) => p.name), ['default', 'work']);
 
-      // A page that is not a create at all, on a 2xx.
-      server.on('POST', '/api/profiles', {'login': true});
-      await expectLater(profiles.create('writer'), throwsA(isA<Exception>()));
+      // A sign-in page on a 2xx is not an empty list.
+      server.on('GET', '/api/profiles', {'login': true});
+      await profiles.load();
+
       expect(profiles.profiles.map((p) => p.name), ['default', 'work']);
+      expect(profiles.failed, isTrue);
+
+      // A real empty list is one.
+      server.on('GET', '/api/profiles', profileListBody([]));
+      await profiles.load();
+
+      expect(profiles.profiles, isEmpty);
+      expect(profiles.failed, isFalse);
     },
   );
 

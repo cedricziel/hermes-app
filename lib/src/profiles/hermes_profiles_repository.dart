@@ -82,9 +82,11 @@ class HermesProfilesRepository {
     final response = await _api.listProfilesEndpointApiProfilesGet(
       cancelToken: cancelToken,
     );
+    // A 2xx without the envelope is not an empty list: a sign-in page or a
+    // proxy can answer one, and reading it as empty would erase what is known.
     final rows = switch (response.data) {
       {'profiles': final List<dynamic> rows} => rows,
-      _ => const <dynamic>[],
+      _ => throw const ProfileListUnrecognized(),
     };
     return [
       for (final row in rows.whereType<Map<String, dynamic>>())
@@ -132,4 +134,10 @@ class HermesProfilesRepository {
       profileActiveUpdate: ProfileActiveUpdate(name: name),
     );
   }
+}
+
+/// The dashboard answered a profile listing without its `profiles` list, so
+/// nothing may be read as empty and what the switcher holds stays.
+class ProfileListUnrecognized implements Exception {
+  const ProfileListUnrecognized();
 }
