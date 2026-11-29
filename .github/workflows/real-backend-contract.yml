@@ -13,6 +13,8 @@ on:
       - "pubspec.lock"
       - ".fvmrc"
       - "scripts/dev-backend.sh"
+      - "scripts/install-hermes.sh"
+      - "scripts/install-hermes-venv.sh"
       - "scripts/hermes_contracts.py"
       - "scripts/test_hermes_contracts.py"
       - "openapi/HERMES_REF"
@@ -26,6 +28,8 @@ on:
       - "pubspec.lock"
       - ".fvmrc"
       - "scripts/dev-backend.sh"
+      - "scripts/install-hermes.sh"
+      - "scripts/install-hermes-venv.sh"
       - "scripts/hermes_contracts.py"
       - "scripts/test_hermes_contracts.py"
       - "openapi/HERMES_REF"
@@ -109,8 +113,7 @@ jobs:
       - name: Install Hermes Agent
         id: install
         run: |
-          uv venv --python 3.14 "$HOME/hermes-agent/.venv"
-          uv pip install --python "$HOME/hermes-agent/.venv/bin/python" -e "$HOME/hermes-agent[mcp]"
+          scripts/install-hermes-venv.sh "$HOME/hermes-agent" "$HOME/hermes-agent/.venv" --extra mcp
           echo "$HOME/hermes-agent/.venv/bin" >> "$GITHUB_PATH"
           echo "HERMES_WEB_DIST=$HOME/hermes-agent/hermes_cli/web_dist" >> "$GITHUB_ENV"
 

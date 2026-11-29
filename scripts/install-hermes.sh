@@ -67,8 +67,7 @@ echo "install-hermes: building the web UI" >&2
 rm -rf "$DIR/node_modules" "$DIR/web/node_modules"
 
 echo "install-hermes: installing into $DIR/.venv (Python 3.14)" >&2
-UV_NO_CONFIG=1 uv venv -q --python 3.14 "$DIR/.venv" >&2
-UV_NO_CONFIG=1 uv pip install -q --python "$DIR/.venv/bin/python" -e "${DIR}[mcp]" >&2
+"$ROOT_DIR/scripts/install-hermes-venv.sh" "$DIR" "$DIR/.venv" --extra mcp >&2
 
 touch "$DONE"
 echo "$DIR"

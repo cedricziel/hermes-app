@@ -9,9 +9,10 @@ which this Flutter app talks to over REST (see
 The backend serves this schema live at `/openapi.json` on a running
 `hermes dashboard` instance, but that route sits behind dashboard auth on
 real deployments. This copy was pulled without needing a login by installing
-the `hermes-agent` package into an ephemeral virtualenv and calling
-`hermes_cli.web_server.app.openapi()` directly — the same schema FastAPI
-would serve, generated in-process instead of over the network.
+the `hermes-agent` package from its own `uv.lock` into an ephemeral
+virtualenv and calling `hermes_cli.web_server.app.openapi()` directly — the
+same schema FastAPI would serve, generated in-process instead of over the
+network.
 
 `HERMES_REF` holds the hermes-agent commit it was built from. A spec built from a source tarball has no version for Hermes to report, so `info.version` is that commit's short SHA.
 

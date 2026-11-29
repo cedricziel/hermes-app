@@ -667,20 +667,26 @@ class ScriptSites(unittest.TestCase):
 
     # -- fetch_openapi_spec.sh ---------------------------------------------
 
-    def fetch(self, tmpdir):
+    def fetch(self, tmpdir, lock=True):
         repo = self.layout(
-            self.tmp / "fetch", ["fetch_openapi_spec.sh", "profile-names.sh"]
+            self.tmp / "fetch",
+            ["fetch_openapi_spec.sh", "install-hermes-venv.sh", "profile-names.sh"],
         )
         (repo / "openapi").mkdir()
-        empty = self.tmp / "empty.tgz"
-        subprocess.run(["tar", "czf", str(empty), "-T", "/dev/null"], check=True)
+        tree = self.tmp / "tree"
+        tree.mkdir()
+        if lock:
+            (tree / "uv.lock").write_text("version = 1\n")
+        tarball = self.tmp / "tree.tgz"
+        subprocess.run(["tar", "czf", str(tarball), "-C", str(tree), "."], check=True)
         self.stub("gh", "echo 0123456789abcdef0123456789abcdef01234567\n")
-        self.stub("curl", f'cat "{empty}"\n')
-        # `uv venv ... DIR` makes DIR/bin/python, a stub that records its HERMES_HOME.
+        self.stub("curl", f'cat "{tarball}"\n')
+        # `uv sync` puts the interpreter in $UV_PROJECT_ENVIRONMENT; it is a
+        # stub that records its HERMES_HOME and writes the schema.
         self.stub(
             "uv",
-            'if [[ "$1" == venv ]]; then\n'
-            '  dir="${@: -1}"; mkdir -p "$dir/bin"\n'
+            'if [[ "$1" == sync ]]; then\n'
+            '  dir="$UV_PROJECT_ENVIRONMENT"; mkdir -p "$dir/bin"\n'
             '  printf \'#!/usr/bin/env bash\\necho "python HERMES_HOME=$HERMES_HOME" >>"$STUB_LOG"\\necho {} >"$4"\\n\' >"$dir/bin/python"\n'
             '  chmod +x "$dir/bin/python"\n'
             "fi\n",
@@ -715,6 +721,14 @@ class ScriptSites(unittest.TestCase):
         (self.tmp / "t" / "link").symlink_to(target)
         result = self.fetch(self.tmp / "t" / "link")
         self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertEqual(self.logged(), "", "hermes ran")
+
+    def test_fetch_names_a_missing_lockfile_instead_of_resolving_from_scratch(self):
+        tmpdir = self.tmp / "plain"
+        tmpdir.mkdir()
+        result = self.fetch(tmpdir, lock=False)
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertIn("uv.lock", result.stderr)
         self.assertEqual(self.logged(), "", "hermes ran")
 
     # -- store-screenshots.sh ----------------------------------------------
