@@ -54,14 +54,9 @@ class MacToolbar extends StatelessWidget implements PreferredSizeWidget {
     final menu = context.dependOnInheritedWidgetOfExactType<ShellMenu>();
     final sidebar = MacSidebarScope.maybeOf(context);
     final theme = Theme.of(context);
-    return MacWindowDragArea(
+    final bar = MacWindowDragArea(
       child: Container(
         height: kMacToolbarHeight,
-        decoration: border
-            ? BoxDecoration(
-                border: Border(bottom: BorderSide(color: theme.dividerColor)),
-              )
-            : null,
         padding: const EdgeInsets.only(right: 12),
         child: Row(
           children: [
@@ -101,6 +96,17 @@ class MacToolbar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
     );
+    // The hairline stays outside the drag area: a BoxDecoration claims every
+    // point of the bar in hit testing, so a decorated bar would swallow the
+    // double-click its drag area answers in the room beside the controls.
+    return border
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: theme.dividerColor)),
+            ),
+            child: bar,
+          )
+        : bar;
   }
 }
 

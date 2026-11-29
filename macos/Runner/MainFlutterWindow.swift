@@ -68,6 +68,8 @@ class MainFlutterWindow: NSWindow {
       case "titlebarDoubleClick":
         if let self { TitlebarDoubleClick.perform(on: self) }
         result(nil)
+      case "doubleClickInterval":
+        result(NSEvent.doubleClickInterval)
       case "show":
         if self?.isMiniaturized == true { self?.deminiaturize(nil) }
         self?.makeKeyAndOrderFront(nil)
@@ -169,6 +171,9 @@ class MainFlutterWindow: NSWindow {
 /// each engine asks for this from its drag area instead.
 enum TitlebarDoubleClick {
   static func perform(on window: NSWindow) {
+    // Full screen has no title bar to double-click: zoom does nothing there and
+    // minimize would leave the empty Space behind.
+    guard !window.styleMask.contains(.fullScreen) else { return }
     switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
     case "Minimize": window.performMiniaturize(nil)
     case "None": break
@@ -414,6 +419,8 @@ final class ConversationWindow: NSObject {
     case "titlebarDoubleClick":
       TitlebarDoubleClick.perform(on: window)
       result(nil)
+    case "doubleClickInterval":
+      result(NSEvent.doubleClickInterval)
     case "close":
       window.close()
       result(nil)
