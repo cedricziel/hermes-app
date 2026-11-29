@@ -73,7 +73,6 @@ jobs:
                     ios/HermesWatch/* | ios/HermesSurfaceKit/* | .github/workflows/ci.yml) watch=true ;;
                   esac
                   case "$file" in
-                    packages/hermes_api/lib/*) ;;
                     android/* | ios/* | macos/* | linux/* | windows/* | web/* | packages/* | assets/* | fastlane/*) builds=true ;;
                     pubspec.yaml | pubspec.lock | */pubspec.yaml | */pubspec.lock | .fvmrc) builds=true ;;
                     scripts/package-linux.sh | scripts/check-soloud-build-log.sh | design/icon-512.png | .github/workflows/ci.yml) builds=true ;;

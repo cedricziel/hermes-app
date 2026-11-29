@@ -135,7 +135,6 @@ REVIEW_ALLOW = [
     "git log -S'~/.hermes'",
     "git tag -a v1 -m 'force push note'",
     'python3 -I scripts/hermes_contracts.py resolve',
-    './scripts/generate_hermes_api_client.sh',
     'scripts/verify.sh all',
     'git push origin claude/x',
     'git config get core.hooksPath',

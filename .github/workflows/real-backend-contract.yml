@@ -17,7 +17,6 @@ on:
       - "scripts/install-hermes-venv.sh"
       - "scripts/hermes_contracts.py"
       - "scripts/test_hermes_contracts.py"
-      - "openapi/HERMES_REF"
       - "openrpc/HERMES_REF"
       - ".github/workflows/real-backend-contract.yml"
   pull_request:
@@ -32,7 +31,6 @@ on:
       - "scripts/install-hermes-venv.sh"
       - "scripts/hermes_contracts.py"
       - "scripts/test_hermes_contracts.py"
-      - "openapi/HERMES_REF"
       - "openrpc/HERMES_REF"
       - ".github/workflows/real-backend-contract.yml"
   workflow_dispatch:

@@ -23,9 +23,9 @@ context: |
   - Auth: concurrent 401s must not sign the user out; sign-in is never left spinning;
     tokens live only in secure storage, never in a cookie or preferences.
   - API layering: new REST calls go through `authController.api!.raw` (the generated client),
-    never a hand-rolled Dio call. `packages/hermes_api` is generated from
-    openapi/hermes-agent.openapi.json and is never hand-edited. Only routes without a response
-    schema in the spec are hand-written.
+    never a hand-rolled Dio call. `hermes_api` is generated from the backend's OpenAPI
+    spec in cedricziel/dart-hermes-api and is never hand-edited here. Only routes without a
+    response schema in the spec are hand-written.
   - Telemetry (flutter_otel, lib/src/telemetry) is opt-in via `--dart-define` and must never break
     the app; failures are swallowed.
   - Observability: every change makes its own behaviour observable where that helps someone
@@ -63,8 +63,8 @@ rules:
     - Aim for one PR of roughly 500 changed lines or fewer, with a conventional-commit type
       and scope.
     - Start every behaviour task with a failing test; pure refactors are exempt.
-    - If the change needs new or changed API routes, include a task to update
-      openapi/hermes-agent.openapi.json and run scripts/generate_hermes_api_client.sh.
+    - If the change needs new or changed API routes, include a task to update the spec and
+      regenerate the client in cedricziel/dart-hermes-api, then bump `hermes_api` here.
     - For UI changes, put the Widgetbook use cases (see the component-catalog skill) before
       the tasks that wire the widget into a screen.
     - Include a task, with a test, to add the spans, log events and breadcrumbs the

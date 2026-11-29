@@ -36,9 +36,8 @@ add a test, do not work around it.
   that crashes with any code other than 2 does not block anyway.
 - `permissions.deny` in `.claude/settings.json` is only a backstop. Deny rules
   match command text, so they miss `git -C . push -f`, `sh -c` and flags after
-  the remote. The generated client has no deny rule on purpose: it could
-  block the scripted regeneration in sandboxed sessions, and
-  `verify-hermes-api-client.yml` already fails CI on a hand edit.
+  the remote. The generated client has no deny rule on purpose: it is a
+  published dependency now, and its drift check lives in its own repository.
 - With `--post` the same script is a PostToolUse hook that runs
   `flutter gen-l10n` after a pull or merge that changed `lib/l10n/arb/*.arb`.
 

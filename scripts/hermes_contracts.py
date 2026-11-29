@@ -5,40 +5,32 @@ import subprocess
 import sys
 
 
-PROVENANCE = ("openapi/HERMES_REF", "openrpc/HERMES_REF")
-CONTRACTS = (
-    "openapi/hermes-agent.openapi.json",
-    "openrpc/hermes-gateway.openrpc.json",
-)
+PROVENANCE = "openrpc/HERMES_REF"
+CONTRACT = "openrpc/hermes-gateway.openrpc.json"
 OUTCOMES = ("success", "failure", "cancelled", "skipped", "unavailable")
 
 
 def resolve(root):
-    """Return matching full commit SHA; reject missing or invalid provenance."""
-    values = []
-    for name in PROVENANCE:
-        value = (root / name).read_text(encoding="utf-8").rstrip()
-        if not re.fullmatch(r"[0-9a-fA-F]{40}", value):
-            raise ValueError(f"{name} must contain a 40-character hexadecimal SHA")
-        values.append(value.lower())
-    if values[0] != values[1]:
-        raise ValueError("REST and gateway provenance mismatch")
-    return values[0]
+    """Return the pinned hermes-agent commit; reject a missing or invalid one."""
+    value = (root / PROVENANCE).read_text(encoding="utf-8").rstrip()
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", value):
+        raise ValueError(f"{PROVENANCE} must contain a 40-character hexadecimal SHA")
+    return value.lower()
 
 
 def changes(root):
-    """Return update flags only after both committed source refs agree."""
+    """Return update flags only after the committed source ref is valid."""
     resolve(root)
     result = subprocess.run(
         ["git", "-C", str(root), "diff", "--name-only", "HEAD", "--",
-         *CONTRACTS, *PROVENANCE],
+         CONTRACT, PROVENANCE],
         check=True, capture_output=True, text=True,
     )
     paths = set(result.stdout.splitlines())
     return {
         "changed": bool(paths),
-        "openapi_changed": CONTRACTS[0] in paths,
-        "provenance_changed": bool(paths.intersection(PROVENANCE)),
+        "gateway_changed": CONTRACT in paths,
+        "provenance_changed": PROVENANCE in paths,
     }
 
 
@@ -50,7 +42,7 @@ def summary(root, outcomes):
         sha = "unavailable"
     rows = [
         ("Resolved Hermes SHA", sha),
-        ("Provenance agreement", outcomes.provenance),
+        ("Provenance", outcomes.provenance),
         ("Backend download", outcomes.download),
         ("Backend install", outcomes.install),
         ("Backend start", outcomes.start),

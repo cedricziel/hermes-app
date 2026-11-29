@@ -3,7 +3,7 @@
 # profile or sticky profile may be called, and the rules that keep a run away
 # from the real Hermes home.
 #
-# Profile names follow Hermes' own (hermes_cli/profiles.py at openapi/HERMES_REF:
+# Profile names follow Hermes' own (hermes_cli/profiles.py at openrpc/HERMES_REF:
 # _PROFILE_ID_RE, _RESERVED_NAMES and _HERMES_SUBCOMMANDS), so a name that
 # passes here is one `hermes profile create` accepts; `default` is refused
 # because it is not a named profile.

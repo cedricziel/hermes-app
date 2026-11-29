@@ -42,10 +42,14 @@ dependencies:
 
   # HTTP client for the Hermes dashboard REST API.
   dio: ^5.11.1
-  # Generated dio-based client for the Hermes Agent REST API (see
-  # openapi/hermes-agent.openapi.json and scripts/generate_hermes_api_client.sh).
+  # Typed dio client for the Hermes Agent REST API, generated from the backend
+  # spec in its own repository (github.com/cedricziel/dart-hermes-api). Pinned
+  # to the commit that matches the gateway contract in openrpc/ until its first
+  # pub.dev release; then this becomes `hermes_api: ^1.0.0`.
   hermes_api:
-    path: packages/hermes_api
+    git:
+      url: https://github.com/cedricziel/dart-hermes-api.git
+      ref: 185b62e4186e21fc935cf0458e6c9c7374281dd7
   # The OS's on-device speech recognizer (iOS and macOS); see
   # lib/src/voice/on_device_speech.dart.
   hermes_speech:

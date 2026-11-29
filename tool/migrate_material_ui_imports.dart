@@ -18,10 +18,9 @@
 // parser decides which lines are. A directive that would repeat one already in the file
 // (same URI, prefix and combinators) is removed. The script is idempotent.
 //
-// Skipped: `packages/hermes_api` (generated client, never hand-edited; the
-// generator scripts own it), `*.g.dart`, `*.freezed.dart` (build_runner
-// output) and `lib/l10n/generated` (gen-l10n output). The summary names each
-// skipped root or count.
+// Skipped: `*.g.dart`, `*.freezed.dart` (build_runner output) and
+// `lib/l10n/generated` (gen-l10n output). The summary names each skipped root
+// or count.
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
@@ -44,10 +43,7 @@ const _defaultRoots = [
   'benchmark',
 ];
 
-const _skippedPrefixes = {
-  'packages/hermes_api/': 'generated client, never hand-edited',
-  'lib/l10n/generated/': 'gen-l10n output',
-};
+const _skippedPrefixes = {'lib/l10n/generated/': 'gen-l10n output'};
 
 final _skippedSuffixes = {
   '.g.dart': 'build_runner output',
