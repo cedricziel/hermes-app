@@ -134,9 +134,11 @@ Future<void> createProfile(
       await showProfileCreateFailure(context, reason);
       return;
     }
-    messenger?.showSnackBar(
-      SnackBar(content: Text(_failedInWords(error, l10n))),
-    );
+    // A snack bar queues behind one already showing, and could then first
+    // appear over whatever the person moved to: take its place instead.
+    messenger
+      ?..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(_failedInWords(error, l10n))));
   }
 }
 

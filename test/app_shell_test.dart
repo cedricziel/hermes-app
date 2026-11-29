@@ -3333,6 +3333,41 @@ void main() {
       );
     });
 
+    testWidgets('a create notice takes the place of one already showing', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await pumpProfilesShell(tester);
+      await openInSidebar(tester, 'Profiles');
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      // Another notice is showing when the answer lands.
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .showSnackBar(const SnackBar(content: Text('An earlier notice')));
+      await tester.pump();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // It is shown now, not queued behind the earlier one.
+      expect(
+        find.text('Could not create the profile: the server answered 500.'),
+        findsOneWidget,
+      );
+      expect(find.text('An earlier notice'), findsNothing);
+    });
+
     testWidgets('a sidebar create does not open its refusal over Chat', (
       tester,
     ) async {
