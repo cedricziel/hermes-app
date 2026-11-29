@@ -2,7 +2,7 @@
 
 ## Context
 
-Read against `main` and the Hermes source at `d923a5e` (0.22.2, the ref `openapi/HERMES_REF` and `openrpc/HERMES_REF` pin).
+Read against `main` and the Hermes source at `d923a5e` (0.22.2; the pinned backend is `openrpc/HERMES_REF`, which has since moved to `a428f534`).
 
 **What exists.** iOS has a native voice call, shipped without a spec: `lib/src/voice/calls/` (`VoiceCall` state machine, `VoiceActivity` segmentation, `CallSpeechStream` for `/api/audio/speak-stream` and its `POST /api/audio/speak` fallback, `ChatCallAgent` sending through `ChatController.submit`, `CallReadinessChecker`), `packages/hermes_calls` (CallKit and one voice-processing AVAudioEngine graph), `docs/voice-calls.md`. The header button `header-voice-call` is iOS only (`chat_screen_calls.dart`, `_canCall`). Widgets: `VoiceCallView`, `VoiceCallSetupView`, `VoiceCallScreen`, use cases in `widgetbook/voice_call_use_cases.dart`. `read_aloud` plays one finished reply and is separate.
 
@@ -118,7 +118,7 @@ The safety rules (consent, stopping, failed transcription, interruptions, teardo
 
 ### Invariants touched
 
-- API layering: REST through the generated client; sockets opened like `/api/ws`; no `packages/hermes_api` change.
+- API layering: REST through the generated client; sockets opened like `/api/ws`; no `hermes_api` change.
 - Privacy: events and breadcrumbs carry fixed words, flags, buckets. Audio is written only to temporary files that are deleted after use (the device recognizer's `transcribeFile` WAV and the speech-fallback decoder's files).
 - Auth: the call never signs the user out and ends on sign-out.
 - Chat: voice turns are ordinary messages; End leaves the thread intact.

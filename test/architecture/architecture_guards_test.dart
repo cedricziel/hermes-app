@@ -1482,7 +1482,7 @@ List<Hit> flutterBarrelImportHitsIn(SourceFile file) {
   ];
 }
 
-/// Dart roots the barrel guard reads; `packages/hermes_api` is generated.
+/// Dart roots the barrel guard reads.
 const _barrelRoots = [
   'lib',
   'test',
@@ -1497,9 +1497,7 @@ const _barrelRoots = [
 
 List<Hit> _flutterBarrelImports() => [
   for (final root in _barrelRoots)
-    for (final file in dartFiles(root))
-      if (!file.path.startsWith('packages/hermes_api/'))
-        ...flutterBarrelImportHitsIn(file),
+    for (final file in dartFiles(root)) ...flutterBarrelImportHitsIn(file),
 ];
 
 /// Catch-alls under `lib/src/chat/` that swallow on purpose, as

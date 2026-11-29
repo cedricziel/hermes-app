@@ -2,7 +2,7 @@
 
 ## Server surface
 
-Verified in the Hermes source at `d923a5eb` (`openapi/HERMES_REF`), read only. The `hermes` command is not installed in this environment, so no response was recorded (see "Not verified").
+Verified in the Hermes source at `d923a5eb`, read only (the pinned backend is `openrpc/HERMES_REF`; that read predates the pin moving to `a428f534`). The `hermes` command is not installed in this environment, so no response was recorded (see "Not verified").
 
 - **Route.** `GET /api/sessions/{session_id}/export?profile=` in `hermes_cli/web_routers/sessions.py: export_session_endpoint`. Registered on `manage_router` (`web_server.py` line 1067); the usual dashboard auth applies (`web_server.py: auth_middleware`, or the OAuth gate). The OpenAPI entry has no response schema (`{}`), only 200 and 422.
 - **Parameters.** `session_id` is an exact id or an unambiguous prefix (`hermes_state_sessions.py: resolve_session_id`; two matches resolve to none). `profile` is optional. Omitted, the process's own `state.db` is read (`web_server_sessions.py: _session_db_path_for_profile`). Named, it goes through `web_server_cron.py: _cron_profile_home`: 400 with the validation message for a bad name, 404 `Profile '<name>' does not exist.` for an unknown one. A 404 is ambiguous: a detail starting `Profile '` is a missing profile, `Session not found` a missing chat, and any other 404 (e.g. `No such API endpoint: ...`) or a 405 means the server lacks the route. The route is read only (`read_only=True`); `get_session` first drains queued token counts.
@@ -20,7 +20,7 @@ Verified in the Hermes source at `d923a5eb` (`openapi/HERMES_REF`), read only. T
 - Saving: `MediaActions.save(name, bytes)` is `FilePicker.saveFile` (`lib/src/chat/media/media_actions.dart`, also `kanban_files.dart`). `file_picker` 13.3.3 shows NSSavePanel on macOS, the save dialog on Windows and Linux, the Files export sheet on iOS and the system "create document" picker on Android, and returns null on cancel.
 - Not present: `share_plus` (Server files plans it, `openspec/changes/server-files` task 3.4), a Share action, any `Content-Disposition` handling.
 - Text export that exists: `threadTranscript`, `threadMarkdown`, `threadExportFileName` (`lib/src/chat/thread_export.dart`): visible turns only.
-- Generated client: `exportSessionEndpointApiSessionsSessionIdExportGet` (`packages/hermes_api`, `default_api.dart`) takes `sessionId`, `profile`, `headers`, `extra`; it returns `Response<Object>`.
+- Generated client: `exportSessionEndpointApiSessionsSessionIdExportGet` (the `hermes_api` package, `default_api.dart`) takes `sessionId`, `profile`, `headers`, `extra`; it returns `Response<Object>`.
 
 ## Decisions
 

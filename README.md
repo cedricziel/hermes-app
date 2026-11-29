@@ -232,11 +232,13 @@ guide covers setup and testing.
 
 ## The API client
 
-Most REST calls go through `packages/hermes_api`, a client generated from
-`openapi/hermes-agent.openapi.json`. Don't edit it by hand. Regenerate it with
-`./scripts/generate_hermes_api_client.sh` (needs a JDK and the Dart SDK); CI
-fails if the client drifts from the spec. [openapi/README.md](openapi/README.md)
-has the details.
+Most REST calls go through `hermes_api`, a client generated from the backend's
+OpenAPI spec in its own repository,
+[cedricziel/dart-hermes-api](https://github.com/cedricziel/dart-hermes-api).
+That repository owns the spec, the generator and the drift check; this app just
+bumps the dependency. Never edit the generated code from here — a spec change
+that removes or retypes an operation this app calls fails `flutter analyze` on
+the bump.
 
 ## Development
 

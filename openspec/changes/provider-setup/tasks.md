@@ -1,6 +1,6 @@
 # Tasks
 
-Six PRs, each about 500 changed lines or fewer with tests, merged in order. No API route is added or changed, so `openapi/hermes-agent.openapi.json` and `packages/hermes_api` stay as they are. Every behaviour task starts with a failing test against `FakeHermesServer` (the real generated client), never a mock of the client.
+Six PRs, each about 500 changed lines or fewer with tests, merged in order. No API route is added or changed, so the OpenAPI spec and the `hermes_api` package stay as they are. Every behaviour task starts with a failing test against `FakeHermesServer` (the real generated client), never a mock of the client.
 
 ## 1. PR 1 — `feat(providers): read a profile's providers`
 

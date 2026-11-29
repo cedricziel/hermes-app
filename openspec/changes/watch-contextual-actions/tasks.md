@@ -10,7 +10,7 @@
 
 ## 3. Verification and delivery
 
-- [x] 3.1 Confirm no extra telemetry, REST routes, or gateway methods are needed. Existing content-free relay diagnostics remain unchanged. If implementation unexpectedly requires a REST schema change, update openapi/hermes-agent.openapi.json and run scripts/generate_hermes_api_client.sh rather than editing generated code.
+- [x] 3.1 Confirm no extra telemetry, REST routes, or gateway methods are needed. Existing content-free relay diagnostics remain unchanged. If implementation unexpectedly requires a REST schema change, update the spec and regenerate the client in cedricziel/dart-hermes-api, then bump the `hermes_api` dependency here rather than editing generated code.
 - [x] 3.2 Review .agents/skills/verify-in-app and any existing .claude/skills mirror for stale guidance. Link the watch-native-verification contextual-action cases; add a narrow project skill only if an uncovered repeatable workflow emerges.
 - [ ] 3.3 Verify with dart format, flutter analyze, flutter test, and swift test --package-path ios/HermesWatch. Run the isolated verify-in-app relay loop and watch-native-verification checks for starters, follow-ups, active requests, optional fast-send, large text, and VoiceOver. Run openspec validate watch-contextual-actions --strict. Ship one reviewable feat(watch) PR near 500 changed lines.
 

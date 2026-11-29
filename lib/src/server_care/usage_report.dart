@@ -91,6 +91,21 @@ class UsageReport {
   /// Whether no day of the window has any usage.
   bool get isEmpty => days.every((d) => d.tokens == 0 && d.sessions == 0);
 
+  /// The window with no usage in it: what a profile whose store Hermes has not
+  /// initialized yet reports, which is no data rather than a failure.
+  factory UsageReport.empty({required int days, required DateTime today}) {
+    final end = DateTime.utc(today.year, today.month, today.day);
+    return UsageReport(
+      days: [
+        for (var i = 0; i < days; i++)
+          UsageDay(day: end.subtract(Duration(days: days - 1 - i))),
+      ],
+      byModel: const [],
+      totals: const UsageTotals(),
+      windowDays: days,
+    );
+  }
+
   static DateTime? _date(String? s) {
     if (s == null) return null;
     final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(s);

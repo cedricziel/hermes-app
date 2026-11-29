@@ -12,6 +12,7 @@ import 'log_line.dart';
 import 'server_status.dart';
 import 'update_check.dart';
 import 'update_receipt.dart';
+import '../api/uninitialized_store.dart';
 import 'usage_report.dart';
 
 /// The detached actions whose progress `GET /api/actions/{name}/status` reports.
@@ -188,6 +189,9 @@ class ServerCareRepository {
     ),
     (json) => UsageReport.parse(json, days: days, today: today),
     storeStatus: 503,
+    // A profile whose store Hermes has never initialized holds no usage yet:
+    // an empty window, not a failed one.
+    whenStoreUninitialized: () => UsageReport.empty(days: days, today: today),
   );
 
   static ActionStarted? _actionStarted(Object? json) {
@@ -206,6 +210,7 @@ class ServerCareRepository {
     int? storeStatus,
     bool pageMeansMissing = true,
     bool namedNotFoundIsRefusal = false,
+    T Function()? whenStoreUninitialized,
   }) async {
     try {
       final response = await call();
@@ -235,6 +240,7 @@ class ServerCareRepository {
         noReceipt: noReceipt,
         storeStatus: storeStatus,
         namedNotFoundIsRefusal: namedNotFoundIsRefusal,
+        whenStoreUninitialized: whenStoreUninitialized,
       );
     } on TimeoutException {
       return const CareFailed(CareFailureKind.offline);
@@ -246,8 +252,12 @@ class ServerCareRepository {
     required bool noReceipt,
     int? storeStatus,
     bool namedNotFoundIsRefusal = false,
+    T Function()? whenStoreUninitialized,
   }) {
     final status = e.response?.statusCode;
+    if (whenStoreUninitialized != null && isUninitializedStore(e)) {
+      return CareOk(whenStoreUninitialized());
+    }
     if (status == null) {
       return CareFailed(
         CareFailureKind.offline,

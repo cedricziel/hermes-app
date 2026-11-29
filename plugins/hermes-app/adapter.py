@@ -34,20 +34,40 @@ def parse_target(target: str):
 _TITLE_ATTEMPTS = 20
 
 
-def _set_unique_title(db, session_id: str, title: str) -> None:
+def _set_unique_title(writer, limit: int, session_id: str, title: str, source) -> None:
     # Hermes enforces unique titles. Trying each name and catching the
     # ValueError (rather than checking first) stays correct under concurrent
-    # sends.
-    limit = db.MAX_TITLE_LENGTH
+    # sends; a writer that reports a refused title with False is retried too.
+    def write(candidate: str) -> bool:
+        return writer.set_auto_title(session_id, candidate, source=source) is not False
+
     suffixes = [""] + [f" ({n})" for n in range(2, _TITLE_ATTEMPTS + 1)]
     for suffix in suffixes:
         try:
-            db.set_auto_title(session_id, title[: limit - len(suffix)] + suffix, source="derived")
-            return
+            if write(title[: limit - len(suffix)] + suffix):
+                return
         except ValueError:
             continue
     suffix = f" [{uuid4().hex[:8]}]"
-    db.set_auto_title(session_id, title[: limit - len(suffix)] + suffix, source="derived")
+    write(title[: limit - len(suffix)] + suffix)
+
+
+def _mark_unread_and_title(db, home: Path, session_id: str, title: str) -> None:
+    # Since 0.23 ``hermes_state.SessionDB`` carries only the methods the
+    # plugin guide lists, and these two are not among them: the storage
+    # interface is. Older Hermes keeps the methods on SessionDB.
+    try:
+        from persistence_assembly import open_persistence, profile_scope
+        from persistence.conversation.sessions import MAX_TITLE_LENGTH, TitleSource
+    except ImportError:
+        db.set_session_read(session_id, False)
+        _set_unique_title(db, db.MAX_TITLE_LENGTH, session_id, title, "derived")
+        return
+    with open_persistence(profile_scope(home=home)) as store:
+        store.sessions.set_read(session_id, False)
+        _set_unique_title(
+            store.sessions, MAX_TITLE_LENGTH, session_id, title, TitleSource.DERIVED
+        )
 
 
 def _derive_title(message: str) -> str:
@@ -78,8 +98,7 @@ def _persist(home: Path, message: str) -> dict:
         try:
             # The app treats a session with a message as a finished delivery, so
             # the message is written last, after the unread flag and the title.
-            db.set_session_read(session_id, False)
-            _set_unique_title(db, session_id, title)
+            _mark_unread_and_title(db, home, session_id, title)
             row_id = db.append_message(session_id, role="assistant", content=message)
         except Exception:
             # Never leave a visible empty/partially delivered chat on failure.

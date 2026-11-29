@@ -91,12 +91,14 @@ class KanbanRepository {
     }
   }
 
-  /// Creates a task and returns the dispatcher warning the plugin attaches
-  /// when a ready, assigned task would sit idle (null otherwise). [model]
-  /// pins the task to a listed model and effort; [modelName] is a model typed
-  /// by hand when the plugin lists none. Without either the assignee's
-  /// profile decides.
-  Future<String?> createTask({
+  /// Creates a task and returns what the plugin answered: the created task's
+  /// id and status, and the dispatcher warning the plugin attaches when a
+  /// ready, assigned task would sit idle (null otherwise). [model] pins the
+  /// task to a listed model and effort; [modelName] is a model typed by hand
+  /// when the plugin lists none. Without either the assignee's profile
+  /// decides. The plugin creates Triage, Ready, or Todo under an open parent,
+  /// so a caller that wants another lane moves the task afterwards.
+  Future<KanbanCreateResult> createTask({
     required String title,
     String? body,
     String? assignee,
@@ -107,6 +109,10 @@ class KanbanRepository {
     ModelChoice? model,
     String? modelName,
     String? board,
+    String? workspaceKind,
+    String? workspacePath,
+    List<String> skills = const [],
+    bool goalMode = false,
   }) => _guard(() async {
     final response = await _api.createTaskApiPluginsKanbanTasksPost(
       createTaskBody: CreateTaskBody(
@@ -117,13 +123,26 @@ class KanbanRepository {
         priority: priority,
         triage: triage,
         parents: parents.toList(),
+        workspaceKind: workspaceKind,
+        workspacePath: workspacePath,
+        skills: skills.isEmpty ? null : skills.toList(),
+        goalMode: goalMode,
         modelOverride: model?.modelId ?? modelName,
         providerOverride: model?.providerId,
         reasoningEffort: model?.effort,
       ),
       board: board,
     );
-    return _map(response.data)['warning'] as String?;
+    final answer = _map(response.data);
+    final task = answer['task'];
+    final row = task is Map ? task : const {};
+    String? text(Object? value) =>
+        value is String && value.isNotEmpty ? value : null;
+    return KanbanCreateResult(
+      taskId: text(row['id']),
+      status: text(row['status']),
+      warning: text(answer['warning']),
+    );
   });
 
   /// Changes a task. Fields left null are not sent. `status` must be one of

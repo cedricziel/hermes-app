@@ -1,14 +1,15 @@
 name: Update Hermes contracts
 
-# Refreshes both descriptions of the Hermes backend from one hermes-agent
-# stable release commit. Provenance-only changes also open an update PR.
+# Refreshes the gateway contract (openrpc/, the /api/ws protocol) from one
+# hermes-agent stable release commit. A frame it gained fails
+# test/gateway/gateway_contract_test.dart on that PR until it is classified
+# there. Provenance-only changes also open an update PR.
 #
-# - openrpc/: the gateway contract (the /api/ws protocol). A frame it gained
-#   fails test/gateway/gateway_contract_test.dart on that PR until it is
-#   classified there.
-# - openapi/: the dashboard's REST spec, with packages/hermes_api
-#   regenerated from it. An operation the app calls that was removed or
-#   retyped fails flutter analyze on that PR.
+# The dashboard's REST spec, and the Dart client generated from it, live in
+# cedricziel/dart-hermes-api with their own weekly job. This app consumes the
+# published hermes_api package, so a REST change reaches it as a dependency
+# bump; an operation the app calls that was removed or retyped then fails
+# flutter analyze on that bump.
 #
 # RELEASE_PLEASE_TOKEN is a PAT: a PR opened with GITHUB_TOKEN does not
 # trigger ci.yml, and those failing checks are the whole point.
@@ -31,27 +32,15 @@ concurrency:
 
 env:
   BRANCH: chore/update-hermes-contracts
-  UV_NO_CONFIG: "1"
 
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
-
-      - uses: astral-sh/setup-uv@v10.4.0
-        with:
-          enable-cache: false
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: dart-lang/setup-dart@v1
 
       - name: Test contract revision selection
         run: python3 -I scripts/test_contract_revision.py
@@ -79,11 +68,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: scripts/fetch_gateway_contract.sh "${{ steps.ref.outputs.sha }}"
 
-      - name: Fetch the OpenAPI spec
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: scripts/fetch_openapi_spec.sh "${{ steps.ref.outputs.sha }}"
-
       - name: Summarize the change
         id: diff
         run: |
@@ -99,16 +83,6 @@ jobs:
                 "$RUNNER_TEMP/old-openrpc.json" openrpc/hermes-gateway.openrpc.json
               echo; } >>"$body"
           fi
-          if ! git diff --quiet -- openapi/hermes-agent.openapi.json; then
-            git show HEAD:openapi/hermes-agent.openapi.json >"$RUNNER_TEMP/old-openapi.json"
-            { echo "## REST API"; echo
-              python3 -I scripts/diff_openapi_spec.py \
-                "$RUNNER_TEMP/old-openapi.json" openapi/hermes-agent.openapi.json; } >>"$body"
-          fi
-
-      - name: Regenerate packages/hermes_api
-        if: steps.diff.outputs.openapi_changed == 'true'
-        run: ./scripts/generate_hermes_api_client.sh
 
       - name: Open or update the PR
         if: steps.diff.outputs.changed == 'true'
@@ -119,12 +93,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
-          git add openrpc openapi packages/hermes_api
-          git commit -m "chore(api): update Hermes contracts to ${SHA:0:8}"
+          git add openrpc
+          git commit -m "chore(api): update Hermes gateway contract to ${SHA:0:8}"
           git push --force origin "$BRANCH"
           if gh pr view "$BRANCH" --json state --jq .state 2>/dev/null | grep -q OPEN; then
-            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
+            gh pr edit "$BRANCH" --title "chore(api): update Hermes gateway contract" \
+              --body-file "$RUNNER_TEMP/body.md"
           else
-            gh pr create --head "$BRANCH" --title "chore(api): update Hermes contracts" \
+            gh pr create --head "$BRANCH" --title "chore(api): update Hermes gateway contract" \
               --body-file "$RUNNER_TEMP/body.md"
           fi

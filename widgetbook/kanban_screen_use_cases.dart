@@ -234,6 +234,20 @@ List<WidgetbookNode> kanbanScreenComponents() => [
         (repository) =>
             KanbanCreateScreen(repository: repository, tenant: 'mobile'),
       ),
+      ..._pushedOnEachPlatform(
+        'Form opened from a column',
+        kanbanServer,
+        (repository) => KanbanCreateScreen(
+          repository: repository,
+          tenant: 'mobile',
+          initialStatus: 'ready',
+          parentOptions: const [
+            KanbanParentOption(id: 't_1', title: 'Write the release notes'),
+          ],
+          defaultWorkspaceKind: 'worktree',
+          defaultWorkdir: '/srv/app',
+        ),
+      ),
     ],
   ),
   WidgetbookComponent(

@@ -212,15 +212,22 @@ class KanbanBoardInfo {
     required this.name,
     this.total = 0,
     this.isCurrent = false,
+    this.defaultWorkspaceKind = kanbanDefaultWorkspaceKind,
+    this.defaultWorkdir,
   });
 
   factory KanbanBoardInfo.fromJson(Map<String, dynamic> json) {
     final slug = json['slug'] as String? ?? '';
+    final kind = _text(json['default_workspace_kind']);
     return KanbanBoardInfo(
       slug: slug,
       name: _text(json['name']) ?? slug,
       total: _int(json['total']),
       isCurrent: json['is_current'] == true,
+      defaultWorkspaceKind: kanbanWorkspaceKinds.contains(kind)
+          ? kind!
+          : kanbanDefaultWorkspaceKind,
+      defaultWorkdir: _text(json['default_workdir']),
     );
   }
 
@@ -230,6 +237,42 @@ class KanbanBoardInfo {
   /// Live (non-archived) tasks.
   final int total;
   final bool isCurrent;
+
+  /// The workspace kind a new task on this board starts with; `scratch` when
+  /// the plugin does not say.
+  final String defaultWorkspaceKind;
+
+  /// The board's folder, when it has one; a task's path field uses it as its
+  /// hint.
+  final String? defaultWorkdir;
+}
+
+/// The workspace kind a task starts with when the plugin names none.
+const kanbanDefaultWorkspaceKind = 'scratch';
+
+/// The kinds the plugin accepts for a task's workspace. `scratch` is removed
+/// when the task completes; the others keep their files.
+const kanbanWorkspaceKinds = ['scratch', 'worktree', 'dir'];
+
+/// A task the new-task form can name as a parent.
+class KanbanParentOption {
+  const KanbanParentOption({required this.id, required this.title});
+
+  final String id;
+  final String title;
+}
+
+/// What `POST /api/plugins/kanban/tasks` answered: the task it created and the
+/// dispatcher warning, when it attached one.
+class KanbanCreateResult {
+  const KanbanCreateResult({this.taskId, this.status, this.warning});
+
+  final String? taskId;
+
+  /// The status the plugin created the task in, so a caller knows whether a
+  /// move is needed.
+  final String? status;
+  final String? warning;
 }
 
 class KanbanComment {

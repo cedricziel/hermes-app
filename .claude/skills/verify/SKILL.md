@@ -75,7 +75,7 @@ of memory, plus the packages in reference.md, Node 22 included.
 ## What each tier proves
 
 1. **Backend.** `scripts/install-hermes.sh` installs Hermes at
-   `openapi/HERMES_REF` (resolved by `scripts/hermes_contracts.py resolve`)
+   `openrpc/HERMES_REF` (resolved by `scripts/hermes_contracts.py resolve`)
    as `real-backend-contract.yml` does, into `~/.cache/hermes-agent/<sha>`
    (code only, reused). Each run then starts dashboards through
    `scripts/dev-backend.sh` with their own HERMES_HOME and HOME in a temp
@@ -276,8 +276,8 @@ Then add a row to "Covered behaviour" below and run `scripts/verify.sh` twice.
   parallel, use another worktree.
 - The Linux build can rewrite tracked `linux/flutter/generated_plugin*`
   files: check `git status` and `git restore` them.
-- The first run installs Hermes with `npm ci`, which runs third-party install
-  scripts (as root in a container), as CI does.
+- The first run installs Hermes with upstream's pinned `pnpm` steps, which run
+  third-party install scripts (as root in a container), as CI does.
 - If isolation is unavailable (no `/proc`, cannot write `/tmp`, not Linux),
   do not run it; use `verify-in-app` on a Mac or report the check as not run.
 

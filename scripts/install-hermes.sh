@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs Hermes Agent at the revision this checkout's API contracts are
-# pinned to (openapi/HERMES_REF and openrpc/HERMES_REF), the way
+# pinned to (openrpc/HERMES_REF), the way
 # .github/workflows/real-backend-contract.yml does, and prints the install
 # directory. Reuses a finished install.
 #
@@ -9,7 +9,7 @@
 #
 # The install lives in ${HERMES_AGENT_CACHE:-~/.cache/hermes-agent}/<sha>,
 # outside the working tree, and holds code only: no HERMES_HOME, no state.
-# Older revisions there can be deleted by hand. Needs git, node/npm, uv,
+# Older revisions there can be deleted by hand. Needs git, node 26+, pnpm, uv,
 # flock and network access. Progress goes to stderr.
 set -euo pipefail
 
@@ -29,7 +29,7 @@ CACHE="$(cd "$CACHE" && pwd -P)"
 DIR="$CACHE/$REF"
 DONE="$DIR/.hermes-app-install-complete"
 
-for tool in git npm uv flock; do
+for tool in git node pnpm uv flock; do
   command -v "$tool" >/dev/null || {
     echo "install-hermes: $tool not found on PATH" >&2
     exit 1
@@ -59,16 +59,16 @@ git -C "$DIR" checkout -q FETCH_HEAD
 }
 
 # The dashboard serves a Vite build that is not in the source tree, and its
-# session token is injected into the built index.html. npm ci runs the
-# packages' install scripts, as it does in CI.
+# session token is injected into the built index.html. Hermes pins its package
+# manager in pm/lock.json and refuses npm, so install and build through its
+# own node-deps step, as its CI does.
 echo "install-hermes: building the web UI" >&2
-(cd "$DIR" && npm ci --workspace web --include=dev --no-audit --no-fund >&2 && npm run build --workspace web >&2)
+(cd "$DIR" && node scripts/build/node-deps.mjs --source . --workspace web >&2 && node scripts/build/web.mjs >&2)
 # Only the built web_dist is needed from here on.
 rm -rf "$DIR/node_modules" "$DIR/web/node_modules"
 
 echo "install-hermes: installing into $DIR/.venv (Python 3.14)" >&2
-UV_NO_CONFIG=1 uv venv -q --python 3.14 "$DIR/.venv" >&2
-UV_NO_CONFIG=1 uv pip install -q --python "$DIR/.venv/bin/python" -e "${DIR}[mcp]" >&2
+"$ROOT_DIR/scripts/install-hermes-venv.sh" "$DIR" "$DIR/.venv" --extra mcp >&2
 
 touch "$DONE"
 echo "$DIR"

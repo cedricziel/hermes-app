@@ -2,9 +2,10 @@
 /// sent these would act on words nobody said, so such a transcript is dropped
 /// without a notice.
 ///
-/// A port of `is_whisper_hallucination` in Hermes' `tools/voice_mode_transcript.py`
-/// (revision `d923a5e`, the one `openapi/HERMES_REF` pins): the whole
-/// transcript has to match, never a part of a longer sentence, and trailing
+/// A port of `is_whisper_hallucination` in Hermes'
+/// `tools/voice_mode_transcript.py`, read at revision `d923a5e` (the pinned
+/// backend is `openrpc/HERMES_REF`): the whole transcript has to match, never
+/// a part of a longer sentence, and trailing
 /// `.` and `!` are ignored. Like Hermes it takes an empty transcript, a
 /// transcript of dots and commas and a lone "ok" or "okay" for inventions.
 bool isWhisperHallucination(String transcript) {

@@ -365,8 +365,13 @@ void main() {
       .first;
 
   Finder columnsScrollable() => find
-      .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.horizontal)
-      .last;
+      .descendant(
+        of: find.byKey(const Key('kanban-columns')),
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axis == Axis.horizontal,
+        ),
+      )
+      .first;
 
   /// Taps [target], first bringing it into view: a task panel is a lazy list,
   /// so what is far down is not built until it is scrolled to.
@@ -696,13 +701,13 @@ void main() {
       expect(columnLabel(size, 'Running', 7), findsOneWidget);
       expect(card(richTitle), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.enterText(find.byType(TextField).first, 'zzz');
       await tester.pumpAndSettle();
       await shots.capture(tester, 'search-no-match');
       expect(find.byType(KanbanCard), findsNothing);
       expect(columnLabel(size, 'Running', 0), findsOneWidget);
       if (!wide(size)) expect(find.text('No tasks here'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), 'signing');
+      await tester.enterText(find.byType(TextField).first, 'signing');
       await tester.pumpAndSettle();
       await shots.capture(tester, 'search-match');
       // Only the task with "signing" in its title is left.
