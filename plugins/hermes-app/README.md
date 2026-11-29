@@ -6,7 +6,8 @@ delivery (`hermes send --list` shows it once a gateway has run). It also adds a 
 prompt hint so the agent knows about the destination and its messaging skill.
 
 Delivery creates a new saved chat in the sending profile's `state.db`, using
-Hermes' public `SessionDB` API. Hermes App finds it and posts a notification;
+Hermes' session APIs (its storage interface since 0.23, the deprecated
+`hermes_state` methods before it). Hermes App finds it and posts a notification;
 tap it to open the chat in its profile, and reply as usual. Opening it marks it
 read on the dashboard. The dashboard's existing
 authenticated session API serves these chats. Nothing listens on a new port,
