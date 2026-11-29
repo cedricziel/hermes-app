@@ -53,7 +53,6 @@ class _KanbanQuickAddState extends State<KanbanQuickAdd> {
       child: TextField(
         controller: _title,
         focusNode: _focus,
-        enabled: !_busy,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(),
         decoration: InputDecoration(

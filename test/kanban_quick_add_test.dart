@@ -23,17 +23,20 @@ void main() {
     );
   }
 
-  testWidgets('creates a card from a typed title and clears the field', (
-    tester,
-  ) async {
+  testWidgets('creates a card from a typed title, clears the field and keeps '
+      'focus', (tester) async {
+    final answer = Completer<bool>();
     final titles = <String>[];
-    await pump(tester, (title) async {
+    await pump(tester, (title) {
       titles.add(title);
-      return true;
+      return answer.future;
     });
 
     await tester.enterText(find.byType(TextField), '  Update the docs  ');
     await tester.testTextInput.receiveAction(TextInputAction.done);
+    // One frame with the request in flight, as a real network call has.
+    await tester.pump();
+    answer.complete(true);
     await tester.pumpAndSettle();
 
     expect(titles, ['Update the docs']);
@@ -88,10 +91,17 @@ void main() {
     await tester.enterText(find.byType(TextField), 'One');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
+    // A second Enter while the first request is out sends nothing.
+    await tester.enterText(find.byType(TextField), 'Two');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
 
     expect(answers, hasLength(1));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).enabled,
+      isNot(false),
+    );
 
     answers.single.complete(true);
     await tester.pumpAndSettle();
