@@ -134,10 +134,10 @@ Future<void> createProfile(
       await showProfileCreateFailure(context, reason);
       return;
     }
-    // A snack bar queues behind one already showing, and could then first
-    // appear over whatever the person moved to: take its place instead.
+    // Snack bars queue, so one asked for now could first appear over whatever
+    // the person moved to. Clearing replaces the queue as well as the notice.
     messenger
-      ?..removeCurrentSnackBar()
+      ?..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(_failedInWords(error, l10n))));
   }
 }
