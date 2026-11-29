@@ -350,6 +350,33 @@ void main() {
     expect(profiles.profiles.map((p) => p.name), ['default']);
   });
 
+  test(
+    'a failed pick notifies once, already on the reported profile',
+    () async {
+      await profiles.load();
+      profiles.showing('default');
+      final read = Completer<FakeResponse>();
+      server.onRequest('GET', '/api/profiles', (_) => read.future);
+      final picking = profiles.switchTo('work');
+      await pumpEventQueue();
+      // The chat finishes loading another profile while the pick is out.
+      profiles.showing('travel');
+      final seen = <(String?, bool)>[];
+      profiles.addListener(() => seen.add((profiles.current, profiles.failed)));
+
+      read.complete((status: 500, body: {'detail': 'no'}));
+
+      expect(await picking, isFalse);
+      expect(seen, isNotEmpty);
+      // No notification may show the old recipient next to a failure.
+      expect(
+        seen.where((state) => state.$2).map((state) => state.$1),
+        everyElement('travel'),
+      );
+      expect(seen.last, ('travel', true));
+    },
+  );
+
   test('a pick a newer read overtook restores the reported profile', () async {
     await profiles.load();
     profiles.showing('default');

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/server_refusal.dart';
+import '../../telemetry/report_bug.dart';
 import '../../../l10n/l10n.dart';
 import '../../theme/platform_chrome.dart';
 import '../../widgets/adaptive_dialog.dart';
@@ -108,7 +109,8 @@ Future<void> createProfile(
   final l10n = context.l10n;
   try {
     await create(created.name, description: created.description);
-  } on Object catch (error) {
+  } on Object catch (error, stack) {
+    reportBug(error, stack, 'a profile create');
     // The screen that asked may be gone, replaced, or behind another
     // destination of the shell (those share one route): its message would
     // land on what is in front now.

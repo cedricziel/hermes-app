@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/safe_notifier.dart';
+import '../telemetry/report_bug.dart';
 import 'hermes_profiles_repository.dart';
 
 /// The server's profiles and the one the chat works in, shared by the Mac
@@ -46,7 +47,8 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
       if (disposed || epoch != _listEpoch) return;
       _profiles = profiles;
       _failed = false;
-    } on Object {
+    } on Object catch (error, stack) {
+      reportBug(error, stack, 'a profile list read');
       if (disposed || epoch != _listEpoch) return;
       _failed = true;
     }
@@ -75,7 +77,8 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
     List<HermesProfile>? available;
     try {
       available = await repository.list();
-    } on Object {
+    } on Object catch (error, stack) {
+      reportBug(error, stack, 'a profile read before a switch');
       available = null;
     }
     if (disposed || generation != _selectionGeneration) return false;
@@ -87,9 +90,9 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
       return false;
     }
     if (available == null) {
-      // No newer read exists to answer instead: the page offers Retry.
+      // No newer read exists to answer instead: the page offers Retry, and
+      // one notification already carries the restored profile and the failure.
       _failed = true;
-      notifyListeners();
       _rejectSelection();
       return false;
     }

@@ -43,7 +43,9 @@ every platform. The decisions below are the spec for the change.
   app's own error banner above them — "Could not refresh the profiles." with
   Retry — instead of the empty state, which would throw the cached rows away.
   The banner is `AppBanner` with `AppBannerTone.error`, the building block for
-  this, and its action is the standard Retry.
+  this, and its action is the standard Retry. It belongs to `MacProfilesView`
+  (`refreshFailed`, `onRetry`), so the catalog shows it with the rows:
+  `macOS sidebar / MacProfilesView / Refresh failed, rows kept`.
 
 Copy added: "Could not create the profile" (dialog title, English and German);
 "Couldn't confirm the profile was created. Check the profile list." and its

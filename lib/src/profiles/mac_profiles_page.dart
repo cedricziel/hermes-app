@@ -3,12 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../l10n/l10n.dart';
 import '../api/hermes_repositories.dart';
 import '../auth/auth_controller.dart';
 import '../messaging/messaging_screen.dart';
 import '../chat/gateway_connection_transport.dart';
-import '../widgets/app_banner.dart';
 import '../macos/mac_toolbar.dart';
 import '../mcp/mcp_servers_screen.dart';
 import '../memory/memory_destination.dart';
@@ -160,6 +158,15 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
           ? reported
           : names.firstOrNull;
       if (next != null) return _select(next);
+    }
+    // A create publishes its row before the list that follows answers, so the
+    // selected row's skills can start at none and change under the same name.
+    final listed = _profiles.profiles
+        .where((p) => p.name == selected)
+        .firstOrNull;
+    final cached = _counts[selected];
+    if (listed != null && cached != null) {
+      cached[ProfileSection.skills] = listed.skillCount;
     }
     if (mounted) setState(() {});
   }
@@ -355,18 +362,6 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
               ),
             ],
           ),
-          if (_profiles.failed && profiles.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: AppBanner(
-                tone: AppBannerTone.error,
-                title: context.l10n.profilesRefreshFailed,
-                action: TextButton(
-                  onPressed: _profiles.load,
-                  child: Text(context.l10n.commonRetry),
-                ),
-              ),
-            ),
           Expanded(
             child: _profiles.failed && profiles.isEmpty
                 ? StateMessage(
@@ -380,6 +375,8 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
                     profiles: profiles,
                     selected: _selected,
                     onSelect: _select,
+                    refreshFailed: _profiles.failed && profiles.isNotEmpty,
+                    onRetry: _profiles.load,
                     counts: _counts[_selected] ?? const {},
                     memoryWaiting: _waiting[_selected],
                     toolsCount: _tools[_selected],

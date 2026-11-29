@@ -96,6 +96,30 @@ void main() {
     expect(find.text('Could not refresh the profiles.'), findsNothing);
   });
 
+  testWidgets('the selected row takes the skills count a later list reports', (
+    tester,
+  ) async {
+    // A row published before its list answered (a create does that) starts
+    // with no skills; the list that follows is what knows the count.
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([profileRow(name: 'writer', skillCount: 0)]),
+    );
+    await pumpPage(tester);
+    await readProfiles(tester);
+    expect(_skillsValue(tester, '0'), findsOneWidget);
+
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([profileRow(name: 'writer', skillCount: 58)]),
+    );
+    await readProfiles(tester);
+
+    expect(_skillsValue(tester, '58'), findsOneWidget);
+  });
+
   testWidgets('a chat profile that left the list selects one that is there', (
     tester,
   ) async {
@@ -116,3 +140,9 @@ void main() {
     expect(find.text('/home/hermes/work'), findsOneWidget);
   });
 }
+
+/// The Skills row's value text.
+Finder _skillsValue(WidgetTester tester, String value) => find.descendant(
+  of: find.byKey(const ValueKey('profile-section-skills')),
+  matching: find.text(value),
+);

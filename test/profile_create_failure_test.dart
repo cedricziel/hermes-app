@@ -190,6 +190,47 @@ void main() {
     expect(find.byType(AppAlertDialog), findsNothing);
   });
 
+  testWidgets('a bug thrown by the create reaches the crash reporter', (
+    tester,
+  ) async {
+    final previous = FlutterError.onError;
+    final reported = <FlutterErrorDetails>[];
+    FlutterError.onError = (details) {
+      reported.add(details);
+      previous?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = previous);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => createProfile(
+                context,
+                (name, {description}) async =>
+                    throw StateError('the caller passed a broken name'),
+              ),
+              child: const Text('New'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('New'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    expect(reported, hasLength(1));
+    expect(reported.single.exception, isStateError);
+    expect(find.text('Could not create the profile.'), findsOneWidget);
+    // Read it back so the forwarded report does not fail the test silently.
+    expect(tester.takeException(), isStateError);
+  });
+
   testWidgets('a 5xx answer names its status', (tester) async {
     await _createFailing(
       tester,

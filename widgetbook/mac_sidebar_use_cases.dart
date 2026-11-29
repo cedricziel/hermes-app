@@ -593,6 +593,28 @@ WidgetbookNode macSidebarNode() => WidgetbookFolder(
               ),
             ),
           ),
+        _case(
+          'Refresh failed, rows kept',
+          () => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: 860,
+              height: 640,
+              child: MacProfilesView(
+                profiles: macProfiles,
+                selected: 'work',
+                onSelect: (_) {},
+                counts: const {
+                  ProfileSection.skills: 12,
+                  ProfileSection.memory: 3,
+                },
+                onOpen: (_) {},
+                refreshFailed: true,
+                onRetry: () {},
+              ),
+            ),
+          ),
+        ),
       ],
     ),
     WidgetbookComponent(
