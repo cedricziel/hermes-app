@@ -49,6 +49,8 @@ German. The existing "Could not create the profile: the server answered
 - A 390 × 844 phone at 3× text size: the alert scrolls to the end of a reason
   longer than 300 characters, its last line sits inside the dialog, and no
   overflow is reported (`test/profile_create_failure_test.dart`).
+- Return closes the alert on a Mac before any focus move (the OK action is the
+  platform default and the dialog takes focus when it opens), same file.
 - The catalog case renders in both themes and every platform the catalog builds
   (`flutter test test/widgetbook_test.dart -j 1 --name '^Dialogs and sheets / New profile '`).
 - Not checked: a real device, and the claude.ai viewer (there is no canvas to

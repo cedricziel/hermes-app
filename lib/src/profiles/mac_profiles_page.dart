@@ -44,6 +44,7 @@ class MacProfilesPage extends StatefulWidget {
     required this.profiles,
     this.changeSource,
     this.transport,
+    this.isShown,
   });
 
   final ChatProfiles profiles;
@@ -52,6 +53,11 @@ class MacProfilesPage extends StatefulWidget {
   /// Runs the commands that count the changes waiting in a profile; the
   /// count is left out without one.
   final ChatTransport? transport;
+
+  /// Whether this page is the destination the Mac shell shows; the shell's
+  /// destinations share one route, so only it knows. Null when nothing else
+  /// can come in front of the page.
+  final bool Function()? isShown;
 
   @override
   State<MacProfilesPage> createState() => _MacProfilesPageState();
@@ -334,7 +340,11 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
                 key: const Key('profiles-new'),
                 label: 'New Profile',
                 icon: AppIcons.add,
-                onPressed: () => createProfile(context, _profiles.create),
+                onPressed: () => createProfile(
+                  context,
+                  _profiles.create,
+                  isShown: widget.isShown,
+                ),
               ),
             ],
           ),

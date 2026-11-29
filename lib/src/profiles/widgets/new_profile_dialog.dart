@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/server_refusal.dart';
@@ -98,8 +99,9 @@ class _NewProfileDialogState extends State<_NewProfileDialog> {
 /// the dashboard refuses.
 Future<void> createProfile(
   BuildContext context,
-  Future<void> Function(String name, {String? description}) create,
-) async {
+  Future<void> Function(String name, {String? description}) create, {
+  bool Function()? isShown,
+}) async {
   final created = await showNewProfileDialog(context);
   if (created == null || !context.mounted) return;
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -111,6 +113,7 @@ Future<void> createProfile(
     // destination of the shell (those share one route): its message would
     // land on what is in front now.
     if (!context.mounted ||
+        (isShown != null && !isShown()) ||
         !(ModalRoute.isCurrentOf(context) ?? true) ||
         !Visibility.of(context)) {
       return;
@@ -134,17 +137,28 @@ Future<void> showProfileCreateFailure(BuildContext context, String reason) {
   final l10n = context.l10n;
   return showAppDialog<void>(
     context: context,
-    builder: (dialog) => AppAlertDialog(
-      scrollable: true,
-      title: Text(l10n.profilesCreateFailedTitle),
-      content: Text(reason),
-      actions: [
-        AppDialogAction(
-          isDefault: true,
-          onPressed: () => Navigator.pop(dialog),
-          child: Text(l10n.widgetsOk),
+    builder: (dialog) => CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.enter): () =>
+            Navigator.pop(dialog),
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): () =>
+            Navigator.pop(dialog),
+      },
+      child: Focus(
+        autofocus: true,
+        child: AppAlertDialog(
+          scrollable: true,
+          title: Text(l10n.profilesCreateFailedTitle),
+          content: Text(reason),
+          actions: [
+            AppDialogAction(
+              isDefault: true,
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(l10n.widgetsOk),
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }

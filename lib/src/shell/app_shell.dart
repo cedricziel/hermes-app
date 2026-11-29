@@ -860,6 +860,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               profiles: _chatProfiles!,
               changeSource: _gateway,
               transport: _gateway,
+              // The destinations share one route, so the page cannot tell
+              // from its own context that Chat came in front.
+              isShown: () => _current == _Destination.profiles,
             ),
             _Destination.server => const ServerScreen(source: 'sidebar'),
           };

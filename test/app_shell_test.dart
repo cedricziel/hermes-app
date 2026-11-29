@@ -3118,8 +3118,16 @@ void main() {
       await tester.pumpAndSettle();
 
       // Both destinations share one route, so the Profiles page stays mounted
-      // and current while Chat is in front of it.
-      await openInSidebar(tester, 'Chat');
+      // and current while Chat is in front of it. The request completes
+      // before the frame that would show Chat.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ShellNavigation),
+          matching: find.text('Chat'),
+        ),
+      );
+      // No frame between the tap and the answer: the shell already knows Chat
+      // is in front, while the Profiles page's own visibility does not yet.
       post.complete((status: 400, body: {'detail': 'That name is reserved.'}));
       await tester.pumpAndSettle();
 

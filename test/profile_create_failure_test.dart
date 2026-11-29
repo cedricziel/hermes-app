@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/profiles/widgets/new_profile_dialog.dart';
@@ -25,6 +26,7 @@ Future<void> _createFailing(
   Exception failure, {
   Size size = const Size(800, 600),
   double textScale = 1,
+  TargetPlatform platform = TargetPlatform.android,
 }) async {
   tester.view
     ..physicalSize = size
@@ -34,6 +36,7 @@ Future<void> _createFailing(
     MediaQuery(
       data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
       child: MaterialApp(
+        theme: ThemeData(platform: platform),
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
@@ -168,6 +171,22 @@ void main() {
 
     expect(find.text('another screen'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(AppAlertDialog), findsNothing);
+  });
+
+  testWidgets('Return closes the refusal on a Mac, before any focus move', (
+    tester,
+  ) async {
+    await _createFailing(
+      tester,
+      _refused({'detail': 'That name is reserved.'}),
+      platform: TargetPlatform.macOS,
+    );
+    expect(find.byType(AppAlertDialog), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
     expect(find.byType(AppAlertDialog), findsNothing);
   });
 
