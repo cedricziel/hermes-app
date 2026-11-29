@@ -181,6 +181,20 @@ void main() {
     expect(methods, ['startDrag']);
   });
 
+  testWidgets('a second press that becomes a drag does not act', (
+    tester,
+  ) async {
+    await tester.pumpWidget(area());
+    final at = tester.getCenter(find.byType(MacWindowDragArea));
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 50));
+    final drag = await tester.startGesture(at);
+    await drag.moveBy(const Offset(40, 0));
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(methods, ['startDrag']);
+  });
+
   testWidgets('a control in the drag area answers at once and does not zoom', (
     tester,
   ) async {
@@ -221,6 +235,30 @@ void main() {
       ),
     );
     await doubleClick(tester, find.text('Chat'), warnIfMissed: false);
+    expect(methods, ['titlebarDoubleClick']);
+  });
+
+  testWidgets('a double-click on a plain subtitle asks for the action', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 600,
+              child: MacToolbar(title: 'Memory', subtitle: 'default'),
+            ),
+          ),
+        ),
+      ),
+    );
+    final at = tester.getCenter(find.text('default'));
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
     expect(methods, ['titlebarDoubleClick']);
   });
 

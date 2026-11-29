@@ -150,12 +150,13 @@ class _MacWindowChromeState extends State<MacWindowChrome> {
 /// setting says.
 ///
 /// The Flutter view covers the native title bar, so AppKit never gets that
-/// click; the runner performs the action on this area's behalf. The
-/// double-click is counted from press to press within the app's reading of the
-/// system's own interval ([doubleClickInterval], also what Quick Look counts
-/// with) rather than Flutter's fixed one, and it sits on a layer behind
-/// [child], not around it: a gesture ancestor would hold every control's tap
-/// for the double-click window and make the toolbar feel slow.
+/// click; the runner performs the action on this area's behalf, on the release
+/// of a click that did not become a drag, as AppKit does. The double-click is
+/// counted from press to press within the app's reading of the system's own
+/// interval ([doubleClickInterval], also what Quick Look counts with) rather
+/// than Flutter's fixed one, and it sits on a layer behind [child], not around
+/// it: a gesture ancestor would hold every control's tap for the double-click
+/// window and make the toolbar feel slow.
 class MacWindowDragArea extends StatefulWidget {
   const MacWindowDragArea({super.key, required this.child});
 
@@ -172,7 +173,12 @@ class _MacWindowDragAreaState extends State<MacWindowDragArea> {
   DateTime? _pressedAt;
   Offset? _pressedAtPosition;
 
+  /// Whether the press in hand completed a double-click; the release acts on
+  /// it, unless the press turned into a drag.
+  bool _doublePressed = false;
+
   void _pressed(PointerDownEvent event) {
+    _doublePressed = false;
     if (event.buttons != kPrimaryButton) {
       _forget();
       return;
@@ -185,11 +191,17 @@ class _MacWindowDragAreaState extends State<MacWindowDragArea> {
         now.difference(first) <= doubleClickInterval &&
         (event.position - at).distance < _slop) {
       _forget();
-      MacWindow.titlebarDoubleClick();
+      _doublePressed = true;
       return;
     }
     _pressedAt = now;
     _pressedAtPosition = event.position;
+  }
+
+  void _tapped() {
+    if (!_doublePressed) return;
+    _doublePressed = false;
+    MacWindow.titlebarDoubleClick();
   }
 
   void _forget() {
@@ -202,8 +214,10 @@ class _MacWindowDragAreaState extends State<MacWindowDragArea> {
     behavior: HitTestBehavior.translucent,
     onPanStart: (_) {
       // The press that starts a drag is not a click, or moving the window by
-      // its toolbar and clicking the same spot would count as a double-click.
+      // its toolbar and clicking the same spot would count as a double-click;
+      // nor does a second press that becomes a drag.
       _forget();
+      _doublePressed = false;
       MacWindow.startDrag();
     },
     child: Stack(
@@ -212,10 +226,11 @@ class _MacWindowDragAreaState extends State<MacWindowDragArea> {
         Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            // A click that a tap wins here keeps the window from starting a
-            // drag: with the pan as the arena's only member, the sweep would
-            // hand it the pointer on release.
-            onTap: () {},
+            // The tap does two jobs: it acts on a double-click, and, by
+            // winning the arena, it keeps a click from starting a window drag
+            // (with the pan as the only member, the sweep would hand it the
+            // pointer on release).
+            onTap: _tapped,
             excludeFromSemantics: true,
             child: Listener(
               behavior: HitTestBehavior.opaque,
