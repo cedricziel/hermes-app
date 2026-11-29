@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:macos_window_utils/macos_window_utils.dart';
 
+import '../chat/media/quick_look.dart' show doubleClickInterval;
+
 /// The height of the unified toolbar area at the top of a macOS window, which
 /// the traffic lights are centred in.
 const double kMacToolbarHeight = 52;
@@ -25,10 +27,6 @@ abstract final class MacWindow {
 
   /// The native title bar's height, which the content view extends under.
   static double titlebarHeight = 28;
-
-  /// How long the system allows between the two presses of a double-click
-  /// (`NSEvent.doubleClickInterval`), half a second until that is known.
-  static Duration doubleClickInterval = const Duration(milliseconds: 500);
 
   /// Whether this engine runs a conversation window, whose chrome its runner
   /// sets up natively. macos_window_utils works on the main window only.
@@ -54,7 +52,6 @@ abstract final class MacWindow {
     } on Object catch (error, stack) {
       debugPrint('Mac window setup failed: ${error.runtimeType}\n$stack');
     }
-    await _readDoubleClickInterval();
   }
 
   /// Sets up a conversation window's engine, whose window the runner has
@@ -68,25 +65,6 @@ abstract final class MacWindow {
       enabled = true;
     } on Object catch (error) {
       debugPrint('Conversation window setup failed: ${error.runtimeType}');
-    }
-    await _readDoubleClickInterval();
-  }
-
-  /// Keeps the system's double-click time, so a slower setting is counted as
-  /// a double-click still. Its own failure leaves the default and the setup on.
-  static Future<void> _readDoubleClickInterval() async {
-    if (!enabled) return;
-    try {
-      final seconds = await _channel.invokeMethod<double>(
-        'doubleClickInterval',
-      );
-      if (seconds != null && seconds > 0) {
-        doubleClickInterval = Duration(microseconds: (seconds * 1e6).round());
-      }
-    } on Object catch (error) {
-      debugPrint(
-        'Mac window double-click interval failed: ${error.runtimeType}',
-      );
     }
   }
 
@@ -173,10 +151,11 @@ class _MacWindowChromeState extends State<MacWindowChrome> {
 ///
 /// The Flutter view covers the native title bar, so AppKit never gets that
 /// click; the runner performs the action on this area's behalf. The
-/// double-click is counted with the system's own [MacWindow.doubleClickInterval]
-/// rather than Flutter's fixed one, and it sits on a layer behind [child], not
-/// around it: a gesture ancestor would hold every control's tap for the
-/// double-click window and make the toolbar feel slow.
+/// double-click is counted from press to press within the app's reading of the
+/// system's own interval ([doubleClickInterval], also what Quick Look counts
+/// with) rather than Flutter's fixed one, and it sits on a layer behind
+/// [child], not around it: a gesture ancestor would hold every control's tap
+/// for the double-click window and make the toolbar feel slow.
 class MacWindowDragArea extends StatefulWidget {
   const MacWindowDragArea({super.key, required this.child});
 
@@ -203,7 +182,7 @@ class _MacWindowDragAreaState extends State<MacWindowDragArea> {
     final now = clock.now();
     if (first != null &&
         at != null &&
-        now.difference(first) <= MacWindow.doubleClickInterval &&
+        now.difference(first) <= doubleClickInterval &&
         (event.position - at).distance < _slop) {
       _forget();
       MacWindow.titlebarDoubleClick();
@@ -221,7 +200,12 @@ class _MacWindowDragAreaState extends State<MacWindowDragArea> {
   @override
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.translucent,
-    onPanStart: (_) => MacWindow.startDrag(),
+    onPanStart: (_) {
+      // The press that starts a drag is not a click, or moving the window by
+      // its toolbar and clicking the same spot would count as a double-click.
+      _forget();
+      MacWindow.startDrag();
+    },
     child: Stack(
       fit: StackFit.passthrough,
       children: [
@@ -232,6 +216,7 @@ class _MacWindowDragAreaState extends State<MacWindowDragArea> {
             // drag: with the pan as the arena's only member, the sweep would
             // hand it the pointer on release.
             onTap: () {},
+            excludeFromSemantics: true,
             child: Listener(
               behavior: HitTestBehavior.opaque,
               onPointerDown: _pressed,

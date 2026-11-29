@@ -1,8 +1,13 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/chat/activity/widgets/mac_toolbar_subtitle.dart';
+import 'package:hermes_app/src/chat/media/quick_look.dart'
+    show doubleClickInterval;
 import 'package:hermes_app/src/macos/mac_toolbar.dart';
 import 'package:hermes_app/src/macos/mac_window.dart';
 
@@ -19,7 +24,7 @@ void main() {
   setUp(() {
     methods = [];
     MacWindow.enabled = true;
-    MacWindow.doubleClickInterval = const Duration(milliseconds: 500);
+    doubleClickInterval = const Duration(milliseconds: 500);
     messenger.setMockMethodCallHandler(channel, (call) async {
       methods.add(call.method);
       return null;
@@ -28,7 +33,7 @@ void main() {
 
   tearDown(() {
     MacWindow.enabled = false;
-    MacWindow.doubleClickInterval = const Duration(milliseconds: 500);
+    doubleClickInterval = const Duration(milliseconds: 500);
     messenger.setMockMethodCallHandler(channel, null);
   });
 
@@ -54,6 +59,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// A press held for [firstHold], then [gap] of nothing, then a press held
+  /// for [secondHold], as the system counts presses and not releases.
+  Future<void> twoPresses(
+    WidgetTester tester, {
+    required Duration firstHold,
+    required Duration gap,
+    required Duration secondHold,
+  }) async {
+    final at = tester.getCenter(find.byType(MacWindowDragArea));
+    var gesture = await tester.startGesture(at);
+    await tester.pump(firstHold);
+    await gesture.up();
+    await tester.pump(gap);
+    gesture = await tester.startGesture(at);
+    await tester.pump(secondHold);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('a double-click on empty title bar room asks for the action', (
     tester,
   ) async {
@@ -73,7 +97,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(area());
-    MacWindow.doubleClickInterval = const Duration(milliseconds: 900);
+    doubleClickInterval = const Duration(milliseconds: 900);
     await doubleClick(
       tester,
       find.byType(MacWindowDragArea),
@@ -84,7 +108,7 @@ void main() {
     ], reason: 'a slow double-click setting counts 450 ms as a double-click');
 
     methods.clear();
-    MacWindow.doubleClickInterval = const Duration(milliseconds: 200);
+    doubleClickInterval = const Duration(milliseconds: 200);
     await doubleClick(
       tester,
       find.byType(MacWindowDragArea),
@@ -95,6 +119,66 @@ void main() {
       isEmpty,
       reason: 'a fast setting does not join two presses 450 ms apart',
     );
+  });
+
+  testWidgets('counts from press to press, not from release to release', (
+    tester,
+  ) async {
+    await tester.pumpWidget(area());
+    doubleClickInterval = const Duration(milliseconds: 100);
+    await twoPresses(
+      tester,
+      firstHold: const Duration(milliseconds: 250),
+      gap: const Duration(milliseconds: 50),
+      secondHold: Duration.zero,
+    );
+    expect(
+      methods,
+      isEmpty,
+      reason: 'the presses are 300 ms apart even though the releases are 50',
+    );
+
+    doubleClickInterval = const Duration(milliseconds: 400);
+    await twoPresses(
+      tester,
+      firstHold: const Duration(milliseconds: 250),
+      gap: const Duration(milliseconds: 50),
+      secondHold: Duration.zero,
+    );
+    expect(methods, ['titlebarDoubleClick']);
+  });
+
+  testWidgets('presses far apart are not a double-click', (tester) async {
+    await tester.pumpWidget(area());
+    final at = tester.getCenter(find.byType(MacWindowDragArea));
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(at + const Offset(40, 0));
+    await tester.pumpAndSettle();
+    expect(methods, isEmpty);
+  });
+
+  testWidgets('right-clicks are not a double-click', (tester) async {
+    await tester.pumpWidget(area());
+    final at = tester.getCenter(find.byType(MacWindowDragArea));
+    for (var i = 0; i < 2; i++) {
+      await tester.tapAt(at, buttons: kSecondaryButton);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    expect(methods, isEmpty);
+  });
+
+  testWidgets('a drag forgets the press it started from', (tester) async {
+    await tester.pumpWidget(area());
+    final at = tester.getCenter(find.byType(MacWindowDragArea));
+    final drag = await tester.startGesture(at);
+    await drag.moveBy(const Offset(40, 0));
+    await drag.up();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
+    expect(methods, ['startDrag']);
   });
 
   testWidgets('a control in the drag area answers at once and does not zoom', (
@@ -138,6 +222,46 @@ void main() {
     );
     await doubleClick(tester, find.text('Chat'), warnIfMissed: false);
     expect(methods, ['titlebarDoubleClick']);
+  });
+
+  testWidgets('a double-click on the working subtitle asks for the action', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      area(
+        child: const Center(
+          child: MacToolbarTitle(
+            title: 'Chat',
+            subtitle: 'work · model',
+            subtitleBuilder: _subtitle,
+          ),
+        ),
+      ),
+    );
+    await tester.tapAt(tester.getCenter(find.byType(MacToolbarSubtitle)));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(tester.getCenter(find.byType(MacToolbarSubtitle)));
+    await tester.pumpAndSettle();
+    expect(methods, ['titlebarDoubleClick']);
+  });
+
+  testWidgets('the drag area adds no tap action for screen readers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(width: 600, child: MacToolbar(title: 'Chat')),
+          ),
+        ),
+      ),
+    );
+    final node = tester.getSemantics(find.text('Chat'));
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+    semantics.dispose();
   });
 
   for (final border in [false, true]) {
@@ -197,12 +321,8 @@ void main() {
       isTrue,
       reason: 'full screen has no title bar to double-click',
     );
-    expect(
-      RegExp(
-        r'case "doubleClickInterval":\s*result\(NSEvent\.doubleClickInterval\)',
-      ).allMatches(swift),
-      hasLength(2),
-      reason: 'both windows answer the system double-click time',
-    );
   });
 }
+
+Widget _subtitle(BuildContext context, Widget text) =>
+    const MacToolbarSubtitle(profile: 'work', model: 'model');

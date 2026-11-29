@@ -69,43 +69,47 @@ class MacToolbarSubtitle extends StatelessWidget {
       style: style,
     );
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        final room = box.hasBoundedWidth ? box.maxWidth : double.infinity;
-        final withSeparator = working && lead.isNotEmpty ? '$lead · ' : lead;
-        final spinner = busy ? _kIndicator + _kIndicatorGap : 0.0;
-        final left = room - measure(withSeparator).ceilToDouble() - spinner;
-        final showStatus = working && left >= _kMinStatus;
-        final text = showStatus ? withSeparator : lead;
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (text.isNotEmpty)
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: room.isFinite ? room : 400,
+    // Text, not a control: a double-click on the toolbar's subtitle is a
+    // title bar double-click, as on the title beside it.
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final room = box.hasBoundedWidth ? box.maxWidth : double.infinity;
+          final withSeparator = working && lead.isNotEmpty ? '$lead · ' : lead;
+          final spinner = busy ? _kIndicator + _kIndicatorGap : 0.0;
+          final left = room - measure(withSeparator).ceilToDouble() - spinner;
+          final showStatus = working && left >= _kMinStatus;
+          final text = showStatus ? withSeparator : lead;
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (text.isNotEmpty)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: room.isFinite ? room : 400,
+                  ),
+                  child: leadText(text),
                 ),
-                child: leadText(text),
-              ),
-            if (showStatus) ...[
-              if (busy) ...[
-                const WorkingIndicator(size: _kIndicator),
-                const SizedBox(width: _kIndicatorGap),
+              if (showStatus) ...[
+                if (busy) ...[
+                  const WorkingIndicator(size: _kIndicator),
+                  const SizedBox(width: _kIndicatorGap),
+                ],
+                Flexible(
+                  child: Text(
+                    status,
+                    key: const Key('mac-subtitle-status'),
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: style,
+                  ),
+                ),
               ],
-              Flexible(
-                child: Text(
-                  status,
-                  key: const Key('mac-subtitle-status'),
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: style,
-                ),
-              ),
             ],
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

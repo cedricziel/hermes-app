@@ -68,8 +68,6 @@ class MainFlutterWindow: NSWindow {
       case "titlebarDoubleClick":
         if let self { TitlebarDoubleClick.perform(on: self) }
         result(nil)
-      case "doubleClickInterval":
-        result(NSEvent.doubleClickInterval)
       case "show":
         if self?.isMiniaturized == true { self?.deminiaturize(nil) }
         self?.makeKeyAndOrderFront(nil)
@@ -419,8 +417,6 @@ final class ConversationWindow: NSObject {
     case "titlebarDoubleClick":
       TitlebarDoubleClick.perform(on: window)
       result(nil)
-    case "doubleClickInterval":
-      result(NSEvent.doubleClickInterval)
     case "close":
       window.close()
       result(nil)
