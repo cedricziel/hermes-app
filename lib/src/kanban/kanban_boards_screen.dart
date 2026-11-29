@@ -35,13 +35,24 @@ class KanbanBoardsScreen extends StatelessWidget {
   static String slugFor(String name) => kanbanBoardSlugFor(name);
 
   Future<void> _create(BuildContext context) async {
+    // The manager's opening refresh may still be in flight; a name accepted
+    // before it answers could reuse a board it is about to list.
+    await controller.boardsSettled;
+    if (!context.mounted) return;
     if (!controller.boardsKnown) {
       await controller.loadBoards();
       if (!context.mounted) return;
-      // A dialog (Import) or another route may sit over the manager now; the
-      // form or its message must not take its place.
+      // A dialog (Import) or another route may sit over the manager now, or
+      // the app may have been paused; the form or its message must not take
+      // their place.
       final route = ModalRoute.of(context);
       if (route != null && !route.isCurrent) return;
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (lifecycle == AppLifecycleState.paused ||
+          lifecycle == AppLifecycleState.hidden ||
+          lifecycle == AppLifecycleState.detached) {
+        return;
+      }
       if (!controller.boardsKnown) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.kanbanBoardsCheckFailed)),

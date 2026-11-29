@@ -3745,6 +3745,10 @@
   "@kanbanBoardsCreate": {
     "description": "Confirm button of the prompt that names a new Kanban board. Also the Create button of the new task form."
   },
+  "kanbanBoardsCreateUnconfirmed": "Couldn't confirm the board was created. Check the board list before trying again.",
+  "@kanbanBoardsCreateUnconfirmed": {
+    "description": "Shown when a create's answer was lost or a 5xx came back, so the board may exist even though the app cannot tell."
+  },
   "kanbanBoardsCurrent": "Current",
   "@kanbanBoardsCurrent": {
     "description": "Value on the boards list row of the board that is open now; keep it short."

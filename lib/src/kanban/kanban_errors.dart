@@ -15,8 +15,9 @@ import 'widgets/kanban_text_dialog.dart';
 /// Starts and runs a board create. The slug is reserved until a loaded list
 /// shows it, and freed only when the plugin answered with a 4xx refusal; a
 /// lost or 5xx answer may still have created the board, so the name stays
-/// taken until a list read reconciles it. The status is read from the response
-/// itself, so a refusal body the app does not recognize still counts.
+/// taken until a list read reconciles it, and the user is told the outcome
+/// could not be confirmed. The status is read from the response itself, so a
+/// refusal body the app does not recognize still counts.
 Future<({bool ok, int create})> runKanbanBoardCreate(
   BuildContext context, {
   required KanbanRepository repository,
@@ -25,21 +26,40 @@ Future<({bool ok, int create})> runKanbanBoardCreate(
   required String name,
 }) async {
   final create = controller.beginBoardCreate(slug);
-  int? status;
-  final ok = await runKanbanAction(context, () async {
-    try {
-      await repository.createBoard(slug: slug, name: name);
-    } on KanbanException catch (e) {
-      status = e.status;
-      rethrow;
-    } on DioException catch (e) {
-      status = e.response?.statusCode;
-      rethrow;
+
+  void warn(String Function(AppLocalizations l10n) text) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text(context.l10n))));
+  }
+
+  String unconfirmed(AppLocalizations l10n) =>
+      l10n.kanbanBoardsCreateUnconfirmed;
+
+  try {
+    await repository.createBoard(slug: slug, name: name);
+    return (ok: true, create: create);
+  } on KanbanException catch (e) {
+    final status = e.status;
+    if (status != null && status >= 400 && status < 500) {
+      controller.releaseBoardSlug(slug);
+      warn((_) => e.message);
+    } else {
+      warn(unconfirmed);
     }
-  });
-  final refused = status != null && status! >= 400 && status! < 500;
-  if (!ok && refused) controller.releaseBoardSlug(slug);
-  return (ok: ok, create: create);
+  } on DioException catch (e) {
+    final status = e.response?.statusCode;
+    if (status != null && status >= 400 && status < 500) {
+      controller.releaseBoardSlug(slug);
+      warn((l10n) => l10n.kanbanSomethingWentWrong);
+    } else {
+      warn(unconfirmed);
+    }
+  } on Object catch (e, stack) {
+    reportBug(e, stack, 'a Kanban board create');
+    warn(unconfirmed);
+  }
+  return (ok: false, create: create);
 }
 
 /// Runs a write, and tells the user why when the plugin refuses it. Returns

@@ -753,6 +753,7 @@
   "kanbanBoardsCheckFailed": "Die Namen der Boards konnten nicht geprüft werden. Versuche es erneut.",
   "kanbanBoardsCount": "{count, plural, =1{1 Board} other{{count} Boards}}",
   "kanbanBoardsCreate": "Erstellen",
+  "kanbanBoardsCreateUnconfirmed": "Ob das Board angelegt wurde, konnte nicht bestätigt werden. Prüfe die Board-Liste, bevor du es erneut versuchst.",
   "kanbanBoardsCurrent": "Aktuell",
   "kanbanBoardsDeleteTitle": "„{name}“ endgültig löschen?",
   "kanbanBoardsExportMenu": "Exportieren…",

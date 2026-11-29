@@ -284,6 +284,8 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// successful list read it cannot tell whether a slug is free, so nothing is
   /// opened and the user is asked to try again.
   Future<bool> _boardNamesKnown() async {
+    // A refresh already under way decides which names are free; wait for it.
+    await _controller.boardsSettled;
     if (_controller.boardsKnown) return true;
     await _controller.loadBoards();
     // The page may have been left, or a route pushed over it, while the read

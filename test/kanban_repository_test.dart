@@ -468,6 +468,26 @@ void main() {
     expect(repository.listBoards(), throwsA(isA<KanbanException>()));
   });
 
+  test('a 64-character slug loads and a 65-character one does not', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'boards': [
+        {'slug': 'a' * 64},
+        {'slug': 'default'},
+      ],
+    });
+    expect((await repository.listBoards()).map((b) => b.slug), [
+      'a' * 64,
+      'default',
+    ]);
+
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'boards': [
+        {'slug': 'a' * 65},
+      ],
+    });
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
   test('reads runs, attachments and diagnostics with the task', () async {
     server.on(
       'GET',

@@ -44,14 +44,18 @@ Xcode project change; the work is Dart widgets and strings.
 - **Every board transition closes the inspector.** A listener on the controller
   closes the Mac inspector's task when the slug changes, so a fallback after a
   list read cannot fetch the old task for the new board.
-- **A form opens only when the free slugs are known.** Both entry points read
-  the board list first when it has never loaded; if that read fails or answers
-  without a board list, the form does not open and the app says the names could
-  not be checked. Leaving the page while that read runs opens nothing over the
-  page that replaced it.
+- **A form opens only when the free slugs are known.** Both entry points wait
+  for a list refresh already in flight and read the list first when it has
+  never loaded; if that read fails or answers without a usable board list, the
+  form does not open and the app says the names could not be checked. Leaving
+  the page, pushing a route over it, or pausing the app while that read runs
+  opens nothing over what replaced it.
 - **Submitted slugs stay reserved.** A create reserves its slug until a loaded
   list shows it, so a second submission of the same or a long name that derives
   it is refused even while the create is pending or after its reload failed.
+  Only a 4xx refusal frees the name; a lost or 5xx answer is reported as
+  unconfirmed, keeps the name reserved, and tells the user to check the list
+  before retrying.
 - **Overlapping creates are counted, so only the latest submission opens its
   board.**
 - **A list read is not discarded by a pick.** A board picked while a board-list

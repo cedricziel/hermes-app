@@ -17,6 +17,13 @@ class FakeFile {
   final int announcedLength;
 }
 
+/// A text body announced as JSON, such as a truncated JSON error.
+class FakeJsonBody {
+  const FakeJsonBody(this.text);
+
+  final String text;
+}
+
 /// Stands in for the Hermes dashboard at the HTTP layer, so tests drive the
 /// real generated client and the real Dio pipeline rather than a mock of it.
 class FakeHermesServer implements HttpClientAdapter {
@@ -117,6 +124,15 @@ class FakeHermesServer implements HttpClientAdapter {
             ),
           )
         : await answer;
+    if (body is FakeJsonBody) {
+      return ResponseBody.fromString(
+        body.text,
+        status,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     if (body is FakeFile) {
       return ResponseBody.fromBytes(
         body.bytes,

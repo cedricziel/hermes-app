@@ -498,19 +498,26 @@ class KanbanRepository {
     ];
   }
 
+  /// Creates a board and throws [KanbanException] with the response's status
+  /// for any refusal, even when its body cannot be read as JSON. The
+  /// hand-written [HermesApiClient.createKanbanBoard] is used for that reason.
   Future<void> createBoard({
     required String slug,
     String? name,
     String? description,
-  }) => _guard(
-    () => _api.createBoardEndpointApiPluginsKanbanBoardsPost(
-      createBoardBody: CreateBoardBody(
-        slug: slug,
-        name: name,
-        description: description,
-      ),
-    ),
-  );
+  }) async {
+    final result = await client.createKanbanBoard(
+      slug: slug,
+      name: name,
+      description: description,
+    );
+    if (result.status >= 400) {
+      throw KanbanException(
+        result.detail ?? 'the plugin refused the board',
+        status: result.status,
+      );
+    }
+  }
 
   Future<void> renameBoard(String slug, {String? name, String? description}) =>
       _guard(

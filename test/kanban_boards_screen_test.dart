@@ -471,7 +471,13 @@ void main() {
         (slug: 'ops', name: 'Ops', total: 1, current: false),
       ]),
     ));
-    // The applied list may restart the board, so let those real turns run.
+    // Wait for the applied list, not a fixed number of turns.
+    for (var i = 0; i < 200 && local.boards.isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(local.boards, isNotEmpty);
+    // The applied list may restart the board; let those real turns run.
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();

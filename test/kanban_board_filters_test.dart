@@ -545,6 +545,13 @@ void main() {
       server.requestsTo('POST', '/api/plugins/kanban/boards'),
       hasLength(1),
     );
+    expect(
+      find.text(
+        "Couldn't confirm the board was created. Check the board list "
+        'before trying again.',
+      ),
+      findsOneWidget,
+    );
 
     // A 5xx may still have created the board, so the name stays reserved.
     await openForm('Alpha!');
@@ -623,8 +630,9 @@ void main() {
     await openForm('Alpha!');
     expect(find.text('A board with this name already exists.'), findsOneWidget);
 
-    // A 403 without a `detail` is still the plugin's own refusal.
-    post.complete((status: 403, body: <String, Object?>{}));
+    // A 403 whose JSON body is truncated is still the plugin's own refusal;
+    // the create reads the status without decoding the body.
+    post.complete((status: 403, body: const FakeJsonBody('{"detail":')));
     await settle(tester);
 
     expect(find.text('A board with this name already exists.'), findsNothing);
@@ -638,6 +646,59 @@ void main() {
       server.requestsTo('POST', '/api/plugins/kanban/boards'),
       hasLength(1),
     );
+  });
+
+  testWidgets('a manager refresh decides names before the form opens', (
+    tester,
+  ) async {
+    final held = Completer<FakeResponse>();
+    var lists = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      lists++;
+      if (lists == 1) {
+        return (
+          status: 200,
+          body: kanbanBoardsBody([
+            (slug: 'default', name: 'Default', total: 2, current: true),
+            (slug: 'ops', name: 'Ops', total: 1, current: false),
+          ]),
+        );
+      }
+      return held.future;
+    });
+    await pumpBoard(tester);
+    expect(lists, 1);
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage boards…'));
+    await tester.pumpAndSettle();
+    expect(lists, 2);
+
+    // The manager's refresh is in flight; the form waits for its answer.
+    await tester.tap(find.tooltip('New board'));
+    await tester.pump();
+    expect(find.text('Board name'), findsNothing);
+
+    held.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 2, current: true),
+        (slug: 'ops', name: 'Ops', total: 1, current: false),
+        (slug: 'alpha', name: 'Alpha', total: 0, current: false),
+      ]),
+    ));
+    await settle(tester);
+
+    // The form validates against the refreshed list, not the stale one.
+    expect(find.widgetWithText(TextField, 'Board name'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Board name'),
+      'Alpha!',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
   });
 
   testWidgets('a pending list read opens nothing over a pushed page', (
@@ -713,6 +774,17 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
 
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsNothing,
+    );
+
+    // Returning to the foreground does not bring the form back either.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
     expect(find.text('Board name'), findsNothing);
     expect(
       find.text("Couldn't check the board names. Try again."),

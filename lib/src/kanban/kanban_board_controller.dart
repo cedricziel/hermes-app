@@ -362,7 +362,28 @@ class KanbanBoardController extends ChangeNotifier {
 
   /// Reads the board list; on the first read, opens the board chosen last
   /// time, else the one the server has current.
-  Future<void> loadBoards() async {
+  Future<void> loadBoards() {
+    final read = _loadBoards();
+    _boardListRead = read;
+    unawaited(
+      read.whenComplete(() {
+        if (identical(_boardListRead, read)) _boardListRead = null;
+      }),
+    );
+    return read;
+  }
+
+  Future<void>? _boardListRead;
+
+  /// Waits for a board-list read already in flight, so a form that is about to
+  /// ask for a name validates against the answer instead of the list it is
+  /// about to replace.
+  Future<void> get boardsSettled async {
+    final read = _boardListRead;
+    if (read != null) await read;
+  }
+
+  Future<void> _loadBoards() async {
     if (!_canWork) return;
     // Two reads can overlap (opening the manager, then a create's reload); a
     // slower, older answer must not replace a newer list. A board pick during

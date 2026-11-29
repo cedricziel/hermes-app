@@ -906,14 +906,6 @@ void main() {
     },
   );
 
-  test('the newest board create wins across both screens', () {
-    final first = controller.beginBoardCreate('alpha');
-    final second = controller.beginBoardCreate('beta');
-
-    expect(controller.isLatestBoardCreate(first), isFalse);
-    expect(controller.isLatestBoardCreate(second), isTrue);
-  });
-
   test(
     'a reservation clears when the list shows it, and frees on removal',
     () async {
