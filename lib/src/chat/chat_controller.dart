@@ -1237,14 +1237,12 @@ class ChatController extends ChangeNotifier with SafeNotifier {
           ..named = fresh.named
           ..pinned = fresh.pinned
           ..updatedAt = fresh.updatedAt
-          ..runtimeRevision = _newerCounter(
+          ..runtimeRevision = newerRuntimeRevision(
             thread.runtimeRevision,
             fresh.runtimeRevision,
           )
-          ..runtimeGeneration = _newerCounter(
-            thread.runtimeGeneration,
-            fresh.runtimeGeneration,
-          );
+          ..runtimeGeneration =
+              fresh.runtimeGeneration ?? thread.runtimeGeneration;
         // The open chat was marked read when it opened; the list may be older.
         if (thread.id != _selectedId) thread.unread = fresh.unread;
       }
@@ -2517,8 +2515,3 @@ class ChatController extends ChangeNotifier with SafeNotifier {
       _ChatControllerRequests(this)
           ._answerClarifyImpl(thread, requestId, answers);
 }
-
-/// The larger of two runtime counters: the server's revision only grows, so a
-/// read issued before a mutation's answer cannot push the thread's back.
-int? _newerCounter(int? held, int? read) =>
-    held == null ? read : (read == null || held >= read ? held : read);

@@ -739,6 +739,26 @@ void main() {
       expect(query['expected_generation'], 3);
     });
 
+    test('a stale counter reads the snapshot once and sends again', () async {
+      snapshot(9, 2);
+      var calls = 0;
+      server.onRequest('PATCH', '/api/sessions/s1', (request) {
+        calls++;
+        return calls == 1
+            ? (status: 409, body: {'detail': 'revision_conflict'})
+            : (status: 200, body: sessionPatchBody(flags: {'pinned': true}));
+      });
+
+      await repository.setPinned('s1', true, revision: 5);
+
+      expect(calls, 2);
+      expect(
+        (jsonBody(server.requestsTo('PATCH', '/api/sessions/s1').last)
+            as Map)['expected_revision'],
+        9,
+      );
+    });
+
     test('a listed row carries its counters, so no snapshot is read', () async {
       server
         ..on(

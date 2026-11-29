@@ -888,3 +888,8 @@ class ThreadSearchHit {
     branch: true,
   );
 }
+
+/// The larger of two runtime revisions: the server's revision only grows, so a
+/// read issued before a mutation's answer cannot push the thread's back.
+int? newerRuntimeRevision(int? held, int? read) =>
+    held == null ? read : (read == null || held >= read ? held : read);

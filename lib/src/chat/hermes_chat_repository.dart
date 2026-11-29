@@ -488,16 +488,19 @@ class HermesChatRepository {
     String? profile,
     int? revision,
     int? generation,
-  }) async {
-    final fence = await _fence(id, profile, revision, generation);
-    await _api.deleteSessionEndpointApiSessionsSessionIdDelete(
+  }) => _fenced(
+    id,
+    profile,
+    revision,
+    generation,
+    (fence) => _api.deleteSessionEndpointApiSessionsSessionIdDelete(
       sessionId: id,
       profile: profile,
       requestId: fence.requestId,
       expectedRevision: fence.revision,
       expectedGeneration: fence.generation,
-    );
-  }
+    ),
+  );
 
   Future<Response<Object>> _patch(
     String id, {
@@ -509,20 +512,55 @@ class HermesChatRepository {
     int? revision,
     int? generation,
   }) async {
-    final fence = await _fence(id, profile, revision, generation);
-    return _api.renameSessionEndpointApiSessionsSessionIdPatch(
-      sessionId: id,
-      sessionRename: SessionRename(
-        requestId: fence.requestId,
-        expectedRevision: fence.revision,
-        expectedGeneration: fence.generation,
-        profile: profile,
-        title: title,
-        pinned: pinned,
-        archived: archived,
-        unread: unread,
+    return _fenced(
+      id,
+      profile,
+      revision,
+      generation,
+      (fence) => _api.renameSessionEndpointApiSessionsSessionIdPatch(
+        sessionId: id,
+        sessionRename: SessionRename(
+          requestId: fence.requestId,
+          expectedRevision: fence.revision,
+          expectedGeneration: fence.generation,
+          profile: profile,
+          title: title,
+          pinned: pinned,
+          archived: archived,
+          unread: unread,
+        ),
       ),
     );
+  }
+
+  /// Sends one fenced mutation, and re-reads the counters once if the row
+  /// moved meanwhile: another window's write, or a generation a claim reset.
+  /// The second refusal is the caller's to report.
+  Future<Response<Object>> _fenced(
+    String id,
+    String? profile,
+    int? revision,
+    int? generation,
+    Future<Response<Object>> Function(_SessionFence fence) send,
+  ) async {
+    final fence = await _fence(id, profile, revision, generation);
+    try {
+      return await send(fence);
+    } on DioException catch (error) {
+      if (!_staleFence(error)) rethrow;
+      return send(await _fence(id, profile, null, null));
+    }
+  }
+
+  /// A 409 whose counters are the stale side: the row moved after the read
+  /// that named it.
+  static bool _staleFence(DioException error) {
+    if (error.response?.statusCode != 409) return false;
+    final detail = switch (error.response?.data) {
+      {'detail': final String detail} => detail,
+      _ => '',
+    };
+    return detail == 'revision_conflict' || detail == 'stale_generation';
   }
 
   /// The row a committed mutation leaves, so the next one names it.

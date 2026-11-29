@@ -277,19 +277,14 @@ class ThreadHousekeeping {
       ..named = fresh.named
       ..pinned = fresh.pinned
       ..updatedAt = fresh.updatedAt
-      ..runtimeRevision = _newer(thread.runtimeRevision, fresh.runtimeRevision)
-      ..runtimeGeneration = _newer(
-        thread.runtimeGeneration,
-        fresh.runtimeGeneration,
-      );
+      ..runtimeRevision = newerRuntimeRevision(
+        thread.runtimeRevision,
+        fresh.runtimeRevision,
+      )
+      ..runtimeGeneration = fresh.runtimeGeneration ?? thread.runtimeGeneration;
     if (fresh.unread) thread.unread = true;
     _sort();
   }
-
-  /// The larger of two counters: the server's revision only grows, so a read
-  /// issued before a mutation's answer cannot push it back.
-  static int? _newer(int? held, int? read) =>
-      held == null ? read : (read == null || held >= read ? held : read);
 
   /// Drops [thread], which the dashboard no longer lists.
   void forget(ChatThread thread) {

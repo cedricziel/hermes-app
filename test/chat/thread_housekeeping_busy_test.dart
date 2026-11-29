@@ -104,6 +104,28 @@ void main() {
       expect(reported, ['Could not delete this chat']);
     });
 
+    test('a stale generation is a plain failure, not busy', () async {
+      server.on('PATCH', '/api/sessions/s1', {
+        'detail': 'stale_generation',
+      }, status: 409);
+
+      await housekeeping(withBusy: true).setPinned(thread, true);
+
+      expect(busy, 0);
+      expect(reported, ['Could not pin this chat']);
+    });
+
+    test('a client upgrade refusal is a plain failure, not busy', () async {
+      server.on('PATCH', '/api/sessions/s1', {
+        'detail': 'client_upgrade_required: update the app to edit sessions',
+      }, status: 409);
+
+      await housekeeping(withBusy: true).setPinned(thread, true);
+
+      expect(busy, 0);
+      expect(reported, ['Could not pin this chat']);
+    });
+
     test('a refusal waiting never clears is not the busy notice', () async {
       server.on('PATCH', '/api/sessions/s1', {
         'detail': 'revision_conflict',
