@@ -129,15 +129,19 @@ class MacToolbarTitle extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            height: 1.25,
-            color: onSurface,
+        // The title reads as the title bar: a double-click on it asks for the
+        // system's title bar action like a double-click beside it.
+        IgnorePointer(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              height: 1.25,
+              color: onSurface,
+            ),
           ),
         ),
         // The toolbar is 52 pt high however large the text is, so from 1.5x
@@ -156,7 +160,7 @@ class MacToolbarTitle extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 11, height: 1.25, color: muted),
     );
-    return subtitleBuilder?.call(context, text) ?? text;
+    return subtitleBuilder?.call(context, text) ?? IgnorePointer(child: text);
   }
 }
 

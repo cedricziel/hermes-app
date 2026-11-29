@@ -65,6 +65,9 @@ class MainFlutterWindow: NSWindow {
           self?.performDrag(with: event)
         }
         result(nil)
+      case "titlebarDoubleClick":
+        if let self { TitlebarDoubleClick.perform(on: self) }
+        result(nil)
       case "show":
         if self?.isMiniaturized == true { self?.deminiaturize(nil) }
         self?.makeKeyAndOrderFront(nil)
@@ -153,6 +156,26 @@ class MainFlutterWindow: NSWindow {
     return urls.compactMap { object in
       guard let url = object as? NSURL, url.isFileURL else { return nil }
       return url.path
+    }
+  }
+}
+
+/// Performs what the system does when a window's title bar is double-clicked,
+/// as System Settings > Desktop & Dock sets it: fill, zoom, minimize or
+/// nothing.
+///
+/// The Flutter view covers the title bar (full-size content view, transparent
+/// title bar, unified toolbar), so AppKit's title bar never sees that click;
+/// each engine asks for this from its drag area instead.
+enum TitlebarDoubleClick {
+  static func perform(on window: NSWindow) {
+    switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+    case "Minimize": window.performMiniaturize(nil)
+    case "None": break
+    // "Fill" (the default from macOS 26) has no public action; zoom is the
+    // nearest one, and what other apps do for it. "Maximize" is the stored
+    // value of the Zoom setting.
+    default: window.performZoom(nil)
     }
   }
 }
@@ -387,6 +410,9 @@ final class ConversationWindow: NSObject {
       result(nil)
     case "startDrag":
       if let event = NSApp.currentEvent { window.performDrag(with: event) }
+      result(nil)
+    case "titlebarDoubleClick":
+      TitlebarDoubleClick.perform(on: window)
       result(nil)
     case "close":
       window.close()

@@ -99,6 +99,13 @@ abstract final class MacWindow {
 
   static Future<void> startDrag() =>
       _run('drag', () => _channel.invokeMethod<void>('startDrag'));
+
+  /// Does what the system does when a title bar is double-clicked, as System
+  /// Settings > Desktop & Dock sets it: fill, zoom, minimize or nothing.
+  static Future<void> titlebarDoubleClick() => _run(
+    'title bar double-click',
+    () => _channel.invokeMethod<void>('titlebarDoubleClick'),
+  );
 }
 
 /// Wraps the app so that, on macOS, its screens clear the title bar and the
@@ -134,7 +141,15 @@ class _MacWindowChromeState extends State<MacWindowChrome> {
   }
 }
 
-/// Lets the window be dragged by the area it covers, as a title bar does.
+/// Lets the window be dragged by the area it covers, as a title bar does, and
+/// answers a double-click on its empty room the way the system's title bar
+/// setting says.
+///
+/// The Flutter view covers the native title bar, so AppKit never gets that
+/// click; the runner performs the action on this area's behalf. The
+/// double-click sits on a layer behind [child], not around it: a gesture
+/// ancestor would hold every control's tap for the double-click window and
+/// make the toolbar feel slow.
 class MacWindowDragArea extends StatelessWidget {
   const MacWindowDragArea({super.key, required this.child});
 
@@ -144,6 +159,17 @@ class MacWindowDragArea extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.translucent,
     onPanStart: (_) => MacWindow.startDrag(),
-    child: child,
+    child: Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onDoubleTap: MacWindow.titlebarDoubleClick,
+          ),
+        ),
+        child,
+      ],
+    ),
   );
 }
