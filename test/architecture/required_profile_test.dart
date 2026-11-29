@@ -48,7 +48,11 @@ void main() {
 
   test('a Kanban request carries no profile', () async {
     final server = FakeHermesServer()
-      ..on('GET', '/api/plugins/kanban/boards', {'boards': <Object?>[]});
+      ..on('GET', '/api/plugins/kanban/boards', {
+        'boards': [
+          {'slug': 'default'},
+        ],
+      });
     await KanbanRepository(server.client()).listBoards();
 
     expect(server.requests.single.queryParameters, isNot(contains('profile')));

@@ -309,7 +309,9 @@ void main() {
           (slug: 'ops', name: 'Ops', total: 24, current: true),
         ]),
       )
-      ..on('POST', '/api/plugins/kanban/boards', {'board': {}});
+      ..on('POST', '/api/plugins/kanban/boards', {
+        'board': {'slug': 'extra'},
+      });
 
     await tester.tap(find.tooltip('Switch board'));
     await settle(tester);
@@ -318,6 +320,7 @@ void main() {
     await tester.tap(find.tooltip('New board'));
     await settle(tester);
     await tester.enterText(find.byType(TextField), 'Extra');
+    await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await settle(tester);
     expect(lastBoardQuery()['board'], 'ops');
