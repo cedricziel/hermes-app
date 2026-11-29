@@ -23,5 +23,11 @@ if [[ ! -f "$PROJECT/uv.lock" ]]; then
   exit 4
 fi
 
+# uv reads UV_PROJECT_ENVIRONMENT relative to the project, not the caller, so
+# a relative venv would land inside the checkout. Resolve both.
+PROJECT="$(cd "$PROJECT" && pwd -P)"
+mkdir -p "$(dirname "$VENV")"
+VENV="$(cd "$(dirname "$VENV")" && pwd -P)/$(basename "$VENV")"
+
 UV_NO_CONFIG=1 UV_PROJECT_ENVIRONMENT="$VENV" \
   uv sync --quiet --frozen --no-dev --python 3.14 --project "$PROJECT" "$@"

@@ -100,8 +100,11 @@ jobs:
         if: steps.web.outputs.cache-hit != 'true'
         run: |
           cd "$HOME/hermes-agent"
-          npm ci --workspace web --include=dev --no-audit --no-fund
-          npm run build --workspace web
+          # Hermes pins its package manager in pm/lock.json and refuses npm.
+          pin=$(python3 -c 'import json; print(json.load(open("pm/lock.json"))["packages"]["pnpm"]["version"])')
+          npm install -g "pnpm@$pin"
+          node scripts/build/node-deps.mjs --source . --workspace web
+          node scripts/build/web.mjs
 
       # Installing Hermes takes about ten seconds, and there is no lockfile
       # here for a uv cache to key on.

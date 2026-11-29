@@ -29,7 +29,7 @@ CACHE="$(cd "$CACHE" && pwd -P)"
 DIR="$CACHE/$REF"
 DONE="$DIR/.hermes-app-install-complete"
 
-for tool in git npm uv flock; do
+for tool in git node pnpm uv flock; do
   command -v "$tool" >/dev/null || {
     echo "install-hermes: $tool not found on PATH" >&2
     exit 1
@@ -59,10 +59,11 @@ git -C "$DIR" checkout -q FETCH_HEAD
 }
 
 # The dashboard serves a Vite build that is not in the source tree, and its
-# session token is injected into the built index.html. npm ci runs the
-# packages' install scripts, as it does in CI.
+# session token is injected into the built index.html. Hermes pins its package
+# manager in pm/lock.json and refuses npm, so install and build through its
+# own node-deps step, as its CI does.
 echo "install-hermes: building the web UI" >&2
-(cd "$DIR" && npm ci --workspace web --include=dev --no-audit --no-fund >&2 && npm run build --workspace web >&2)
+(cd "$DIR" && node scripts/build/node-deps.mjs --source . --workspace web >&2 && node scripts/build/web.mjs >&2)
 # Only the built web_dist is needed from here on.
 rm -rf "$DIR/node_modules" "$DIR/web/node_modules"
 

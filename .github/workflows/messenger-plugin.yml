@@ -51,7 +51,7 @@ jobs:
         with:
           enable-cache: false
       - name: Install Hermes test runtime
-        run: scripts/install-hermes-venv.sh .hermes-backend .hermes-backend/.venv
+        run: scripts/install-hermes-venv.sh "$GITHUB_WORKSPACE/.hermes-backend" "$GITHUB_WORKSPACE/.hermes-backend/.venv"
       - name: Exercise messenger delivery against Hermes
         env:
           PYTHONPATH: ${{ github.workspace }}/.hermes-backend
