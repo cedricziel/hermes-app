@@ -80,7 +80,12 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
     }
     if (disposed || generation != _selectionGeneration) return false;
     _pendingSelection = null;
-    if (epoch != _listEpoch) return false;
+    if (epoch != _listEpoch) {
+      // The pick's list is older than a read that already owns the list: it
+      // proves nothing, but the chat still reports the profile it loaded.
+      _rejectSelection();
+      return false;
+    }
     if (available == null) {
       // No newer read exists to answer instead: the page offers Retry.
       _failed = true;

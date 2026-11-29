@@ -350,6 +350,33 @@ void main() {
     expect(profiles.profiles.map((p) => p.name), ['default']);
   });
 
+  test('a pick a newer read overtook restores the reported profile', () async {
+    await profiles.load();
+    profiles.showing('default');
+    final pick = Completer<FakeResponse>();
+    server.onRequest('GET', '/api/profiles', (_) => pick.future);
+    final selected = profiles.switchTo('work');
+    await pumpEventQueue();
+
+    // The chat reports another profile while the pick is still out.
+    profiles.showing('travel');
+    expect(profiles.current, 'default');
+
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([profileRow(name: 'default')]),
+    );
+    await profiles.load();
+    pick.complete((
+      status: 200,
+      body: profileListBody([profileRow(name: 'default')]),
+    ));
+
+    expect(await selected, isFalse);
+    expect(profiles.current, 'travel');
+  });
+
   test('a rejected pick tells listeners what its read published', () async {
     await profiles.load();
     profiles.showing('default');
