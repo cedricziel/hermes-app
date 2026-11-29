@@ -1,5 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/auth/auth_controller.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import 'package:hermes_app/src/models/hermes_models_repository.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
@@ -7,6 +13,7 @@ import 'package:hermes_app/src/profiles/profiles_screen.dart';
 
 import 'support/accessibility.dart';
 import 'support/fake_hermes_server.dart';
+import 'support/fake_session_auth.dart';
 
 /// The profiles screen against a fake dashboard, through the real generated
 /// client.
@@ -98,6 +105,41 @@ void main() {
       containsPair('name', 'travel'),
     );
     expect(find.byKey(const ValueKey('profile-travel')), findsOneWidget);
+  });
+
+  testWidgets('a create stopped by an expiry says nothing', (tester) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final auth = FakeSessionAuth();
+    addTearDown(auth.dispose);
+    final post = Completer<FakeResponse>();
+    server.onRequest('POST', '/api/profiles', (_) => post.future);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [ChangeNotifierProvider<AuthController>.value(value: auth)],
+        child: MaterialApp(
+          home: ProfilesScreen(
+            repository: HermesProfilesRepository(server.client().raw),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    // The session expires while the create is out; the screen stays current.
+    auth.depart();
+    post.complete((status: 500, body: {'detail': 'Traceback'}));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.textContaining('Could not create the profile'), findsNothing);
   });
 
   testWidgets('marks only the active profile as active', (tester) async {

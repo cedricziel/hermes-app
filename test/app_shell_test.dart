@@ -3138,6 +3138,46 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
+    testWidgets('a sidebar create stays quiet after its session ends', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+
+      // Started from the switcher, with Chat still the destination after.
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Profile…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      auth.depart();
+      post.complete((
+        status: 500,
+        body: {'detail': 'Traceback (most recent call last):'},
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Could not create the profile'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
     testWidgets('a sidebar create does not open its refusal over Chat', (
       tester,
     ) async {

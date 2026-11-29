@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
+
+import 'package:provider/provider.dart';
+
 import '../api/hermes_repositories.dart';
+import '../auth/auth_controller.dart';
 import '../models/hermes_models_repository.dart';
 import '../models/model_provider_option.dart';
 import '../models/widgets/model_picker.dart';
@@ -175,10 +179,32 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     widget.onSwitched?.call(name);
   }
 
-  Future<void> _create() => createProfile(context, (name, {description}) async {
-    await _repository.create(name, description: description);
-    if (mounted) await _load();
-  });
+  Future<void> _create() {
+    final auth = _maybeRead<AuthController>();
+    final owner = auth?.ownerGeneration;
+    return createProfile(
+      context,
+      (name, {description}) async {
+        await _repository.create(name, description: description);
+        if (mounted) await _load();
+      },
+      // An expiry closes protected requests before the session is gone: a
+      // create it cancels must not answer on the screen that asked.
+      isShown: auth == null
+          ? null
+          : () =>
+                auth.ownerGeneration == owner && auth.protectedRequestsAllowed,
+    );
+  }
+
+  /// A provider this screen can do without, as in a widget test.
+  T? _maybeRead<T>() {
+    try {
+      return context.read<T>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

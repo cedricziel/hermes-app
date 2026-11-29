@@ -91,6 +91,20 @@ void main() {
     expect(serverRefusalDetail(_refused({'detail': reason})), reason);
   });
 
+  test('a cut never splits an emoji', () {
+    // 299 characters, then an emoji that straddles the 300th code unit.
+    final body = '${'x' * 299}😀 tail';
+    final reason = serverRefusalDetail(_refused(body), limit: 300);
+
+    expect(reason, isNotNull);
+    expect(reason!.endsWith('…'), isTrue);
+    // A lone surrogate would make the whole span unrenderable.
+    for (final unit in reason.codeUnits) {
+      expect(unit, isNot(inInclusiveRange(0xD800, 0xDFFF)));
+    }
+    expect(reason.length, lessThanOrEqualTo(301));
+  });
+
   test('an untyped body is cut and marked', () {
     expect(serverRefusalDetail(_refused('x' * 400), limit: 10), '${'x' * 10}…');
   });

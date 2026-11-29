@@ -28,8 +28,21 @@ String? serverRefusalDetail(Object? error, {int limit = 300}) {
   // A proxy's error page is not a reason anyone reads.
   if (line.isEmpty || line.startsWith('<')) return null;
   if (line.length <= limit) return line;
-  return '${line.substring(0, limit)}…';
+  // Never cut a surrogate pair: half of an emoji is not a string Flutter can
+  // paint, and the whole line would be replaced by a placeholder.
+  var end = limit;
+  if (end > 0 &&
+      end < line.length &&
+      _isHighSurrogate(line.codeUnitAt(end - 1)) &&
+      _isLowSurrogate(line.codeUnitAt(end))) {
+    end--;
+  }
+  return '${line.substring(0, end)}…';
 }
+
+bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
+
+bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 
 String? _firstMessage(List<dynamic> rows) {
   for (final row in rows) {

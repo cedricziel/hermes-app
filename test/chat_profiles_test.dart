@@ -369,13 +369,8 @@ void main() {
       read.complete((status: 500, body: {'detail': 'no'}));
 
       expect(await picking, isFalse);
-      expect(seen, isNotEmpty);
-      // No notification may show the old recipient next to a failure.
-      expect(
-        seen.where((state) => state.$2).map((state) => state.$1),
-        everyElement('travel'),
-      );
-      expect(seen.last, ('travel', true));
+      // One notification, and it already carries the restored profile.
+      expect(seen, [('travel', true)]);
     },
   );
 
