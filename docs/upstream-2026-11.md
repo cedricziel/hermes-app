@@ -2,7 +2,7 @@
 
 Backlog input for `docs/roadmap.md`. The rows under "P2" are written to paste into a wave table and the rows under "Findings" into "Found along the way"; this file is not the roadmap, and the orchestrator owns that file.
 
-Every number here comes from the two vendored contracts at the pins below, not from release notes. A path-level count of the REST diff is 57 (70 operations); a tally of 59 routes does not reproduce from the specs, so this document uses 57 paths.
+Every number here comes from the two vendored contracts at the pins below, not from release notes. A path-level count of the REST diff is 57 (70 operations); an earlier tally of 59 routes does not reproduce from the specs, so this document uses 57 paths.
 
 ## Delta summary
 
@@ -57,7 +57,7 @@ One line each, with why a phone and desktop chat client does not take it.
 - `shared_metrics.desktop_long_frames`: Desktop frame histograms, which describe a renderer this app does not have.
 - `/api/cloud/agents`: Hermes Cloud agents for a browser tab with no portal session of its own.
 - Backup and transfer (`/api/ops/backup*`, `/api/ops/transfer/*`): they restore a whole install with `hermes import`; a client cannot own that decision.
-- Also out, from the same diff and not named in the brief: the messaging relay and `/api/relay/*`, `/api/files/ticket`, `/api/ui-preferences`, `/api/gateway/migrate/backends/*` and `/api/providers/oauth/nous/handoff`, all Desktop or Webapp plumbing.
+- Also out, from the same diff and not called out above: the messaging relay and `/api/relay/*`, `/api/files/ticket`, `/api/ui-preferences`, `/api/gateway/migrate/backends/*` and `/api/providers/oauth/nous/handoff`, all Desktop or Webapp plumbing.
 
 ## Findings for "Found along the way"
 
