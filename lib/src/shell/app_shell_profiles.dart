@@ -23,13 +23,19 @@ extension _AppShellProfiles on _AppShellState {
           // The switcher shows on every destination: the one in front when
           // the command runs is the one the refusal belongs to.
           final origin = _current;
+          final auth = _auth;
+          final stamp = auth?.sessionStamp;
           unawaited(
             createProfile(
               context,
               profiles.create,
               // The destination it was opened on, and the session it was
-              // opened under: a signed-out app shows no create's answer.
-              isShown: () => _current == origin && _authorizedOwner,
+              // opened under: a signed-out app, or one whose session expired
+              // and recovered, shows no create's answer.
+              isShown: () =>
+                  _current == origin &&
+                  _authorizedOwner &&
+                  (auth == null || auth.holdsSession(stamp!)),
             ),
           );
         },

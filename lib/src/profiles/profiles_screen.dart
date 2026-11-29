@@ -181,19 +181,17 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
 
   Future<void> _create() {
     final auth = _maybeRead<AuthController>();
-    final owner = auth?.ownerGeneration;
+    final stamp = auth?.sessionStamp;
     return createProfile(
       context,
       (name, {description}) async {
         await _repository.create(name, description: description);
         if (mounted) await _load();
       },
-      // An expiry closes protected requests before the session is gone: a
-      // create it cancels must not answer on the screen that asked.
-      isShown: auth == null
-          ? null
-          : () =>
-                auth.ownerGeneration == owner && auth.protectedRequestsAllowed,
+      // An expiry closes protected requests before the session is gone, and a
+      // recovery reopens them under the same owner: only the expiry stamp tells
+      // this screen its create was cancelled on the way.
+      isShown: auth == null ? null : () => auth.holdsSession(stamp!),
     );
   }
 

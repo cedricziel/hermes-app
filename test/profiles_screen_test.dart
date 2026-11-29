@@ -142,6 +142,49 @@ void main() {
     expect(find.textContaining('Could not create the profile'), findsNothing);
   });
 
+  testWidgets(
+    'a create the session expired under says nothing when it recovers',
+    (tester) async {
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthController>.value(value: auth),
+          ],
+          child: MaterialApp(
+            home: ProfilesScreen(
+              repository: HermesProfilesRepository(server.client().raw),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      // The same owner recovers before the cancelled request answers: allowed
+      // requests and the owner generation both look right again.
+      auth.expire();
+      auth.recover();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+    },
+  );
+
   testWidgets('marks only the active profile as active', (tester) async {
     await pumpProfiles(tester);
 

@@ -354,11 +354,19 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
                 key: const Key('profiles-new'),
                 label: 'New Profile',
                 icon: AppIcons.add,
-                onPressed: () => createProfile(
-                  context,
-                  _profiles.create,
-                  isShown: widget.isShown,
-                ),
+                onPressed: () {
+                  final auth = _maybeRead<AuthController>();
+                  final stamp = auth?.sessionStamp;
+                  unawaited(
+                    createProfile(
+                      context,
+                      _profiles.create,
+                      isShown: () =>
+                          (widget.isShown?.call() ?? true) &&
+                          (auth == null || auth.holdsSession(stamp!)),
+                    ),
+                  );
+                },
               ),
             ],
           ),
