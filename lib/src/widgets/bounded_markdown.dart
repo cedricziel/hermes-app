@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 
+import '../chat/artifacts/artifact_card.dart';
+import '../chat/artifacts/artifact_index.dart';
 import 'hermes_code_block.dart';
 
 /// The longest line of a code block that still gets syntax colours.
@@ -113,6 +115,7 @@ class BoundedMarkdown extends StatefulWidget {
     this.linkBuilder,
     this.checkboxBuilder,
     this.radioOptionBuilder,
+    this.artifacts = false,
   });
 
   final String data;
@@ -123,12 +126,19 @@ class BoundedMarkdown extends StatefulWidget {
   final CheckboxBuilder? checkboxBuilder;
   final RadioOptionBuilder? radioOptionBuilder;
 
+  /// Whether a long fence of this document may be drawn as an artifact card.
+  /// Off for everything that is not an assistant reply.
+  final bool artifacts;
+
   @override
   State<BoundedMarkdown> createState() => _BoundedMarkdownState();
 }
 
 class _BoundedMarkdownState extends State<BoundedMarkdown> {
   final _budget = CodeHighlightBudget();
+  String? _artifactsData;
+  ArtifactIndex? _artifactsIndex;
+  int _block = 0;
 
   @override
   void didUpdateWidget(BoundedMarkdown old) {
@@ -137,7 +147,23 @@ class _BoundedMarkdownState extends State<BoundedMarkdown> {
     if (!widget.data.startsWith(old.data)) _budget.clear();
   }
 
+  ArtifactIndex? _artifacts() {
+    if (!widget.artifacts) return null;
+    if (_artifactsData == widget.data) return _artifactsIndex;
+    _artifactsData = widget.data;
+    return _artifactsIndex = ArtifactIndex.scan(widget.data);
+  }
+
   Widget _code(BuildContext context, String name, String code, bool closed) {
+    final ordinal = _block++;
+    final index = _artifacts();
+    final artifact = index?.artifactAt(ordinal, code);
+    if (artifact != null) {
+      return ArtifactCard(
+        artifact: artifact,
+        versions: index!.versionsOf(artifact),
+      );
+    }
     const config = GptMarkdownConfig();
     final style =
         (resolvedStyleSheet(context, config).codeBlock ??
@@ -160,6 +186,7 @@ class _BoundedMarkdownState extends State<BoundedMarkdown> {
   @override
   Widget build(BuildContext context) {
     _budget.begin();
+    _block = 0;
     return GptMarkdown(
       widget.data,
       style: widget.style,

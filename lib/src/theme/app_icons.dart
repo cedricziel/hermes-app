@@ -123,6 +123,10 @@ abstract final class AppIcons {
     Icons.subject,
     CupertinoIcons.text_alignleft,
   );
+  static const artifact = AppIconSet(
+    Icons.code,
+    CupertinoIcons.chevron_left_slash_chevron_right,
+  );
   static const info = AppIconSet(
     Icons.info_outline,
     CupertinoIcons.info_circle,

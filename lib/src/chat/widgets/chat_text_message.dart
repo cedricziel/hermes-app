@@ -23,6 +23,7 @@ class ChatTextMessage extends StatelessWidget {
     required this.padding,
     this.linksDecoration,
     this.onLinkTap,
+    this.artifacts = false,
   });
 
   final TextMessage message;
@@ -33,6 +34,10 @@ class ChatTextMessage extends StatelessWidget {
   final TextDecoration? linksDecoration;
   final void Function(String url, String title)? onLinkTap;
 
+  /// Whether this message's long fences become artifact cards. Only an
+  /// assistant reply does: a user's own pasted fence stays code.
+  final bool artifacts;
+
   @override
   Widget build(BuildContext context) {
     final decorationColor = context.hermesColors.link;
@@ -41,6 +46,7 @@ class ChatTextMessage extends StatelessWidget {
         message.text,
         style: textStyle,
         onLinkTap: onLinkTap,
+        artifacts: artifacts,
         linkBuilder: (_, span, _, _) =>
             Text.rich(_styleLinks(span, decorationColor)),
       ),

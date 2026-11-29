@@ -165,6 +165,87 @@
   },
 
   "@@x-area-chat": "",
+  "artifactKindHtml": "HTML",
+  "@artifactKindHtml": {
+    "description": "Kind label of an artifact that is an HTML page."
+  },
+  "artifactKindSvg": "SVG",
+  "@artifactKindSvg": {
+    "description": "Kind label of an artifact that is an SVG graphic."
+  },
+  "artifactKindCode": "Code",
+  "@artifactKindCode": {
+    "description": "Kind label of an artifact that is a long block of code."
+  },
+  "artifactUntitledHtml": "Untitled page",
+  "@artifactUntitledHtml": {
+    "description": "Card title of an HTML artifact whose document names no title or heading."
+  },
+  "artifactUntitledSvg": "Untitled graphic",
+  "@artifactUntitledSvg": {
+    "description": "Card title of an SVG artifact that names no title or heading."
+  },
+  "artifactUntitledCode": "Untitled code",
+  "@artifactUntitledCode": {
+    "description": "Card title of a code artifact that starts with no filename comment."
+  },
+  "artifactCardLines": "{lines, plural, =1{1 line} other{{lines} lines}}",
+  "@artifactCardLines": {
+    "description": "Size line of an artifact card, counted in lines.",
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      }
+    }
+  },
+  "artifactCardOpen": "Open artifact",
+  "@artifactCardOpen": {
+    "description": "Accessible name of the card that opens a reply's artifact."
+  },
+  "artifactViewerCopy": "Copy",
+  "@artifactViewerCopy": {
+    "description": "Button that copies an artifact's source text."
+  },
+  "artifactViewerCopied": "Copied",
+  "@artifactViewerCopied": {
+    "description": "Confirmation that an artifact's source was copied."
+  },
+  "artifactViewerSave": "Save",
+  "@artifactViewerSave": {
+    "description": "Button that saves an artifact's source to a file."
+  },
+  "artifactViewerShare": "Share",
+  "@artifactViewerShare": {
+    "description": "Button that hands an artifact's source to the system share sheet."
+  },
+  "artifactViewerVersion": "{index} of {count}",
+  "@artifactViewerVersion": {
+    "description": "Which of a reply's versions of one artifact the viewer shows.",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "artifactViewerPrevious": "Previous version",
+  "@artifactViewerPrevious": {
+    "description": "Button that shows the previous version of an artifact."
+  },
+  "artifactViewerNext": "Next version",
+  "@artifactViewerNext": {
+    "description": "Button that shows the next version of an artifact."
+  },
+  "artifactViewerClose": "Close",
+  "@artifactViewerClose": {
+    "description": "Button that closes the artifact viewer."
+  },
+  "artifactSaveFailed": "Couldn't save the artifact",
+  "@artifactSaveFailed": {
+    "description": "Message shown when writing an artifact's source to a file failed."
+  },
   "chatActionBranch": "Branch in new chat",
   "@chatActionBranch": {
     "description": "Tooltip and accessible name of the icon button under a reply that copies the chat up to that reply into a new chat."

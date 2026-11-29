@@ -288,6 +288,7 @@ Widget _buildText(
       padding: isSentByMe
           ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
           : EdgeInsets.zero,
+      artifacts: !isSentByMe,
     ),
   );
   // The grip drags the text out where drag-out exists; a reply that is still

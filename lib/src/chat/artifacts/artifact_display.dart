@@ -1,0 +1,46 @@
+import 'package:flutter/widgets.dart';
+
+import '../../../l10n/l10n.dart';
+import 'artifact_index.dart';
+
+/// The kind as a short label the card and the viewer show.
+String artifactKindLabel(BuildContext context, ArtifactKind kind) =>
+    switch (kind) {
+      ArtifactKind.html => context.l10n.artifactKindHtml,
+      ArtifactKind.svg => context.l10n.artifactKindSvg,
+      ArtifactKind.code => context.l10n.artifactKindCode,
+    };
+
+/// The title the card and the viewer show: what the artifact names, else a
+/// fixed name for its kind.
+String artifactDisplayTitle(BuildContext context, Artifact artifact) =>
+    artifact.title ??
+    switch (artifact.kind) {
+      ArtifactKind.html => context.l10n.artifactUntitledHtml,
+      ArtifactKind.svg => context.l10n.artifactUntitledSvg,
+      ArtifactKind.code => context.l10n.artifactUntitledCode,
+    };
+
+/// The extension a saved artifact takes, from its kind.
+String artifactFileExtension(ArtifactKind kind) => switch (kind) {
+  ArtifactKind.html => 'html',
+  ArtifactKind.svg => 'svg',
+  ArtifactKind.code => 'txt',
+};
+
+/// A file name for a saved artifact: a slug of its title and its kind's
+/// extension. Never derived from anything but the artifact.
+String artifactFileName(Artifact artifact) {
+  final source = artifact.title ?? artifactKindLabelSource(artifact.kind);
+  final slug = source
+      .toLowerCase()
+      .replaceAll(RegExp('[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  final trimmed = slug.length > 60 ? slug.substring(0, 60) : slug;
+  final base = trimmed.isEmpty ? 'artifact' : trimmed;
+  return '$base.${artifactFileExtension(artifact.kind)}';
+}
+
+/// The English word for a kind, for a file name that must not depend on the
+/// UI locale.
+String artifactKindLabelSource(ArtifactKind kind) => kind.name;
