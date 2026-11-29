@@ -578,6 +578,31 @@ void main() {
     expect(find.byKey(const Key('kanban-quick-add-todo')), findsOneWidget);
   });
 
+  testWidgets('the form starts from the board’s workspace default', (
+    tester,
+  ) async {
+    serveTasks();
+    server
+      ..on(
+        'GET',
+        '/api/plugins/kanban/boards',
+        kanbanBoardsBody(
+          [(slug: 'default', name: 'Default', total: 2, current: true)],
+          workspaceDefaults: {
+            'default': (kind: 'worktree', workdir: '/srv/app'),
+          },
+        ),
+      )
+      ..on('GET', '/api/plugins/kanban/assignees', {'assignees': []});
+    await pumpBoard(tester, size: const Size(400, 2000));
+
+    await tester.tap(find.text('New task'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Git worktree'), findsOneWidget);
+    expect(find.text('The board’s folder is /srv/app.'), findsOneWidget);
+  });
+
   testWidgets('New task opens the create form', (tester) async {
     serveTasks();
     server.on('GET', '/api/plugins/kanban/assignees', {'assignees': []});

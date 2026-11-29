@@ -13,7 +13,7 @@ People who put cards into a specific lane and would rather not create in Triage 
 ## Decisions
 
 - **Header add is an icon button** beside the column's name and count: `+`, label "Add a task to <column>". It opens the existing form with the column fixed; the form's title reads "New task in <column>" and the "Start as" row is hidden.
-- **The add row is a bordered one-line text field** after the cards, with a `+` prefix and the placeholder "Add a card". Enter submits; it keeps focus and clears on success. It is not hidden behind hover, so a finger can reach it; a desktop pointer gets the same row.
+- **The add row is a bordered one-line text field** after the cards, with a `+` prefix and the placeholder "Add a card". Enter submits; it clears on success and keeps focus for the next card. It is not hidden behind hover, so a finger can reach it; a desktop pointer gets the same row.
 - **Locked lanes have neither affordance** (Scheduled, Running, Review, Archived): the dispatcher or the workflow owns them, matching the desktop's locked columns.
 - **Order of the form**: title and description, estimate, assignment (assignee, model), priority, start, workspace, skills, parent, goal mode. The start row keeps its place so the form reads the same when it is opened from a lane and hidden.
 - **Workspace labels avoid the server's words**: "Temporary", "Git worktree", "Existing directory", each with the kind spelled in the row's meta only where it helps. The temporary warning is red (`GroupedFooter(error: true)`).

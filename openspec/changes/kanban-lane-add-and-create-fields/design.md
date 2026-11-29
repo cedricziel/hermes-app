@@ -32,4 +32,4 @@ All six app platforms; no native entitlement, manifest or Xcode change.
 
 - Kanban requests name no profile; the new fields ride on the existing create request.
 - Workspace paths are server paths, held in screen state only, never logged, stored or put in telemetry.
-- A create is sent once; a lost answer is retried by the user, never resent automatically. The app remembers the created task id within one open form so a retry after a failed move does not create a second card.
+- A create is sent once; a lost answer is retried by the user, never resent automatically. The app remembers the created task id within one open form so a retry after an unconfirmed move does not create a second card.

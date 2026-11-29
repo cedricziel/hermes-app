@@ -341,7 +341,8 @@ class _KanbanScreenState extends State<KanbanScreen> {
           tenant: _controller.tenant,
           initialStatus: status,
           parentOptions: _parentOptions,
-          defaultWorkspaceKind: boardInfo?.defaultWorkspaceKind ?? 'scratch',
+          defaultWorkspaceKind:
+              boardInfo?.defaultWorkspaceKind ?? kanbanDefaultWorkspaceKind,
           defaultWorkdir: boardInfo?.defaultWorkdir,
         ),
       ),
@@ -360,7 +361,9 @@ class _KanbanScreenState extends State<KanbanScreen> {
         tenant: _controller.tenant,
         triage: status == 'triage',
         board: _controller.boardSlug,
-        workspaceKind: _controller.boardInfo?.defaultWorkspaceKind ?? 'scratch',
+        workspaceKind:
+            _controller.boardInfo?.defaultWorkspaceKind ??
+            kanbanDefaultWorkspaceKind,
       );
       final id = result.taskId;
       if (id != null && result.status != null && result.status != status) {
@@ -709,7 +712,6 @@ class _KanbanScreenState extends State<KanbanScreen> {
                               kanbanStatusLabel(context.l10n, column.name),
                             ),
                             icon: AppIcons.add,
-                            visualDensity: VisualDensity.compact,
                             onPressed: () => _create(status: column.name),
                           ),
                         ],

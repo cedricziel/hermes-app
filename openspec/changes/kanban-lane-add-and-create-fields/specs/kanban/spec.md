@@ -37,7 +37,7 @@ The assignee SHALL offer "Auto (triage picks)" and the profiles and assignees th
 
 ### Requirement: A created card lands in its chosen lane
 
-The plugin creates Triage, Ready, or Todo under an open parent, so after the create answers the system SHALL patch the new task to the chosen start when the answer's status differs. A task already in that lane SHALL NOT be patched. A refused move SHALL leave the card where the plugin put it and show the reason. A retry after a refused move SHALL move the task already created, not create a second one.
+The plugin creates Triage, Ready, or Todo under an open parent, so after the create answers the system SHALL patch the new task to the chosen start when the answer's status differs. A task already in that lane SHALL NOT be patched. A refused move SHALL leave the card where the plugin put it and show the reason. A retry after a move that could not be confirmed SHALL send only the move again, not create a second card.
 
 #### Scenario: Start in Todo
 
@@ -53,6 +53,11 @@ The plugin creates Triage, Ready, or Todo under an open parent, so after the cre
 
 - **WHEN** the plugin created the task in Todo because a parent is open and the user asked for Ready
 - **THEN** the card stays in Todo, the form closes and the plugin's reason is shown
+
+#### Scenario: The move is not confirmed
+
+- **WHEN** the move fails without an answer and the user presses Create again
+- **THEN** only the move is sent again and no second card is created
 
 ### Requirement: Columns offer adding a card
 

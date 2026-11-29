@@ -27,7 +27,7 @@ class KanbanCreateScreen extends StatefulWidget {
     this.tenant,
     this.initialStatus,
     this.parentOptions = const [],
-    this.defaultWorkspaceKind = 'scratch',
+    this.defaultWorkspaceKind = kanbanDefaultWorkspaceKind,
     this.defaultWorkdir,
   });
 
@@ -77,7 +77,9 @@ class _KanbanCreateScreenState extends State<KanbanCreateScreen> {
   void initState() {
     super.initState();
     final kind = widget.defaultWorkspaceKind;
-    _workspaceKind = kanbanWorkspaceKinds.contains(kind) ? kind : 'scratch';
+    _workspaceKind = kanbanWorkspaceKinds.contains(kind)
+        ? kind
+        : kanbanDefaultWorkspaceKind;
     widget.repository
         .loadAssignees(board: widget.board)
         .then((names) {

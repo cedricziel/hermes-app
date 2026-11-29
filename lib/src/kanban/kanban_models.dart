@@ -212,7 +212,7 @@ class KanbanBoardInfo {
     required this.name,
     this.total = 0,
     this.isCurrent = false,
-    this.defaultWorkspaceKind = 'scratch',
+    this.defaultWorkspaceKind = kanbanDefaultWorkspaceKind,
     this.defaultWorkdir,
   });
 
@@ -226,7 +226,7 @@ class KanbanBoardInfo {
       isCurrent: json['is_current'] == true,
       defaultWorkspaceKind: kanbanWorkspaceKinds.contains(kind)
           ? kind!
-          : 'scratch',
+          : kanbanDefaultWorkspaceKind,
       defaultWorkdir: _text(json['default_workdir']),
     );
   }
@@ -246,6 +246,9 @@ class KanbanBoardInfo {
   /// hint.
   final String? defaultWorkdir;
 }
+
+/// The workspace kind a task starts with when the plugin names none.
+const kanbanDefaultWorkspaceKind = 'scratch';
 
 /// The kinds the plugin accepts for a task's workspace. `scratch` is removed
 /// when the task completes; the others keep their files.

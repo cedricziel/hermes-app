@@ -135,10 +135,13 @@ class KanbanRepository {
     );
     final answer = _map(response.data);
     final task = answer['task'];
+    final row = task is Map ? task : const {};
+    String? text(Object? value) =>
+        value is String && value.isNotEmpty ? value : null;
     return KanbanCreateResult(
-      taskId: task is Map ? task['id'] as String? : null,
-      status: task is Map ? task['status'] as String? : null,
-      warning: answer['warning'] as String?,
+      taskId: text(row['id']),
+      status: text(row['status']),
+      warning: text(answer['warning']),
     );
   });
 

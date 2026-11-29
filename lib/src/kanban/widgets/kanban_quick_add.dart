@@ -21,11 +21,13 @@ class KanbanQuickAdd extends StatefulWidget {
 
 class _KanbanQuickAddState extends State<KanbanQuickAdd> {
   final _title = TextEditingController();
+  final _focus = FocusNode();
   bool _busy = false;
 
   @override
   void dispose() {
     _title.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -36,7 +38,11 @@ class _KanbanQuickAddState extends State<KanbanQuickAdd> {
     final ok = await widget.onSubmit(title);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) _title.clear();
+    if (ok) {
+      _title.clear();
+      // Adding several cards in a row should not need a tap between each.
+      _focus.requestFocus();
+    }
   }
 
   @override
@@ -46,6 +52,7 @@ class _KanbanQuickAddState extends State<KanbanQuickAdd> {
       padding: const EdgeInsets.only(top: 8),
       child: TextField(
         controller: _title,
+        focusNode: _focus,
         enabled: !_busy,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(),

@@ -861,7 +861,7 @@
   "kanbanOrchestrationOrchestrator": "Orchestrator-Profil",
   "kanbanOrchestrationTitle": "Orchestrierung",
   "kanbanQuickAddHint": "Karte hinzufügen",
-  "kanbanQuickAddTo": "Aufgabe zu {status} hinzufügen",
+  "kanbanQuickAddTo": "Aufgabe in {status} hinzufügen",
   "kanbanRefreshAction": "Aktualisieren",
   "kanbanSaveAction": "Speichern",
   "kanbanSelectionCancel": "Auswahl abbrechen",

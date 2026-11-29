@@ -355,6 +355,35 @@ void main() {
       );
     });
 
+    testWidgets('a retry after an unconfirmed move sends no second create', (
+      tester,
+    ) async {
+      server
+        ..on('POST', '/api/plugins/kanban/tasks', {
+          'task': {'id': 't9', 'status': 'ready'},
+        })
+        // A failure that is not the plugin's refusal: the card exists, the
+        // move is unconfirmed, so the form stays open for a retry.
+        ..on('PATCH', '/api/plugins/kanban/tasks/t9', {
+          'error': 'gateway timeout',
+        }, status: 500);
+      await pump(tester, initialStatus: 'todo');
+      await create(tester);
+      expect(find.text('New task in Todo'), findsOneWidget);
+
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      expect(
+        server.requestsTo('POST', '/api/plugins/kanban/tasks'),
+        hasLength(1),
+      );
+      expect(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t9'),
+        hasLength(2),
+      );
+    });
+
     testWidgets('says why a card stayed when the move is refused', (
       tester,
     ) async {

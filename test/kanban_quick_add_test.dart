@@ -37,9 +37,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(titles, ['Update the docs']);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, '');
     expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      '',
+      field.focusNode!.hasFocus,
+      isTrue,
+      reason: 'the next card can be typed without another tap',
     );
   });
 
