@@ -1959,11 +1959,24 @@ void main() {
       expect(gateway.responses, isEmpty);
     });
 
-    test('an unhandled request after the reply ended is left alone', () async {
+    test('a bridge after the reply ended is declined as not shown', () async {
       gateway.turn = plainReply;
       await reply();
 
       gateway.serverRequest('srq-9', 'terminal.read', 'rt-1');
+      await pumpEventQueue();
+
+      expect(gateway.responses.single['error'], {
+        'code': 4404,
+        'message': 'No window here shows this chat',
+      });
+    });
+
+    test('another request after the reply ended is left alone', () async {
+      gateway.turn = plainReply;
+      await reply();
+
+      gateway.serverRequest('srq-9', 'setup_beat', 'rt-1');
       await pumpEventQueue();
 
       expect(gateway.responses, isEmpty);
