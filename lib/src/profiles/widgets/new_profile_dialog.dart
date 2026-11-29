@@ -105,13 +105,16 @@ Future<void> createProfile(
   Future<void> Function(String name, {String? description}) create, {
   bool Function()? isShown,
   SessionBinding? session,
+  ScaffoldMessengerState? messenger,
 }) async {
   final created = await showNewProfileDialog(context);
   if (created == null || !context.mounted) return;
   // The form was open for a while: the session this request belongs to is the
   // one it is submitted under.
   final stamp = session?.capture();
-  final messenger = ScaffoldMessenger.maybeOf(context);
+  // The messenger of the screen that asked: its notice cannot then outlive
+  // that screen, or appear over the one that replaced it.
+  final target = messenger ?? ScaffoldMessenger.maybeOf(context);
   final l10n = context.l10n;
   try {
     await create(created.name, description: created.description);
@@ -136,7 +139,7 @@ Future<void> createProfile(
     }
     // Snack bars queue, so one asked for now could first appear over whatever
     // the person moved to. Clearing replaces the queue as well as the notice.
-    messenger
+    target
       ?..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(_failedInWords(error, l10n))));
   }

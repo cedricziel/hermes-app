@@ -3351,25 +3351,24 @@ void main() {
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
 
-      // One notice is showing and another is queued when the answer lands.
-      final messenger = tester.state<ScaffoldMessengerState>(
-        find.byType(ScaffoldMessenger).first,
-      );
-      messenger
-        ..showSnackBar(const SnackBar(content: Text('An earlier notice')))
-        ..showSnackBar(const SnackBar(content: Text('A queued notice')));
-      await tester.pump();
       post.complete((status: 500, body: {'detail': 'Traceback'}));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 1));
 
-      // It is shown now, ahead of both.
-      expect(
-        find.text('Could not create the profile: the server answered 500.'),
-        findsOneWidget,
+      final notice = find.text(
+        'Could not create the profile: the server answered 500.',
       );
-      expect(find.text('An earlier notice'), findsNothing);
-      expect(find.text('A queued notice'), findsNothing);
+      expect(notice, findsOneWidget);
+
+      // It does not follow the person to Chat.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ShellNavigation),
+          matching: find.text('Chat'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(notice, findsNothing);
     });
 
     testWidgets('a sidebar create does not open its refusal over Chat', (

@@ -48,6 +48,10 @@ extension _AppShellNavigation on _AppShellState {
     if (cancelHandoff) _maybeRead<HandoffController>()?.cancel();
     _sidebar.closeOverlay();
     if (_current == destination) return;
+    // A notice belongs to the destination that showed it: leaving takes it
+    // along, so a page's answer cannot first appear over the page that
+    // replaces it.
+    ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
     DesktopNavigationHistoryScope.maybeOf(context)?.clear();
     _breadcrumbs('nav.destination', {'destination': destination.name});
     _rebuild(() {
