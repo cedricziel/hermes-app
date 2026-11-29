@@ -2,6 +2,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/widgets/loading_skeleton.dart';
+import 'package:hermes_app/src/server_care/usage_allowances.dart';
+import 'package:hermes_app/src/server_care/widgets/usage_allowances.dart';
 import 'package:hermes_app/src/server_care/widgets/usage_chart.dart';
 import 'package:hermes_app/src/server_care/widgets/usage_controls.dart';
 import 'package:hermes_app/src/server_care/widgets/usage_day_list.dart';
@@ -238,6 +240,117 @@ class _ControlsDemoState extends State<_ControlsDemo> {
   );
 }
 
+/// A fixed instant the allowance reset times are measured from, so every
+/// board reads the same.
+final _allowanceNow = DateTime.utc(2026, 11, 29, 12);
+
+UsageAllowance _allowance(
+  String label, {
+  required double? left,
+  UsageAllowanceStyle? style,
+  Duration refillsIn = const Duration(hours: 5),
+  String scope = 'all',
+  String? title,
+}) => UsageAllowance(
+  label: label,
+  title: title,
+  leftFraction: left,
+  resetsAt: _allowanceNow.add(refillsIn),
+  scope: scope,
+  style:
+      style ??
+      switch (left) {
+        null => UsageAllowanceStyle.unknown,
+        final l when l <= 0.2 => UsageAllowanceStyle.danger,
+        final l when l <= 0.5 => UsageAllowanceStyle.warning,
+        _ => UsageAllowanceStyle.ok,
+      },
+);
+
+UsageAllowances _windowPlan({
+  List<UsageAllowance>? allowances,
+  bool? keepGoing = false,
+  String? paused,
+  bool? creditsPay = true,
+  String? plan = 'Hermes Max',
+}) => UsageAllowances(
+  plan: plan,
+  allowances:
+      allowances ??
+      [
+        _allowance('day', left: 0.76, refillsIn: const Duration(hours: 5)),
+        _allowance(
+          'week',
+          left: 0.93,
+          refillsIn: const Duration(days: 2, hours: 3),
+        ),
+        _allowance('top_tier', left: 1, refillsIn: const Duration(days: 12)),
+      ],
+  pausedReason: paused,
+  creditsPay: creditsPay,
+  keepGoingOnCredits: keepGoing,
+);
+
+Widget _allowances(
+  UsageAllowances? plan, {
+  String? failure,
+  bool busy = false,
+  UsageAllowanceToggleOutcome? toggleFailure,
+  bool live = false,
+}) => frame(
+  _AllowancesHost(
+    plan: plan,
+    failure: failure,
+    busy: busy,
+    toggleFailure: toggleFailure,
+    live: live,
+  ),
+  maxWidth: 640,
+);
+
+/// The section with a switch that keeps its own position, so the catalog's
+/// boards can be flipped like the page's.
+class _AllowancesHost extends StatefulWidget {
+  const _AllowancesHost({
+    this.plan,
+    this.failure,
+    this.busy = false,
+    this.toggleFailure,
+    this.live = false,
+  });
+
+  final UsageAllowances? plan;
+  final String? failure;
+  final bool busy;
+  final UsageAllowanceToggleOutcome? toggleFailure;
+
+  /// Whether a tap moves the switch (the page asks first; the board does not).
+  final bool live;
+
+  @override
+  State<_AllowancesHost> createState() => _AllowancesHostState();
+}
+
+class _AllowancesHostState extends State<_AllowancesHost> {
+  late bool? _keepGoing = widget.plan?.keepGoingOnCredits;
+
+  @override
+  Widget build(BuildContext context) => UsageAllowancesSection(
+    plan: widget.live && widget.plan != null && _keepGoing != null
+        ? widget.plan!.withKeepGoingOnCredits(_keepGoing!)
+        : widget.plan,
+    failure: widget.failure,
+    onRetry: widget.failure == null ? null : () {},
+    keepGoingBusy: widget.busy,
+    keepGoingFailure: widget.toggleFailure,
+    onKeepGoing: (value) {
+      if (!widget.live) return;
+      setState(() => _keepGoing = value);
+    },
+    now: _allowanceNow,
+  );
+}
+
 List<WidgetbookNode> serverCareUsageNodes() => [
   WidgetbookComponent(
     name: 'UsageControls',
@@ -366,6 +479,106 @@ List<WidgetbookNode> serverCareUsageNodes() => [
       WidgetbookUseCase(
         name: 'Largest text',
         builder: (_) => _largest(frame(_modelList())),
+      ),
+    ],
+  ),
+  WidgetbookComponent(
+    name: 'UsageAllowances',
+    useCases: [
+      ...onEachPlatform(
+        'Window plan with room left',
+        (_) => _allowances(_windowPlan(), live: true),
+      ),
+      WidgetbookUseCase(
+        name: 'Nearly used and used up',
+        builder: (_) => _allowances(
+          _windowPlan(
+            allowances: [
+              _allowance('day', left: 0.08),
+              _allowance('week', left: 0),
+              _allowance(
+                'top_tier',
+                left: 0,
+                scope: 'top_tier',
+                title: 'Monthly large-model',
+              ),
+            ],
+          ),
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'Large models used up, credits do not pay',
+        builder: (_) => _allowances(
+          _windowPlan(
+            creditsPay: false,
+            allowances: [
+              _allowance('day', left: 0.6),
+              _allowance('top_tier', left: 0, scope: 'top_tier'),
+            ],
+          ),
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'Paused, payment past due',
+        builder: (_) => _allowances(
+          _windowPlan(paused: 'payment_past_due', keepGoing: null),
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'Paused, another reason',
+        builder: (_) =>
+            _allowances(_windowPlan(paused: 'admin_paused', keepGoing: null)),
+      ),
+      WidgetbookUseCase(
+        name: 'No allowances reported',
+        builder: (_) =>
+            _allowances(_windowPlan(allowances: [], keepGoing: null)),
+      ),
+      WidgetbookUseCase(
+        name: 'Read failed',
+        builder: (_) =>
+            _allowances(null, failure: "Hermes didn't answer as expected."),
+      ),
+      WidgetbookUseCase(
+        name: 'Read failed, largest text',
+        builder: (_) => _largest(
+          _allowances(null, failure: "Hermes didn't answer as expected."),
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'Keep going on',
+        builder: (_) => _allowances(_windowPlan(keepGoing: true), live: true),
+      ),
+      WidgetbookUseCase(
+        name: 'Turning on',
+        builder: (_) => _allowances(_windowPlan(), busy: true),
+      ),
+      WidgetbookUseCase(
+        name: 'Change refused',
+        builder: (_) => _allowances(
+          _windowPlan(),
+          toggleFailure: UsageAllowanceToggleOutcome.needsApproval,
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'Figures not reported',
+        builder: (_) => _allowances(
+          UsageAllowances(
+            plan: 'Hermes Max',
+            keepGoingOnCredits: null,
+            allowances: [
+              UsageAllowance(
+                label: 'burst',
+                title: 'Burst minutes',
+                style: UsageAllowanceStyle.ok,
+              ),
+            ],
+          ),
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'Largest text',
+        builder: (_) => _largest(_allowances(_windowPlan())),
       ),
     ],
   ),

@@ -7,13 +7,18 @@ import '../telemetry/breadcrumbs.dart';
 import '../theme/app_icons.dart';
 import '../theme/platform_chrome.dart';
 import '../widgets/grouped_list.dart';
+import '../widgets/adaptive_dialog.dart';
 import '../widgets/settings_pane.dart';
 import '../widgets/settings_scaffold.dart';
 import '../widgets/state_message.dart';
 import 'care_result.dart';
 import 'server_care_controller.dart';
+import 'server_care_scope.dart';
+import 'usage_allowances_controller.dart';
+import 'usage_allowances_repository.dart';
 import 'usage_controller.dart';
 import '../widgets/loading_skeleton.dart';
+import 'widgets/usage_allowances.dart';
 import 'widgets/usage_chart.dart';
 import 'widgets/usage_controls.dart';
 import 'widgets/usage_day_list.dart';
@@ -40,6 +45,7 @@ class UsagePage extends StatefulWidget {
 class _UsagePageState extends State<UsagePage> {
   late final ServerCareController _care;
   late final UsageController _controller;
+  late final UsageAllowancesController _allowances;
   String? _careProfile;
   bool _asTable = false;
 
@@ -71,6 +77,14 @@ class _UsagePageState extends State<UsagePage> {
       telemetry: HermesRepositories.of(context).telemetry,
       lookupFailed: () => _care.profileLookupFailed,
     );
+    final gateway = gatewayRequesterOf(context);
+    _allowances = UsageAllowancesController(
+      repository: gateway == null
+          ? null
+          : UsageAllowancesRepository(gateway.request),
+      profile: _careProfile,
+      telemetry: HermesRepositories.of(context).telemetry,
+    );
     _care.addListener(_followChatProfile);
     Breadcrumbs crumbs;
     try {
@@ -83,6 +97,7 @@ class _UsagePageState extends State<UsagePage> {
       crumbs('server_care.usage.opened', {'days': _controller.window.days});
     }
     _controller.load();
+    _allowances.load();
   }
 
   /// The chat switched profile while the page was open.
@@ -96,13 +111,49 @@ class _UsagePageState extends State<UsagePage> {
     }
     _careProfile = _care.profile;
     _controller.setProfile(_careProfile);
+    _allowances.setProfile(_careProfile);
   }
 
   @override
   void dispose() {
     _care.removeListener(_followChatProfile);
     _controller.dispose();
+    _allowances.dispose();
     super.dispose();
+  }
+
+  /// The chart and the allowances, together: Refresh and a pull read both.
+  Future<void> _refresh() async {
+    await Future.wait([_controller.load(), _allowances.load()]);
+  }
+
+  /// The reason under the failed allowance row.
+  String? _allowanceFailure(AppLocalizations l10n) {
+    final kind = _allowances.failure;
+    if (kind == null) return null;
+    return kind == CareFailureKind.offline
+        ? l10n.serverCareHeadlineOffline
+        : _allowances.failureMessage ??
+              l10n.serverCareUsageAllowancesFailedDetail;
+  }
+
+  /// Changing the setting spends top-up credits: it asks first, and only the
+  /// confirmation sends it.
+  Future<void> _askKeepGoing(bool enabled) async {
+    final l10n = context.l10n;
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n.serverCareUsageAllowancesKeepGoingConfirmTitle,
+      message: enabled
+          ? l10n.serverCareUsageAllowancesKeepGoingConfirmOn
+          : l10n.serverCareUsageAllowancesKeepGoingConfirmOff,
+      confirmLabel: enabled
+          ? l10n.serverCareUsageAllowancesTurnOn
+          : l10n.serverCareUsageAllowancesTurnOff,
+      cancelIsDefault: true,
+    );
+    if (!confirmed) return;
+    await _allowances.setKeepGoingOnCredits(enabled);
   }
 
   SettingsSubtitleMenu<String>? _profileMenu(AppLocalizations l10n) {
@@ -111,7 +162,7 @@ class _UsagePageState extends State<UsagePage> {
     if (profile == null || profiles.length < 2) return null;
     return SettingsSubtitleMenu<String>(
       label: l10n.serverCareProfile,
-      onSelected: _controller.setProfile,
+      onSelected: _selectProfile,
       itemBuilder: (_) => [
         for (final p in profiles)
           CheckedPopupMenuItem(value: p, checked: p == profile, child: Text(p)),
@@ -119,9 +170,15 @@ class _UsagePageState extends State<UsagePage> {
     );
   }
 
+  /// The page's own profile pick: the chart and the allowances both follow it.
+  void _selectProfile(String profile) {
+    _controller.setProfile(profile);
+    _allowances.setProfile(profile);
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _controller,
+    listenable: Listenable.merge([_controller, _allowances]),
     builder: (context, _) => SettingsScaffold(
       title: context.l10n.serverCareUsageTitle,
       subtitle: _controller.profile,
@@ -132,7 +189,9 @@ class _UsagePageState extends State<UsagePage> {
           key: const Key('usage-refresh'),
           label: context.l10n.serverCareRefresh,
           icon: AppIcons.refresh,
-          onPressed: _controller.loading ? null : _controller.load,
+          onPressed: _controller.loading || _allowances.loading
+              ? null
+              : _refresh,
         ),
       ],
       body: _body(context),
@@ -166,6 +225,18 @@ class _UsagePageState extends State<UsagePage> {
                 titleMaxLines: null,
               ),
             ],
+          ),
+        // The plan's allowances sit above the local chart: a subscriber opens
+        // this page to see what is left. Drawn only beside a chart that
+        // loaded, so an unreachable server keeps its one page-level state.
+        if (report != null && _allowances.shown)
+          UsageAllowancesSection(
+            plan: _allowances.plan,
+            failure: _allowanceFailure(l10n),
+            onRetry: _allowances.loading ? null : _allowances.load,
+            keepGoingBusy: _allowances.keepGoingBusy,
+            keepGoingFailure: _allowances.keepGoingFailure,
+            onKeepGoing: _askKeepGoing,
           ),
         if (report == null)
           const _Skeleton()
@@ -225,7 +296,7 @@ class _UsagePageState extends State<UsagePage> {
     // The Mac has the Refresh button; a pull is for touch.
     return platformChromeOf(context) == PlatformChrome.macos
         ? list
-        : RefreshIndicator(onRefresh: c.load, child: list);
+        : RefreshIndicator(onRefresh: _refresh, child: list);
   }
 
   /// The whole-page states for a read that gave nothing to show.
@@ -243,7 +314,7 @@ class _UsagePageState extends State<UsagePage> {
     // Without a profile, trying again means looking the profile up again;
     // only a tap does that, never the page by itself.
     final retry = FilledButton(
-      onPressed: c.profile == null ? _care.refresh : c.load,
+      onPressed: c.profile == null ? _care.refresh : _refresh,
       child: Text(l10n.serverCareTryAgain),
     );
     return switch (failure) {

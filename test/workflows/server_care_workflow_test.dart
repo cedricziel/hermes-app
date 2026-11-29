@@ -14,6 +14,8 @@ import 'package:hermes_app/src/server_care/widgets/server_split_view.dart';
 import 'package:hermes_app/src/server_care/update_page.dart';
 import 'package:hermes_app/src/server_care/usage_page.dart';
 import 'package:hermes_app/src/widgets/grouped_list.dart';
+import 'package:hermes_app/src/chat/gateway/hermes_gateway_transport.dart'
+    show GatewayConnect;
 import 'package:hermes_app/src/shell/app_shell.dart';
 import 'package:hermes_app/src/theme/app_icons.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
@@ -24,6 +26,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import '../../widgetbook/catalog_auth.dart';
 import '../server_care/server_care_fixtures.dart';
 import '../support/fake_device_authenticator.dart';
+import '../support/fake_gateway.dart';
 import '../support/fake_hermes_server.dart';
 import '../support/find_app_icon.dart';
 import '../support/screenshot_recorder.dart';
@@ -75,6 +78,65 @@ void main() {
       });
   });
 
+  /// A `billing.state` answer for a usage-window plan, with reset instants a
+  /// little ahead of now so the compact copy is stable.
+  Map<String, Object?> allowanceState({bool keepGoing = false}) {
+    final now = DateTime.now().toUtc();
+    int at(Duration d) => now.add(d).millisecondsSinceEpoch;
+    return {
+      'ok': true,
+      'logged_in': true,
+      'keep_going_on_credits': keepGoing,
+      'plan_usage': {
+        'kind': 'usage_window',
+        'plan': 'Hermes Max',
+        'gauges': [
+          {
+            'label': 'day',
+            'left_fraction': 0.24,
+            'style': 'red',
+            'resets_at_ms': at(const Duration(hours: 5, minutes: 31)),
+            'scope': 'all',
+            'title': '',
+          },
+          {
+            'label': 'week',
+            'left_fraction': 0.55,
+            'style': 'yellow',
+            'resets_at_ms': at(const Duration(days: 2, hours: 3, minutes: 1)),
+            'scope': 'all',
+            'title': '',
+          },
+          {
+            'label': 'top_tier',
+            'left_fraction': 0,
+            'style': 'red',
+            'resets_at_ms': at(const Duration(days: 12, minutes: 1)),
+            'scope': 'top_tier',
+            'title': 'Monthly large-model',
+          },
+        ],
+        'paused_reason': null,
+        'credits_pay': true,
+      },
+    };
+  }
+
+  /// The shell's socket, answering the two billing methods the Usage page
+  /// reads.
+  FakeGateway allowanceGateway({bool keepGoing = false}) {
+    final gateway = FakeGateway();
+    gateway.handlers['billing.state'] = (_) =>
+        allowanceState(keepGoing: keepGoing);
+    gateway.handlers['billing.keep_going_on_credits'] = (_) => {'ok': true};
+    return gateway;
+  }
+
+  Finder keepGoingSwitch() => find.descendant(
+    of: find.byKey(const Key('usage-allowances-keep-going')),
+    matching: find.byType(Switch),
+  );
+
   /// Lets the fake server answer (it runs on real time) and the screen draw.
   Future<void> answered(WidgetTester tester) async {
     await tester.runAsync(
@@ -91,6 +153,7 @@ void main() {
     required TargetPlatform platform,
     required Brightness brightness,
     Locale? locale,
+    GatewayConnect? gatewayConnect,
   }) async {
     await shots.start(tester, size);
     // The status is not read until App Lock has loaded its setting.
@@ -114,7 +177,7 @@ void main() {
             localizationsDelegates: kTestLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             theme: withScreenshotFont(theme),
-            home: const AppShell(),
+            home: AppShell(gatewayConnect: gatewayConnect),
           ),
         ),
       ),
@@ -223,12 +286,14 @@ void main() {
       tester,
     ) async {
       final shots = ScreenshotRecorder('server-care-$name');
+      final gateway = allowanceGateway();
       await pumpShell(
         tester,
         shots,
         size: const Size(390, 844),
         platform: TargetPlatform.android,
         brightness: brightness,
+        gatewayConnect: gateway.connect,
       );
       await tester.tap(findAppIcon(AppIcons.menu).first);
       await tester.pump(const Duration(milliseconds: 600));
@@ -257,6 +322,11 @@ void main() {
       await back(tester);
 
       await openUsage(tester, shots);
+      expect(find.text('Allowances · Hermes Max'), findsOneWidget);
+      expect(find.text('This week'), findsOneWidget);
+      expect(gateway.requestOf('billing.state')['params'], {
+        'profile': 'default',
+      });
       await back(tester);
       await logsAndCheck(tester, shots);
       await letSocketsIdle(tester);
@@ -613,12 +683,14 @@ void main() {
   ]) {
     testWidgets('$name: sidebar row, status and usage', (tester) async {
       final shots = ScreenshotRecorder('server-care-$name');
+      final gateway = allowanceGateway();
       await pumpShell(
         tester,
         shots,
         size: const Size(1160, 760),
         platform: TargetPlatform.macOS,
         brightness: brightness,
+        gatewayConnect: gateway.connect,
       );
       await shots.capture(tester, 'sidebar');
       expect(find.text('Needs attention'), findsWidgets);
@@ -630,8 +702,55 @@ void main() {
       expect(find.text('The messaging gateway is off'), findsOneWidget);
 
       await openUsage(tester, shots);
+      expect(find.text('Allowances · Hermes Max'), findsOneWidget);
       await back(tester);
       await logsAndCheck(tester, shots);
+      await letSocketsIdle(tester);
+    });
+  }
+
+  for (final (name, brightness) in [
+    ('', Brightness.light),
+    ('-dark', Brightness.dark),
+  ]) {
+    testWidgets('phone$name: the credits switch asks before it changes', (
+      tester,
+    ) async {
+      final shots = ScreenshotRecorder('server-care-allowances$name');
+      final gateway = allowanceGateway();
+      await pumpShell(
+        tester,
+        shots,
+        size: const Size(390, 844),
+        platform: TargetPlatform.android,
+        brightness: brightness,
+        gatewayConnect: gateway.connect,
+      );
+      await openServer(tester);
+      await openUsage(tester, shots);
+      expect(find.text('76% used'), findsOneWidget);
+      expect(find.text('100% used'), findsOneWidget);
+      expect(find.text('Large models continue on credits'), findsOneWidget);
+
+      await tester.tap(keepGoingSwitch());
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+      await shots.capture(tester, 'keep-going-question');
+      expect(find.text('Keep going on credits?'), findsOneWidget);
+      expect(gateway.methods, isNot(contains('billing.keep_going_on_credits')));
+      // Two text buttons, Cancel first; nothing is filled.
+      expect(
+        tester.getTopLeft(find.text('Cancel')).dx,
+        lessThan(tester.getTopLeft(find.text('Turn on')).dx),
+      );
+      await tester.tap(find.text('Turn on'));
+      await tester.pump(const Duration(milliseconds: 600));
+      await answered(tester);
+      await shots.capture(tester, 'keep-going-on');
+      expect(gateway.methods, contains('billing.keep_going_on_credits'));
+      expect(tester.widget<Switch>(keepGoingSwitch()).value, isTrue);
+      await back(tester);
+      await back(tester);
       await letSocketsIdle(tester);
     });
   }
@@ -664,12 +783,14 @@ void main() {
       tester,
     ) async {
       final shots = ScreenshotRecorder('server-care-$name');
+      final gateway = allowanceGateway();
       await pumpShell(
         tester,
         shots,
         size: size,
         platform: platform,
         brightness: brightness,
+        gatewayConnect: gateway.connect,
       );
       // Windows and an iPad show the Server entry in the account menu.
       await openServerFromAccount(tester);
@@ -677,6 +798,9 @@ void main() {
       expect(find.text('The messaging gateway is off'), findsOneWidget);
       expect(find.byType(UsagePage), findsOneWidget);
       expect(find.byType(ServerSplitView), findsOneWidget);
+      // The wide metrics upper-case the section header.
+      expect(find.text('76% used'), findsOneWidget);
+      expect(find.text('This week'), findsOneWidget);
 
       await tapRow(tester, 'Updates');
       await shots.capture(tester, 'update');

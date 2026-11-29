@@ -1,0 +1,300 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart';
+import 'package:hermes_app/src/server_care/care_result.dart';
+import 'package:hermes_app/src/server_care/usage_allowances.dart';
+import 'package:hermes_app/src/server_care/usage_allowances_controller.dart';
+import 'package:hermes_app/src/server_care/usage_allowances_repository.dart';
+import 'package:hermes_app/src/telemetry/telemetry.dart';
+
+import '../support/recording_tracer.dart';
+
+/// A gateway the test drives: every call is recorded, and an answer can wait
+/// for the test to let it go.
+class FakeGateway {
+  final calls = <(String, Map<String, Object?>)>[];
+
+  /// What `billing.state` answers, or a function of the call.
+  Object? Function(String profile)? state;
+
+  /// What `billing.keep_going_on_credits` answers.
+  Object? Function(String profile, bool enabled)? toggle;
+
+  /// Holds an answer until the test lets it go, by method.
+  final holds = <String, Completer<void>>{};
+
+  Future<Map<String, Object?>> call(
+    String method,
+    Map<String, Object?> params,
+  ) async {
+    calls.add((method, params));
+    final held = holds[method];
+    if (held != null) await held.future;
+    final answer = method == 'billing.state'
+        ? state?.call(params['profile'] as String? ?? '')
+        : toggle?.call(
+            params['profile'] as String? ?? '',
+            params['enabled'] as bool? ?? false,
+          );
+    if (answer is Exception) throw answer;
+    return answer as Map<String, Object?>? ?? const {};
+  }
+}
+
+Map<String, Object?> windowState({
+  Object? keepGoing = false,
+  Object? gauges,
+  Object? paused,
+  Object? creditsPay = true,
+}) => {
+  'ok': true,
+  'logged_in': true,
+  'keep_going_on_credits': keepGoing,
+  'plan_usage': {
+    'kind': 'usage_window',
+    'plan': 'Hermes Max',
+    'gauges':
+        gauges ??
+        [
+          {
+            'label': 'day',
+            'left_fraction': 0.5,
+            'style': 'yellow',
+            'resets_at_ms': 1795000000000,
+            'scope': 'all',
+            'title': '',
+          },
+        ],
+    'paused_reason': paused,
+    'credits_pay': creditsPay,
+  },
+};
+
+void main() {
+  late FakeGateway gateway;
+  late RecordingTracer tracer;
+
+  ConnectionTelemetry telemetry() => ConnectionTelemetry(
+    tracer: tracer,
+    serverAttributes: const {'hermes.version': '0.23.0'},
+  );
+
+  UsageAllowancesController build(String? profile) => UsageAllowancesController(
+    repository: UsageAllowancesRepository(gateway.call),
+    profile: profile,
+    telemetry: telemetry(),
+  );
+
+  setUp(() {
+    gateway = FakeGateway();
+    tracer = RecordingTracer();
+  });
+
+  test('no profile, no read', () async {
+    final controller = build(null);
+    await controller.load();
+    expect(gateway.calls, isEmpty);
+    expect(controller.shown, isFalse);
+    controller.dispose();
+  });
+
+  test('a window plan is shown with its allowances', () async {
+    gateway.state = (_) => windowState();
+    final controller = build('default');
+    await controller.load();
+    expect(controller.shown, isTrue);
+    expect(controller.plan!.allowances.single.label, 'day');
+    expect(controller.plan!.keepGoingOnCredits, isFalse);
+    expect(controller.loading, isFalse);
+    controller.dispose();
+  });
+
+  test('a credits plan and an older server draw nothing', () async {
+    gateway.state = (_) => {'ok': true, 'logged_in': true, 'plan_usage': null};
+    final credits = build('default');
+    await credits.load();
+    expect(credits.shown, isFalse);
+    expect(credits.failure, isNull);
+    credits.dispose();
+
+    gateway.state = (_) =>
+        const GatewayRpcException(kGatewayMethodNotFound, 'unknown method');
+    final old = build('default');
+    await old.load();
+    expect(old.shown, isFalse);
+    expect(old.failure, isNull);
+    old.dispose();
+  });
+
+  test('a failed read is shown, with the reason kept for the row', () async {
+    gateway.state = (_) => const GatewayRpcException(4000, 'bad request');
+    final controller = build('default');
+    await controller.load();
+    expect(controller.shown, isTrue);
+    expect(controller.failure, CareFailureKind.refused);
+    expect(controller.failureMessage, 'bad request');
+    expect(controller.plan, isNull);
+    controller.dispose();
+  });
+
+  test('an unauthorized read is left to the auth path', () async {
+    gateway.state = (_) => const GatewayRpcException(401, 'unauthorized');
+    final controller = build('default');
+    await controller.load();
+    expect(controller.shown, isFalse);
+    expect(controller.failure, isNull);
+    controller.dispose();
+  });
+
+  test('a profile change reads again and drops the old answer', () async {
+    gateway.state = (profile) => windowState(
+      gauges: [
+        {'label': profile == 'default' ? 'day' : 'week', 'left_fraction': 0.5},
+      ],
+    );
+    final controller = build('default');
+    final old = gateway.holds['billing.state'] = Completer<void>();
+    final first = controller.load();
+    gateway.holds.remove('billing.state');
+    controller.setProfile('work');
+    await _settle();
+    // The new profile's answer lands; the old one arrives after it and is
+    // dropped.
+    expect(controller.plan!.allowances.single.label, 'week');
+    old.complete();
+    await first;
+    await _settle();
+    expect(controller.plan!.allowances.single.label, 'week');
+    expect(gateway.calls.map((c) => c.$2['profile']), ['default', 'work']);
+    controller.dispose();
+  });
+
+  test('the switch sends once and moves on the server word', () async {
+    gateway.state = (_) => windowState();
+    gateway.toggle = (_, _) => {'ok': true};
+    final controller = build('work');
+    await controller.load();
+    await controller.setKeepGoingOnCredits(true);
+    final sent = gateway.calls
+        .where((c) => c.$1 == 'billing.keep_going_on_credits')
+        .toList();
+    expect(sent.single.$2, {'profile': 'work', 'enabled': true});
+    expect(controller.plan!.keepGoingOnCredits, isTrue);
+    expect(controller.keepGoingFailure, isNull);
+    expect(controller.keepGoingBusy, isFalse);
+    controller.dispose();
+  });
+
+  test('a refusal leaves the switch and says why', () async {
+    gateway.state = (_) => windowState();
+    gateway.toggle = (_, _) => {'ok': false, 'error': 'insufficient_scope'};
+    final controller = build('default');
+    await controller.load();
+    await controller.setKeepGoingOnCredits(true);
+    expect(controller.plan!.keepGoingOnCredits, isFalse);
+    expect(
+      controller.keepGoingFailure,
+      UsageAllowanceToggleOutcome.needsApproval,
+    );
+    controller.dispose();
+  });
+
+  test('one change at a time, and never the position it holds', () async {
+    gateway.state = (_) => windowState();
+    gateway.toggle = (_, _) => {'ok': true};
+    final controller = build('default');
+    await controller.load();
+    final gate = gateway.holds['billing.keep_going_on_credits'] =
+        Completer<void>();
+    final first = controller.setKeepGoingOnCredits(true);
+    expect(controller.keepGoingBusy, isTrue);
+    // The second tap while the first is on its way sends nothing.
+    await controller.setKeepGoingOnCredits(true);
+    expect(
+      gateway.calls.where((c) => c.$1 == 'billing.keep_going_on_credits'),
+      hasLength(1),
+    );
+    gate.complete();
+    gateway.holds.clear();
+    await first;
+    expect(controller.keepGoingBusy, isFalse);
+    // The position it now holds is not sent again.
+    await controller.setKeepGoingOnCredits(true);
+    expect(
+      gateway.calls.where((c) => c.$1 == 'billing.keep_going_on_credits'),
+      hasLength(1),
+    );
+    controller.dispose();
+  });
+
+  test('a lost answer is reported and not resent', () async {
+    gateway.state = (_) => windowState();
+    gateway.toggle = (_, _) => const GatewayConnectionClosed();
+    final controller = build('default');
+    await controller.load();
+    gateway.calls.clear();
+    await controller.setKeepGoingOnCredits(true);
+    expect(gateway.calls, hasLength(1));
+    expect(controller.keepGoingFailure, UsageAllowanceToggleOutcome.offline);
+    expect(controller.plan!.keepGoingOnCredits, isFalse);
+    controller.dispose();
+  });
+
+  test(
+    'a plan the server does not offer the setting for sends nothing',
+    () async {
+      gateway.state = (_) => windowState(keepGoing: null);
+      final controller = build('default');
+      await controller.load();
+      await controller.setKeepGoingOnCredits(true);
+      expect(
+        gateway.calls.where((c) => c.$1 == 'billing.keep_going_on_credits'),
+        isEmpty,
+      );
+      controller.dispose();
+    },
+  );
+
+  test(
+    'the spans carry outcomes and flags, never the plan or a figure',
+    () async {
+      gateway.state = (_) => windowState();
+      gateway.toggle = (_, _) => {'ok': true};
+      final controller = build('work');
+      await controller.load();
+      await controller.setKeepGoingOnCredits(true);
+      controller.dispose();
+      expect(tracer.spans.map((s) => s.name), [
+        'server_care.allowances.fetch',
+        'server_care.allowances.toggle',
+      ]);
+      expect(tracer.spans.first.attributes, {
+        'hermes.version': '0.23.0',
+        'outcome': 'success',
+      });
+      expect(tracer.spans.last.attributes, {
+        'hermes.version': '0.23.0',
+        'enabled': true,
+        'outcome': 'applied',
+      });
+      final text = tracer.spans.expand((s) => s.attributes.values).join(' ');
+      expect(text, isNot(contains('Hermes')));
+      expect(text, isNot(contains('work')));
+    },
+  );
+
+  test('a plan with no allowances is still a plan', () async {
+    gateway.state = (_) => windowState(gauges: <Object?>[]);
+    final controller = build('default');
+    await controller.load();
+    expect(controller.shown, isTrue);
+    expect(controller.plan!.allowances, isEmpty);
+    controller.dispose();
+  });
+}
+
+Future<void> _settle() async {
+  await Future<void>.delayed(Duration.zero);
+  await Future<void>.delayed(Duration.zero);
+}

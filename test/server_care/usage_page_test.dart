@@ -5,6 +5,7 @@ import 'package:flutter_otel/flutter_otel.dart' show BreadcrumbTrail;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/api/hermes_repositories.dart';
+import 'package:hermes_app/src/chat/chat_transport.dart' show GatewayRequester;
 import 'package:hermes_app/src/server_care/server_care_controller.dart';
 import 'package:hermes_app/src/server_care/server_care_repository.dart';
 import 'package:hermes_app/src/server_care/usage_controller.dart';
@@ -17,6 +18,7 @@ import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../support/fake_gateway_requester.dart';
 import '../support/fake_hermes_server.dart';
 import 'server_care_fixtures.dart';
 import '../support/test_localizations.dart';
@@ -47,6 +49,7 @@ void main() {
     double width = 400,
     bool settle = true,
     bool readStatus = true,
+    GatewayRequester? gateway,
   }) async {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -59,6 +62,8 @@ void main() {
             value: HermesRepositories(server.client()),
           ),
           ChangeNotifierProvider<ServerCareController>.value(value: care),
+          if (gateway != null)
+            Provider<GatewayRequester?>.value(value: gateway),
           Provider<Breadcrumbs>.value(value: Breadcrumbs.of(trail)),
         ],
         child: MaterialApp(
@@ -115,7 +120,7 @@ void main() {
     await pump(tester);
     await tester.tap(find.byKey(const Key('settings-subtitle-menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('work').last);
+    await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'work'));
     await tester.pumpAndSettle();
     expect(reads().last, {'days': 30, 'profile': 'work'});
   });
@@ -287,5 +292,195 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pump();
     expect(lookups, 2);
+  });
+
+  /// A `billing.state` answer for a window plan, with reset instants ahead of
+  /// the clock the page reads them with.
+  Map<String, Object?> allowanceState({Object? keepGoing = false}) {
+    final now = DateTime.now().toUtc();
+    int at(Duration d) => now.add(d).millisecondsSinceEpoch;
+    return {
+      'ok': true,
+      'logged_in': true,
+      'keep_going_on_credits': keepGoing,
+      'plan_usage': {
+        'kind': 'usage_window',
+        'plan': 'Hermes Max',
+        'gauges': [
+          {
+            'label': 'day',
+            'left_fraction': 0.24,
+            'style': 'red',
+            'resets_at_ms': at(const Duration(hours: 5, minutes: 31)),
+            'scope': 'all',
+            'title': '',
+          },
+          {
+            'label': 'week',
+            'left_fraction': 0.55,
+            'style': 'yellow',
+            'resets_at_ms': at(const Duration(days: 2, hours: 3, minutes: 1)),
+            'scope': 'all',
+            'title': '',
+          },
+          {
+            'label': 'top_tier',
+            'left_fraction': 1.0,
+            'style': 'green',
+            'resets_at_ms': at(const Duration(days: 12, minutes: 1)),
+            'scope': 'top_tier',
+            'title': 'Monthly large-model',
+          },
+        ],
+        'paused_reason': null,
+        'credits_pay': true,
+      },
+    };
+  }
+
+  Finder keepGoingSwitch() => find.descendant(
+    of: find.byKey(const Key('usage-allowances-keep-going')),
+    matching: find.byType(Switch),
+  );
+
+  testWidgets('a window plan shows one bar per allowance beside the chart', (
+    tester,
+  ) async {
+    final gateway = FakeGatewayRequester((_, _) => allowanceState());
+    await pump(tester, gateway: gateway);
+    expect(gateway.callsTo('billing.state').single.$2, {'profile': 'default'});
+    expect(find.text('Allowances · Hermes Max'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('This week'), findsOneWidget);
+    expect(find.text('Large models'), findsOneWidget);
+    expect(find.text('76% used'), findsOneWidget);
+    expect(find.text('45% used'), findsOneWidget);
+    expect(find.text('0% used'), findsOneWidget);
+    // The reset time is measured from now, not read off the server's word.
+    expect(find.text('Resets in 5h'), findsOneWidget);
+    expect(find.text('Resets in 2d 3h'), findsOneWidget);
+    expect(find.text('Resets in 12d'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
+    // The chart is still the page's own.
+    expect(find.byType(UsageChart), findsOneWidget);
+  });
+
+  testWidgets('an exhausted large-model allowance says what happens next', (
+    tester,
+  ) async {
+    final state = allowanceState();
+    final plan = state['plan_usage']! as Map<String, Object?>;
+    plan['credits_pay'] = false;
+    (plan['gauges']! as List).last as Map<String, Object?>
+      ..['left_fraction'] = 0.0
+      ..['style'] = 'red';
+    final gateway = FakeGatewayRequester((_, _) => state);
+    await pump(tester, gateway: gateway);
+    expect(find.text('Large models paused until it resets'), findsOneWidget);
+  });
+
+  testWidgets('a credits plan and no gateway draw no allowance section', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.textContaining('Allowances'), findsNothing);
+
+    final credits = FakeGatewayRequester(
+      (_, _) => {
+        'ok': true,
+        'logged_in': true,
+        'keep_going_on_credits': null,
+        'plan_usage': null,
+      },
+    );
+    await pump(tester, gateway: credits);
+    expect(find.textContaining('Allowances'), findsNothing);
+    expect(find.byType(UsageChart), findsOneWidget);
+  });
+
+  testWidgets('the switch asks, and sends one change only when confirmed', (
+    tester,
+  ) async {
+    final gateway = FakeGatewayRequester(
+      (method, _) =>
+          method == 'billing.state' ? allowanceState() : {'ok': true},
+    );
+    await pump(tester, gateway: gateway);
+    expect(tester.widget<Switch>(keepGoingSwitch()).value, isFalse);
+
+    await tester.tap(keepGoingSwitch());
+    await tester.pumpAndSettle();
+    expect(find.text('Keep going on credits?'), findsOneWidget);
+    expect(find.textContaining('keep working on your credits'), findsWidgets);
+    expect(gateway.callsTo('billing.keep_going_on_credits'), isEmpty);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(gateway.callsTo('billing.keep_going_on_credits'), isEmpty);
+    expect(tester.widget<Switch>(keepGoingSwitch()).value, isFalse);
+
+    await tester.tap(keepGoingSwitch());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(gateway.callsTo('billing.keep_going_on_credits').single.$2, {
+      'profile': 'default',
+      'enabled': true,
+    });
+    expect(tester.widget<Switch>(keepGoingSwitch()).value, isTrue);
+  });
+
+  testWidgets('a refused change stays off and says why', (tester) async {
+    final gateway = FakeGatewayRequester(
+      (method, _) => method == 'billing.state'
+          ? allowanceState()
+          : {'ok': false, 'error': 'insufficient_scope'},
+    );
+    await pump(tester, gateway: gateway);
+    await tester.tap(keepGoingSwitch());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(keepGoingSwitch()).value, isFalse);
+    expect(find.textContaining('needs billing approval'), findsOneWidget);
+  });
+
+  testWidgets('a failed allowance read leaves the chart and offers Try again', (
+    tester,
+  ) async {
+    final gateway = FakeGatewayRequester((_, _) => throw TimeoutException('x'));
+    await pump(tester, gateway: gateway);
+    expect(find.text("Allowances can't be loaded"), findsOneWidget);
+    expect(find.text("Can't reach Hermes"), findsOneWidget);
+    expect(find.byType(UsageChart), findsOneWidget);
+
+    gateway.answer = (_, _) => allowanceState();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('usage-allowances')),
+        matching: find.text('Try again'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsOneWidget);
+  });
+
+  testWidgets('the allowances follow the page profile', (tester) async {
+    final gateway = FakeGatewayRequester((_, _) => allowanceState());
+    await pump(tester, gateway: gateway);
+    await tester.tap(find.byKey(const Key('settings-subtitle-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'work'));
+    await tester.pumpAndSettle();
+    expect(gateway.callsTo('billing.state').last.$2, {'profile': 'work'});
+  });
+
+  testWidgets('Refresh reads the allowances again', (tester) async {
+    final gateway = FakeGatewayRequester((_, _) => allowanceState());
+    await pump(tester, gateway: gateway);
+    expect(gateway.callsTo('billing.state'), hasLength(1));
+    await tester.tap(find.byKey(const Key('usage-refresh')));
+    await tester.pumpAndSettle();
+    expect(gateway.callsTo('billing.state'), hasLength(2));
   });
 }
