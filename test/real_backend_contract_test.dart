@@ -19,6 +19,7 @@ import 'package:hermes_api/hermes_api.dart'
         SessionRename,
         TTSSpeakRequest;
 import 'package:hermes_app/src/api/hermes_api_client.dart';
+import 'package:hermes_app/src/api/uninitialized_store.dart';
 import 'package:hermes_app/src/bot_screen/bot_screen_models.dart';
 import 'package:hermes_app/src/bot_screen/bot_screen_repository.dart';
 import 'package:hermes_app/src/memory/memory_decisions.dart';
@@ -297,13 +298,21 @@ void main() {
         await care.usage(profile: 'default', days: 7, today: DateTime.now()),
       );
       expect(report.days, hasLength(7));
-      final raw =
-          (await client.raw.getUsageAnalyticsApiAnalyticsUsageGet(
-                days: 7,
-                profile: 'default',
-              )).data!
-              as Map;
-      final sent = [for (final r in raw['daily'] as List) (r as Map)['day']];
+      // A profile whose store Hermes has not initialized yet answers 503 here
+      // (the app reads that as an empty window); there is then no order to
+      // check.
+      List<Object?> sent = const [];
+      try {
+        final raw =
+            (await client.raw.getUsageAnalyticsApiAnalyticsUsageGet(
+                  days: 7,
+                  profile: 'default',
+                )).data!
+                as Map;
+        sent = [for (final r in raw['daily'] as List) (r as Map)['day']];
+      } on DioException catch (error) {
+        if (!isUninitializedStore(error)) rethrow;
+      }
       expect(sent, [...sent]..sort(), reason: 'the server sends oldest first');
     });
 
@@ -1943,12 +1952,11 @@ void main() {
         'server starts a chat in, and has no stored row until its first '
         'message', () async {
       final created = await create({});
-      final start =
-          ((await client.raw.fsDefaultCwdApiFsDefaultCwdGet(profile: 'default'))
-                  .data!
-              as Map)['cwd'];
-      expect(start, isA<String>());
-      expect(infoOf(created)['cwd'], start);
+      // Since 0.23 a chat with no folder starts in the serving process's
+      // folder, which `GET /api/fs/default-cwd` (terminal.cwd, else home)
+      // does not report and a test cannot know. What the app relies on is a
+      // folder it can show, and the stored row once the chat has a message.
+      expect(infoOf(created)['cwd'], startsWith('/'));
       // The stored folder after a first message is read in the scripted-model
       // group below.
       failedWith(
@@ -4378,13 +4386,14 @@ void main() {
       expect(openRouter['authenticated'], isFalse);
       expect(openRouter['auth_type'], 'api_key');
       expect(openRouter['warning'], isA<String>());
-      // The chat picker's read (no flag) lists nothing but a staged local
-      // runtime for a profile with nothing connected.
+      // The chat picker's read (no flag) lists nothing to chat with for a
+      // profile that connected nothing. Since 0.23 the answer also carries
+      // unauthenticated provider skeletons, which the picker's parser drops.
       final plain = await options(emptyProfile, unconfigured: false);
       expect(plain['provider'], '');
-      final plainRows = (plain['providers']! as List).cast<Map>();
       expect(
-        plainRows.where((r) => r['source'] != 'local-runtime'),
+        ModelOptions.fromJson(plain).providers
+            .where((p) => p.id != 'local-runtime'),
         isEmpty,
         reason: 'only a staged local runtime can be listed',
       );

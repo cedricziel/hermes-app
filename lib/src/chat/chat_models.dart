@@ -786,6 +786,8 @@ class ChatThread {
     this.remote = false,
     this.named = false,
     this.unread = false,
+    this.runtimeRevision,
+    this.runtimeGeneration,
     this.modelChoice,
     this.botContext,
     List<ChatMessage>? messages,
@@ -799,6 +801,12 @@ class ChatThread {
   DateTime updatedAt;
   bool pinned;
   String? folderPath;
+
+  /// The row's runtime revision and generation (`runtime_revision`,
+  /// `runtime_generation`), which a session mutation must name since Hermes
+  /// 0.23. Null when the server did not send them.
+  int? runtimeRevision;
+  int? runtimeGeneration;
 
   /// The folder the chat runs in as the server stored it (`cwd`), unlike
   /// [folderPath], which is the git root when there is one.

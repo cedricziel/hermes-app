@@ -152,6 +152,8 @@ class ThreadHousekeeping {
           thread.id,
           title,
           profile: profile,
+          revision: thread.runtimeRevision,
+          generation: thread.runtimeGeneration,
         );
         if (!current()) return;
         // An empty title clears the name; what shows then is not one.
@@ -176,7 +178,13 @@ class ThreadHousekeeping {
         changed();
         if (!current()) return;
         try {
-          await repository.setPinned(thread.id, pinned, profile: profile);
+          await repository.setPinned(
+            thread.id,
+            pinned,
+            profile: profile,
+            revision: thread.runtimeRevision,
+            generation: thread.runtimeGeneration,
+          );
         } on Object catch (error, stack) {
           reportChatBug(error, stack, 'a chat pin');
           if (!current()) return;
@@ -200,14 +208,24 @@ class ThreadHousekeeping {
     }
     await _remove(
       thread,
-      (profile) => repository.archiveThread(thread.id, profile: profile),
+      (profile) => repository.archiveThread(
+        thread.id,
+        profile: profile,
+        revision: thread.runtimeRevision,
+        generation: thread.runtimeGeneration,
+      ),
       'Could not archive this chat',
     );
   }
 
   Future<void> delete(ChatThread thread) => _remove(
     thread,
-    (profile) => repository.deleteThread(thread.id, profile: profile),
+    (profile) => repository.deleteThread(
+      thread.id,
+      profile: profile,
+      revision: thread.runtimeRevision,
+      generation: thread.runtimeGeneration,
+    ),
     'Could not delete this chat',
     deleted: true,
   );

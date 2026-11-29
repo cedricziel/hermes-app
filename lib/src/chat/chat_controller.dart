@@ -1922,7 +1922,12 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     thread.unread = false;
     unawaited(
       repository
-          .markRead(thread.id, profile: _profile)
+          .markRead(
+            thread.id,
+            profile: _profile,
+            revision: thread.runtimeRevision,
+            generation: thread.runtimeGeneration,
+          )
           .then<void>(
             (_) {},
             onError: (Object e) {

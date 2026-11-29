@@ -74,9 +74,11 @@ void main() {
 
     await run(tester, MacCommand.pinThread);
 
-    expect(jsonBody(server.requestsTo('PATCH', '/api/sessions/s2').single), {
-      'pinned': true,
-    });
+    final body = (jsonBody(
+      server.requestsTo('PATCH', '/api/sessions/s2').single,
+    ) as Map).cast<String, Object?>();
+    expect(body['pinned'], true);
+    expect(body['request_id'], isA<String>());
     expect(commands.handlerFor(MacCommand.pinThread)!.title, 'Unpin');
   });
 
