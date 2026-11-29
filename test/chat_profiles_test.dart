@@ -196,6 +196,21 @@ void main() {
     expect(profiles.failed, isTrue);
   });
 
+  test(
+    'an answer that does not acknowledge the create publishes nothing',
+    () async {
+      await profiles.load();
+      server.on('POST', '/api/profiles', {'ok': true});
+      await expectLater(profiles.create('writer'), throwsA(isA<Exception>()));
+      expect(profiles.profiles.map((p) => p.name), ['default', 'work']);
+
+      // A page that is not a create at all, on a 2xx.
+      server.on('POST', '/api/profiles', {'login': true});
+      await expectLater(profiles.create('writer'), throwsA(isA<Exception>()));
+      expect(profiles.profiles.map((p) => p.name), ['default', 'work']);
+    },
+  );
+
   test('a created profile that is already listed is not added twice', () async {
     await profiles.load();
     server.on('POST', '/api/profiles', {'ok': true, 'name': 'work'});

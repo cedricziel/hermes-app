@@ -82,7 +82,7 @@ void main() {
   testWidgets('a new profile is created from the bar and listed', (
     tester,
   ) async {
-    server.on('POST', '/api/profiles', {'ok': true});
+    server.on('POST', '/api/profiles', {'ok': true, 'name': 'travel'});
     await pumpProfiles(tester);
     server.on(
       'GET',

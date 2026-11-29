@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:hermes_api/hermes_api.dart';
 
+import 'profile_create_unconfirmed.dart';
 import 'profile_resolver.dart';
 
 class HermesProfile {
@@ -102,7 +103,9 @@ class HermesProfilesRepository {
   /// Makes a new, empty profile [name] and answers it as the server stored it.
   ///
   /// The answer echoes the name as it was sent; Hermes writes a named profile
-  /// lowercased, which is the name every listing gives back.
+  /// lowercased, which is the name every listing gives back. A 2xx without
+  /// that acknowledgement is not a creation: a sign-in page or a proxy can
+  /// answer one, and publishing the submitted name would invent a profile.
   Future<HermesProfile> create(String name, {String? description}) async {
     final trimmed = description?.trim();
     final response = await _api.createProfileEndpointApiProfilesPost(
@@ -112,10 +115,12 @@ class HermesProfilesRepository {
       ),
     );
     final body = response.data is Map ? response.data as Map : const {};
-    final answered = switch (body['name']) {
-      final String made when made.trim().isNotEmpty => made.trim(),
-      _ => name.trim(),
+    final answered = switch (body) {
+      {'ok': true, 'name': final String made} when made.trim().isNotEmpty =>
+        made.trim(),
+      _ => null,
     };
+    if (answered == null) throw const ProfileCreateUnconfirmed();
     return HermesProfile(
       name: answered.toLowerCase(),
       description: trimmed ?? '',

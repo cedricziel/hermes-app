@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/profiles/profile_create_unconfirmed.dart';
 import 'package:hermes_app/src/profiles/widgets/new_profile_dialog.dart';
 import 'package:hermes_app/src/widgets/adaptive_dialog.dart';
 
@@ -229,6 +230,19 @@ void main() {
     expect(find.text('Could not create the profile.'), findsOneWidget);
     // Read it back so the forwarded report does not fail the test silently.
     expect(tester.takeException(), isStateError);
+  });
+
+  testWidgets('an unacknowledged create says it could not confirm', (
+    tester,
+  ) async {
+    await _createFailing(tester, const ProfileCreateUnconfirmed());
+
+    expect(
+      find.text(
+        "Couldn't confirm the profile was created. Check the profile list.",
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a 5xx answer names its status', (tester) async {

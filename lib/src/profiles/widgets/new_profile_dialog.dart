@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/server_refusal.dart';
+import '../profile_create_unconfirmed.dart';
 import '../session_binding.dart';
 import '../../telemetry/report_bug.dart';
 import '../../../l10n/l10n.dart';
@@ -178,6 +179,7 @@ String _failedInWords(Object error, AppLocalizations l10n) => switch (error) {
   DioException(:final response?) => l10n.profilesCreateRefused(
     response.statusCode ?? 0,
   ),
-  DioException() => l10n.profilesCreateUnconfirmed,
+  DioException() ||
+  ProfileCreateUnconfirmed() => l10n.profilesCreateUnconfirmed,
   _ => l10n.profilesCreateFailed,
 };
