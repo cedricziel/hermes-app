@@ -205,30 +205,6 @@
   "@chatActionStopReading": {
     "description": "Tooltip and accessible name of the button that takes the place of Read aloud while the reply is being fetched or played, and stops it."
   },
-  "chatArtifactKindHtml": "HTML",
-  "@chatArtifactKindHtml": {
-    "description": "Kind label of an artifact that is an HTML page."
-  },
-  "chatArtifactKindSvg": "SVG",
-  "@chatArtifactKindSvg": {
-    "description": "Kind label of an artifact that is an SVG graphic."
-  },
-  "chatArtifactKindCode": "Code",
-  "@chatArtifactKindCode": {
-    "description": "Kind label of an artifact that is a long block of code."
-  },
-  "chatArtifactUntitledHtml": "Untitled page",
-  "@chatArtifactUntitledHtml": {
-    "description": "Card title of an HTML artifact whose document names no title or heading."
-  },
-  "chatArtifactUntitledSvg": "Untitled graphic",
-  "@chatArtifactUntitledSvg": {
-    "description": "Card title of an SVG artifact that names no title or heading."
-  },
-  "chatArtifactUntitledCode": "Untitled code",
-  "@chatArtifactUntitledCode": {
-    "description": "Card title of a code artifact that starts with no filename comment."
-  },
   "chatArtifactCardLines": "{lines, plural, =1{1 line} other{{lines} lines}}",
   "@chatArtifactCardLines": {
     "description": "Size line of an artifact card, counted in lines.",
@@ -242,13 +218,85 @@
   "@chatArtifactCardOpen": {
     "description": "Accessible name of the card that opens a reply's artifact."
   },
-  "chatArtifactViewerCopy": "Copy",
-  "@chatArtifactViewerCopy": {
-    "description": "Button that copies an artifact's source text."
+  "chatArtifactKindCode": "Code",
+  "@chatArtifactKindCode": {
+    "description": "Kind label of an artifact that is a long block of code."
+  },
+  "chatArtifactKindHtml": "HTML",
+  "@chatArtifactKindHtml": {
+    "description": "Kind label of an artifact that is an HTML page."
+  },
+  "chatArtifactKindSvg": "SVG",
+  "@chatArtifactKindSvg": {
+    "description": "Kind label of an artifact that is an SVG graphic."
+  },
+  "chatArtifactPreview": "Preview",
+  "@chatArtifactPreview": {
+    "description": "Tab that renders an artifact live in the sandboxed preview."
+  },
+  "chatArtifactPreviewFailed": "Couldn't load the preview",
+  "@chatArtifactPreviewFailed": {
+    "description": "Note shown in place of a preview that failed to load; the source is shown instead."
+  },
+  "chatArtifactPreviewLinkBlocked": "Links don't open in a preview",
+  "@chatArtifactPreviewLinkBlocked": {
+    "description": "Note shown when a link in the preview was refused and can be opened in the browser instead."
+  },
+  "chatArtifactPreviewNote": "Written by the model. Some content may not load.",
+  "@chatArtifactPreviewNote": {
+    "description": "Standing note above a live artifact preview."
+  },
+  "chatArtifactPreviewOpenLink": "Open link",
+  "@chatArtifactPreviewOpenLink": {
+    "description": "Button that opens a refused preview link in the system browser."
+  },
+  "chatArtifactPreviewRetry": "Try again",
+  "@chatArtifactPreviewRetry": {
+    "description": "Button that loads the preview again after a failure."
+  },
+  "chatArtifactPreviewUnavailable": "Preview isn't available on this platform",
+  "@chatArtifactPreviewUnavailable": {
+    "description": "Note shown where the platform has no sandboxed web view, in place of the Preview tab."
+  },
+  "chatArtifactSaveFailed": "Couldn't save the artifact",
+  "@chatArtifactSaveFailed": {
+    "description": "Message shown when writing an artifact's source to a file failed."
+  },
+  "chatArtifactSource": "Source",
+  "@chatArtifactSource": {
+    "description": "Tab that shows an artifact's text as source."
+  },
+  "chatArtifactUntitledCode": "Untitled code",
+  "@chatArtifactUntitledCode": {
+    "description": "Card title of a code artifact that starts with no filename comment."
+  },
+  "chatArtifactUntitledHtml": "Untitled page",
+  "@chatArtifactUntitledHtml": {
+    "description": "Card title of an HTML artifact whose document names no title or heading."
+  },
+  "chatArtifactUntitledSvg": "Untitled graphic",
+  "@chatArtifactUntitledSvg": {
+    "description": "Card title of an SVG artifact that names no title or heading."
+  },
+  "chatArtifactViewerClose": "Close",
+  "@chatArtifactViewerClose": {
+    "description": "Button that closes the artifact viewer."
   },
   "chatArtifactViewerCopied": "Copied",
   "@chatArtifactViewerCopied": {
     "description": "Confirmation that an artifact's source was copied."
+  },
+  "chatArtifactViewerCopy": "Copy",
+  "@chatArtifactViewerCopy": {
+    "description": "Button that copies an artifact's source text."
+  },
+  "chatArtifactViewerNext": "Next version",
+  "@chatArtifactViewerNext": {
+    "description": "Button that shows the next version of an artifact."
+  },
+  "chatArtifactViewerPrevious": "Previous version",
+  "@chatArtifactViewerPrevious": {
+    "description": "Button that shows the previous version of an artifact."
   },
   "chatArtifactViewerSave": "Save",
   "@chatArtifactViewerSave": {
@@ -269,22 +317,6 @@
         "type": "int"
       }
     }
-  },
-  "chatArtifactViewerPrevious": "Previous version",
-  "@chatArtifactViewerPrevious": {
-    "description": "Button that shows the previous version of an artifact."
-  },
-  "chatArtifactViewerNext": "Next version",
-  "@chatArtifactViewerNext": {
-    "description": "Button that shows the next version of an artifact."
-  },
-  "chatArtifactViewerClose": "Close",
-  "@chatArtifactViewerClose": {
-    "description": "Button that closes the artifact viewer."
-  },
-  "chatArtifactSaveFailed": "Couldn't save the artifact",
-  "@chatArtifactSaveFailed": {
-    "description": "Message shown when writing an artifact's source to a file failed."
   },
   "chatComposerHoldHandedBack": "Your last message is back in the box.",
   "@chatComposerHoldHandedBack": {

@@ -5,27 +5,35 @@ import 'package:flutter/services.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../app_lock/app_lock_controller.dart';
 import '../../theme/app_icons.dart';
+import '../../widgets/adaptive_segmented_control.dart';
 import '../../widgets/app_markdown_theme.dart';
 import '../../widgets/bounded_markdown.dart';
-import '../../widgets/named_icon_button.dart';
 import '../../widgets/hermes_code_block.dart';
+import '../../widgets/named_icon_button.dart';
 import '../media/file_export.dart';
 import 'artifact_display.dart';
 import 'artifact_index.dart';
+import 'artifact_preview.dart';
+import 'artifact_preview_host.dart';
+import 'artifact_preview_policy.dart';
 import 'artifact_telemetry.dart';
 
-/// One artifact's source, full screen: the title and kind, the versions of it
-/// the reply holds, and Copy, Save and Share. The text is shown as source and
-/// nothing else — nothing here executes or fetches an artifact.
+/// One artifact full screen: the title and kind, the versions of it the reply
+/// holds, its source, and — where the platform has a sandboxed web view — a
+/// live preview. The source is always available; the preview only on request.
 class ArtifactViewer extends StatefulWidget {
   const ArtifactViewer({
     super.key,
     required this.versions,
     required this.initialIndex,
+    this.previewHostFactory,
   });
 
   /// Every version of one artifact, in document order.
@@ -33,19 +41,29 @@ class ArtifactViewer extends StatefulWidget {
 
   final int initialIndex;
 
+  /// Builds the preview host; the tests pass a fake, so no engine is needed.
+  final ArtifactPreviewHost Function()? previewHostFactory;
+
   @override
   State<ArtifactViewer> createState() => _ArtifactViewerState();
 }
 
-class _ArtifactViewerState extends State<ArtifactViewer> {
+enum _Notice { previewFailed, linkBlocked }
+
+class _ArtifactViewerState extends State<ArtifactViewer>
+    with WidgetsBindingObserver {
   late int _index;
   File? _temp;
+  var _preview = false;
+  _Notice? _notice;
+  Uri? _link;
 
   Artifact get _artifact => widget.versions[_index];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _index = widget.initialIndex.clamp(0, widget.versions.length - 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -54,8 +72,22 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
     });
   }
 
+  /// Leaving the app destroys the preview: a page that was on screen is not
+  /// kept while the app is in the background, and the user asks for it again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) return;
+    if (!mounted || !_preview) return;
+    setState(() {
+      _preview = false;
+      _notice = null;
+      _link = null;
+    });
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     final temp = _temp;
     if (temp != null) temp.delete().ignore();
     super.dispose();
@@ -65,6 +97,18 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
   Widget build(BuildContext context) {
     final artifact = _artifact;
     final l10n = context.l10n;
+    final supported = supportsArtifactPreview(defaultTargetPlatform);
+    final locked = _appLocked(context);
+    if (locked && _preview) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_preview) return;
+        setState(() {
+          _preview = false;
+          _notice = null;
+          _link = null;
+        });
+      });
+    }
     return Scaffold(
       appBar: AppBar(
         leading: NamedIconButton(
@@ -100,7 +144,25 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
         child: Column(
           children: [
             if (widget.versions.length > 1) _versionBar(context),
-            Expanded(child: _source(context)),
+            if (supported)
+              _modeBar(context, artifact)
+            else
+              _unavailableNote(context),
+            if (_notice != null) _noticeBar(context),
+            Expanded(
+              child: _preview && supported && !locked
+                  ? ArtifactPreview(
+                      key: ValueKey('artifact-preview-${artifact.ordinal}'),
+                      document: sandboxedArtifactDocument(
+                        artifact.body,
+                        kind: artifact.kind,
+                      ),
+                      hostFactory: widget.previewHostFactory,
+                      onOpenLink: _offerLink,
+                      onFailed: _previewFailed,
+                    )
+                  : _source(context),
+            ),
           ],
         ),
       ),
@@ -118,7 +180,7 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
           NamedIconButton(
             label: l10n.chatArtifactViewerPrevious,
             icon: AppIcons.chevronLeft,
-            onPressed: _index > 0 ? () => setState(() => _index--) : null,
+            onPressed: _index > 0 ? _showVersion(_index - 1) : null,
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -133,10 +195,95 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
             label: l10n.chatArtifactViewerNext,
             icon: AppIcons.chevronRight,
             onPressed: _index < widget.versions.length - 1
-                ? () => setState(() => _index++)
+                ? _showVersion(_index + 1)
                 : null,
           ),
         ],
+      ),
+    );
+  }
+
+  VoidCallback _showVersion(int index) =>
+      () => setState(() {
+        _index = index;
+        _notice = null;
+        _link = null;
+      });
+
+  Widget _modeBar(BuildContext context, Artifact artifact) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: AdaptiveSegmentedControl<bool>(
+        value: _preview,
+        segments: {
+          false: l10n.chatArtifactSource,
+          true: l10n.chatArtifactPreview,
+        },
+        semanticLabel: l10n.chatArtifactPreview,
+        onChanged: (preview) {
+          if (preview == _preview) return;
+          setState(() {
+            _preview = preview;
+            _notice = null;
+            _link = null;
+          });
+          if (preview) {
+            artifactTelemetryOf(context).crumbs('artifact.preview_requested', {
+              'kind': artifact.kind.name,
+            });
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _unavailableNote(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Text(
+        context.l10n.chatArtifactPreviewUnavailable,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: scheme.onSurfaceVariant),
+      ),
+    );
+  }
+
+  Widget _noticeBar(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final link = _link;
+    final message = _notice == _Notice.linkBlocked
+        ? l10n.chatArtifactPreviewLinkBlocked
+        : l10n.chatArtifactPreviewFailed;
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            if (link != null)
+              TextButton(
+                onPressed: () => _openLink(link),
+                child: Text(l10n.chatArtifactPreviewOpenLink),
+              )
+            else if (_notice == _Notice.previewFailed)
+              TextButton(
+                onPressed: () => setState(() {
+                  _notice = null;
+                  _preview = true;
+                }),
+                child: Text(l10n.chatArtifactPreviewRetry),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -161,6 +308,39 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
         ),
       ),
     );
+  }
+
+  void _previewFailed() {
+    final artifact = _artifact;
+    artifactTelemetryOf(context).events('artifact.preview.failed', {
+      'reason': 'load_error',
+      'kind': artifact.kind.name,
+    });
+    if (!mounted) return;
+    setState(() {
+      _preview = false;
+      _notice = _Notice.previewFailed;
+    });
+  }
+
+  void _offerLink(Uri uri) {
+    if (!mounted) return;
+    setState(() {
+      _link = uri;
+      _notice = _Notice.linkBlocked;
+    });
+  }
+
+  Future<void> _openLink(Uri uri) async {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  bool _appLocked(BuildContext context) {
+    try {
+      return Provider.of<AppLockController>(context, listen: true).covered;
+    } on ProviderNotFoundException {
+      return false;
+    }
   }
 
   bool get _canShare =>
