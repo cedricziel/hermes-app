@@ -732,6 +732,7 @@ void main() {
       );
       expect(find.text('Default · all profiles · 3 tasks'), findsNothing);
       expect(find.text('No task selected'), findsNothing);
+
       await tester.tap(find.bySemanticsLabel('Nach Profil filtern'));
       await tester.pumpAndSettle();
       expect(find.text('Alle Profile'), findsOneWidget);
