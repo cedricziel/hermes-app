@@ -6088,6 +6088,10 @@
   "@profilesSoulStatusSaved": {
     "description": "Status line under the editor after the personality was saved. Chats that are already running keep the old one."
   },
+  "profilesRefreshFailed": "Could not refresh the profiles.",
+  "@profilesRefreshFailed": {
+    "description": "Banner above a profile list that is still shown after its last refresh failed."
+  },
   "profilesSoulTitle": "Personality",
   "@profilesSoulTitle": {
     "description": "Title of the page where the user edits how Hermes behaves in one profile (the profile's SOUL.md file), and the label of the sidebar and Profiles page entry. Keep it short; fits a 28 pt row."

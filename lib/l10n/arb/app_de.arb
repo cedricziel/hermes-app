@@ -1217,6 +1217,7 @@
   "profilesCreateRefused": "Das Profil konnte nicht erstellt werden: Der Server antwortete mit {status}.",
   "profilesCreateUnconfirmed": "Das Profil konnte nicht bestätigt werden. Prüfe die Profilliste, ob es angelegt wurde.",
   "profilesRecipientChoose": "Empfänger wählen",
+  "profilesRefreshFailed": "Die Profile konnten nicht aktualisiert werden.",
   "profilesRecipientFallbackName": "Empfänger",
   "profilesRecipientLoadFailed": "Empfänger konnten nicht geladen werden",
   "profilesRecipientLoadFailedMessage": "Empfänger konnten nicht geladen werden.",

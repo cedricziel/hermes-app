@@ -19,7 +19,18 @@ extension _AppShellProfiles on _AppShellState {
         profiles: profiles.profiles,
         current: profiles.current,
         onSwitch: _switchProfile,
-        onNewProfile: () => createProfile(context, profiles.create),
+        onNewProfile: () {
+          // The switcher shows on every destination: the one in front when
+          // the command runs is the one the refusal belongs to.
+          final origin = _current;
+          unawaited(
+            createProfile(
+              context,
+              profiles.create,
+              isShown: () => _current == origin,
+            ),
+          );
+        },
         onManage: () => _select(_Destination.profiles),
       ),
     );

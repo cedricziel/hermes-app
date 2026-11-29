@@ -38,6 +38,12 @@ every platform. The decisions below are the spec for the change.
   over whatever replaced it.
 - **Catalog.** `Dialogs and sheets / New profile / Refused` shows the alert with
   a real refusal, in both themes and on every platform the catalog builds.
+- **A list that could not be refreshed.** Where the list is already on screen
+  (the Mac Profiles page) a failed refresh keeps the rows it has and adds the
+  app's own error banner above them — "Could not refresh the profiles." with
+  Retry — instead of the empty state, which would throw the cached rows away.
+  The banner is `AppBanner` with `AppBannerTone.error`, the building block for
+  this, and its action is the standard Retry.
 
 Copy added: "Could not create the profile" (dialog title, English and German);
 "Couldn't confirm the profile was created. Check the profile list." and its

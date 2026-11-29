@@ -80,6 +80,12 @@ void main() {
     expect(serverRefusalDetail(StateError('not a request failure')), isNull);
   });
 
+  test('a structured reason keeps its own spacing', () {
+    // A server names a directory that has two spaces in it.
+    const reason = "Cannot create profile 'x': /home/me/Team  A exists.";
+    expect(serverRefusalDetail(_refused({'detail': reason})), reason);
+  });
+
   test('a structured reason is kept whole, past the cut limit', () {
     final reason = '${'x' * 400} Every file stays where it is.';
     expect(serverRefusalDetail(_refused({'detail': reason})), reason);

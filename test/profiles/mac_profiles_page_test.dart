@@ -1,0 +1,118 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/api/hermes_repositories.dart';
+import 'package:hermes_app/src/auth/auth_controller.dart';
+import 'package:hermes_app/src/profiles/chat_profiles.dart';
+import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
+import 'package:hermes_app/src/profiles/mac_profiles_page.dart';
+import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import '../support/fake_hermes_server.dart';
+import '../support/protected_catalog_auth.dart';
+
+void main() {
+  late FakeHermesServer server;
+  late ChatProfiles profiles;
+
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    server = FakeHermesServer()
+      ..on(
+        'GET',
+        '/api/profiles',
+        profileListBody([
+          profileRow(name: 'default', isDefault: true),
+          profileRow(name: 'work'),
+        ]),
+      )
+      ..on('GET', '/api/profiles/active', activeProfileBody(active: 'default'));
+    profiles = ChatProfiles(HermesProfilesRepository(server.client().raw));
+  });
+
+  Future<void> pumpPage(WidgetTester tester) async {
+    addTearDown(profiles.dispose);
+    tester.view
+      ..physicalSize = const Size(1200, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AuthController>(
+            create: (_) => ProtectedCatalogAuth(server),
+          ),
+          Provider<HermesRepositories?>.value(
+            value: HermesRepositories(server.client()),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildHermesLightTheme(platform: TargetPlatform.macOS),
+          home: MacProfilesPage(profiles: profiles),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Reads the list the way the page's owner does, outside the fake clock.
+  Future<void> readProfiles(WidgetTester tester) async {
+    await tester.runAsync(profiles.load);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a failed refresh keeps the rows and offers Retry', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await readProfiles(tester);
+    expect(find.text('Could not refresh the profiles.'), findsNothing);
+    expect(find.text('work'), findsOneWidget);
+
+    server.on('GET', '/api/profiles', {'detail': 'no'}, status: 500);
+    await readProfiles(tester);
+
+    expect(find.text('Could not refresh the profiles.'), findsOneWidget);
+    expect(find.text('work'), findsOneWidget);
+    final reads = server.requestsTo('GET', '/api/profiles').length;
+
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([
+        profileRow(name: 'default', isDefault: true),
+        profileRow(name: 'work'),
+      ]),
+    );
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {});
+    await tester.pumpAndSettle();
+
+    expect(server.requestsTo('GET', '/api/profiles').length, reads + 1);
+    expect(find.text('Could not refresh the profiles.'), findsNothing);
+  });
+
+  testWidgets('a chat profile that left the list selects one that is there', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await readProfiles(tester);
+    // The chat still names a profile the server no longer lists.
+    profiles.showing('travel');
+    await tester.pumpAndSettle();
+
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([profileRow(name: 'work')]),
+    );
+    await readProfiles(tester);
+
+    // The detail pane shows the profile that is still there, not nothing.
+    expect(find.text('/home/hermes/work'), findsOneWidget);
+  });
+}

@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../api/hermes_repositories.dart';
 import '../auth/auth_controller.dart';
 import '../messaging/messaging_screen.dart';
 import '../chat/gateway_connection_transport.dart';
+import '../widgets/app_banner.dart';
 import '../macos/mac_toolbar.dart';
 import '../mcp/mcp_servers_screen.dart';
 import '../memory/memory_destination.dart';
@@ -151,7 +153,12 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
     final names = [for (final p in _profiles.profiles) p.name];
     final selected = _selected;
     if (selected == null || !names.contains(selected)) {
-      final next = _profiles.current ?? names.firstOrNull;
+      final reported = _profiles.current;
+      // The chat still names a profile the list no longer has: the page would
+      // show nothing, so it takes one that is still there.
+      final next = reported != null && names.contains(reported)
+          ? reported
+          : names.firstOrNull;
       if (next != null) return _select(next);
     }
     if (mounted) setState(() {});
@@ -348,6 +355,18 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
               ),
             ],
           ),
+          if (_profiles.failed && profiles.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: AppBanner(
+                tone: AppBannerTone.error,
+                title: context.l10n.profilesRefreshFailed,
+                action: TextButton(
+                  onPressed: _profiles.load,
+                  child: Text(context.l10n.commonRetry),
+                ),
+              ),
+            ),
           Expanded(
             child: _profiles.failed && profiles.isEmpty
                 ? StateMessage(
