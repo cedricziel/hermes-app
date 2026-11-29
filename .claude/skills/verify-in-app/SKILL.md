@@ -939,9 +939,9 @@ Bash call. Once `$DIR` exists, only the `DIR=` and `export` lines are needed.
   `HERMES_WEB_DIST` the backend has no page.
 - `[mcp]` lets the dashboard test MCP servers. In zsh write `"${DIR}[mcp]"`;
   `"$DIR[mcp]"` is read as an array subscript and pip gets an empty path.
-- With `uv`, `uv venv --python 3.14` and `uv pip install -e` do the same as
-  the `venv` and `pip` lines. `openapi/README.md` has a from-source install
-  too.
+- With `uv`, `scripts/install-hermes-venv.sh "$DIR" "$DIR/.venv" --extra mcp`
+  does the same as the `venv` and `pip` lines, from the checkout's `uv.lock`.
+  `openapi/README.md` has a from-source install too.
 - To verify a newer Hermes, refresh both bundled contracts and their matching
   provenance files. The cache path follows their resolved revision. Keep
   latest-upstream experiments separate from the pinned advisory result.

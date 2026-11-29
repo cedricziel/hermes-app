@@ -17,6 +17,12 @@ PLUGIN = Path(__file__).resolve().parents[1]
 
 class MessengerTest(unittest.TestCase):
     def setUp(self):
+        # Hermes points TMPDIR/TMP/TEMP at <HERMES_HOME>/cache/scratch once a
+        # process knows its home. The previous test's home is gone by now, so
+        # the inherited scratch path would fail the first mkdtemp.
+        for key in ("TMPDIR", "TMP", "TEMP"):
+            os.environ.pop(key, None)
+        tempfile.tempdir = None
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         home_patch = patch.object(Path, "home", return_value=Path(self.temp.name))

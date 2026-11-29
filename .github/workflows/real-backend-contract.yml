@@ -91,23 +91,37 @@ jobs:
           path: ~/hermes-agent/hermes_cli/web_dist
           key: hermes-web-${{ steps.ref.outputs.sha }}
 
+      - name: Read the pinned tool versions
+        id: tools
+        run: |
+          python3 - <<'PY' >>"$GITHUB_OUTPUT"
+          import json, os, pathlib
+          lock = json.loads((pathlib.Path(os.environ["HOME"]) / "hermes-agent" / "pm" / "lock.json").read_text())
+          print(f"node={lock['packages']['node']['version']}")
+          print(f"pnpm={lock['packages']['pnpm']['version']}")
+          PY
+
       - uses: actions/setup-node@v7
         if: steps.web.outputs.cache-hit != 'true'
         with:
-          node-version: "24"
+          node-version: ${{ steps.tools.outputs.node }}
+
+      - uses: pnpm/action-setup@v4
+        if: steps.web.outputs.cache-hit != 'true'
+        with:
+          version: ${{ steps.tools.outputs.pnpm }}
 
       - name: Build the web UI
         if: steps.web.outputs.cache-hit != 'true'
         run: |
           cd "$HOME/hermes-agent"
-          # Hermes pins its package manager in pm/lock.json and refuses npm.
-          pin=$(python3 -c 'import json; print(json.load(open("pm/lock.json"))["packages"]["pnpm"]["version"])')
-          npm install -g "pnpm@$pin"
+          # Hermes pins Node and its package manager in pm/lock.json, and its
+          # root preinstall refuses npm.
           node scripts/build/node-deps.mjs --source . --workspace web
           node scripts/build/web.mjs
 
-      # Installing Hermes takes about ten seconds, and there is no lockfile
-      # here for a uv cache to key on.
+      # The checkout is a tarball outside the workspace, so the uv cache has no
+      # lockfile in the repository to key on here; installing takes seconds.
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: false

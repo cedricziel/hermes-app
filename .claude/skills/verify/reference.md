@@ -74,13 +74,18 @@ any of its processes survived.
 - **Hermes install.** `install-hermes.sh` checks the pinned revision is a
   40-hex commit id, takes a `flock` per revision (and fails without `flock`),
   and `git fetch`es that commit id, so git checks the tree against it. It then
-  builds the web UI (`npm ci` + `npm run build --workspace web`; the
-  dashboard injects its session token into that page) and deletes
-  `node_modules`. Note that `npm ci` runs the packages' install scripts, as
-  root in a container, exactly as CI runs them. Then `uv venv --python 3.14`
-  and `uv pip install -e .[mcp]`. A marker file marks a finished install; a
-  half-finished one is removed and redone. Older revisions under
-  `~/.cache/hermes-agent/` are not pruned; delete them by hand.
+  builds the web UI through upstream's own pinned-pnpm step
+  (`node scripts/build/node-deps.mjs --workspace web`, then
+  `node scripts/build/web.mjs`; the dashboard injects its session token into
+  that page) and deletes `node_modules`. Those steps run the packages'
+  install scripts, as root in a container, exactly as CI runs them; pnpm
+  `12` and Node `26` are what `pm/lock.json` and `.nvmrc` pin at the current
+  revision. Then `scripts/install-hermes-venv.sh` installs the checkout from
+  its own `uv.lock` into `.venv` (`uv sync --frozen`, so Hermes'
+  `[tool.uv]` overrides apply; `uv pip install -e` fails on the current
+  pins). A marker file marks a finished install; a half-finished one is
+  removed and redone. Older revisions under `~/.cache/hermes-agent/` are not
+  pruned; delete them by hand.
 - **Backends.** `start_backend` writes `config.yaml` into the run's home and
   calls `dev-backend.sh start` under `setsid` with `HERMES_DEV_STATE_DIR`,
   `HOME` and (for the app tier) the basic-auth env. `dev-backend.sh` waits for
