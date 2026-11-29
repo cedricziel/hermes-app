@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
+import 'package:hermes_app/src/skills/hermes_skills_hub_repository.dart';
 import 'package:hermes_app/src/skills/hermes_skills_repository.dart';
 import 'package:hermes_app/src/skills/skill_detail_screen.dart';
 import 'package:hermes_app/src/skills/skills_screen.dart';
@@ -45,8 +49,24 @@ void main() {
         'path': '/x',
       })
       ..on('PUT', '/api/skills/toggle', {'ok': true})
+      ..on('PUT', '/api/skills/lock', {'ok': true})
       ..on('PUT', '/api/skills/content', {'success': true})
       ..on('POST', '/api/skills', {'success': true})
+      ..on('GET', '/api/skills/hub/updates', {
+        'updates': [
+          {
+            'name': 'compose',
+            'identifier': 'github/compose',
+            'source': 'github',
+          },
+        ],
+      })
+      ..on('POST', '/api/skills/hub/update', {'pid': 2, 'name': 'up'})
+      ..on(
+        'GET',
+        '/api/actions/up/status',
+        jobStatusBody(name: 'up', pid: 2, exitCode: 1),
+      )
       ..on(
         'GET',
         '/api/profiles',
@@ -62,6 +82,7 @@ void main() {
     WidgetTester tester, {
     String? chatProfile = 'default',
     bool withProfiles = true,
+    bool withHub = false,
     ValueChanged<String?>? onPopped,
     Locale? locale,
   }) async {
@@ -82,6 +103,9 @@ void main() {
                   MaterialPageRoute(
                     builder: (_) => SkillsScreen(
                       repository: HermesSkillsRepository(server.client().raw),
+                      hubRepository: withHub
+                          ? HermesSkillsHubRepository(server.client().raw)
+                          : null,
                       profiles: withProfiles
                           ? HermesProfilesRepository(server.client().raw)
                           : null,
@@ -268,6 +292,79 @@ void main() {
     });
   });
 
+  group('hub updates', () {
+    Future<void> openUpdates(WidgetTester tester) async {
+      await pumpSkills(tester, withHub: true);
+      final row = find.text('Check for updates');
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('checks the hub and lists what is behind', (tester) async {
+      await openUpdates(tester);
+
+      await tester.tap(find.text('Check for updates'));
+      await tester.pumpAndSettle();
+
+      expect(
+        server
+            .requestsTo('GET', '/api/skills/hub/updates')
+            .single
+            .queryParameters,
+        {'profile': 'default'},
+      );
+      expect(find.text('1 update available'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('skill-update-compose')),
+        findsOneWidget,
+      );
+      expect(find.text('From github'), findsOneWidget);
+      expect(find.text('Update all'), findsOneWidget);
+    });
+
+    testWidgets('a check in flight says so', (tester) async {
+      final gate = Completer<FakeResponse>();
+      server.onRequest('GET', '/api/skills/hub/updates', (_) => gate.future);
+      await openUpdates(tester);
+
+      await tester.tap(find.text('Check for updates'));
+      await tester.pump();
+
+      expect(find.text('Checking for updates…'), findsOneWidget);
+      gate.complete((status: 200, body: {'updates': []}));
+      await tester.pumpAndSettle();
+      expect(find.text('Up to date'), findsOneWidget);
+      expect(find.text('Check again'), findsOneWidget);
+    });
+
+    testWidgets('Update all starts the job for the profile', (tester) async {
+      await openUpdates(tester);
+      await tester.tap(find.text('Check for updates'));
+      await tester.pumpAndSettle();
+
+      final update = find.text('Update all');
+      await tester.ensureVisible(update);
+      await tester.tap(update);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        jsonBody(server.requestsTo('POST', '/api/skills/hub/update').single),
+        {'profile': 'default'},
+      );
+    });
+
+    testWidgets('a failed check offers Retry', (tester) async {
+      server.on('GET', '/api/skills/hub/updates', {'detail': 'x'}, status: 502);
+      await openUpdates(tester);
+
+      await tester.tap(find.text('Check for updates'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not check for updates'), findsOneWidget);
+    });
+  });
+
   group('German', () {
     const de = Locale('de');
 
@@ -362,6 +459,49 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('the lock switch and its failure are German', (tester) async {
+      server.on('PUT', '/api/skills/lock', {'detail': 'x'}, status: 500);
+      await pumpSkills(tester, locale: de);
+      await tester.tap(find.text('pr-review'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gesperrt'), findsOneWidget);
+      expect(
+        find.text(
+          'Der Agent kann diesen Skill nicht mehr bearbeiten. Deine eigenen '
+          'Änderungen bleiben möglich.',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('skill-lock')),
+          matching: find.byType(Switch),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Die Sperre von pr-review konnte nicht geändert werden'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the hub updates section is German', (tester) async {
+      await pumpSkills(tester, withHub: true, locale: de);
+
+      final check = find.text('Nach Updates suchen');
+      await tester.ensureVisible(check);
+      await tester.pumpAndSettle();
+      await tester.tap(check);
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 Update verfügbar'), findsOneWidget);
+      expect(find.text('Von github'), findsOneWidget);
+      expect(find.text('Alle aktualisieren'), findsOneWidget);
+    });
   });
 
   group('profile picker', () {
@@ -434,7 +574,8 @@ void main() {
       expect(find.text('Ask agent to delete'), findsNothing);
       expect(
         find.text(
-          'Bundled and hub skills can only be switched on or off here.',
+          'Bundled and hub skills can be switched on or off, or locked '
+          'against agent edits, here.',
         ),
         findsOneWidget,
       );
@@ -448,8 +589,66 @@ void main() {
       await openSkill(tester, 'pr-review');
 
       expect(find.text('Could not load this skill'), findsOneWidget);
-      expect(find.byType(Switch), findsOneWidget);
+      expect(find.byType(Switch), findsNWidgets(2));
       expect(find.text('Retry'), findsOneWidget);
+    });
+
+    testWidgets('a lock switch says the agent may not edit it', (tester) async {
+      await pumpSkills(tester);
+      await openSkill(tester, 'pr-review');
+
+      expect(find.text('Locked'), findsOneWidget);
+      expect(
+        find.text(
+          'The agent can no longer edit this skill. Your own edits still work.',
+        ),
+        findsOneWidget,
+      );
+      final lock = find.descendant(
+        of: find.byKey(const ValueKey('skill-lock')),
+        matching: find.byType(Switch),
+      );
+      expect(tester.widget<Switch>(lock).value, isFalse);
+
+      await tester.tap(lock);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Switch>(lock).value, isTrue);
+      expect(jsonBody(server.requestsTo('PUT', '/api/skills/lock').single), {
+        'name': 'pr-review',
+        'locked': true,
+        'profile': 'default',
+      });
+    });
+
+    testWidgets('a refused lock goes back and says so', (tester) async {
+      server.on('PUT', '/api/skills/lock', {
+        'detail': 'skills/.usage.json is damaged',
+      }, status: 500);
+      await pumpSkills(tester);
+      await openSkill(tester, 'pr-review');
+
+      final lock = find.descendant(
+        of: find.byKey(const ValueKey('skill-lock')),
+        matching: find.byType(Switch),
+      );
+      await tester.tap(lock);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Switch>(lock).value, isFalse);
+      expect(
+        find.text('Could not change the lock on pr-review'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a locked skill is marked in the list', (tester) async {
+      server.on('GET', '/api/skills', [
+        skillRow(name: 'pr-review', provenance: 'agent', locked: true),
+      ]);
+      await pumpSkills(tester);
+
+      expect(find.textContaining('Locked'), findsOneWidget);
     });
 
     testWidgets('asking to delete pops with a drafted message', (tester) async {

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../widgets/grouped_list.dart';
 import '../widgets/settings_scaffold.dart';
 import 'widgets/skill_detail_actions.dart';
@@ -157,7 +158,10 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
           contentReady: _content != null,
           canUninstall: skill.source == SkillSource.hub && widget.hub != null,
           busy: widget.hub?.busy ?? false,
+          locked: skill.locked,
+          locking: widget.controller.locking,
           onToggle: (value) => _toggle(skill, value),
+          onLock: (value) => _setLocked(skill, value),
           onEdit: _edit,
           onAskDelete: _askDelete,
           onUninstall: _uninstall,
@@ -197,6 +201,15 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Could not change ${skill.name}')));
+    }
+  }
+
+  Future<void> _setLocked(HermesSkill skill, bool locked) async {
+    final ok = await widget.controller.setLocked(skill.name, locked);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.skillsLockFailed(skill.name))),
+      );
     }
   }
 }

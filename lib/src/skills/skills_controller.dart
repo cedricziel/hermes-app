@@ -69,6 +69,15 @@ class SkillsController extends ChangeNotifier with SafeNotifier {
   int _toggleCount = 0;
   int _profileEpoch = 0;
 
+  /// The lock write runs one at a time, across skills and profiles: the server
+  /// keeps every lock in one record, so overlapping writes could lose one.
+  Future<void> _lockQueue = Future.value();
+  String? _pendingLock;
+  bool? _pendingLockValue;
+  int _lockTap = 0;
+  final _lockConfirmed = <String, bool>{};
+  final _settledLocked = <String, (bool, int)>{};
+
   SkillsStatus get status => _status;
   String? get profile => _profile;
   String get query => _query;
@@ -76,6 +85,11 @@ class SkillsController extends ChangeNotifier with SafeNotifier {
   bool get hasSkills => _skills.isNotEmpty;
   int get skillCount => _skills.length;
   bool get hasHubSkills => _skills.any((s) => s.source == SkillSource.hub);
+  bool get locking => _pendingLock != null;
+
+  /// Bumped by every load; a change-invalidation read captures it so a newer
+  /// load is never replaced by an older answer.
+  int get generation => _generation;
 
   /// The profiles to pick from; empty when they could not be loaded.
   List<HermesProfile> get availableProfiles => _profiles;
@@ -154,7 +168,7 @@ class SkillsController extends ChangeNotifier with SafeNotifier {
     try {
       final skills = await repository.list(profile: _profile);
       if (generation != _generation) return;
-      _skills = _withPendingToggles(skills, generation);
+      _skills = _withPendingWrites(skills, generation);
       _status = SkillsStatus.ready;
     } on SkillsUnsupported {
       if (generation != _generation) return;
@@ -190,6 +204,10 @@ class SkillsController extends ChangeNotifier with SafeNotifier {
     _pending.clear();
     _confirmedAt.clear();
     _settled.clear();
+    _settledLocked.clear();
+    _lockConfirmed.clear();
+    _pendingLock = null;
+    _pendingLockValue = null;
     _succeeded.clear();
     return load();
   }
@@ -243,15 +261,72 @@ class SkillsController extends ChangeNotifier with SafeNotifier {
     return done;
   }
 
-  /// A reload that lands while taps are in flight must not undo them on
+  /// Locks the skill against agent edits at once and tells the server; goes
+  /// back to the last value the server confirmed and returns false on failure.
+  /// Writes are sent one at a time.
+  Future<bool> setLocked(String name, bool locked) {
+    final current = skill(name)?.locked;
+    if (current == null) return Future.value(false);
+    if (current == locked) return Future.value(true);
+    final profile = _profile;
+    final epoch = _profileEpoch;
+    final tap = ++_lockTap;
+    _lockConfirmed.putIfAbsent(name, () => current);
+    _settledLocked.remove(name);
+    _pendingLock = name;
+    _pendingLockValue = locked;
+    _setLocked(name, locked);
+    late final Future<bool> done;
+    done = _lockQueue.then((_) async {
+      var ok = false;
+      try {
+        await repository.setLocked(name, locked, profile: profile);
+        _log('lock', 'ok');
+        ok = true;
+      } on Object {
+        _log('lock', 'error');
+      }
+      // A write made for another profile says nothing about this one.
+      if (epoch != _profileEpoch || disposed) return ok;
+      if (ok) _lockConfirmed[name] = locked;
+      if (_lockTap != tap) return ok;
+      _pendingLock = null;
+      _pendingLockValue = null;
+      if (ok) {
+        _settledLocked[name] = (locked, _generation);
+      } else {
+        _setLocked(name, _lockConfirmed.remove(name) ?? current);
+        notifyListeners();
+      }
+      return ok;
+    });
+    _lockQueue = done.then((_) {}, onError: (_) {});
+    return done;
+  }
+
+  /// Applies a catalog read from a change signal, keeping filters, selection
+  /// and any write in flight. The caller checks the profile and generation.
+  void applyInvalidated(List<HermesSkill> skills, {required int generation}) {
+    _skills = _withPendingWrites(skills, generation);
+    _status = SkillsStatus.ready;
+    notifyListeners();
+  }
+
+  /// A reload that lands while writes are in flight must not undo them on
   /// screen. What it read becomes the value a failed tap goes back to, unless
   /// the reload started before a write was confirmed and so may be stale.
-  List<HermesSkill> _withPendingToggles(
+  List<HermesSkill> _withPendingWrites(
     List<HermesSkill> skills,
     int generation,
   ) {
     _settled.removeWhere((_, s) => generation > s.$2);
-    if (_pending.isEmpty && _settled.isEmpty) return skills;
+    _settledLocked.removeWhere((_, s) => generation > s.$2);
+    if (_pending.isEmpty &&
+        _settled.isEmpty &&
+        _pendingLock == null &&
+        _settledLocked.isEmpty) {
+      return skills;
+    }
     for (final s in skills) {
       if (_pending.containsKey(s.name) &&
           generation > (_confirmedAt[s.name] ?? -1)) {
@@ -260,11 +335,16 @@ class SkillsController extends ChangeNotifier with SafeNotifier {
     }
     return [
       for (final s in skills)
-        _pending.containsKey(s.name)
-            ? s.copyWith(enabled: _pending[s.name])
-            : _settled.containsKey(s.name)
-            ? s.copyWith(enabled: _settled[s.name]!.$1)
-            : s,
+        s.copyWith(
+          enabled: _pending.containsKey(s.name)
+              ? _pending[s.name]
+              : _settled.containsKey(s.name)
+              ? _settled[s.name]!.$1
+              : null,
+          locked: s.name == _pendingLock
+              ? _pendingLockValue
+              : _settledLocked[s.name]?.$1,
+        ),
     ];
   }
 
@@ -272,6 +352,13 @@ class SkillsController extends ChangeNotifier with SafeNotifier {
     _skills = [
       for (final s in _skills)
         s.name == name ? s.copyWith(enabled: enabled) : s,
+    ];
+    notifyListeners();
+  }
+
+  void _setLocked(String name, bool locked) {
+    _skills = [
+      for (final s in _skills) s.name == name ? s.copyWith(locked: locked) : s,
     ];
     notifyListeners();
   }

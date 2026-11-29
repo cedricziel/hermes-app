@@ -96,7 +96,7 @@ const notifications = <String, (Use, String)>{
     'scoped stored-session invalidation hint',
   ),
   'cron.changed': (Use.transport, 'scoped schedules invalidation hint'),
-  'skills.changed': (Use.gap, 'skills catalog invalidation hint'),
+  'skills.changed': (Use.transport, 'skills catalog invalidation hint'),
   'platforms.changed': (Use.transport, 'scoped messaging invalidation hint'),
   'pairing.changed': (Use.transport, 'known pairing invalidation hint'),
   'projects.changed': (Use.notForThisApp, 'desktop projects'),

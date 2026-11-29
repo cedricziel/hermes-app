@@ -212,6 +212,52 @@ void main() {
   });
 
   group('jobs', () {
+    test('updates lists the skills behind, for the profile', () async {
+      server.on('GET', '/api/skills/hub/updates', {
+        'updates': [
+          {
+            'name': 'compose',
+            'identifier': 'github/compose',
+            'source': 'github',
+          },
+          {'name': 'bare'},
+          {'name': ''},
+          {'identifier': 'x/y'},
+        ],
+      });
+
+      final updates = await repository.updates(profile: 'work');
+
+      expect(updates.map((u) => u.name), ['compose', 'bare']);
+      expect(updates.first.identifier, 'github/compose');
+      expect(updates.first.source, 'github');
+      expect(updates.last.source, '');
+      expect(
+        server
+            .requestsTo('GET', '/api/skills/hub/updates')
+            .single
+            .queryParameters,
+        {'profile': 'work'},
+      );
+    });
+
+    test('an envelope that is not a map gives no updates', () async {
+      server.on('GET', '/api/skills/hub/updates', <Object?>[]);
+
+      expect(await repository.updates(), isEmpty);
+    });
+
+    test('a bare 404 means the server has no update route', () async {
+      expect(repository.updates(), throwsA(isA<SkillsUnsupported>()));
+    });
+
+    test('a detailed 404 stays a rejection', () async {
+      server.on('GET', '/api/skills/hub/updates', {
+        'detail': 'Profile not found',
+      }, status: 404);
+
+      expect(repository.updates(), throwsA(isA<SkillsRejected>()));
+    });
     test(
       'install names the job and sends the identifier and profile',
       () async {

@@ -402,6 +402,7 @@ Map<String, Object?> skillRow({
   bool enabled = true,
   int usage = 0,
   String provenance = 'bundled',
+  bool? locked,
 }) => {
   'name': name,
   'description': description,
@@ -409,6 +410,7 @@ Map<String, Object?> skillRow({
   'enabled': enabled,
   'usage': usage,
   'provenance': provenance,
+  'locked': ?locked,
 };
 
 /// A hub skill as `/api/skills/hub/*` serialises it.

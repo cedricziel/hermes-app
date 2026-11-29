@@ -344,8 +344,13 @@ extension _ChatScreenNavigation on _ChatScreenState {
     _closeDrawerIfNarrow();
     final draft = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (_) =>
-            SkillsScreen(repository: _skills, chatProfile: _chat.profile),
+        builder: (_) => SkillsScreen(
+          repository: _skills,
+          chatProfile: _chat.profile,
+          changeSource: _chat.transport is GatewayConnectionTransport
+              ? _chat.transport as GatewayConnectionTransport
+              : null,
+        ),
       ),
     );
     if (draft == null || !mounted) return;

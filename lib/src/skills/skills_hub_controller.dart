@@ -49,8 +49,14 @@ class SkillsHubController extends ChangeNotifier with SafeNotifier {
   String _source = allSources;
   int _loadGeneration = 0;
   int _searchGeneration = 0;
+  int _updateCheckGeneration = 0;
   Timer? _timer;
   SkillJob? _job;
+  List<SkillHubUpdate> _updates = const [];
+  bool _checkingUpdates = false;
+  bool _updatesFailed = false;
+  bool _updatesChecked = false;
+  bool _updatesSupported = true;
 
   /// Whether a job sheet is on screen, which says the outcome itself.
   bool sheetOpen = false;
@@ -70,6 +76,18 @@ class SkillsHubController extends ChangeNotifier with SafeNotifier {
   List<String> get timedOut => _results?.timedOut ?? const [];
   SkillJob? get job => _job;
   bool get busy => _job?.running ?? false;
+
+  /// Hub-installed skills with an upstream update from the last check.
+  List<SkillHubUpdate> get updates => _updates;
+  bool get checkingUpdates => _checkingUpdates;
+  bool get updatesFailed => _updatesFailed;
+
+  /// Whether a check has answered; tells "up to date" from "not checked yet".
+  bool get updatesChecked => _updatesChecked;
+
+  /// False when the server predates the update-check route; the check row
+  /// hides and the update job stays available.
+  bool get updatesSupported => _updatesSupported;
 
   bool get isSearch => _query.trim().isNotEmpty;
 
@@ -117,9 +135,15 @@ class SkillsHubController extends ChangeNotifier with SafeNotifier {
   /// The profile changed: what was shown belongs to the other one.
   Future<void> reset() {
     _searchGeneration++;
+    _updateCheckGeneration++;
     _searching = false;
     _results = null;
     _overview = const HubOverview();
+    _updates = const [];
+    _checkingUpdates = false;
+    _updatesFailed = false;
+    _updatesChecked = false;
+    _updatesSupported = true;
     return load();
   }
 
@@ -195,6 +219,40 @@ class SkillsHubController extends ChangeNotifier with SafeNotifier {
     };
   }
 
+  /// Reads which hub-installed skills have an upstream update. Slow, so it is
+  /// only ever started by the user, one at a time.
+  Future<void> checkForUpdates() async {
+    if (_checkingUpdates || busy || !_updatesSupported) return;
+    final generation = ++_updateCheckGeneration;
+    final profile = skills.profile;
+    _checkingUpdates = true;
+    _updatesFailed = false;
+    notifyListeners();
+    try {
+      final updates = await repository.updates(profile: profile);
+      if (generation != _updateCheckGeneration || disposed) return;
+      _updates = updates;
+      _updatesChecked = true;
+      _log({
+        'op': 'check_updates',
+        'result': updates.isEmpty ? 'none' : 'found',
+      });
+    } on SkillsUnsupported {
+      if (generation != _updateCheckGeneration || disposed) return;
+      _updates = const [];
+      _updatesSupported = false;
+      _updatesFailed = false;
+      _log({'op': 'check_updates', 'result': 'unsupported'});
+    } on Object catch (e, stack) {
+      reportBug(e, stack, 'the skills hub updates');
+      if (generation != _updateCheckGeneration || disposed) return;
+      _updatesFailed = true;
+      _log({'op': 'check_updates', 'result': 'failed'});
+    }
+    _checkingUpdates = false;
+    notifyListeners();
+  }
+
   /// Starts installing [skill]; null, and nothing sent, unless the scan
   /// permits it and no other job is running.
   SkillJob? install(HubSkill skill, HubScan? scan, {bool confirmed = false}) {
@@ -265,6 +323,10 @@ class SkillsHubController extends ChangeNotifier with SafeNotifier {
       },
     });
     if (skills.disposed) return;
+    if (job.state == JobState.succeeded && op == 'update') {
+      _updates = const [];
+      _updatesChecked = true;
+    }
     await Future.wait([skills.load(quiet: true), load(quiet: true)]);
     notifyListeners();
   }

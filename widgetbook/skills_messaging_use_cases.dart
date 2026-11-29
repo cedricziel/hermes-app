@@ -278,6 +278,8 @@ WidgetbookNode skillsMessagingNode() => WidgetbookFolder(
       useCases: [
         for (final state in [
           'Agent',
+          'Locked',
+          'Locking',
           'Loading content',
           'Bundled',
           'Hub',
@@ -288,11 +290,18 @@ WidgetbookNode skillsMessagingNode() => WidgetbookFolder(
             (_) => frame(
               SkillDetailActions(
                 enabled: true,
-                editable: state == 'Agent' || state == 'Loading content',
+                editable:
+                    state == 'Agent' ||
+                    state == 'Locked' ||
+                    state == 'Locking' ||
+                    state == 'Loading content',
                 contentReady: state != 'Loading content',
                 canUninstall: state == 'Hub' || state == 'Hub busy',
                 busy: state == 'Hub busy',
+                locked: state == 'Locked' || state == 'Locking',
+                locking: state == 'Locking',
                 onToggle: (_) {},
+                onLock: (_) {},
                 onEdit: () {},
                 onAskDelete: () {},
                 onUninstall: () {},
@@ -312,7 +321,7 @@ WidgetbookNode skillsMessagingNode() => WidgetbookFolder(
               child: MediaQuery(
                 data: MediaQuery.of(context)
                     .copyWith(textScaler: TextScaler.linear(scale)),
-                child: frame(SkillUpdatesSection(onPressed: () {})),
+                child: frame(SkillUpdatesSection(onCheck: () {})),
               ),
             ),
           ),

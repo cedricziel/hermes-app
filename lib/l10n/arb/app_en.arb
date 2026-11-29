@@ -9904,6 +9904,29 @@
   "@skillsJobFailedFallback": {
     "description": "Outcome line of a finished skill job that failed and has no error text."
   },
+  "skillsLimitedSkillFooter": "Bundled and hub skills can be switched on or off, or locked against agent edits, here.",
+  "@skillsLimitedSkillFooter": {
+    "description": "Footer of a bundled or hub skill's actions: what this page can change about a skill the agent did not write."
+  },
+  "skillsLockFailed": "Could not change the lock on {name}",
+  "@skillsLockFailed": {
+    "description": "Snackbar when locking or unlocking a skill failed. {name} is the skill.",
+    "placeholders": {
+      "name": {"type": "String", "example": "pr-review"}
+    }
+  },
+  "skillsLockSubtitle": "The agent can no longer edit this skill. Your own edits still work.",
+  "@skillsLockSubtitle": {
+    "description": "Subtitle of the lock switch on a skill's detail page."
+  },
+  "skillsLockTitle": "Locked",
+  "@skillsLockTitle": {
+    "description": "Title of the lock switch on a skill's detail page."
+  },
+  "skillsLockedInList": "Locked",
+  "@skillsLockedInList": {
+    "description": "Part of an installed skill's subtitle when the agent may not edit it."
+  },
   "skillsScanBlocked": "Blocked",
   "@skillsScanBlocked": {
     "description": "Verdict line of the security scan of a hub skill when the server blocks the install."
@@ -10049,6 +10072,53 @@
   "skillsTrustTrusted": "Trusted",
   "@skillsTrustTrusted": {
     "description": "Trust badge of a hub skill from a publisher Hermes trusts; also the word before a hub skill's description. Keep it short."
+  },
+
+  "skillsUpdatesAvailable": "{count, plural, =1{1 update available} other{{count} updates available}}",
+  "@skillsUpdatesAvailable": {
+    "description": "Header of the hub updates section on the Installed tab.",
+    "placeholders": {
+      "count": {"type": "int", "example": "2"}
+    }
+  },
+  "skillsUpdatesCheck": "Check for updates",
+  "@skillsUpdatesCheck": {
+    "description": "Row that reads which hub-installed skills have an upstream update."
+  },
+  "skillsUpdatesCheckAgain": "Check again",
+  "@skillsUpdatesCheckAgain": {
+    "description": "Row that runs the update check once more after the hub skills were up to date."
+  },
+  "skillsUpdatesCheckFailed": "Could not check for updates",
+  "@skillsUpdatesCheckFailed": {
+    "description": "Row shown when the hub update check failed; tapping retries."
+  },
+  "skillsUpdatesChecking": "Checking for updates…",
+  "@skillsUpdatesChecking": {
+    "description": "Row shown while the hub update check runs."
+  },
+  "skillsUpdatesFooter": "Updates the skills installed from the hub. Hermes applies the changes on the server.",
+  "@skillsUpdatesFooter": {
+    "description": "Footer under the hub updates section."
+  },
+  "skillsUpdatesFrom": "From {source}",
+  "@skillsUpdatesFrom": {
+    "description": "Source of one skill with an upstream update. {source} is the hub source id, for example github.",
+    "placeholders": {
+      "source": {"type": "String", "example": "github"}
+    }
+  },
+  "skillsUpdatesHubTitle": "Hub skills",
+  "@skillsUpdatesHubTitle": {
+    "description": "Title of the hub updates row on a Mac, beside its bordered button."
+  },
+  "skillsUpdatesUpToDate": "Up to date",
+  "@skillsUpdatesUpToDate": {
+    "description": "Row saying the last hub update check found nothing behind."
+  },
+  "skillsUpdatesUpdateAll": "Update all",
+  "@skillsUpdatesUpdateAll": {
+    "description": "Row that starts the hub update job for every hub skill with an update."
   },
 
   "@@x-area-spotlight": "",

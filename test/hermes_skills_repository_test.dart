@@ -37,9 +37,23 @@ void main() {
       expect(skills[1].editable, isTrue);
       expect(skills[2].source, SkillSource.hub);
       expect(skills[2].editable, isFalse);
+      expect(skills.every((s) => !s.locked), isTrue);
       expect(server.requestsTo('GET', '/api/skills').single.queryParameters, {
         'profile': 'work',
       });
+    });
+
+    test('a locked row is locked; a missing or odd flag is not', () async {
+      server.on('GET', '/api/skills', [
+        {...skillRow(name: 'locked'), 'locked': true},
+        {...skillRow(name: 'unlocked'), 'locked': false},
+        {...skillRow(name: 'missing'), 'locked': null},
+        {...skillRow(name: 'odd'), 'locked': 'yes'},
+      ]);
+
+      final skills = await repository.list();
+
+      expect(skills.map((s) => s.locked), [true, false, false, false]);
     });
 
     test(
@@ -116,6 +130,35 @@ void main() {
       'enabled': false,
       'profile': 'work',
     });
+  });
+
+  test('setLocked sends the name, the flag and the profile', () async {
+    server.on('PUT', '/api/skills/lock', {'ok': true});
+
+    await repository.setLocked('pr', true, profile: 'work');
+
+    expect(jsonBody(server.requestsTo('PUT', '/api/skills/lock').single), {
+      'name': 'pr',
+      'locked': true,
+      'profile': 'work',
+    });
+  });
+
+  test('a refused lock carries the dashboard\'s reason', () async {
+    server.on('PUT', '/api/skills/lock', {
+      'detail': 'skills/.usage.json is damaged',
+    }, status: 500);
+
+    expect(
+      repository.setLocked('pr', true),
+      throwsA(
+        isA<SkillsRejected>().having(
+          (e) => e.message,
+          'message',
+          'skills/.usage.json is damaged',
+        ),
+      ),
+    );
   });
 
   group('save', () {

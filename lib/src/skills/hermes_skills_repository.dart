@@ -12,6 +12,7 @@ class HermesSkill {
     this.enabled = true,
     this.usage = 0,
     this.source = SkillSource.bundled,
+    this.locked = false,
   });
 
   final String name;
@@ -21,15 +22,19 @@ class HermesSkill {
   final int usage;
   final SkillSource source;
 
+  /// Whether the agent may edit the skill. The user's own edits stay allowed.
+  final bool locked;
+
   bool get editable => source == SkillSource.agent;
 
-  HermesSkill copyWith({bool? enabled}) => HermesSkill(
+  HermesSkill copyWith({bool? enabled, bool? locked}) => HermesSkill(
     name: name,
     description: description,
     category: category,
     enabled: enabled ?? this.enabled,
     usage: usage,
     source: source,
+    locked: locked ?? this.locked,
   );
 }
 
@@ -76,6 +81,10 @@ class HermesSkillsRepository {
             category: row['category'] as String? ?? '',
             enabled: row['enabled'] as bool? ?? true,
             usage: (row['usage'] as num?)?.toInt() ?? 0,
+            locked: switch (row['locked']) {
+              final bool value => value,
+              _ => false,
+            },
             source: switch (row['provenance']) {
               'hub' => SkillSource.hub,
               'agent' => SkillSource.agent,
@@ -101,6 +110,14 @@ class HermesSkillsRepository {
       skillToggle: SkillToggle(name: name, enabled: enabled, profile: profile),
     );
   }
+
+  /// Locks the skill against agent edits; the user's own edits stay allowed.
+  Future<void> setLocked(String name, bool locked, {String? profile}) =>
+      _lockWriting(
+        () => _api.lockSkillApiSkillsLockPut(
+          skillLock: SkillLock(name: name, locked: locked, profile: profile),
+        ),
+      );
 
   Future<void> save(String name, String content, {String? profile}) => _writing(
     () => _api.updateSkillContentApiSkillsContentPut(
@@ -137,6 +154,23 @@ class HermesSkillsRepository {
       final detail = switch (e.response) {
         Response(statusCode: final int code, data: {'detail': final String d})
             when code >= 400 && code < 500 =>
+          d,
+        _ => null,
+      };
+      if (detail != null) throw SkillsRejected(detail);
+      rethrow;
+    }
+  }
+
+  /// A lock that cannot be saved answers 500 with the reason ("usage.json is
+  /// damaged or not writable"), which is worth showing.
+  Future<void> _lockWriting(Future<Object?> Function() call) async {
+    try {
+      await call();
+    } on DioException catch (e) {
+      final detail = switch (e.response) {
+        Response(statusCode: final int code, data: {'detail': final String d})
+            when code >= 400 && code < 600 =>
           d,
         _ => null,
       };
