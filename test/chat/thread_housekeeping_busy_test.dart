@@ -35,8 +35,12 @@ void main() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
     server = FakeHermesServer()
-      ..on('DELETE', '/api/sessions/s1', {'detail': 'busy'}, status: 409)
-      ..on('PATCH', '/api/sessions/s1', {'detail': 'busy'}, status: 409);
+      ..on('DELETE', '/api/sessions/s1', {
+        'detail': 'session_busy',
+      }, status: 409)
+      ..on('PATCH', '/api/sessions/s1', {
+        'detail': 'session_busy',
+      }, status: 409);
     thread = ChatThread(
       id: 's1',
       title: 'Plan',
@@ -98,6 +102,47 @@ void main() {
       await housekeeping(withBusy: false).delete(thread);
 
       expect(reported, ['Could not delete this chat']);
+    });
+
+    test('a refusal waiting never clears is not the busy notice', () async {
+      server.on('PATCH', '/api/sessions/s1', {
+        'detail': 'revision_conflict',
+      }, status: 409);
+
+      await housekeeping(withBusy: true).setPinned(thread, true);
+
+      expect(busy, 0);
+      expect(reported, ['Could not pin this chat']);
+      expect(thread.pinned, isFalse);
+    });
+  });
+
+  group('the mutation fence', () {
+    test('a second action names the revision the first left', () async {
+      var calls = 0;
+      server.onRequest('PATCH', '/api/sessions/s1', (request) {
+        calls++;
+        return calls == 1
+            ? (
+                status: 200,
+                body: {'ok': true, 'revision': 6, 'execution_generation': 1},
+              )
+            : (status: 200, body: sessionPatchBody(flags: {'pinned': false}));
+      });
+      thread
+        ..runtimeRevision = 5
+        ..runtimeGeneration = 1;
+      final chats = housekeeping(withBusy: true);
+
+      await chats.setPinned(thread, true);
+      expect(thread.runtimeRevision, 6);
+
+      await chats.setPinned(thread, false);
+      expect(
+        (jsonBody(server.requestsTo('PATCH', '/api/sessions/s1').last)
+            as Map)['expected_revision'],
+        6,
+      );
     });
   });
 

@@ -313,6 +313,11 @@ void main() {
       } on DioException catch (error) {
         if (!isUninitializedStore(error)) rethrow;
       }
+      if (sent.isEmpty) {
+        // The fresh profile's store has no rows to order; the window above
+        // already read as empty.
+        return;
+      }
       expect(sent, [...sent]..sort(), reason: 'the server sends oldest first');
     });
 
@@ -7878,10 +7883,11 @@ $extra''',
             greaterThanOrEqualTo(1),
           );
 
-          // The focus reaches the summarizer: one model call with no tools.
-          // 0.23 keeps its instructions in the system message, so the call's
-          // own text no longer names them.
-          expect(control.sideCalls, isNotEmpty);
+          // The focus reaches the summarizer, whose instructions carry it.
+          expect(
+            control.sideSystem.any((s) => s.contains('the garden notes')),
+            isTrue,
+          );
           // Hermes pins `compressing`, reports its own compaction progress
           // and ends with a plain `status` whose text is `ready`.
           final statuses = [
@@ -8375,6 +8381,10 @@ class _ScriptControl {
   /// The first 200 characters of the last message of each request that
   /// carried no tools, in order.
   final sideCalls = <String>[];
+
+  /// The system message of each side call, where 0.23 keeps the summarizer's
+  /// instructions (the focus topic among them).
+  final sideSystem = <String>[];
 }
 
 /// An OpenAI-compatible model that answers a prompt containing "Clean up"
@@ -8459,6 +8469,12 @@ Future<HttpServer> _serveScriptedModel({
           ? lastText.substring(0, 200)
           : lastText;
       control?.sideCalls.add(head);
+      control?.sideSystem.add(
+        messages
+            .where((m) => m['role'] == 'system')
+            .map((m) => jsonEncode(m['content']))
+            .join('\n'),
+      );
       if (control != null && control.summaryDelay > Duration.zero) {
         await Future<void>.delayed(control.summaryDelay);
       }

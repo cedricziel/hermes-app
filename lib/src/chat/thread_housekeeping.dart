@@ -158,8 +158,11 @@ class ThreadHousekeeping {
         if (!current()) return;
         // An empty title clears the name; what shows then is not one.
         thread
-          ..title = stored
-          ..named = stored.trim().isNotEmpty;
+          ..title = stored.title
+          ..named = stored.title.trim().isNotEmpty
+          ..runtimeRevision = stored.written.revision ?? thread.runtimeRevision
+          ..runtimeGeneration =
+              stored.written.generation ?? thread.runtimeGeneration;
       } on Object catch (error, stack) {
         reportChatBug(error, stack, 'a chat rename');
         if (!current()) return;
@@ -171,31 +174,36 @@ class ThreadHousekeeping {
     });
   }
 
-  Future<void> setPinned(ChatThread thread, bool pinned) =>
-      _guarded(thread, (profile, current) async {
-        thread.pinned = pinned;
-        _sort();
-        changed();
-        if (!current()) return;
-        try {
-          await repository.setPinned(
-            thread.id,
-            pinned,
-            profile: profile,
-            revision: thread.runtimeRevision,
-            generation: thread.runtimeGeneration,
-          );
-        } on Object catch (error, stack) {
-          reportChatBug(error, stack, 'a chat pin');
-          if (!current()) return;
-          thread.pinned = !pinned;
-          _sort();
-          _fail(
-            pinned ? 'Could not pin this chat' : 'Could not unpin this chat',
-            error,
-          );
-        }
-      });
+  Future<void> setPinned(ChatThread thread, bool pinned) => _guarded(thread, (
+    profile,
+    current,
+  ) async {
+    thread.pinned = pinned;
+    _sort();
+    changed();
+    if (!current()) return;
+    try {
+      final written = await repository.setPinned(
+        thread.id,
+        pinned,
+        profile: profile,
+        revision: thread.runtimeRevision,
+        generation: thread.runtimeGeneration,
+      );
+      thread
+        ..runtimeRevision = written.revision ?? thread.runtimeRevision
+        ..runtimeGeneration = written.generation ?? thread.runtimeGeneration;
+    } on Object catch (error, stack) {
+      reportChatBug(error, stack, 'a chat pin');
+      if (!current()) return;
+      thread.pinned = !pinned;
+      _sort();
+      _fail(
+        pinned ? 'Could not pin this chat' : 'Could not unpin this chat',
+        error,
+      );
+    }
+  });
 
   Future<void> archive(
     ChatThread thread, {
@@ -206,16 +214,17 @@ class ThreadHousekeeping {
       report('Use Retire Bot Chat in chat actions to confirm retirement.');
       return;
     }
-    await _remove(
-      thread,
-      (profile) => repository.archiveThread(
+    await _remove(thread, (profile) async {
+      final written = await repository.archiveThread(
         thread.id,
         profile: profile,
         revision: thread.runtimeRevision,
         generation: thread.runtimeGeneration,
-      ),
-      'Could not archive this chat',
-    );
+      );
+      thread
+        ..runtimeRevision = written.revision ?? thread.runtimeRevision
+        ..runtimeGeneration = written.generation ?? thread.runtimeGeneration;
+    }, 'Could not archive this chat');
   }
 
   Future<void> delete(ChatThread thread) => _remove(
@@ -267,7 +276,9 @@ class ThreadHousekeeping {
       ..title = fresh.title
       ..named = fresh.named
       ..pinned = fresh.pinned
-      ..updatedAt = fresh.updatedAt;
+      ..updatedAt = fresh.updatedAt
+      ..runtimeRevision = fresh.runtimeRevision ?? thread.runtimeRevision
+      ..runtimeGeneration = fresh.runtimeGeneration ?? thread.runtimeGeneration;
     if (fresh.unread) thread.unread = true;
     _sort();
   }
@@ -332,13 +343,25 @@ class ThreadHousekeeping {
     return what;
   }
 
-  /// Reports a failed rename, pin, archive or delete. A 409 is Hermes
-  /// guarding a session its running turn still writes to: it passes once the
+  /// Reports a failed rename, pin, archive or delete. Most 409s are Hermes
+  /// guarding a session its running turn still writes to: they pass once the
   /// turn ends, so [reportBusy] tells the user to wait, and nothing asks
-  /// again.
+  /// again. The mutation fence's refusals (a revision that moved, a client too
+  /// old) never clear by waiting, so they read as the failure they are.
   void _fail(String what, Object error) {
     if (error is DioException && error.response?.statusCode == 409) {
-      if (reportBusy case final busy?) return busy();
+      final detail = switch (error.response?.data) {
+        {'detail': final String detail} => detail,
+        _ => '',
+      };
+      const neverClears = {
+        'revision_conflict',
+        'mutation_identity_required',
+        'CLIENT_UPGRADE_REQUIRED',
+      };
+      if (!neverClears.contains(detail)) {
+        if (reportBusy case final busy?) return busy();
+      }
     }
     report(_failure(what, error));
   }

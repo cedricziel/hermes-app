@@ -23,10 +23,11 @@ installs; the rest runs the app headless (`xvfb`, `imagemagick` for `import`,
 window by hand), and `lsof` is what `dev-backend.sh` finds the dashboard's PID
 with. `libsecret-tools` gives `secret-tool` for looking into the throwaway
 keyring while debugging. Also needed: Flutter at `.fvmrc` (`flutter` on PATH),
-`uv`, `git`, `curl`, Python 3, and Node 22 with npm (the Hermes web UI build).
-Ubuntu 24.04's own `nodejs` is version 18, and the web UI build fails on it:
-install Node 22 from NodeSource or another source. `make` and `g++` are for
-mimalloc's nested CMake build in the app tier, which fails without them.
+`uv`, `git`, `curl`, Python 3, and Node 26 with pnpm (the Hermes web UI build;
+`pm/lock.json` and `.nvmrc` pin both at the current revision). Ubuntu 24.04's
+own `nodejs` is older than that, and the web UI build fails on it: install the
+pinned Node and pnpm from NodeSource or another source. `make` and `g++` are
+for mimalloc's nested CMake build in the app tier, which fails without them.
 
 Memory: the contract tier needs about 8 GB. A 4 GB VM killed it (OOM); with a
 6 GB swapfile added it passed.

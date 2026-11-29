@@ -9,7 +9,7 @@
 #
 # The install lives in ${HERMES_AGENT_CACHE:-~/.cache/hermes-agent}/<sha>,
 # outside the working tree, and holds code only: no HERMES_HOME, no state.
-# Older revisions there can be deleted by hand. Needs git, node/npm, uv,
+# Older revisions there can be deleted by hand. Needs git, node 26+, pnpm, uv,
 # flock and network access. Progress goes to stderr.
 set -euo pipefail
 

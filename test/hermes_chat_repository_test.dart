@@ -360,12 +360,41 @@ void main() {
 
       final stored = await repository.renameThread('s1', 'Release notes');
 
-      expect(stored, 'Release notes');
+      expect(stored.title, 'Release notes');
       final body = (jsonBody(
         server.requestsTo('PATCH', '/api/sessions/s1').single,
       ) as Map).cast<String, Object?>();
       expect(body['title'], 'Release notes');
     });
+
+    test(
+      'a mutation hands back the revision it left, for the next one',
+      () async {
+        server.on('PATCH', '/api/sessions/s1', {
+          'ok': true,
+          'revision': 6,
+          'execution_generation': 2,
+        });
+
+        final written = await repository.setPinned(
+          's1',
+          true,
+          revision: 5,
+          generation: 2,
+        );
+
+        expect(written.revision, 6);
+        expect(written.generation, 2);
+        // The counter the answer named is what the next mutation must send.
+        server.on('PATCH', '/api/sessions/s1', sessionPatchBody());
+        await repository.setPinned('s1', false, revision: written.revision);
+        expect(
+          (jsonBody(server.requestsTo('PATCH', '/api/sessions/s1').last)
+              as Map)['expected_revision'],
+          6,
+        );
+      },
+    );
 
     test('surfaces a rejected title as a DioException', () async {
       server.on('PATCH', '/api/sessions/s1', {

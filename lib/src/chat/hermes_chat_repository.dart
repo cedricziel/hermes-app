@@ -413,7 +413,7 @@ class HermesChatRepository {
   ///
   /// Sets the title and returns the one the dashboard stored. An empty title
   /// clears it.
-  Future<String> renameThread(
+  Future<({String title, SessionMutation written})> renameThread(
     String id,
     String title, {
     String? profile,
@@ -427,50 +427,59 @@ class HermesChatRepository {
       revision: revision,
       generation: generation,
     );
-    return switch (response.data) {
-      {'title': final String stored} => stored,
-      _ => title,
-    };
+    return (
+      title: switch (response.data) {
+        {'title': final String stored} => stored,
+        _ => title,
+      },
+      written: _written(response.data),
+    );
   }
 
-  Future<void> setPinned(
+  Future<SessionMutation> setPinned(
     String id,
     bool pinned, {
     String? profile,
     int? revision,
     int? generation,
-  }) => _patch(
-    id,
-    profile: profile,
-    pinned: pinned,
-    revision: revision,
-    generation: generation,
+  }) async => _written(
+    (await _patch(
+      id,
+      profile: profile,
+      pinned: pinned,
+      revision: revision,
+      generation: generation,
+    )).data,
   );
 
-  Future<void> archiveThread(
+  Future<SessionMutation> archiveThread(
     String id, {
     String? profile,
     int? revision,
     int? generation,
-  }) => _patch(
-    id,
-    profile: profile,
-    archived: true,
-    revision: revision,
-    generation: generation,
+  }) async => _written(
+    (await _patch(
+      id,
+      profile: profile,
+      archived: true,
+      revision: revision,
+      generation: generation,
+    )).data,
   );
 
-  Future<void> markRead(
+  Future<SessionMutation> markRead(
     String id, {
     String? profile,
     int? revision,
     int? generation,
-  }) => _patch(
-    id,
-    profile: profile,
-    unread: false,
-    revision: revision,
-    generation: generation,
+  }) async => _written(
+    (await _patch(
+      id,
+      profile: profile,
+      unread: false,
+      revision: revision,
+      generation: generation,
+    )).data,
   );
 
   /// Deleting a session the dashboard no longer has counts as success.
@@ -513,6 +522,16 @@ class HermesChatRepository {
         archived: archived,
         unread: unread,
       ),
+    );
+  }
+
+  /// The row a committed mutation leaves, so the next one names it.
+  static SessionMutation _written(Object? body) {
+    final revision = body is Map ? body['revision'] : null;
+    final generation = body is Map ? body['execution_generation'] : null;
+    return SessionMutation(
+      revision: revision is int ? revision : null,
+      generation: generation is int ? generation : null,
     );
   }
 
@@ -785,6 +804,16 @@ class HermesChatRepository {
 /// The identity a session mutation carries (see [_fence]): a receipt id and
 /// the row's runtime counters, either of which is null on a server without the
 /// fence.
+/// What a committed session mutation leaves behind: the row's new runtime
+/// counters, which the next mutation must name. Nulls when the server did not
+/// send them (an older Hermes).
+class SessionMutation {
+  const SessionMutation({this.revision, this.generation});
+
+  final int? revision;
+  final int? generation;
+}
+
 class _SessionFence {
   const _SessionFence(this.requestId, this.revision, this.generation);
 
