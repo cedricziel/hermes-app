@@ -8,6 +8,7 @@ import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/kanban_screen.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_card.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_inspector_layout.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_board_switcher.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_mac_toolbar.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
 import 'package:hermes_app/src/macos/mac_commands.dart';
@@ -147,22 +148,30 @@ void main() {
     });
   }
 
-  testWidgets('the Mac toolbar names the board, the filter and the count', (
-    tester,
-  ) async {
-    await pumpBoard(tester);
+  testWidgets(
+    'the Mac toolbar names the board in its switcher, the filter and the count',
+    (tester) async {
+      await pumpBoard(tester);
 
-    expect(find.text('Kanban'), findsOneWidget);
-    expect(find.text('Default · all profiles · 2 tasks'), findsOneWidget);
-    expect(find.tooltip('New Task ⌘N'), findsOneWidget);
-    expect(find.tooltip('Hide Inspector ⌥⌘I'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsNothing);
-    expect(find.byType(AppBar), findsNothing);
-    expect(
-      tester.getSize(find.byType(KanbanMacToolbar)).height,
-      kMacToolbarHeight,
-    );
-  });
+      expect(find.text('Kanban'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(KanbanBoardSwitcher),
+          matching: find.text('Default'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('all profiles · 2 tasks'), findsOneWidget);
+      expect(find.tooltip('New Task ⌘N'), findsOneWidget);
+      expect(find.tooltip('Hide Inspector ⌥⌘I'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(AppBar), findsNothing);
+      expect(
+        tester.getSize(find.byType(KanbanMacToolbar)).height,
+        kMacToolbarHeight,
+      );
+    },
+  );
 
   testWidgets('the profile filter in the toolbar narrows the board', (
     tester,
@@ -177,7 +186,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Default · coder · 1 task'), findsOneWidget);
+    expect(find.text('coder · 1 task'), findsOneWidget);
     expect(find.text('Write docs'), findsNothing);
   });
 

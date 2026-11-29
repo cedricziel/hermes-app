@@ -5,6 +5,7 @@ import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_export_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_import_dialog.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_new_board_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
 import 'package:widgetbook/widgetbook.dart';
@@ -52,6 +53,27 @@ WidgetbookNode kanbanDialogsNode() => WidgetbookFolder(
         'Open',
         (_) => openOnShow(showKanbanImportDialog),
       ),
+    ),
+    WidgetbookComponent(
+      name: 'New board',
+      useCases: onEachPlatform(
+        'Open',
+        (_) => openOnShow(showKanbanNewBoardDialog),
+      ),
+    ),
+    WidgetbookComponent(
+      name: 'KanbanNewBoardDialog',
+      useCases: [
+        ...onEachPlatform('Empty', (_) => frame(const KanbanNewBoardDialog())),
+        ...onEachPlatform(
+          'Typed',
+          (_) => frame(const KanbanNewBoardDialog(initialName: 'Ops team')),
+        ),
+        ...onEachPlatform(
+          'No slug possible',
+          (_) => frame(const KanbanNewBoardDialog(initialName: '日本語')),
+        ),
+      ],
     ),
     // The two widgets the openers above build, in each state their options
     // can be in, without a route around them.

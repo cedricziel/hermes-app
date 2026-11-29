@@ -1,0 +1,96 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../l10n/l10n.dart';
+import '../../theme/app_icons.dart';
+import '../../theme/hermes_theme.dart';
+import '../../widgets/adaptive_popup_menu_button.dart';
+import '../kanban_models.dart';
+import 'kanban_board_menu.dart';
+
+/// The board switcher of a Mac toolbar: the open board's name beside the board
+/// glyph in a hairline outline, like the toolbar's other pickers. It opens the
+/// same menu as the phone's icon-only switcher.
+class KanbanBoardSwitcher extends StatelessWidget {
+  const KanbanBoardSwitcher({
+    super.key,
+    required this.boards,
+    required this.selected,
+    required this.onSelected,
+    required this.onNewBoard,
+    required this.onManage,
+  });
+
+  final List<KanbanBoardInfo> boards;
+
+  /// The slug of the board on screen.
+  final String? selected;
+  final ValueChanged<String> onSelected;
+  final VoidCallback onNewBoard;
+  final VoidCallback onManage;
+
+  /// The open board's name, or the page's own name while no board is known.
+  String _label(AppLocalizations l10n) =>
+      boards.where((b) => b.slug == selected).firstOrNull?.name ??
+      l10n.kanbanBoardsTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = context.hermesColors.subtleText;
+    final label = _label(l10n);
+    return Tooltip(
+      message: l10n.kanbanBoardSwitch,
+      excludeFromSemantics: true,
+      child: MergeSemantics(
+        child: AdaptivePopupMenuButton<String>(
+          tooltip: '',
+          padding: EdgeInsets.zero,
+          position: PopupMenuPosition.under,
+          focusRadius: 6,
+          onSelected: (value) => switch (value) {
+            kanbanNewBoardValue => onNewBoard(),
+            kanbanBoardManageValue => onManage(),
+            _ => onSelected(value),
+          },
+          itemBuilder: (_) => kanbanBoardMenuItems(l10n, boards, selected),
+          child: Semantics(
+            button: true,
+            label: l10n.kanbanBoardSwitch,
+            value: label,
+            excludeSemantics: true,
+            child: Container(
+              height: 28,
+              constraints: const BoxConstraints(maxWidth: 220),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                border: Border.all(color: scheme.outlineVariant),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppIcon(AppIcons.boardMenu, size: 14, color: muted),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  AppIcon(AppIcons.expandMore, size: 12, color: muted),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

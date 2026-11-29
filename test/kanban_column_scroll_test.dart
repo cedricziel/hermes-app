@@ -318,6 +318,7 @@ void main() {
     await tester.tap(find.tooltip('New board'));
     await settle(tester);
     await tester.enterText(find.byType(TextField), 'Extra');
+    await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await settle(tester);
     expect(lastBoardQuery()['board'], 'ops');

@@ -54,6 +54,7 @@ void main() {
         boards: const [KanbanBoardInfo(slug: 'ops', name: 'Ops')],
         selected: 'ops',
         onSelected: (_) {},
+        onNewBoard: () {},
         onManage: () {},
       ),
     );

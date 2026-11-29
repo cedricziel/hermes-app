@@ -13,6 +13,7 @@ import 'kanban_transfer_options.dart';
 import 'widgets/kanban_board_export_dialog.dart';
 import 'widgets/kanban_board_import_dialog.dart';
 import 'widgets/kanban_list_rows.dart';
+import 'widgets/kanban_new_board_dialog.dart';
 import '../widgets/grouped_list.dart';
 import '../widgets/settings_scaffold.dart';
 import '../widgets/route_dismissal.dart';
@@ -31,30 +32,14 @@ class KanbanBoardsScreen extends StatelessWidget {
   final KanbanRepository repository;
 
   /// `Ops team!` becomes `ops-team`, the shape the plugin accepts for a slug.
-  static String slugFor(String name) => name
-      .trim()
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
+  static String slugFor(String name) => kanbanBoardSlugFor(name);
 
   Future<void> _create(BuildContext context) async {
-    final name = await askKanbanText(
-      context,
-      title: context.l10n.kanbanBoardsNew,
-      hint: context.l10n.kanbanBoardsNameHint,
-      confirm: context.l10n.kanbanBoardsCreate,
-    );
-    if (name == null || name.isEmpty || !context.mounted) return;
-    final slug = slugFor(name);
-    if (slug.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.kanbanBoardsNameInvalid)),
-      );
-      return;
-    }
+    final name = await showKanbanNewBoardDialog(context);
+    if (name == null || !context.mounted) return;
     final ok = await runKanbanAction(
       context,
-      () => repository.createBoard(slug: slug, name: name),
+      () => repository.createBoard(slug: kanbanBoardSlugFor(name), name: name),
     );
     if (ok) await controller.loadBoards();
   }

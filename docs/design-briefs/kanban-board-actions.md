@@ -1,0 +1,45 @@
+# Design brief: Kanban board actions
+
+Change: `openspec/changes/kanban-board-actions/`. Its design.md holds the
+facts and the states; this brief records what the change looks like and why.
+
+## Design (done)
+
+The owner's request on 2026-11-29 is the design source: the create flow was too
+nested ("can we add 'New Board' to this context menu here?"), the prompt
+"looks like an old iphone menu", and the Mac switcher should name its board
+with "the icon and the name … surrounded by a little outline". No Claude Design
+canvas was produced for this change: the session had no Artifact tool. The
+states were judged in the Widgetbook and on the workflow screenshots
+(`build/workflow_screenshots/kanban-macos-{large,compact}` and
+`kanban-extras-boards-*`). A canvas can be added before merge if the reviewer
+wants one; nothing below depends on it.
+
+Decisions:
+
+- **Menu.** The switcher menu lists the boards, a divider, "New board…", then
+  "Manage boards…". Text only, no leading glyph: the board rows carry check
+  marks, and an icon column of its own would misalign the two entries.
+- **Mac switcher.** A 28 pt pill: board glyph (14 pt), the open board's name
+  (label-medium role, on-surface), and a 12 pt chevron, inside a hairline
+  `outlineVariant` border at the 6 pt toolbar radius. The label truncates with
+  an ellipsis at 220 pt. With no known board it reads "Boards". The toolbar
+  subtitle drops the board name it used to repeat and keeps "all profiles ·
+  N tasks".
+- **New-board form.** A `GroupedDialog` like board export and import: title
+  "New board", one section with a `GroupedTextFieldRow` (label "Name", hint
+  "Board name", autofocused), the derived slug as the section footer
+  (`slug: ops-team`), and Cancel / Create in the footer. Create is disabled
+  until the name leaves a slug; an impossible name shows the field's error text
+  instead of a snackbar. Enter submits.
+- **Where a created board goes.** From the switcher, the new board opens. From
+  the boards page the list reloads and stays, as before. Both paths share the
+  one form.
+
+Copy added: "New board…" (menu entry), "Board name" (field hint), "slug: {slug}"
+(footer).
+
+Checked by screenshot: the Mac toolbar at 1280 and 680 pt wide (pill, no
+overflow), the grouped form empty, long-named and invalid, the board list on a
+phone and a wide window, light and dark where the workflow runs them. Not
+checked: the Mac menu opened, the claude.ai canvas viewer, real devices.

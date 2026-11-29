@@ -105,6 +105,9 @@ void main() {
     await tester.tap(find.tooltip('New board'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Q3 Launch');
+    await tester.pumpAndSettle();
+    // The form says what the plugin will call the board.
+    expect(find.text('slug: q3-launch'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();
 
@@ -121,6 +124,13 @@ void main() {
     await tester.tap(find.tooltip('New board'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '日本語');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
+          .onPressed,
+      isNull,
+    );
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();
 
@@ -140,6 +150,7 @@ void main() {
     await tester.tap(find.tooltip('New board'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Ops');
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();
 

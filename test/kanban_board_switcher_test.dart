@@ -1,0 +1,80 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/kanban/kanban_models.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_board_switcher.dart';
+import 'package:hermes_app/src/theme/hermes_theme.dart';
+
+import 'support/tooltip_finder.dart';
+
+void main() {
+  Future<void> pump(WidgetTester tester, KanbanBoardSwitcher switcher) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHermesLightTheme(platform: TargetPlatform.macOS),
+        home: Scaffold(body: Center(child: switcher)),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  KanbanBoardSwitcher switcher({
+    String selected = 'ops',
+    VoidCallback? onNewBoard,
+    VoidCallback? onManage,
+    ValueChanged<String>? onSelected,
+  }) => KanbanBoardSwitcher(
+    boards: const [
+      KanbanBoardInfo(slug: 'default', name: 'Default', total: 2),
+      KanbanBoardInfo(slug: 'ops', name: 'Ops team', total: 1, isCurrent: true),
+    ],
+    selected: selected,
+    onSelected: onSelected ?? (_) {},
+    onNewBoard: onNewBoard ?? () {},
+    onManage: onManage ?? () {},
+  );
+
+  testWidgets('names the open board beside the board glyph', (tester) async {
+    await pump(tester, switcher());
+
+    expect(find.text('Ops team'), findsOneWidget);
+    expect(find.tooltip('Switch board'), findsOneWidget);
+  });
+
+  testWidgets('offers a new board above managing them all', (tester) async {
+    var newBoard = 0;
+    var manage = 0;
+    await pump(
+      tester,
+      switcher(onNewBoard: () => newBoard++, onManage: () => manage++),
+    );
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    expect(find.text('New board…'), findsOneWidget);
+    expect(find.text('Manage boards…'), findsOneWidget);
+
+    await tester.tap(find.text('New board…'));
+    await tester.pumpAndSettle();
+    expect(newBoard, 1);
+    expect(manage, 0);
+  });
+
+  testWidgets('the menu still switches boards', (tester) async {
+    String? picked;
+    await pump(tester, switcher(onSelected: (slug) => picked = slug));
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Default (2)'));
+
+    expect(picked, 'default');
+  });
+
+  testWidgets('a board the list cannot name falls back to Boards', (
+    tester,
+  ) async {
+    await pump(tester, switcher(selected: 'gone'));
+
+    expect(find.text('Boards'), findsOneWidget);
+  });
+}

@@ -3711,6 +3711,10 @@
   "@kanbanBoardManage": {
     "description": "Last item of the board switcher menu; opens the page that lists, creates and renames boards."
   },
+  "kanbanBoardNew": "New board…",
+  "@kanbanBoardNew": {
+    "description": "Menu item of the board switcher that opens the form that names a new board."
+  },
   "kanbanBoardReconnecting": "Reconnecting…",
   "@kanbanBoardReconnecting": {
     "description": "Tooltip of the dot in the Kanban app bar while the board’s event stream is not connected."
@@ -3784,7 +3788,11 @@
   },
   "kanbanBoardsNameInvalid": "Use letters or numbers in the board name.",
   "@kanbanBoardsNameInvalid": {
-    "description": "Snackbar when the typed board name has no letter or number the server could use for its short name."
+    "description": "Error under the field when the typed board name has no letter or number the server could use for its short name."
+  },
+  "kanbanBoardsNamePlaceholder": "Board name",
+  "@kanbanBoardsNamePlaceholder": {
+    "description": "Placeholder of the field that names a new Kanban board."
   },
   "kanbanBoardsNew": "New board",
   "@kanbanBoardsNew": {
@@ -3801,6 +3809,13 @@
   "kanbanBoardsRenameTitle": "Rename board",
   "@kanbanBoardsRenameTitle": {
     "description": "Title of the prompt that renames a Kanban board."
+  },
+  "kanbanBoardsSlug": "slug: {slug}",
+  "@kanbanBoardsSlug": {
+    "description": "Preview under the name field of the new-board form: the short name the plugin will use. {slug} is that name.",
+    "placeholders": {
+      "slug": {"type": "String", "example": "ops-team"}
+    }
   },
   "kanbanBoardsTaskCount": "{count, plural, =1{1 task} other{{count} tasks}}",
   "@kanbanBoardsTaskCount": {

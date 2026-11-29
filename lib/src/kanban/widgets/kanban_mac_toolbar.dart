@@ -6,10 +6,11 @@ import '../../macos/mac_window.dart';
 import '../../theme/app_icons.dart';
 import '../kanban_models.dart';
 import 'kanban_board_menu.dart';
+import 'kanban_board_switcher.dart';
 
 /// The board's toolbar in a Mac window: the title with what the board shows,
-/// then New Task, Refresh, the profile filter, the inspector toggle, the board
-/// switcher and [more].
+/// then New Task, Refresh, the profile filter, the board switcher, the
+/// inspector toggle and [more].
 class KanbanMacToolbar extends StatelessWidget implements PreferredSizeWidget {
   const KanbanMacToolbar({
     super.key,
@@ -22,6 +23,7 @@ class KanbanMacToolbar extends StatelessWidget implements PreferredSizeWidget {
     required this.inspectorShown,
     required this.onNewTask,
     required this.onSelectBoard,
+    required this.onNewBoard,
     required this.onManageBoards,
     required this.onProfileChanged,
     required this.onToggleInspector,
@@ -48,6 +50,7 @@ class KanbanMacToolbar extends StatelessWidget implements PreferredSizeWidget {
   /// Null while there is no board to add to.
   final VoidCallback? onNewTask;
   final ValueChanged<String> onSelectBoard;
+  final VoidCallback onNewBoard;
   final VoidCallback onManageBoards;
   final ValueChanged<String?> onProfileChanged;
   final VoidCallback onToggleInspector;
@@ -62,14 +65,12 @@ class KanbanMacToolbar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(kMacToolbarHeight);
 
-  String _subtitle(AppLocalizations l10n) {
-    final name = boards.where((b) => b.slug == board).firstOrNull?.name;
-    return [
-      ?name,
-      profile ?? l10n.kanbanMacSubtitleAllProfiles,
-      l10n.kanbanBoardsTaskCount(taskCount),
-    ].join(' · ');
-  }
+  /// The filters and how much the board holds; the board's own name sits in
+  /// the switcher, so it is not repeated here.
+  String _subtitle(AppLocalizations l10n) => [
+    profile ?? l10n.kanbanMacSubtitleAllProfiles,
+    l10n.kanbanBoardsTaskCount(taskCount),
+  ].join(' · ');
 
   @override
   Widget build(BuildContext context) {
@@ -115,14 +116,13 @@ class KanbanMacToolbar extends StatelessWidget implements PreferredSizeWidget {
                 ),
             ],
           ),
-        if (boards.isNotEmpty)
-          MacToolbarMenu<String>(
-            label: l10n.kanbanBoardSwitch,
-            icon: AppIcons.boardMenu,
-            onSelected: (slug) =>
-                slug.isEmpty ? onManageBoards() : onSelectBoard(slug),
-            itemBuilder: (_) => kanbanBoardMenuItems(l10n, boards, board),
-          ),
+        KanbanBoardSwitcher(
+          boards: boards,
+          selected: board,
+          onSelected: onSelectBoard,
+          onNewBoard: onNewBoard,
+          onManage: onManageBoards,
+        ),
         const MacToolbarSeparator(),
         MacToolbarButton(
           key: const Key('kanban-inspector-toggle'),
