@@ -759,6 +759,66 @@ void main() {
       );
     });
 
+    test('a second conflict surfaces after one retry', () async {
+      snapshot(9, 2);
+      var calls = 0;
+      server.onRequest('PATCH', '/api/sessions/s1', (request) {
+        calls++;
+        return (status: 409, body: {'detail': 'revision_conflict'});
+      });
+
+      await expectLater(
+        repository.setPinned('s1', true, revision: 5),
+        throwsA(isA<DioException>()),
+      );
+      expect(calls, 2);
+      expect(
+        server.requestsTo('GET', '/api/sessions/s1/mutation-snapshot'),
+        hasLength(1),
+      );
+    });
+
+    for (final detail in ['session_busy', 'client_upgrade_required: old app']) {
+      test('a $detail 409 is not retried', () async {
+        var calls = 0;
+        server.onRequest('PATCH', '/api/sessions/s1', (request) {
+          calls++;
+          return (status: 409, body: {'detail': detail});
+        });
+
+        await expectLater(
+          repository.setPinned('s1', true, revision: 5),
+          throwsA(isA<DioException>()),
+        );
+        expect(calls, 1);
+        expect(
+          server.requestsTo('GET', '/api/sessions/s1/mutation-snapshot'),
+          isEmpty,
+        );
+      });
+    }
+
+    test('a delete retry names the snapshot revision and generation', () async {
+      snapshot(9, 3);
+      var calls = 0;
+      server.onRequest('DELETE', '/api/sessions/s1', (request) {
+        calls++;
+        return calls == 1
+            ? (status: 409, body: {'detail': 'stale_generation'})
+            : (status: 200, body: {'ok': true});
+      });
+
+      await repository.deleteThread('s1', revision: 5);
+
+      final query = server
+          .requestsTo('DELETE', '/api/sessions/s1')
+          .last
+          .queryParameters;
+      expect(query['expected_revision'], 9);
+      expect(query['expected_generation'], 3);
+      expect(calls, 2);
+    });
+
     test('a listed row carries its counters, so no snapshot is read', () async {
       server
         ..on(
