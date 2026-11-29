@@ -623,6 +623,7 @@
   "chatWidgetsThreadMenuUnpin": "Nicht mehr anheften",
   "chatWidgetsThreadSidebarNotConnected": "Nicht verbunden",
   "chatWidgetsToolArgumentsTitle": "Eingabe",
+  "chatWidgetsToolProgressPercent": "{percent} %",
   "chatWidgetsToolValueCopied": "Kopiert",
   "chatWidgetsToolValueCopyError": "Fehlermeldung kopieren",
   "chatWidgetsToolValueCopyInput": "Eingabe kopieren",

@@ -14,11 +14,13 @@ import '../../theme/hermes_theme.dart';
 import '../../theme/platform_chrome.dart';
 import '../../widgets/disclosure_tile.dart';
 import '../chat_models.dart';
+import '../tool_progress.dart';
 import '../tool_value_language.dart';
 import '../tool_call_presentation.dart';
 import 'approval_card.dart';
 import 'thinking_indicator.dart' show formatThinkingElapsed;
 import 'tool_call_bodies.dart';
+import 'tool_call_progress.dart';
 import 'tool_arguments_view.dart';
 import 'tool_body_registry.dart';
 import 'tool_value_view.dart';
@@ -42,9 +44,15 @@ class ToolCallCard extends StatelessWidget {
     this.initiallyOpen = false,
     this.onOpenChanged,
     this.registry = standardToolBodyRegistry,
+    this.toolProgress,
   });
 
   final ToolCall call;
+
+  /// The latest reports of the chat's running calls; the card listens to it
+  /// for its own [ToolCall.id] and draws the progress line under its header.
+  /// Null draws none.
+  final ToolProgressStore? toolProgress;
 
   /// Told when the reader opens or closes the details, so a parent that
   /// rebuilds this card in another place can open it again.
@@ -114,6 +122,14 @@ class ToolCallCard extends StatelessWidget {
     ];
     final expandable = details.isNotEmpty;
     final handoff = BotHandoffBody.of(call);
+    // Only a running, named call has anything to show: a settled call keeps no
+    // line, whether or not a late report reached the store.
+    final progress =
+        call.id.isNotEmpty &&
+            call.status == ToolCallStatus.running &&
+            !call.preparing
+        ? toolProgress
+        : null;
     final summary = wellFormedText(handoff?.label ?? call.displaySummary);
     final name = Text(
       wellFormedText(call.displayName),
@@ -201,6 +217,16 @@ class ToolCallCard extends StatelessWidget {
             ),
             children: details,
           ),
+          if (progress != null)
+            ListenableBuilder(
+              listenable: progress,
+              builder: (context, _) => switch (progress.forCall(call.id)) {
+                final reported? when !reported.isEmpty => ToolCallProgress(
+                  progress: reported,
+                ),
+                _ => const SizedBox.shrink(),
+              },
+            ),
           if (approvalCard != null && _waiting) approvalCard,
           if (call.outputRisk case final risk?)
             Padding(

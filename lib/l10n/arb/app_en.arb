@@ -3113,6 +3113,16 @@
   "@chatWidgetsToolArgumentsTitle": {
     "description": "Label above the arguments Hermes passed to a tool, in an expanded tool call."
   },
+  "chatWidgetsToolProgressPercent": "{percent}%",
+  "@chatWidgetsToolProgressPercent": {
+    "description": "The share a running tool call reported, beside its progress bar. {percent} is a whole number from 0 to 100.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
   "chatWidgetsToolValueCopied": "Copied",
   "@chatWidgetsToolValueCopied": {
     "description": "Shown for two seconds on the Copy button of a tool call's input or result after it was copied, and announced to screen readers."

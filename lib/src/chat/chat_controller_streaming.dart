@@ -148,6 +148,7 @@ extension _ChatControllerStreaming on ChatController {
           ? failReply(open, null)
           : applyReplyEvent(open, const SessionInfo(running: false)),
     );
+    _forgetSettledProgress(open);
     if (!_currentActivity(epoch)) return;
     if (failed && announceFailure) {
       _announce(thread, const ReplyCompleted('', failed: true), profile);
@@ -163,6 +164,7 @@ extension _ChatControllerStreaming on ChatController {
 
   void _stopFollowing() {
     _cancelOwnedSubscription();
+    toolProgress.clear();
     _clearBilling();
     _clearReactions();
     _clearTodo();
@@ -293,6 +295,7 @@ extension _ChatControllerStreaming on ChatController {
               ? failReply(pending, error)
               : settleLost(pending, loss),
         );
+        _forgetSettledProgress(pending);
         if (!_currentActivity(epoch)) return;
         _announce(thread, const ReplyCompleted('', failed: true), profile);
         // What the server did with the turn is in its history: read it again,
@@ -683,6 +686,12 @@ extension _ChatControllerStreaming on ChatController {
   }) {
     final epoch = _activityEpoch;
     if (!_currentActivity(epoch)) return;
+    // A running call's own progress is not the reply's: it goes to the store
+    // the card listens to, so no message changes and no chat listener fires.
+    if (event case ToolProgressUpdated()) {
+      _onToolProgress(reply, event);
+      return;
+    }
     if (opensTurn(event)) _beginMoaTurn(thread, reply);
     if (_onMoaEvent(thread, reply, event, profile)) return;
     if (_onConnectorOperation(thread, event, profile) ||
@@ -750,7 +759,8 @@ extension _ChatControllerStreaming on ChatController {
           ContextCompacted() ||
           SessionReclaimed() ||
           SessionResumeProgress() ||
-          WarningScopeDiscarded():
+          WarningScopeDiscarded() ||
+          ToolProgressUpdated():
         break;
       case PromptFolded():
         _removeReply(thread, reply);
@@ -818,8 +828,37 @@ extension _ChatControllerStreaming on ChatController {
         }
     }
     if (!_currentActivity(epoch)) return;
+    if (event is ToolFinished ||
+        event is ReplyCompleted ||
+        event is SessionInfo ||
+        event is ReplyRebuilt ||
+        event is PromptFolded) {
+      _forgetSettledProgress(reply);
+    }
     _refetchIfIdle(thread);
     _announce(thread, announced, profile, notify: announce, ownTurn: ownTurn);
+  }
+
+  /// Records [event] for the card of the call it names, if that call is still
+  /// running. A frame for a call that has settled (or that this reply does not
+  /// show) clears anything held for its id and is otherwise ignored, so a late
+  /// frame can never draw a bar under a finished call.
+  void _onToolProgress(ChatMessage reply, ToolProgressUpdated event) {
+    final at = reply.toolCalls.indexWhere((call) => call.id == event.toolId);
+    final call = at < 0 ? null : reply.toolCalls[at];
+    final sameRuntime =
+        call == null ||
+        call.runtimeId.isEmpty ||
+        event.runtimeId.isEmpty ||
+        call.runtimeId == event.runtimeId;
+    if (call == null ||
+        !sameRuntime ||
+        call.status != ToolCallStatus.running ||
+        call.preparing) {
+      toolProgress.clearFor(event.toolId);
+      return;
+    }
+    toolProgress.update(event.toolId, event.progress);
   }
 
   void _updateReply(

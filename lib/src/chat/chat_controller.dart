@@ -58,6 +58,7 @@ import 'chat_models.dart';
 import 'chat_reply.dart';
 import 'reply_diagnostics.dart';
 import 'chat_transport.dart';
+import 'tool_progress.dart';
 import 'chat_warning_state.dart';
 import 'chat_session_state.dart';
 import 'owned_session_transport.dart';
@@ -763,6 +764,21 @@ class ChatController extends ChangeNotifier with SafeNotifier {
       _ChatControllerCheckpoints(this)._outcomeLinesInImpl(thread);
 
   final _reactions = <ChatThread, ReactionState>{};
+
+  /// The latest progress of the chat's running tool calls, by `tool_id`. The
+  /// cards listen to it, so a `tool.progress` frame redraws one card's line
+  /// and never touches a reply or rebuilds the transcript.
+  final toolProgress = ToolProgressStore();
+
+  /// Drops the progress of every call of [reply] that is no longer running: a
+  /// settled call keeps no line, and the report does not outlive its call.
+  void _forgetSettledProgress(ChatMessage reply) {
+    for (final call in reply.toolCalls) {
+      if (call.status != ToolCallStatus.running) {
+        toolProgress.clearFor(call.id);
+      }
+    }
+  }
 
   final _sideResults = <ChatThread, SideResultState>{};
   SideResultState? sideResultsIn(ChatThread thread) =>
@@ -1770,6 +1786,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
       controller.dispose();
     }
     _ChatControllerWorkspace(this)._clearWorkspaceStateImpl();
+    toolProgress.dispose();
     super.dispose();
     // After dispose: a restore's hold ends without sending anything.
     _ChatControllerCheckpoints(this)._clearActions();
