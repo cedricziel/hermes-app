@@ -107,6 +107,24 @@ void main() {
     },
   );
 
+  test('a non-finite number never throws', () {
+    expect(
+      () => map({'tool_id': 'c', 'progress': 1, 'percent': double.nan}),
+      returnsNormally,
+    );
+    expect(
+      map({'tool_id': 'c', 'progress': 1, 'percent': double.nan}),
+      isA<ToolProgressUpdated>().having(
+        (e) => e.progress.percent,
+        'percent',
+        isNull,
+      ),
+    );
+    expect(map({'tool_id': 'c', 'progress': double.infinity}), isNull);
+    final total = map({'tool_id': 'c', 'progress': 1, 'total': double.nan});
+    expect((total! as ToolProgressUpdated).progress.total, isNull);
+  });
+
   test('a truncated or scrambled payload is dropped, never thrown', () {
     const sample =
         '{"tool_id":"call-1","name":"index","progress":1,"percent":2,'

@@ -8,11 +8,11 @@ The value is a live percentage and the server's own status line on the call's ca
 
 ## What Changes
 
-- **A progress line on the running call's card.** While a call runs and the server reported a percentage, its tool card shows a thin progress bar and the percentage. When the frame carries a `message`, the card shows that line beside the percentage (or alone, when no percentage came). The line updates in place, keyed by the call's `tool_id`.
+- **A progress line on the running call's card.** While a call runs and the server reported a percentage, its tool card shows a thin progress bar and the percentage. When the frame carries a `message`, the card shows that line beside the percentage (or alone, when no percentage came). The line updates in place, keyed by the call's runtime session and `tool_id`.
 - **No invented percentage.** A frame with `progress` and `total` but no `percent` shows its message only; the app never derives a share the server did not state.
 - **Cleared when the call settles.** A completion, a failure, a stop or a lost turn drops the line with the call's running state, and a late frame for a settled call is dropped, so a stale bar never outlives its call.
 - **The frame is classified as shown** in `test/gateway/gateway_contract_test.dart`, with the reason.
-- **No list rebuild per frame.** The report lives beside the messages, in a store the card listens to; a progress frame updates one card's progress line and notifies no chat listener, adds no message and touches no reply text.
+- **No list rebuild per frame.** The report lives beside the messages, in a store the cards listen to; a progress frame notifies the store (each mounted running card's progress builder re-runs, the non-owners returning a const `SizedBox.shrink()`), lays out one line, and notifies no chat listener, adds no message and touches no reply text.
 
 ## Non-goals
 

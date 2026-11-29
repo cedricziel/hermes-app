@@ -26,10 +26,10 @@ that on the card.
 
 ## What it is
 
-- **Where:** inside `ToolCallCard`, directly under the disclosure header row
-  (name, summary, elapsed time), above the card's details. It is part of the
-  card, not a new row of the transcript, so the card does not change size class
-  or place.
+- **Where:** inside `ToolCallCard`'s disclosure title, directly under the header
+  row (name, summary, elapsed time) and above the card's details, so an opened
+  card keeps the line under its header. It is part of the card, not a new row of
+  the transcript, so the card does not change size class or place.
 - **When:** only while the call is running and the app has a report for it.
   A settled card never shows it.
 - **Percentage:** a 2 pt `BusyBar` (the shared progress bar) across the card's
@@ -49,8 +49,9 @@ that on the card.
 - **Long text and large text:** the message is one line and ends in an
   ellipsis; the line does not wrap the card or push the elapsed time. At the
   largest text size the percentage keeps its role size; nothing is clamped.
-- **Rhythm:** 6 pt between the bar and the line, 12 pt side inset (matching the
-  card's header inset), 6 pt under the line. On-scale spacing only.
+- **Rhythm:** the line is laid out inside the tile's title, so the header's own
+  10 pt side inset applies to it; 6 pt above the percentage line and 6 pt below
+  it. On-scale spacing only.
 - **Accessibility:** the bar is decorative (`ExcludeSemantics`); the percentage
   is text a reader can read, and it is not a live region, so a frame every
   500 ms does not interrupt a screen reader. The message is ordinary text and

@@ -185,48 +185,58 @@ class ToolCallCard extends StatelessWidget {
             iconColor: subtle,
             collapsedIconColor: subtle,
             trailing: expandable ? null : const SizedBox.shrink(),
-            title: Row(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                if (handoff?.pending == true &&
-                    handoff!.data['status'] != 'ambiguous')
-                  AppIcon(AppIcons.schedule, size: 14, color: subtle)
-                else
-                  ToolCallStatusIcon(
-                    status:
-                        handoff?.failed == true ||
-                            handoff?.data['status'] == 'ambiguous'
-                        ? ToolCallStatus.error
-                        : call.status,
-                    waiting: _waiting,
+                Row(
+                  children: [
+                    if (handoff?.pending == true &&
+                        handoff!.data['status'] != 'ambiguous')
+                      AppIcon(AppIcons.schedule, size: 14, color: subtle)
+                    else
+                      ToolCallStatusIcon(
+                        status:
+                            handoff?.failed == true ||
+                                handoff?.data['status'] == 'ambiguous'
+                            ? ToolCallStatus.error
+                            : call.status,
+                        waiting: _waiting,
+                      ),
+                    const SizedBox(width: 8),
+                    if (call.isToolBridge)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [name, if (summary.isNotEmpty) summaryText],
+                        ),
+                      )
+                    else ...[
+                      Flexible(flex: 2, child: name),
+                      const SizedBox(width: 8),
+                      Expanded(child: summaryText),
+                    ],
+                    ToolCallTime(call: call),
+                  ],
+                ),
+                // Inside the tile's title, so on an open card the line stays
+                // under the header and above the details, not among them.
+                if (progress != null)
+                  ListenableBuilder(
+                    listenable: progress,
+                    builder: (context, _) => switch (progress.forCall(
+                      call.id,
+                      runtimeId: call.runtimeId,
+                    )) {
+                      final reported? when !reported.isEmpty =>
+                        ToolCallProgress(progress: reported),
+                      _ => const SizedBox.shrink(),
+                    },
                   ),
-                const SizedBox(width: 8),
-                if (call.isToolBridge)
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [name, if (summary.isNotEmpty) summaryText],
-                    ),
-                  )
-                else ...[
-                  Flexible(flex: 2, child: name),
-                  const SizedBox(width: 8),
-                  Expanded(child: summaryText),
-                ],
-                ToolCallTime(call: call),
               ],
             ),
             children: details,
           ),
-          if (progress != null)
-            ListenableBuilder(
-              listenable: progress,
-              builder: (context, _) => switch (progress.forCall(call.id)) {
-                final reported? when !reported.isEmpty => ToolCallProgress(
-                  progress: reported,
-                ),
-                _ => const SizedBox.shrink(),
-              },
-            ),
           if (approvalCard != null && _waiting) approvalCard,
           if (call.outputRisk case final risk?)
             Padding(

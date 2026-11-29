@@ -41,33 +41,45 @@ class ToolProgress {
   String toString() => 'ToolProgress';
 }
 
-/// The latest report of each running tool call, by `tool_id`, for the cards
-/// that show them.
+/// One running call: its runtime session and Hermes' id for it, the pair the
+/// controller identifies a call by (`tool_id` alone is not unique across the
+/// sessions one controller follows).
+typedef ToolProgressKey = ({String runtimeId, String toolId});
+
+/// The latest report of each running tool call, by [ToolProgressKey], for the
+/// cards that show them.
 ///
-/// It lives beside the chat's messages, not in them: a frame updates one entry
-/// and the card that listens to this store redraws its progress line, while the
-/// reply, its messages and the transcript stay as they were. That keeps a
-/// frame that can arrive twice a second off the chat-speed path.
+/// It lives beside the chat's messages, not in them: a report updates one
+/// entry and notifies this store, so each mounted running card's progress
+/// builder re-runs (the non-owners return a const `SizedBox.shrink()`) and one
+/// line is laid out; the reply, its messages and the transcript are not
+/// rebuilt. That keeps a frame that can arrive twice a second off the
+/// chat-speed path.
 ///
 /// Holds no text beyond what the widget draws, and nothing from it is logged.
 class ToolProgressStore extends ChangeNotifier {
-  final _latest = <String, ToolProgress>{};
+  final _latest = <ToolProgressKey, ToolProgress>{};
 
-  /// What [toolId] last reported, or null when nothing is known for it.
-  ToolProgress? forCall(String toolId) => _latest[toolId];
+  /// What the call [toolId] of [runtimeId] last reported, or null when nothing
+  /// is known for it.
+  ToolProgress? forCall(String toolId, {String runtimeId = ''}) =>
+      _latest[(runtimeId: runtimeId, toolId: toolId)];
 
-  /// Records [progress] for [toolId]. A report that says the same as the last
-  /// one notifies nobody, so a repeated frame costs no rebuild.
-  void update(String toolId, ToolProgress progress) {
+  /// Records [progress] for the call [toolId] of [runtimeId]. A report that
+  /// says the same as the last one notifies nobody, so a repeated frame costs
+  /// no rebuild.
+  void update(String toolId, ToolProgress progress, {String runtimeId = ''}) {
     if (toolId.isEmpty) return;
-    if (_latest[toolId] == progress) return;
-    _latest[toolId] = progress;
+    final key = (runtimeId: runtimeId, toolId: toolId);
+    if (_latest[key] == progress) return;
+    _latest[key] = progress;
     notifyListeners();
   }
 
-  /// Forgets [toolId]: its call settled, or the report cannot be shown.
-  void clearFor(String toolId) {
-    if (_latest.remove(toolId) == null) return;
+  /// Forgets the call [toolId] of [runtimeId]: it settled, or the report
+  /// cannot be shown.
+  void clearFor(String toolId, {String runtimeId = ''}) {
+    if (_latest.remove((runtimeId: runtimeId, toolId: toolId)) == null) return;
     notifyListeners();
   }
 

@@ -454,7 +454,9 @@ ToolFinished _toolFinished(
 ChatEvent? _toolProgress(Map<String, Object?> payload, String runtimeId) {
   final id = payload['tool_id'];
   final value = payload['progress'];
-  if (id is! String || id.isEmpty || value is! num) return null;
+  if (id is! String || id.isEmpty || value is! num || !value.isFinite) {
+    return null;
+  }
   final total = payload['total'];
   final percent = payload['percent'];
   final message = payload['message'];
@@ -462,8 +464,12 @@ ChatEvent? _toolProgress(Map<String, Object?> payload, String runtimeId) {
     toolId: id,
     progress: ToolProgress(
       progress: value.toDouble(),
-      total: total is num ? total.toDouble() : null,
-      percent: percent is num ? percent.clamp(0, 100).round() : null,
+      total: total is num && total.isFinite ? total.toDouble() : null,
+      // A NaN cannot be clamped or rounded, and jsonDecode never yields one;
+      // a payload built elsewhere can.
+      percent: percent is num && percent.isFinite
+          ? percent.clamp(0, 100).round()
+          : null,
       message: message is String && message.trim().isNotEmpty ? message : null,
     ),
     runtimeId: runtimeId,

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/app_lock/app_lock_controller.dart';
 import 'package:hermes_app/src/chat/chat_controller.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
@@ -10,12 +11,31 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import '../support/fake_chat_transport.dart';
 
+/// App Lock the test covers on demand.
+class _Lock extends AppLockController {
+  _Lock() : super(coverWhenInactive: false);
+
+  var _held = false;
+
+  @override
+  bool get locked => _held;
+
+  @override
+  bool get covered => _held;
+
+  void hold(bool value) {
+    _held = value;
+    notifyListeners();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late FakeChatTransport transport;
   late AttentionNotifier attention;
   late ValueNotifier<bool> activity;
+  late _Lock lock;
   late ChatController chat;
   late List<String> reports;
 
@@ -25,6 +45,7 @@ void main() {
     transport = FakeChatTransport();
     reports = [];
     activity = ValueNotifier(true);
+    lock = _Lock();
     attention = AttentionNotifier(
       service: null,
       settings: null,
@@ -33,6 +54,7 @@ void main() {
     chat = ChatController(
       transport: transport,
       activity: activity,
+      appLock: lock,
       attention: attention,
       report: reports.add,
     );
@@ -42,6 +64,7 @@ void main() {
     chat.dispose();
     activity.dispose();
     attention.dispose();
+    lock.dispose();
   });
 
   /// A prompt sent in a new chat, the reply's stream, and two calls running.
@@ -81,15 +104,47 @@ void main() {
     runtimeId: 'runtime',
   );
 
+  ToolProgressUpdated bare(String id) => ToolProgressUpdated(
+    toolId: id,
+    progress: const ToolProgress(progress: 3, total: 12),
+    runtimeId: 'runtime',
+  );
+
+  ToolProgress? report(String id) =>
+      chat.toolProgress.forCall(id, runtimeId: 'runtime');
+
   test('a report lands on the call it names and not another', () async {
     final (_, send) = await twoRunningCalls();
 
     send.emit(progress('call-a', percent: 42, message: 'Indexing lib/src'));
     await pumpEventQueue();
 
-    expect(chat.toolProgress.forCall('call-a')?.percent, 42);
-    expect(chat.toolProgress.forCall('call-a')?.message, 'Indexing lib/src');
-    expect(chat.toolProgress.forCall('call-b'), isNull);
+    expect(report('call-a')?.percent, 42);
+    expect(report('call-a')?.message, 'Indexing lib/src');
+    expect(report('call-b'), isNull);
+  });
+
+  test('the same tool id in another runtime session is another call', () async {
+    final (_, send) = await twoRunningCalls();
+    send.emit(progress('call-a', percent: 42));
+    await pumpEventQueue();
+    expect(report('call-a')?.percent, 42);
+
+    // A frame of another session for the same Hermes id does not land on this
+    // chat's call: the store is keyed by the pair.
+    send.emit(
+      const ToolProgressUpdated(
+        toolId: 'call-a',
+        progress: ToolProgress(progress: 1, total: 2, percent: 50),
+        runtimeId: 'other-runtime',
+      ),
+    );
+    await pumpEventQueue();
+    expect(report('call-a')?.percent, 42);
+    expect(
+      chat.toolProgress.forCall('call-a', runtimeId: 'other-runtime'),
+      isNull,
+    );
   });
 
   test(
@@ -111,28 +166,57 @@ void main() {
 
       expect(notifications, 0);
       expect(chat.controllerFor(thread).messages, shown);
-      expect(chat.toolProgress.forCall('call-a')?.percent, 100);
-      expect(chat.toolProgress.forCall('call-a')?.message, 'Indexing 20 of 20');
+      expect(report('call-a')?.percent, 100);
+      expect(report('call-a')?.message, 'Indexing 20 of 20');
     },
   );
 
   test(
-    'the report of a settled call is dropped and a late frame ignored',
+    'a report with nothing to draw is not stored and notifies nobody',
+    () async {
+      final (_, send) = await twoRunningCalls();
+      var notifications = 0;
+      void count() => notifications++;
+      chat.toolProgress.addListener(count);
+      addTearDown(() => chat.toolProgress.removeListener(count));
+
+      for (var i = 0; i < 10; i++) {
+        send.emit(bare('call-a'));
+      }
+      await pumpEventQueue();
+
+      expect(chat.toolProgress.isEmpty, isTrue);
+      expect(notifications, 0);
+
+      // A bar the server stopped stating does not stay up.
+      send.emit(progress('call-a', percent: 42));
+      await pumpEventQueue();
+      expect(report('call-a')?.percent, 42);
+      send.emit(bare('call-a'));
+      await pumpEventQueue();
+      expect(report('call-a'), isNull);
+    },
+  );
+
+  test(
+    'the report of a settled call is dropped while another call keeps its own',
     () async {
       final (_, send) = await twoRunningCalls();
       send.emit(progress('call-a'));
+      send.emit(progress('call-b', percent: 10, message: 'Downloading'));
       await pumpEventQueue();
-      expect(chat.toolProgress.forCall('call-a'), isNotNull);
+      expect(report('call-a'), isNotNull);
+      expect(report('call-b')?.percent, 10);
 
       send.emit(const ToolFinished(id: 'call-a', name: 'index_repository'));
       await pumpEventQueue();
-      expect(chat.toolProgress.forCall('call-a'), isNull);
-      // The other call keeps what it has, if anything.
-      expect(chat.toolProgress.forCall('call-b'), isNull);
+      expect(report('call-a'), isNull);
+      expect(report('call-b')?.percent, 10);
 
       send.emit(progress('call-a', percent: 90, message: 'Too late'));
       await pumpEventQueue();
-      expect(chat.toolProgress.forCall('call-a'), isNull);
+      expect(report('call-a'), isNull);
+      expect(report('call-b')?.percent, 10);
     },
   );
 
@@ -140,7 +224,7 @@ void main() {
     final (_, send) = await twoRunningCalls();
     send.emit(progress('unknown-call'));
     await pumpEventQueue();
-    expect(chat.toolProgress.forCall('unknown-call'), isNull);
+    expect(report('unknown-call'), isNull);
   });
 
   test('the end of the turn drops every report', () async {
@@ -174,6 +258,20 @@ void main() {
     expect(chat.toolProgress.isEmpty, isFalse);
 
     activity.value = false;
+    await pumpEventQueue();
+
+    expect(chat.toolProgress.isEmpty, isTrue);
+  });
+
+  test('App Lock drops every report', () async {
+    final (_, send) = await twoRunningCalls();
+    send.emit(
+      progress('call-a', percent: 42, message: 'Reading /srv/secret/key.pem'),
+    );
+    await pumpEventQueue();
+    expect(report('call-a')?.message, 'Reading /srv/secret/key.pem');
+
+    lock.hold(true);
     await pumpEventQueue();
 
     expect(chat.toolProgress.isEmpty, isTrue);

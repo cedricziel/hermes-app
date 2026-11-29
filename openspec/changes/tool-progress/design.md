@@ -8,9 +8,9 @@
 
 ## Decision 1: the report lives beside the messages
 
-`ToolProgressStore` (a `ChangeNotifier`, keyed by `tool_id`) holds only the latest `ToolProgress` per running call. `ChatController` owns one (`chat.toolProgress`). The transport event `ToolProgressUpdated` is handled before the reply switch in `ChatController._onReplyEvent`: it looks for a call of the reply with that id that is still running, writes the store and returns. It does not call `notifyListeners`, does not map a message and does not touch the reply.
+`ToolProgressStore` (a `ChangeNotifier`, keyed by the pair of the reply's runtime session and `tool_id`) holds only the latest `ToolProgress` per running call. `ChatController` owns one (`chat.toolProgress`). The transport event `ToolProgressUpdated` is handled before the reply switch in `ChatController._onReplyEvent`: it looks for a call of the reply with that id that is still running, writes the store and returns. It does not call `notifyListeners`, does not map a message and does not touch the reply.
 
-The card subscribes to the store in a `ListenableBuilder` that draws only the progress line, below the disclosure header. A frame rebuilds that line; the transcript, the reply and every other card are untouched. This is the chat-speed requirement of the change: one row's line, not the list.
+The card subscribes to the store in a `ListenableBuilder` that draws only the progress line, under the disclosure header. A frame notifies the store, so every mounted running card's progress builder re-runs (the non-owners return a const `SizedBox.shrink()`) and one line is laid out; the transcript, the reply text and the sequence of messages are untouched, and no chat listener fires. This is the chat-speed requirement of the change: N tiny builder callbacks and one line, not the list.
 
 ## Decision 2: the percentage is the server's, or there is none
 
@@ -20,9 +20,9 @@ The percentage is clamped to 0..100 when the frame is mapped, so a server that o
 
 ## Decision 3: clearing
 
-- The store is written only for a call the reply shows as `running` and not `preparing`. A frame for an unknown or settled id clears that id and is otherwise ignored.
+- The store is written only for a call the reply shows as `running` and not `preparing`, and only when the report can draw something (a percentage or a message). A bare `progress`/`total` report neither stores nor notifies, and clears an earlier bar rather than leaving a share the server stopped stating. A frame for an unknown or settled id clears that id and is otherwise ignored.
 - After an event that can settle calls (`tool.complete`, a completion, an idle `session.info`, a rebuilt reply, a folded prompt) the controller drops the progress of every call of the reply that is no longer running.
-- `_stopFollowing` (sign-out, server change, profile switch, session expiry, dispose) clears the store.
+- `_stopFollowing` (sign-out, server change, profile switch, session expiry, dispose) and App Lock's engagement clear the store; the reports are server text, as the billing details and checkpoint state cleared on lock already.
 - The card draws the line only while its call is `running`, so even a missed clear cannot show a stale bar. The clear is about memory and truth, and is tested.
 
 ## Decision 4: privacy and leniency

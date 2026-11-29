@@ -550,6 +550,9 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     if (!engaged || disposed) return;
     _ChatControllerWorkspace(this)._workspaceLocked();
     _branchParent.dropReads();
+    // The reports are server text (a path, a command); a covered chat keeps
+    // none of it, as the billing and checkpoint state already do.
+    toolProgress.clear();
     notifyListeners();
   }
 
@@ -775,7 +778,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
   void _forgetSettledProgress(ChatMessage reply) {
     for (final call in reply.toolCalls) {
       if (call.status != ToolCallStatus.running) {
-        toolProgress.clearFor(call.id);
+        toolProgress.clearFor(call.id, runtimeId: call.runtimeId);
       }
     }
   }

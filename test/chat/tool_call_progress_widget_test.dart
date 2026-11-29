@@ -134,6 +134,33 @@ void main() {
     expect(find.text('Indexing lib/src'), findsNothing);
   });
 
+  testWidgets(
+    'an opened card keeps the line under the header, above the details',
+    (tester) async {
+      progress.update(
+        call.id,
+        const ToolProgress(progress: 42, total: 100, percent: 42),
+      );
+      await tester.pumpWidget(
+        host(
+          ToolCallCard(
+            call: call.copyWith(args: const {'path': 'lib/main.dart'}),
+            toolProgress: progress,
+            initiallyOpen: true,
+          ),
+        ),
+      );
+
+      expect(find.text('Raw arguments'), findsOneWidget);
+      final bar = tester.getTopLeft(find.byType(BusyBar)).dy;
+      expect(
+        bar,
+        greaterThan(tester.getTopLeft(find.text('index_repository')).dy),
+      );
+      expect(bar, lessThan(tester.getTopLeft(find.text('Raw arguments')).dy));
+    },
+  );
+
   testWidgets('a call without progress draws today\'s card', (tester) async {
     await pump(tester);
 

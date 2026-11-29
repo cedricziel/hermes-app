@@ -32,18 +32,23 @@ class ToolCallProgress extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (percent != null)
-          ExcludeSemantics(
-            child: BusyBar(
-              value: percent / 100,
-              minHeight: 2,
-              // A light track: the theme's default one is nearly as dark as
-              // the fill, which read as a divider rather than a bar.
-              backgroundColor: Theme.of(context).colorScheme.outlineVariant,
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: ExcludeSemantics(
+              child: BusyBar(
+                value: percent / 100,
+                minHeight: 2,
+                // A light track: the theme's default one is nearly as dark as
+                // the fill, which read as a divider rather than a bar.
+                backgroundColor: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
           ),
         if (percent != null || message != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+            // The tile already insets its title by the header's 10; this only
+            // sets the line's own rhythm.
+            padding: const EdgeInsets.only(top: 6, bottom: 6),
             child: Row(
               children: [
                 if (percent != null)

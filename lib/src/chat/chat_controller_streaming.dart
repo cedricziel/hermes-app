@@ -854,11 +854,23 @@ extension _ChatControllerStreaming on ChatController {
     if (call == null ||
         !sameRuntime ||
         call.status != ToolCallStatus.running ||
-        call.preparing) {
-      toolProgress.clearFor(event.toolId);
+        call.preparing ||
+        // Nothing the card could draw (a bare progress/total): a report that
+        // says the same twice a second must neither store nor notify, and an
+        // earlier bar must not stay up for a share the server stopped
+        // stating.
+        event.progress.isEmpty) {
+      // A frame of another runtime session clears only its own key, never this
+      // chat's call with the same Hermes id.
+      toolProgress.clearFor(
+        event.toolId,
+        runtimeId: call == null || !sameRuntime
+            ? event.runtimeId
+            : call.runtimeId,
+      );
       return;
     }
-    toolProgress.update(event.toolId, event.progress);
+    toolProgress.update(call.id, event.progress, runtimeId: call.runtimeId);
   }
 
   void _updateReply(
