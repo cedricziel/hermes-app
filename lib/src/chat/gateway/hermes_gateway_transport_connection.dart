@@ -127,6 +127,19 @@ extension _Connection on HermesGatewayTransport {
             unawaited(_answerWithHandler(client, request, handler));
             return;
           }
+          if (desktopBridgeMethods.contains(request.method)) {
+            // The bridge belongs to the window showing the chat, and this
+            // connection holds no such window. The decline lets another
+            // attached client answer; the backend settles when all declined.
+            if (_replying.containsKey(request.sessionId)) {
+              client.respondError(
+                request.id,
+                kDesktopBridgeNotShownCode,
+                kDesktopBridgeNotShownMessage,
+              );
+            }
+            return;
+          }
           _reportUnmapped(request.method, serverRequest: true, on: unmapped);
           if (registrableServerRequests.contains(request.method) ||
               _replying.containsKey(request.sessionId)) {

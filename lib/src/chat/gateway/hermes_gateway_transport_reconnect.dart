@@ -229,7 +229,7 @@ extension _Reconnect on HermesGatewayTransport {
       resumed = await _call(client, 'session.resume', {
         'session_id': owner.$2,
         'profile': ?owner.$1,
-        'source': gatewaySessionSource,
+        'source': gatewaySessionSourceFor(),
       }, timeout: reattachTimeout);
     } on GatewayRpcException catch (error) {
       tap.close();

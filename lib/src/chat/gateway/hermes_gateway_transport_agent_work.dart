@@ -74,7 +74,7 @@ extension _AgentWork on HermesGatewayTransport {
     final session = await client.requestWithin('session.resume', {
       'session_id': owner.$2,
       'profile': ?owner.$1,
-      'source': gatewaySessionSource,
+      'source': gatewaySessionSourceFor(),
     }, timeout: requestTimeout);
     final id = session['session_id'];
     if (id is! String || id.isEmpty) throw StateError('No runtime session');

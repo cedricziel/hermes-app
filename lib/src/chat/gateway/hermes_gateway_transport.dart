@@ -68,7 +68,10 @@ const handledServerRequests = {
 /// (see [HermesGatewayTransport.registerServerRequestHandler]) they are refused
 /// at once, whatever their session; the server would otherwise wait out its
 /// own timeout.
-const registrableServerRequests = {'display.install.sudo'};
+final registrableServerRequests = <String>{
+  'display.install.sudo',
+  ...desktopBridgeMethods,
+};
 
 /// Answers a server request of a registered method with its result, or throws
 /// a [GatewayRpcException] to refuse it with that error. [connection] is the
@@ -256,6 +259,13 @@ class HermesGatewayTransport
   final _replying = <String, int>{};
 
   final _requestHandlers = <String, ServerRequestHandler>{};
+
+  /// The runtime session a thread's turn runs in, when this connection holds
+  /// one: a reply in flight, or an owned session. Null otherwise.
+  String? runtimeSessionOf(String threadId, {String? profile}) {
+    final owner = (profile, threadId);
+    return _runtimeOf[owner] ?? _ownedBindings[owner]?.runtimeId;
+  }
 
   /// Has [handler] answer the server requests of [method], which must be one
   /// of [registrableServerRequests]. A later registration for the same method

@@ -19,6 +19,7 @@ class PlatformHintPrompt extends StatelessWidget {
     required this.onAdd,
     required this.onLater,
     required this.onNever,
+    this.keyName = 'hermes_app',
     this.update = false,
     this.busy = false,
     this.failed = const [],
@@ -30,6 +31,9 @@ class PlatformHintPrompt extends StatelessWidget {
 
   /// The note, shown on request.
   final String text;
+
+  /// The `platform_hints` key the note is stored under.
+  final String keyName;
 
   /// The profiles ticked to receive it.
   final Set<String> selected;
@@ -121,7 +125,7 @@ class PlatformHintPrompt extends StatelessWidget {
             childrenPadding: EdgeInsets.zero,
             shape: const Border(),
             collapsedShape: const Border(),
-            children: [_Note(text)],
+            children: [_Note(text, keyName)],
           ),
           if (failed.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -271,9 +275,10 @@ class _ProfileChecklist extends StatelessWidget {
 }
 
 class _Note extends StatelessWidget {
-  const _Note(this.text);
+  const _Note(this.text, this.keyName);
 
   final String text;
+  final String keyName;
 
   @override
   Widget build(BuildContext context) {
@@ -297,7 +302,7 @@ class _Note extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Stored as platform_hints.hermes_app in the profile config. New '
+            'Stored as platform_hints.$keyName in the profile config. New '
             'chats use it; you can edit or remove it there.',
             style: muted,
           ),

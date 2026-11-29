@@ -665,12 +665,12 @@ a scripted model"); the app half has not been driven by hand.
 - Checkpoints are off by default (`checkpoints.enabled: false`); with them off
   `rollback.list` answers `enabled:false`. Verified: start the backend with
   `HERMES_TUI_CHECKPOINTS=1` in its environment (`HERMES_TUI_CHECKPOINTS=1
-  scripts/dev-backend.sh start`; the variable wins over the config). Setting
+scripts/dev-backend.sh start`; the variable wins over the config). Setting
   `checkpoints.enabled: true` in the throwaway home's `config.yaml` is the
   documented alternative and was not tried. To run the contract group:
   `HERMES_DEV_CHECKPOINTS=1 HERMES_DEV_HOME=<home> HERMES_DEV_URL=<url> flutter
-  test test/real_backend_contract_test.dart --plain-name 'file checkpoints and
-  context'`, against a fresh backend each time (the container test leaves the
+test test/real_backend_contract_test.dart --plain-name 'file checkpoints and
+context'`, against a fresh backend each time (the container test leaves the
   process on a docker terminal backend).
 - Use the **default** profile. A chat of another profile writes its
   checkpoints into that profile's folder but the list reads the server's own
@@ -737,6 +737,26 @@ model:
   call the `memory` tool (`fake_tool_model.py` has no such turn yet), and `tool.complete` for a
   successful call only arrives while the profile's tool progress display is
   not off. Approve or Reject on the card runs `/memory approve|reject <id>`.
+
+## The desktop window bridge (macOS only)
+
+A chat created by the app on macOS, Windows or Linux uses the `desktop` session
+source, so Hermes offers the `desktop_ui` tools. The only one this app serves
+with real data is `read_window_below`, and its channel exists on macOS only.
+
+- Use the macOS loop above with `scripts/fake_tool_model.py` set up as in
+  "Scripted tool calls"; send a prompt containing "window" and the model calls
+  `read_window_below`.
+- Keep the chat open and the app in front. The tool card shows
+  `{window, frontmost, platform}` for the desktop session; with the chat
+  closed, App Lock on, or another chat selected, the app declines with `4404`
+  and the tool answers "No Hermes Desktop window is showing this chat …".
+- In System Settings > Privacy & Security > Screen Recording, leave Hermes
+  ungranted first: the answer has empty `title` values and a `note`, and no
+  permission dialog opens. Grant it, relaunch, and titles appear.
+- The Linux Xvfb loop cannot show this: there is no native channel there and
+  the app answers `{error, platform}`. That path is worth one run to see the
+  message the model gets, not a substitute for the macOS check.
 
 ## On Linux (cloud containers)
 
@@ -821,8 +841,8 @@ confirmed on a real backend (task 7.1 of `openspec/changes/provider-setup`).
   (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, a Copilot or
   Nous token) makes the profile look connected and the card never shows. Start
   it with those variables removed: `env -u OPENROUTER_API_KEY -u ANTHROPIC_API_KEY
-  -u OPENAI_API_KEY scripts/dev-backend.sh start` (unverified; `GET
-  /api/model/options` answering `providers: []` and `provider: ""` is the check).
+-u OPENAI_API_KEY scripts/dev-backend.sh start` (unverified; `GET
+/api/model/options` answering `providers: []` and `provider: ""` is the check).
 - "Reconnect" needs a default model whose provider has no key: write
   `model: {default: "<model>", provider: "openrouter"}` to the home's
   `config.yaml` and start without `OPENROUTER_API_KEY`. The chat's options then

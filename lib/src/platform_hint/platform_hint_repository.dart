@@ -23,7 +23,7 @@ const earlierAppPlatformHints = <String>[];
 
 /// Where a profile stands with the app's hint.
 enum PlatformHintState {
-  /// No `platform_hints.hermes_app` is saved.
+  /// No `platform_hints.<key>` entry is saved.
   missing,
 
   /// It holds a text an earlier app wrote.
@@ -37,17 +37,23 @@ enum PlatformHintState {
 }
 
 /// Reads and writes the app's entry in a profile's `platform_hints`, which
-/// Hermes reads when it builds a session.
+/// Hermes reads when it builds a session. The key follows the session source:
+/// `desktop` on desktop platforms, whose built-in hint describes the Electron
+/// app, and `hermes_app` on mobile.
 class PlatformHintRepository {
   PlatformHintRepository(
     this._api, {
     this.text = appPlatformHint,
     this.earlierTexts = earlierAppPlatformHints,
-  });
+    String? key,
+  }) : key = key ?? gatewaySessionSourceFor();
 
   final DefaultApi _api;
   final String text;
   final List<String> earlierTexts;
+
+  /// The `platform_hints` entry this app manages.
+  final String key;
 
   /// Where [profile] stands, from its saved config only (defaults left out).
   /// Null when the config cannot be read.
@@ -60,7 +66,7 @@ class PlatformHintRepository {
       final data = response.data;
       if (data is! Map) return null;
       final hints = data['platform_hints'];
-      return switch (hints is Map ? hints[gatewaySessionSource] : null) {
+      return switch (hints is Map ? hints[key] : null) {
         null => PlatformHintState.missing,
         {'replace': final String saved} when saved == text =>
           PlatformHintState.current,
@@ -81,7 +87,7 @@ class PlatformHintRepository {
     configUpdate: ConfigUpdate(
       config: {
         'platform_hints': {
-          gatewaySessionSource: {'replace': text},
+          key: {'replace': text},
         },
       },
     ),

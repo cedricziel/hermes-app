@@ -1467,6 +1467,40 @@ void main() {
       answer,
     );
 
+    test('a registered window bridge answers for its session', () async {
+      transport.registerServerRequestHandler(
+        'window.read',
+        (request, connection) async => {'value': '{"platform":"macos"}'},
+      );
+      gateway.turn = (g, sid) {
+        g.serverRequest('srq-w', 'window.read', sid);
+        g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
+      };
+
+      await transport.send(text: 'hi').toList();
+      await pumpEventQueue();
+
+      final response = gateway.responses.firstWhere(
+        (response) => response['id'] == 'srq-w',
+      );
+      expect(response['result'], {'value': '{"platform":"macos"}'});
+    });
+
+    test('a bridge no window answers is declined as not shown', () async {
+      gateway.turn = (g, sid) {
+        g.serverRequest('srq-w', 'window.read', sid);
+        g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
+      };
+
+      await transport.send(text: 'hi').toList();
+      await pumpEventQueue();
+
+      final response = gateway.responses.firstWhere(
+        (response) => response['id'] == 'srq-w',
+      );
+      expect((response['error'] as Map)['code'], 4404);
+    });
+
     test('the capability is announced before any session call', () async {
       gateway.turn = plainReply;
 
@@ -1895,7 +1929,7 @@ void main() {
 
     test('a request the app has no handler for is refused at once', () async {
       gateway.turn = (g, sid) {
-        g.serverRequest('srq-7', 'terminal.read', sid);
+        g.serverRequest('srq-7', 'setup_beat', sid);
         g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
       };
 

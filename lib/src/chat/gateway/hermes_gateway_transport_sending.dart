@@ -161,7 +161,7 @@ extension _Sending on HermesGatewayTransport {
   }) async* {
     final scope = <String, Object?>{
       'profile': ?profile,
-      'source': gatewaySessionSource,
+      'source': gatewaySessionSourceFor(),
     };
     // Nothing is submitted until the prompt is, so a socket that will not
     // open, or a session call it never answers, is tried again on a new one.

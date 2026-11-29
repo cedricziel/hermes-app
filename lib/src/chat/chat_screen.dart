@@ -118,6 +118,8 @@ import '../surfaces/surface_snapshot_store.dart';
 import '../surfaces/surface_snapshots.dart';
 import '../telemetry/breadcrumbs.dart';
 import '../telemetry/telemetry.dart';
+import '../desktop_bridges/desktop_bridges.dart';
+import '../settings/theme_controller.dart';
 import '../theme/platform_chrome.dart';
 import '../theme/app_icons.dart';
 import '../widgets/named_icon_button.dart';
@@ -138,6 +140,7 @@ import 'chat_open_requests.dart';
 import 'chat_transport.dart';
 import 'gateway/gateway_connection.dart';
 import 'gateway/hermes_gateway_transport.dart';
+import 'gateway/gateway_rpc_client.dart';
 import 'hermes_chat_repository.dart';
 import '../voice/composer_dictation.dart';
 import '../voice/read_aloud.dart';
@@ -501,6 +504,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   StarterContext? _starter;
   ({String? profile, DateTime at})? _starterRequest;
 
+  /// Answers the desktop bridges for the chat this window shows.
+  DesktopBridges? _desktopBridges;
+  void Function()? _releaseDesktopBridges;
+  AppLockController? _appLock;
+
   @override
   void initState() {
     super.initState();
@@ -514,6 +522,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ?..addListener(_callSettingsChanged);
     final liveActivities = _maybeRead<LiveActivities?>();
     final appLock = _maybeRead<AppLockController>();
+    _appLock = appLock;
     final auth = _maybeRead<AuthController>();
     _attention = AttentionNotifier(
       service: _maybeRead<NotificationService>(),
@@ -625,6 +634,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       onHandBack: _handBackFromRestore,
       onSendNotice: _showSendNotice,
     )..addListener(_changed);
+    _registerDesktopBridges(repositories);
     _initExport(repositories);
     _repliesCount = _maybeRead<RepliesInProgress>()?..attach(_runningReplies);
     _needsYou = needsYouQueueFor(
@@ -976,6 +986,55 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _registerDesktopBridges(HermesRepositories? repositories) {
+    final transport = _chat.transport;
+    if (transport is! HermesGatewayTransport) return;
+    _desktopBridges = DesktopBridges(
+      theme: _maybeRead<ThemeController>(),
+      telemetry: repositories?.telemetry ?? const ConnectionTelemetry(),
+    );
+    final releases = [
+      for (final method in desktopBridgeMethods)
+        transport.registerServerRequestHandler(method, _answerDesktopBridge),
+    ];
+    _releaseDesktopBridges = () {
+      for (final release in releases) {
+        release();
+      }
+    };
+  }
+
+  Future<Map<String, Object?>> _answerDesktopBridge(
+    GatewayServerRequest request,
+    Object connection,
+  ) {
+    final bridges = _desktopBridges;
+    if (bridges == null) {
+      throw const GatewayRpcException(
+        kDesktopBridgeNotShownCode,
+        kDesktopBridgeNotShownMessage,
+      );
+    }
+    return bridges.answer(request, shown: _showsSession(request.sessionId));
+  }
+
+  /// Whether this window is showing [sessionId] with nothing covering it.
+  bool _showsSession(String sessionId) {
+    final thread = _chat.selectedThread;
+    final transport = _chat.transport;
+    final runtime = thread == null || transport is! HermesGatewayTransport
+        ? null
+        : transport.runtimeSessionOf(thread.id, profile: _chat.profile);
+    return showsDesktopBridgeSession(
+      requestSession: sessionId,
+      runtimeSession: runtime,
+      foreground: _foreground,
+      visible: widget.visible,
+      routeVisible: _routeVisible,
+      covered: _appLock?.covered ?? false,
+    );
+  }
+
   var _notificationTapReceived = false;
 
   /// Counts the requests taken, so work for an earlier one can tell it was
@@ -1025,6 +1084,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _releaseDesktopBridges?.call();
     _agentSelection.dispose();
     _disposeBotScreen();
     _windowlessChanges?.cancel();
