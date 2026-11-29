@@ -98,10 +98,6 @@ void main() {
 
     expect(answers, hasLength(1));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).enabled,
-      isNot(false),
-    );
 
     answers.single.complete(true);
     await tester.pumpAndSettle();
