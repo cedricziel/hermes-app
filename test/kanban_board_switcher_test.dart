@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
@@ -56,6 +57,22 @@ void main() {
     // With room for it, the board glyph stays beside the name.
     expect(find.byIcon(CupertinoIcons.square_grid_2x2), findsOneWidget);
     expect(find.tooltip('Switch board'), findsOneWidget);
+  });
+
+  testWidgets('the trigger is named and carries the open board as its value', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, switcher());
+
+    final data = tester
+        .getSemantics(find.bySemanticsLabel('Switch board'))
+        .getSemanticsData();
+    expect(data.label, 'Switch board');
+    expect(data.value, 'Ops team');
+    expect(data.flagsCollection.isButton, isTrue);
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    handle.dispose();
   });
 
   testWidgets('shows a keyboard focus ring when reached by Tab', (

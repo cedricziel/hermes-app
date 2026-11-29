@@ -35,31 +35,34 @@ class KanbanBoardsScreen extends StatelessWidget {
   static String slugFor(String name) => kanbanBoardSlugFor(name);
 
   Future<void> _create(BuildContext context) async {
+    // A dialog (Import), another route, a hidden tab or a paused app means the
+    // form and its message must not take over.
+    bool inFront() {
+      if (!context.mounted) return false;
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return false;
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      return lifecycle != AppLifecycleState.paused &&
+          lifecycle != AppLifecycleState.hidden &&
+          lifecycle != AppLifecycleState.detached;
+    }
+
     // The manager's opening refresh may still be in flight; a name accepted
     // before it answers could reuse a board it is about to list.
     await controller.boardsSettled;
-    if (!context.mounted) return;
+    if (!inFront()) return;
     if (!controller.boardsKnown) {
       await controller.loadBoards();
-      if (!context.mounted) return;
-      // A dialog (Import) or another route may sit over the manager now, or
-      // the app may have been paused; the form or its message must not take
-      // their place.
-      final route = ModalRoute.of(context);
-      if (route != null && !route.isCurrent) return;
-      final lifecycle = WidgetsBinding.instance.lifecycleState;
-      if (lifecycle == AppLifecycleState.paused ||
-          lifecycle == AppLifecycleState.hidden ||
-          lifecycle == AppLifecycleState.detached) {
-        return;
-      }
+      if (!inFront()) return;
       if (!controller.boardsKnown) {
+        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.kanbanBoardsCheckFailed)),
         );
         return;
       }
     }
+    if (!context.mounted) return;
     final name = await showKanbanNewBoardDialog(
       context,
       takenSlugs: () => {

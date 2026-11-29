@@ -25,29 +25,34 @@ class KanbanException implements Exception {
   String toString() => message;
 }
 
+/// The plugin's reason for a refusal, from either a string `detail` or the
+/// first `msg` of a validation list.
+String? _refusalDetail(Object? data) {
+  // A download asks for raw bytes, so its error body arrives as bytes too.
+  if (data is List<int>) {
+    try {
+      data = jsonDecode(utf8.decode(data));
+    } on FormatException {
+      // Not JSON (a proxy's error page): there is no reason to read.
+    }
+  }
+  final detail = data is Map ? data['detail'] : null;
+  if (detail is String) return detail;
+  // A request the plugin could not validate lists what was wrong.
+  if (detail is List && detail.isNotEmpty && detail.first is Map) {
+    final message = (detail.first as Map)['msg'];
+    if (message is String) return message;
+  }
+  return null;
+}
+
 Future<T> _guard<T>(Future<T> Function() run) async {
   try {
     return await run();
   } on DioException catch (e) {
-    var data = e.response?.data;
-    // A download asks for raw bytes, so its error body arrives as bytes too.
-    if (data is List<int>) {
-      try {
-        data = jsonDecode(utf8.decode(data));
-      } on FormatException {
-        // Not JSON (a proxy's error page): there is no reason to read.
-      }
-    }
-    final detail = data is Map ? data['detail'] : null;
-    if (detail is String) {
+    final detail = _refusalDetail(e.response?.data);
+    if (detail != null) {
       throw KanbanException(detail, status: e.response?.statusCode);
-    }
-    // A request the plugin could not validate lists what was wrong.
-    if (detail is List && detail.isNotEmpty && detail.first is Map) {
-      final message = (detail.first as Map)['msg'];
-      if (message is String) {
-        throw KanbanException(message, status: e.response?.statusCode);
-      }
     }
     rethrow;
   }
@@ -498,24 +503,39 @@ class KanbanRepository {
     ];
   }
 
-  /// Creates a board and throws [KanbanException] with the response's status
-  /// for any refusal, even when its body cannot be read as JSON. The
-  /// hand-written [HermesApiClient.createKanbanBoard] is used for that reason.
+  /// Creates a board and throws [KanbanException] carrying the response's
+  /// status. `validateStatus` sees the status before the body is decoded, so a
+  /// truncated or closed error body still says whether the plugin refused.
+  /// Any status outside 2xx is a failure; a redirect is neither a create nor a
+  /// refusal, so it ends as an unconfirmed answer.
   Future<void> createBoard({
     required String slug,
     String? name,
     String? description,
   }) async {
-    final result = await client.createKanbanBoard(
-      slug: slug,
-      name: name,
-      description: description,
-    );
-    if (result.status >= 400) {
-      throw KanbanException(
-        result.detail ?? 'the plugin refused the board',
-        status: result.status,
+    int? status;
+    try {
+      await _api.createBoardEndpointApiPluginsKanbanBoardsPost(
+        createBoardBody: CreateBoardBody(
+          slug: slug,
+          name: name,
+          description: description,
+        ),
+        validateStatus: (value) {
+          status = value;
+          return value != null && value >= 200 && value < 300;
+        },
       );
+    } on Object catch (e) {
+      final code =
+          status ?? (e is DioException ? e.response?.statusCode : null);
+      if (code != null && code >= 400) {
+        throw KanbanException(
+          _refusalDetail(e is DioException ? e.response?.data : null) ?? '',
+          status: code,
+        );
+      }
+      rethrow;
     }
   }
 

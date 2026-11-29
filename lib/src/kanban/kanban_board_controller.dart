@@ -375,12 +375,15 @@ class KanbanBoardController extends ChangeNotifier {
 
   Future<void>? _boardListRead;
 
-  /// Waits for a board-list read already in flight, so a form that is about to
-  /// ask for a name validates against the answer instead of the list it is
-  /// about to replace.
+  /// Waits until no board-list read is in flight, including one that starts
+  /// while an earlier read is awaited, so a form that is about to ask for a
+  /// name validates against the latest answer.
   Future<void> get boardsSettled async {
-    final read = _boardListRead;
-    if (read != null) await read;
+    var read = _boardListRead;
+    while (read != null) {
+      await read;
+      read = _boardListRead;
+    }
   }
 
   Future<void> _loadBoards() async {
@@ -421,6 +424,9 @@ class KanbanBoardController extends ChangeNotifier {
       }
       if (newest()) notifyListeners();
     } on Object catch (e, stack) {
+      // The cached rows stay for display, but they no longer vouch for a name:
+      // the next create retries the read before it accepts one.
+      _boardsKnown = false;
       // The switcher is optional; the board still loads without it.
       reportBug(e, stack, 'the Kanban board list');
     }

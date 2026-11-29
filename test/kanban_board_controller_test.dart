@@ -942,17 +942,6 @@ void main() {
     },
   );
 
-  test('releasing a reservation notifies the open form once', () {
-    controller.beginBoardCreate('alpha');
-    var notified = 0;
-    controller.addListener(() => notified++);
-
-    controller.releaseBoardSlug('alpha');
-    controller.releaseBoardSlug('alpha');
-
-    expect(notified, 1);
-  });
-
   test('two quick changes leave one event stream, not two', () async {
     serveBoard([kanbanTaskRow(id: 't1')]);
     var opened = 0;

@@ -122,49 +122,6 @@ class HermesApiClient {
   Future<Uint8List> fetchKanbanAttachment(int id, {String? board}) =>
       _getBytes('/api/plugins/kanban/attachments/$id', {'board': ?board});
 
-  /// `POST /api/plugins/kanban/boards` — creates a board and reports the
-  /// response's status whatever its body. The generated method decodes the
-  /// body as JSON, so a truncated error body throws before the status is
-  /// attached and the app could not tell a refusal from a lost answer.
-  Future<({int status, String? detail})> createKanbanBoard({
-    required String slug,
-    String? name,
-    String? description,
-  }) async {
-    final response = await _dio.post<dynamic>(
-      '/api/plugins/kanban/boards',
-      data: jsonEncode({
-        'slug': slug,
-        'name': ?name,
-        'description': ?description,
-      }),
-      options: Options(
-        contentType: Headers.jsonContentType,
-        responseType: ResponseType.plain,
-        validateStatus: (_) => true,
-      ),
-    );
-    final body = response.data;
-    String? detail;
-    if (body is String) {
-      try {
-        final decoded = jsonDecode(body);
-        if (decoded is Map) {
-          final d = decoded['detail'];
-          if (d is String) {
-            detail = d;
-          } else if (d is List && d.isNotEmpty && d.first is Map) {
-            final message = (d.first as Map)['msg'];
-            if (message is String) detail = message;
-          }
-        }
-      } on FormatException {
-        // A truncated or non-JSON body still carries its status.
-      }
-    }
-    return (status: response.statusCode ?? 0, detail: detail);
-  }
-
   /// `GET /api/files/download?path=` — the bytes of a file on the server, by
   /// its absolute path. The generated method decodes the body as JSON, which
   /// would corrupt a binary file, so this asks for raw bytes like

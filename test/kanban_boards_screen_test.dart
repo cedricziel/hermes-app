@@ -370,12 +370,29 @@ void main() {
       hasLength(1),
     );
 
-    // The create succeeds but its list reload fails; the name stays reserved.
+    // The create succeeds but its list reload fails; the name stays reserved,
+    // and the failed read also leaves the names unknown.
     created = true;
     failLists = true;
     post.complete((status: 200, body: {'board': {}}));
     await settle();
 
+    await tester.tap(find.tooltip('New board'));
+    await settle();
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsOneWidget,
+    );
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+
+    // A later list that does not show the board yet still knows the name was
+    // submitted, so a second create is refused.
+    created = false;
+    failLists = false;
     await openForm('Alpha!');
     expect(find.text('A board with this name already exists.'), findsOneWidget);
     expect(
@@ -464,6 +481,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Archive path'), findsOneWidget);
 
+    final boardReadsBefore = server
+        .requestsTo('GET', '/api/plugins/kanban/board')
+        .length;
     held.complete((
       status: 200,
       body: kanbanBoardsBody([
@@ -471,20 +491,237 @@ void main() {
         (slug: 'ops', name: 'Ops', total: 1, current: false),
       ]),
     ));
-    // Wait for the applied list, not a fixed number of turns.
-    for (var i = 0; i < 200 && local.boards.isEmpty; i++) {
+    // The manager finished applying the list once its board restart read.
+    for (var i = 0; i < 200; i++) {
+      if (server.requestsTo('GET', '/api/plugins/kanban/board').length >
+          boardReadsBefore) {
+        break;
+      }
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 1));
     }
-    expect(local.boards, isNotEmpty);
-    // The applied list may restart the board; let those real turns run.
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pumpAndSettle();
-    }
+    expect(
+      server.requestsTo('GET', '/api/plugins/kanban/board').length,
+      greaterThan(boardReadsBefore),
+    );
 
     // The import dialog keeps its place; the new-board form does not appear.
     expect(find.widgetWithText(TextField, 'Archive path'), findsOneWidget);
+    expect(find.text('Board name'), findsNothing);
+  });
+
+  testWidgets('a newer list read is awaited before names are accepted', (
+    tester,
+  ) async {
+    final stale = Completer<FakeResponse>();
+    var reads = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      reads++;
+      if (reads == 1) {
+        return (
+          status: 200,
+          body: kanbanBoardsBody([
+            (slug: 'default', name: 'Default', total: 3, current: true),
+            (slug: 'ops', name: 'Ops', total: 1, current: false),
+          ]),
+        );
+      }
+      if (reads == 2) return stale.future;
+      return (
+        status: 200,
+        body: kanbanBoardsBody([
+          (slug: 'default', name: 'Default', total: 3, current: true),
+          (slug: 'ops', name: 'Ops', total: 1, current: false),
+          (slug: 'alpha', name: 'Alpha', total: 0, current: false),
+        ]),
+      );
+    });
+    final local = KanbanBoardController(
+      repository: KanbanRepository(server.client()),
+      connect: ({required since, board}) async =>
+          StreamChannelController<String>().foreign,
+    );
+    addTearDown(local.dispose);
+    await tester.runAsync(local.start);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHermesLightTheme(platform: platform),
+        home: KanbanBoardsScreen(
+          controller: local,
+          repository: KanbanRepository(server.client()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Read 2 is held; New board waits for it.
+    unawaited(local.loadBoards());
+    await tester.pump();
+    await tester.tap(find.tooltip('New board'));
+    await tester.pump();
+    expect(find.text('Board name'), findsNothing);
+
+    // Read 3 supersedes it and brings an existing alpha board.
+    unawaited(local.loadBoards());
+    for (
+      var i = 0;
+      i < 200 && !local.boards.any((b) => b.slug == 'alpha');
+      i++
+    ) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(local.boards.map((b) => b.slug), contains('alpha'));
+
+    stale.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 3, current: true),
+        (slug: 'ops', name: 'Ops', total: 1, current: false),
+      ]),
+    ));
+    for (
+      var i = 0;
+      i < 200 && find.text('Board name').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(find.widgetWithText(TextField, 'Board name'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Board name'),
+      'Alpha!',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+  });
+
+  testWidgets('a successful refresh still checks the route before the form', (
+    tester,
+  ) async {
+    final held = Completer<FakeResponse>();
+    var reads = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      reads++;
+      return reads == 1
+          ? (
+              status: 200,
+              body: kanbanBoardsBody([
+                (slug: 'default', name: 'Default', total: 3, current: true),
+                (slug: 'ops', name: 'Ops', total: 1, current: false),
+              ]),
+            )
+          : held.future;
+    });
+    final local = KanbanBoardController(
+      repository: KanbanRepository(server.client()),
+      connect: ({required since, board}) async =>
+          StreamChannelController<String>().foreign,
+    );
+    addTearDown(local.dispose);
+    await tester.runAsync(local.start);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHermesLightTheme(platform: platform),
+        home: KanbanBoardsScreen(
+          controller: local,
+          repository: KanbanRepository(server.client()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+
+    // The refresh is in flight; New board waits for it, then Import opens.
+    unawaited(local.loadBoards());
+    await tester.pump();
+    await tester.tap(find.tooltip('New board'));
+    await tester.pump();
+    await tester.tap(find.tooltip('Import a board'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Archive path'), findsOneWidget);
+
+    held.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 3, current: true),
+        (slug: 'ops', name: 'Ops', total: 1, current: false),
+      ]),
+    ));
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    await tester.pumpAndSettle();
+
+    // The successful refresh does not put the form over the import dialog.
+    expect(find.widgetWithText(TextField, 'Archive path'), findsOneWidget);
+    expect(find.text('Board name'), findsNothing);
+  });
+
+  testWidgets('a successful refresh while paused opens nothing on resume', (
+    tester,
+  ) async {
+    final held = Completer<FakeResponse>();
+    var reads = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      reads++;
+      return reads == 1
+          ? (
+              status: 200,
+              body: kanbanBoardsBody([
+                (slug: 'default', name: 'Default', total: 3, current: true),
+                (slug: 'ops', name: 'Ops', total: 1, current: false),
+              ]),
+            )
+          : held.future;
+    });
+    final local = KanbanBoardController(
+      repository: KanbanRepository(server.client()),
+      connect: ({required since, board}) async =>
+          StreamChannelController<String>().foreign,
+    );
+    addTearDown(local.dispose);
+    await tester.runAsync(local.start);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHermesLightTheme(platform: platform),
+        home: KanbanBoardsScreen(
+          controller: local,
+          repository: KanbanRepository(server.client()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    unawaited(local.loadBoards());
+    await tester.pump();
+    await tester.tap(find.tooltip('New board'));
+    await tester.pump();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    held.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 3, current: true),
+        (slug: 'ops', name: 'Ops', total: 1, current: false),
+      ]),
+    ));
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Board name'), findsNothing);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
     expect(find.text('Board name'), findsNothing);
   });
 

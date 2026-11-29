@@ -45,11 +45,16 @@ Xcode project change; the work is Dart widgets and strings.
   closes the Mac inspector's task when the slug changes, so a fallback after a
   list read cannot fetch the old task for the new board.
 - **A form opens only when the free slugs are known.** Both entry points wait
-  for a list refresh already in flight and read the list first when it has
+  for every list refresh already in flight and read the list first when it has
   never loaded; if that read fails or answers without a usable board list, the
-  form does not open and the app says the names could not be checked. Leaving
+  form does not open and the app says the names could not be checked. A failed
+  refresh keeps the cached rows for display but marks names unchecked. Leaving
   the page, pushing a route over it, or pausing the app while that read runs
   opens nothing over what replaced it.
+- **The status survives a broken body.** The create reads the response status
+  through the generated client's `validateStatus`, which runs before the body
+  is decoded, so a truncated refusal still frees the name. A 401 stays on the
+  managed token-recovery path, and only a 2xx counts as created.
 - **Submitted slugs stay reserved.** A create reserves its slug until a loaded
   list shows it, so a second submission of the same or a long name that derives
   it is refused even while the create is pending or after its reload failed.

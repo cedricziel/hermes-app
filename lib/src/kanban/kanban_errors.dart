@@ -43,7 +43,9 @@ Future<({bool ok, int create})> runKanbanBoardCreate(
     final status = e.status;
     if (status != null && status >= 400 && status < 500) {
       controller.releaseBoardSlug(slug);
-      warn((_) => e.message);
+      warn(
+        (l10n) => e.message.isEmpty ? l10n.kanbanSomethingWentWrong : e.message,
+      );
     } else {
       warn(unconfirmed);
     }

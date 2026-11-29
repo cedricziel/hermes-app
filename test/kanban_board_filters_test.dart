@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
@@ -319,7 +320,7 @@ void main() {
       await tester.tap(find.tooltip('Switch board'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New board…'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.enterText(
         find.widgetWithText(TextField, 'Board name'),
         name,
@@ -345,11 +346,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(posts, 1);
 
-    // The create succeeds but its list reload fails; the slug stays reserved.
+    // The create succeeds but its list reload fails; the slug stays reserved,
+    // and the failed read leaves the names unknown.
     failLists = true;
     post.complete((status: 200, body: {'board': {}}));
     await settle(tester);
 
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board…'));
+    await settle(tester);
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsOneWidget,
+    );
+    expect(posts, 1);
+
+    // A later list that still does not show the board cannot free the name:
+    // the reservation is what the form checks.
+    failLists = false;
     await openForm('Alpha!');
     expect(find.text('A board with this name already exists.'), findsOneWidget);
     expect(posts, 1);
@@ -530,7 +546,7 @@ void main() {
       await tester.tap(find.tooltip('Switch board'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New board…'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.enterText(
         find.widgetWithText(TextField, 'Board name'),
         name,
@@ -573,7 +589,7 @@ void main() {
       await tester.tap(find.tooltip('Switch board'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New board…'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.enterText(
         find.widgetWithText(TextField, 'Board name'),
         name,
@@ -616,7 +632,7 @@ void main() {
       await tester.tap(find.tooltip('Switch board'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New board…'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.enterText(
         find.widgetWithText(TextField, 'Board name'),
         name,
@@ -642,6 +658,153 @@ void main() {
           .onPressed,
       isNotNull,
     );
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('a failed refresh makes names unknown even with cached rows', (
+    tester,
+  ) async {
+    var lists = 0;
+    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
+      final failing = lists > 0;
+      lists++;
+      return failing
+          ? (status: 503, body: {'detail': 'unavailable'})
+          : (
+              status: 200,
+              body: kanbanBoardsBody([
+                (slug: 'default', name: 'Default', total: 2, current: true),
+                (slug: 'ops', name: 'Ops', total: 1, current: false),
+              ]),
+            );
+    });
+    await pumpBoard(tester);
+    expect(lists, 1);
+
+    // The manager's refresh fails; the cached rows stay but cannot vouch.
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage boards…'));
+    await tester.pumpAndSettle();
+    expect(lists, 2);
+
+    await tester.tap(find.tooltip('New board'));
+    await settle(tester);
+
+    // The retry fails too, so no form opens and nothing is sent.
+    expect(lists, 3);
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsOneWidget,
+    );
+    expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+  });
+
+  testWidgets('default is taken even when the list omits it', (tester) async {
+    server.on(
+      'GET',
+      '/api/plugins/kanban/boards',
+      kanbanBoardsBody([(slug: 'ops', name: 'Ops', total: 0, current: true)]),
+    );
+    await pumpBoard(tester);
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Board name'),
+      'Default!',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    expect(server.requestsTo('POST', '/api/plugins/kanban/boards'), isEmpty);
+  });
+
+  testWidgets('a lost create answer says it could not confirm', (tester) async {
+    server.onRequest(
+      'POST',
+      '/api/plugins/kanban/boards',
+      (request) => throw DioException(
+        requestOptions: request,
+        type: DioExceptionType.connectionError,
+      ),
+    );
+    await pumpBoard(tester);
+
+    Future<void> openForm(String name) async {
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New board…'));
+      await settle(tester);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Board name'),
+        name,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await openForm('Alpha');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await settle(tester);
+
+    expect(
+      find.text(
+        "Couldn't confirm the board was created. Check the board list "
+        'before trying again.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+
+    // The name stays reserved because the create may have happened.
+    await openForm('Alpha!');
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
+    expect(
+      server.requestsTo('POST', '/api/plugins/kanban/boards'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('a redirect does not complete the create', (tester) async {
+    server.on('POST', '/api/plugins/kanban/boards', {'board': {}}, status: 302);
+    await pumpBoard(tester);
+
+    Future<void> openForm(String name) async {
+      await tester.tap(find.tooltip('Switch board'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New board…'));
+      await settle(tester);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Board name'),
+        name,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await openForm('Alpha');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await settle(tester);
+
+    expect(lastBoardQuery()['board'], 'default');
+    expect(
+      find.text(
+        "Couldn't confirm the board was created. Check the board list "
+        'before trying again.',
+      ),
+      findsOneWidget,
+    );
+
+    await openForm('Alpha!');
+    expect(find.text('A board with this name already exists.'), findsOneWidget);
     expect(
       server.requestsTo('POST', '/api/plugins/kanban/boards'),
       hasLength(1),
