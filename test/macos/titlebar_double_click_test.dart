@@ -5,11 +5,15 @@ import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/bot_screen/widgets/bot_screen_viewer_header.dart';
+import 'package:hermes_app/src/bot_screen/widgets/bot_screen_viewer_view.dart'
+    show BotScreenViewerPresentation;
 import 'package:hermes_app/src/chat/activity/widgets/mac_toolbar_subtitle.dart';
 import 'package:hermes_app/src/chat/media/quick_look.dart'
     show doubleClickInterval;
 import 'package:hermes_app/src/macos/mac_toolbar.dart';
 import 'package:hermes_app/src/macos/mac_window.dart';
+import 'package:hermes_app/src/theme/hermes_theme.dart';
 
 /// The Flutter view covers the title bar, so a double-click there reaches the
 /// drag area and not AppKit: the drag area asks the runner for the action the
@@ -47,34 +51,30 @@ void main() {
     ),
   );
 
-  Future<void> doubleClick(
+  /// One click whose press lands on the engine's timeline at [at].
+  Future<void> click(
     WidgetTester tester,
-    Finder target, {
-    bool warnIfMissed = true,
-    Duration gap = const Duration(milliseconds: 50),
+    Offset position,
+    Duration at, {
+    int buttons = kPrimaryButton,
+    Duration hold = Duration.zero,
   }) async {
-    await tester.tap(target, warnIfMissed: warnIfMissed);
-    await tester.pump(gap);
-    await tester.tap(target, warnIfMissed: warnIfMissed);
-    await tester.pumpAndSettle();
+    final gesture = await tester.createGesture(buttons: buttons);
+    await gesture.down(position, timeStamp: at);
+    if (hold > Duration.zero) await tester.pump(hold);
+    await gesture.up();
+    await tester.pump();
   }
 
-  /// A press held for [firstHold], then [gap] of nothing, then a press held
-  /// for [secondHold], as the system counts presses and not releases.
-  Future<void> twoPresses(
-    WidgetTester tester, {
-    required Duration firstHold,
-    required Duration gap,
-    required Duration secondHold,
+  Future<void> doubleClick(
+    WidgetTester tester,
+    Offset position, {
+    Duration gap = const Duration(milliseconds: 50),
+    Duration firstHold = Duration.zero,
   }) async {
-    final at = tester.getCenter(find.byType(MacWindowDragArea));
-    var gesture = await tester.startGesture(at);
-    await tester.pump(firstHold);
-    await gesture.up();
+    await click(tester, position, Duration.zero, hold: firstHold);
     await tester.pump(gap);
-    gesture = await tester.startGesture(at);
-    await tester.pump(secondHold);
-    await gesture.up();
+    await click(tester, position, gap);
     await tester.pumpAndSettle();
   }
 
@@ -82,13 +82,17 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(area());
-    await doubleClick(tester, find.byType(MacWindowDragArea));
+    await doubleClick(tester, tester.getCenter(find.byType(MacWindowDragArea)));
     expect(methods, ['titlebarDoubleClick']);
   });
 
   testWidgets('a single click does not', (tester) async {
     await tester.pumpWidget(area());
-    await tester.tap(find.byType(MacWindowDragArea));
+    await click(
+      tester,
+      tester.getCenter(find.byType(MacWindowDragArea)),
+      Duration.zero,
+    );
     await tester.pumpAndSettle();
     expect(methods, isEmpty);
   });
@@ -97,23 +101,17 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(area());
+    final at = tester.getCenter(find.byType(MacWindowDragArea));
     doubleClickInterval = const Duration(milliseconds: 900);
-    await doubleClick(
-      tester,
-      find.byType(MacWindowDragArea),
-      gap: const Duration(milliseconds: 450),
-    );
+    await doubleClick(tester, at, gap: const Duration(milliseconds: 450));
     expect(methods, [
       'titlebarDoubleClick',
     ], reason: 'a slow double-click setting counts 450 ms as a double-click');
 
     methods.clear();
     doubleClickInterval = const Duration(milliseconds: 200);
-    await doubleClick(
-      tester,
-      find.byType(MacWindowDragArea),
-      gap: const Duration(milliseconds: 450),
-    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await doubleClick(tester, at, gap: const Duration(milliseconds: 450));
     expect(
       methods,
       isEmpty,
@@ -121,39 +119,42 @@ void main() {
     );
   });
 
-  testWidgets('counts from press to press, not from release to release', (
-    tester,
-  ) async {
+  testWidgets('a held click still pairs on its press time', (tester) async {
     await tester.pumpWidget(area());
-    doubleClickInterval = const Duration(milliseconds: 100);
-    await twoPresses(
+    final at = tester.getCenter(find.byType(MacWindowDragArea));
+    doubleClickInterval = const Duration(milliseconds: 350);
+    await doubleClick(
       tester,
+      at,
+      gap: const Duration(milliseconds: 300),
       firstHold: const Duration(milliseconds: 250),
-      gap: const Duration(milliseconds: 50),
-      secondHold: Duration.zero,
     );
-    expect(
-      methods,
-      isEmpty,
-      reason: 'the presses are 300 ms apart even though the releases are 50',
-    );
+    expect(methods, [
+      'titlebarDoubleClick',
+    ], reason: 'the presses are 300 ms apart however long the first was held');
 
-    doubleClickInterval = const Duration(milliseconds: 400);
-    await twoPresses(
+    methods.clear();
+    doubleClickInterval = const Duration(milliseconds: 200);
+    await tester.pump(const Duration(milliseconds: 100));
+    await doubleClick(
       tester,
+      at,
+      gap: const Duration(milliseconds: 300),
       firstHold: const Duration(milliseconds: 250),
-      gap: const Duration(milliseconds: 50),
-      secondHold: Duration.zero,
     );
-    expect(methods, ['titlebarDoubleClick']);
+    expect(methods, isEmpty);
   });
 
   testWidgets('presses far apart are not a double-click', (tester) async {
     await tester.pumpWidget(area());
     final at = tester.getCenter(find.byType(MacWindowDragArea));
-    await tester.tapAt(at);
+    await click(tester, at, Duration.zero);
     await tester.pump(const Duration(milliseconds: 50));
-    await tester.tapAt(at + const Offset(40, 0));
+    await click(
+      tester,
+      at + const Offset(40, 0),
+      const Duration(milliseconds: 50),
+    );
     await tester.pumpAndSettle();
     expect(methods, isEmpty);
   });
@@ -161,12 +162,66 @@ void main() {
   testWidgets('right-clicks are not a double-click', (tester) async {
     await tester.pumpWidget(area());
     final at = tester.getCenter(find.byType(MacWindowDragArea));
-    for (var i = 0; i < 2; i++) {
-      await tester.tapAt(at, buttons: kSecondaryButton);
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await click(tester, at, Duration.zero, buttons: kSecondaryButton);
+    await tester.pump(const Duration(milliseconds: 50));
+    await click(
+      tester,
+      at,
+      const Duration(milliseconds: 50),
+      buttons: kSecondaryButton,
+    );
     await tester.pumpAndSettle();
     expect(methods, isEmpty);
+  });
+
+  for (final (name, buttons) in [
+    ('a right', kSecondaryButton),
+    ('a middle', kMiddleMouseButton),
+  ]) {
+    testWidgets('$name press then a click is not a double-click', (
+      tester,
+    ) async {
+      await tester.pumpWidget(area());
+      final at = tester.getCenter(find.byType(MacWindowDragArea));
+      await click(tester, at, Duration.zero, buttons: buttons);
+      await tester.pump(const Duration(milliseconds: 50));
+      await click(tester, at, const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+      expect(methods, isEmpty);
+    });
+  }
+
+  testWidgets('measures the event timeline, not the wall clock', (
+    tester,
+  ) async {
+    await tester.pumpWidget(area());
+    final at = tester.getCenter(find.byType(MacWindowDragArea));
+    doubleClickInterval = const Duration(milliseconds: 100);
+    await click(tester, at, Duration.zero);
+    await tester.pump(const Duration(milliseconds: 50));
+    await click(tester, at, const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(
+      methods,
+      isEmpty,
+      reason:
+          'the presses are 400 ms apart even though they arrived 50 ms '
+          'apart in the frame',
+    );
+  });
+
+  testWidgets('a drag breaks a pair', (tester) async {
+    await tester.pumpWidget(area());
+    final at = tester.getCenter(find.byType(MacWindowDragArea));
+    await click(tester, at, Duration.zero);
+    await tester.pump(const Duration(milliseconds: 50));
+    final drag = await tester.startGesture(at);
+    await drag.moveBy(const Offset(40, 0));
+    await drag.up();
+    await tester.pump(const Duration(milliseconds: 50));
+    await click(tester, at, const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(methods, ['startDrag']);
   });
 
   testWidgets('a drag forgets the press it started from', (tester) async {
@@ -176,7 +231,7 @@ void main() {
     await drag.moveBy(const Offset(40, 0));
     await drag.up();
     await tester.pump(const Duration(milliseconds: 50));
-    await tester.tapAt(at);
+    await click(tester, at, const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
     expect(methods, ['startDrag']);
   });
@@ -186,7 +241,7 @@ void main() {
   ) async {
     await tester.pumpWidget(area());
     final at = tester.getCenter(find.byType(MacWindowDragArea));
-    await tester.tapAt(at);
+    await click(tester, at, Duration.zero);
     await tester.pump(const Duration(milliseconds: 50));
     final drag = await tester.startGesture(at);
     await drag.moveBy(const Offset(40, 0));
@@ -214,7 +269,10 @@ void main() {
     expect(pressed, 1, reason: 'the double-click must not hold the tap');
     expect(methods, isEmpty);
 
-    await doubleClick(tester, find.text('Go'));
+    await tester.tap(find.text('Go'));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
     expect(pressed, 3);
     expect(methods, isEmpty);
   });
@@ -222,7 +280,7 @@ void main() {
   testWidgets('nothing is sent while the window is not set up', (tester) async {
     MacWindow.enabled = false;
     await tester.pumpWidget(area());
-    await doubleClick(tester, find.byType(MacWindowDragArea));
+    await doubleClick(tester, tester.getCenter(find.byType(MacWindowDragArea)));
     expect(methods, isEmpty);
   });
 
@@ -234,7 +292,7 @@ void main() {
         child: const Center(child: MacToolbarTitle(title: 'Chat')),
       ),
     );
-    await doubleClick(tester, find.text('Chat'), warnIfMissed: false);
+    await doubleClick(tester, tester.getCenter(find.text('Chat')));
     expect(methods, ['titlebarDoubleClick']);
   });
 
@@ -254,11 +312,7 @@ void main() {
         ),
       ),
     );
-    final at = tester.getCenter(find.text('default'));
-    await tester.tapAt(at);
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.tapAt(at);
-    await tester.pumpAndSettle();
+    await doubleClick(tester, tester.getCenter(find.text('default')));
     expect(methods, ['titlebarDoubleClick']);
   });
 
@@ -276,10 +330,36 @@ void main() {
         ),
       ),
     );
-    await tester.tapAt(tester.getCenter(find.byType(MacToolbarSubtitle)));
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.tapAt(tester.getCenter(find.byType(MacToolbarSubtitle)));
-    await tester.pumpAndSettle();
+    await doubleClick(
+      tester,
+      tester.getCenter(find.byType(MacToolbarSubtitle)),
+    );
+    expect(methods, ['titlebarDoubleClick']);
+  });
+
+  testWidgets('a double-click on the bot screen header asks for the action', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHermesDarkTheme(platform: TargetPlatform.macOS),
+        home: Material(
+          color: Colors.black,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: BotScreenViewerHeader(
+              profile: 'research',
+              control: 'Hermes is in control',
+              inControl: false,
+              action: null,
+              presentation: BotScreenViewerPresentation.page,
+              onClose: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await doubleClick(tester, tester.getCenter(find.text('research')));
     expect(methods, ['titlebarDoubleClick']);
   });
 
@@ -321,10 +401,7 @@ void main() {
       );
       final bar = tester.getRect(find.byType(MacToolbar));
       expect(bar.height, 52);
-      await tester.tapAt(Offset(bar.right - 30, bar.center.dy));
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.tapAt(Offset(bar.right - 30, bar.center.dy));
-      await tester.pumpAndSettle();
+      await doubleClick(tester, Offset(bar.right - 30, bar.center.dy));
       expect(methods, ['titlebarDoubleClick']);
     });
   }

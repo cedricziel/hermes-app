@@ -1,8 +1,6 @@
 import 'dart:io';
 
-import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:macos_window_utils/macos_window_utils.dart';
@@ -152,11 +150,12 @@ class _MacWindowChromeState extends State<MacWindowChrome> {
 /// The Flutter view covers the native title bar, so AppKit never gets that
 /// click; the runner performs the action on this area's behalf, on the release
 /// of a click that did not become a drag, as AppKit does. The double-click is
-/// counted from press to press within the app's reading of the system's own
-/// interval ([doubleClickInterval], also what Quick Look counts with) rather
-/// than Flutter's fixed one, and it sits on a layer behind [child], not around
-/// it: a gesture ancestor would hold every control's tap for the double-click
-/// window and make the toolbar feel slow.
+/// counted from press to press on the engine's event timeline, within the
+/// app's reading of the system's own interval ([doubleClickInterval], also
+/// what Quick Look counts with) rather than Flutter's fixed one, and it sits
+/// on a layer behind [child], not around it: a gesture ancestor would hold
+/// every control's tap for the double-click window and make the toolbar feel
+/// slow.
 class MacWindowDragArea extends StatefulWidget {
   const MacWindowDragArea({super.key, required this.child});
 
@@ -170,54 +169,54 @@ class _MacWindowDragAreaState extends State<MacWindowDragArea> {
   /// How near the second press must be to the first, as a title bar counts it.
   static const _slop = 8.0;
 
-  DateTime? _pressedAt;
-  Offset? _pressedAtPosition;
+  /// The press in hand: it only becomes a click once its tap succeeds.
+  Duration? _pendingAt;
+  Offset? _pendingPress;
 
-  /// Whether the press in hand completed a double-click; the release acts on
-  /// it, unless the press turned into a drag.
-  bool _doublePressed = false;
+  /// The press behind the last click that succeeded.
+  Duration? _tapAt;
+  Offset? _tapPress;
 
   void _pressed(PointerDownEvent event) {
-    _doublePressed = false;
-    if (event.buttons != kPrimaryButton) {
-      _forget();
-      return;
-    }
-    final first = _pressedAt;
-    final at = _pressedAtPosition;
-    final now = clock.now();
-    if (first != null &&
-        at != null &&
-        now.difference(first) <= doubleClickInterval &&
-        (event.position - at).distance < _slop) {
-      _forget();
-      _doublePressed = true;
-      return;
-    }
-    _pressedAt = now;
-    _pressedAtPosition = event.position;
+    _pendingAt = event.timeStamp;
+    _pendingPress = event.position;
   }
 
   void _tapped() {
-    if (!_doublePressed) return;
-    _doublePressed = false;
-    MacWindow.titlebarDoubleClick();
+    final at = _pendingAt;
+    final press = _pendingPress;
+    _pendingAt = null;
+    _pendingPress = null;
+    final first = _tapAt;
+    final firstPress = _tapPress;
+    if (at != null &&
+        press != null &&
+        first != null &&
+        firstPress != null &&
+        at - first <= doubleClickInterval &&
+        (press - firstPress).distance < _slop) {
+      _forget();
+      MacWindow.titlebarDoubleClick();
+      return;
+    }
+    _tapAt = at;
+    _tapPress = press;
   }
 
   void _forget() {
-    _pressedAt = null;
-    _pressedAtPosition = null;
+    _pendingAt = null;
+    _pendingPress = null;
+    _tapAt = null;
+    _tapPress = null;
   }
 
   @override
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.translucent,
     onPanStart: (_) {
-      // The press that starts a drag is not a click, or moving the window by
-      // its toolbar and clicking the same spot would count as a double-click;
-      // nor does a second press that becomes a drag.
+      // A press that starts a drag is not a click, and it breaks the pair: a
+      // window moved by its toolbar and clicked again is not a double-click.
       _forget();
-      _doublePressed = false;
       MacWindow.startDrag();
     },
     child: Stack(
