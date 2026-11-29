@@ -35,9 +35,12 @@ Future<({bool ok, int create})> runKanbanBoardCreate(
       l10n.kanbanBoardsCreateUnconfirmed;
 
   // A refresh may have failed, or another create may have taken the name,
-  // while the form was open. Check the latest answer before reserving or
-  // posting: an unchecked slug could rename an existing board.
-  await controller.boardsSettled;
+  // while the form was open. Wait until no read is in flight, then check the
+  // latest answer and reserve the slug before any further await.
+  while (true) {
+    await controller.boardsSettled;
+    if (!controller.readingBoards) break;
+  }
   if (!controller.boardsKnown) {
     warn((l10n) => l10n.kanbanBoardsCheckFailed);
     return (ok: false, create: -1);

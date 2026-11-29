@@ -41,9 +41,11 @@ Decisions:
   slugs the screen knows and refuses one of them.
 - **The toolbar pill adapts.** It stays a fixed control so the trailing actions
   keep the toolbar's 12 pt inset on wide windows: its widest is 220 pt, 160 pt
-  from 680 pt of window width and 60 pt below, where the glyph and the chevron
-  step out too and the name ellipsizes. A 400 pt window with a long board name
-  is a regression case.
+  from 680 pt of window width and 60 pt below, where the chevron steps out and
+  the name ellipsizes. When the scaled label would not fit the 28 pt control
+  (about 1.5× text), the label steps out and the glyph stays; the board's name
+  remains the control's accessibility value. A 400 pt window with a long board
+  name and a 390 pt window at 3× text are regression cases.
 - **The pill takes the keyboard ring.** The Mac popup's own focus fill is
   cleared by the theme, so the pill is wrapped in the shared 2 px outside ring,
   which shows on keyboard focus only.

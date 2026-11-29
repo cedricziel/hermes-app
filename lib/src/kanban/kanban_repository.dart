@@ -6,7 +6,6 @@ import 'package:hermes_api/hermes_api.dart';
 
 import '../api/hermes_api_client.dart';
 import '../api/request_timeout.dart';
-import '../api/response_status.dart';
 import '../models/model_provider_option.dart';
 import 'kanban_models.dart';
 
@@ -526,38 +525,35 @@ class KanbanRepository {
   /// Creates a board and throws [KanbanException] carrying the response's
   /// status. The status is recorded before the body is decoded, so a truncated
   /// or closed error body still says whether the plugin refused, while the
-  /// managed 401 path can still recover. Redirects are not followed: a followed
-  /// POST can become a GET whose 200 is not a create.
+  /// managed 401 path can still recover. Redirects are not followed, and a 2xx
+  /// only counts when its body acknowledges this board's slug.
   Future<void> createBoard({
     required String slug,
     String? name,
     String? description,
   }) async {
-    final responseStatus = ResponseStatus();
-    try {
-      await _api.createBoardEndpointApiPluginsKanbanBoardsPost(
-        createBoardBody: CreateBoardBody(
-          slug: slug,
-          name: name,
-          description: description,
-        ),
-        extra: {kResponseStatusExtra: responseStatus, kNoRedirectExtra: true},
-        validateStatus: (value) {
-          responseStatus.value = value;
-          return value != null && value >= 200 && value < 300;
-        },
-      );
-    } on Object catch (e) {
-      final code =
-          (e is DioException ? e.response?.statusCode : null) ??
-          responseStatus.value;
-      if (code != null && code >= 400) {
-        throw KanbanException(
-          _refusalDetail(e is DioException ? e.response?.data : null) ?? '',
-          status: code,
-        );
+    final result = await client.createKanbanBoard(
+      slug: slug,
+      name: name,
+      description: description,
+    );
+    Object? body;
+    if (result.body != null) {
+      try {
+        body = jsonDecode(result.body!);
+      } on FormatException {
+        // An HTML sign-in page or a truncated body has no acknowledgement.
       }
-      rethrow;
+    }
+    if (result.status >= 400) {
+      throw KanbanException(_refusalDetail(body) ?? '', status: result.status);
+    }
+    final board = body is Map ? body['board'] : null;
+    final acknowledged = board is Map ? board['slug'] : null;
+    if (acknowledged != slug) {
+      // A 2xx that does not name this board (a followed sign-in page, another
+      // board) cannot be taken as created; the caller keeps the name reserved.
+      throw KanbanException('', status: result.status);
     }
   }
 

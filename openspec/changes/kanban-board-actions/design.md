@@ -51,13 +51,14 @@ Xcode project change; the work is Dart widgets and strings.
   refresh keeps the cached rows for display but marks names unchecked. Leaving
   the page, pushing a route over it, or pausing the app while that read runs
   opens nothing over what replaced it.
-- **The status survives a broken body.** The create records the response
-  status through the generated client's `validateStatus`, which runs before the
-  body is decoded, so a truncated or closed refusal still frees the name. The
-  managed client reads that recorded status too, so a 401 whose body fails
-  still refreshes and replays, and the retry's own answer is what counts.
-  Redirects are not followed: a followed POST can become a GET whose 200 is not
-  a create, and only a 2xx counts as created.
+- **The status survives a broken body.** The create is a small hand-written
+  POST (`HermesApiClient.createKanbanBoard`) that asks for a plain body,
+  records the response status on the request before any decoding, and never
+  follows a redirect. The managed client and the page-token replay read that
+  recorded status, so a 401 whose body fails still recovers, and a retry's own
+  answer is what counts. Only a 2xx whose body acknowledges the submitted slug
+  counts as created; a followed sign-in page, another board's name or a lost
+  answer is unconfirmed and keeps the name reserved.
 - **Submitted slugs stay reserved.** A create reserves its slug until a loaded
   list shows it, so a second submission of the same or a long name that derives
   it is refused even while the create is pending or after its reload failed.

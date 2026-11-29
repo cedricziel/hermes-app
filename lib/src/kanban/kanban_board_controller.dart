@@ -372,10 +372,16 @@ class KanbanBoardController extends ChangeNotifier {
     unawaited(
       read.whenComplete(() {
         if (identical(_boardListRead, read)) _boardListRead = null;
+        _boardListReads++;
       }),
     );
     return read;
   }
+
+  /// Counts finished board-list reads, successful or not. A test can wait for
+  /// a read it superseded to return without polling the clock.
+  int get boardListReads => _boardListReads;
+  int _boardListReads = 0;
 
   Future<void>? _boardListRead;
 

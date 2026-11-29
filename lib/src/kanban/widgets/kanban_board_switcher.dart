@@ -81,25 +81,31 @@ class KanbanBoardSwitcher extends StatelessWidget {
                 // so they step out first and the name alone stays, ellipsized.
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final showGlyph = constraints.maxWidth >= 72;
+                    final showGlyph = constraints.maxWidth >= 30;
                     final showChevron = constraints.maxWidth >= 44;
+                    // A Mac toolbar control is 28 points high; a scaled label
+                    // that cannot fit keeps the glyph instead of painting an
+                    // empty outline.
+                    final showLabel =
+                        MediaQuery.textScalerOf(context).scale(12) <= 18;
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (showGlyph) ...[
                           AppIcon(AppIcons.boardMenu, size: 14, color: muted),
-                          const SizedBox(width: 6),
+                          if (showLabel) const SizedBox(width: 6),
                         ],
-                        Flexible(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: scheme.onSurface,
+                        if (showLabel)
+                          Flexible(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: scheme.onSurface,
+                              ),
                             ),
                           ),
-                        ),
                         if (showChevron) ...[
                           const SizedBox(width: 4),
                           AppIcon(AppIcons.expandMore, size: 12, color: muted),

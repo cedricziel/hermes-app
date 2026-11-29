@@ -45,12 +45,17 @@ The New board form SHALL open only after a successful board-list read and any li
 
 ### Requirement: A board name is reserved until the list shows it
 
-A submitted slug SHALL stay reserved until the loaded list shows it, so the same name is not posted twice, and SHALL be freed only when the plugin refuses the request with a 4xx. A lost or 5xx answer SHALL be reported as unconfirmed, with the name kept. Of two submissions before either answers, only the newer SHALL open its board. A create SHALL reload the board list.
+A submitted slug SHALL stay reserved until the loaded list shows it, so the same name is not posted twice, and SHALL be freed only when the plugin refuses the request with a 4xx. A lost or 5xx answer SHALL be reported as unconfirmed, with the name kept. A 2xx SHALL count as created only when its body names the submitted slug; any other 2xx SHALL be reported as unconfirmed too. Of two submissions before either answers, only the newer SHALL open its board. A create SHALL reload the board list.
 
 #### Scenario: The same name twice
 
 - **WHEN** the user submits "Alpha" and then "Alpha!" before the list shows the board
 - **THEN** the second form refuses the name and only one create is sent
+
+#### Scenario: The 2xx names another board
+
+- **WHEN** a 2xx answer does not acknowledge the submitted slug
+- **THEN** the app reports the create as unconfirmed and keeps the name reserved
 
 #### Scenario: The create answer is lost
 

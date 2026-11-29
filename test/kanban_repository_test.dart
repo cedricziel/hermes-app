@@ -402,7 +402,9 @@ void main() {
 
   test('creates, renames and removes boards', () async {
     server
-      ..on('POST', '/api/plugins/kanban/boards', {'board': {}})
+      ..on('POST', '/api/plugins/kanban/boards', {
+        'board': {'slug': 'ops'},
+      })
       ..on('PATCH', '/api/plugins/kanban/boards/ops', {'board': {}})
       ..on('DELETE', '/api/plugins/kanban/boards/ops', {'result': {}});
 
@@ -430,7 +432,9 @@ void main() {
 
   test('creates, renames and removes boards', () async {
     server
-      ..on('POST', '/api/plugins/kanban/boards', {'board': {}})
+      ..on('POST', '/api/plugins/kanban/boards', {
+        'board': {'slug': 'ops'},
+      })
       ..on('PATCH', '/api/plugins/kanban/boards/ops', {'board': {}})
       ..on('DELETE', '/api/plugins/kanban/boards/ops', {'result': {}});
 

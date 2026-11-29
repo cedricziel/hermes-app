@@ -75,6 +75,36 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('keeps the board glyph when a scaled label cannot fit', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHermesLightTheme(platform: TargetPlatform.macOS),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(3)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Center(child: SizedBox(width: 60, child: switcher())),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The label cannot fit the 28 pt control; the glyph still names it.
+    expect(find.text('Ops team'), findsNothing);
+    expect(find.byIcon(CupertinoIcons.square_grid_2x2), findsOneWidget);
+    final data = tester
+        .getSemantics(find.bySemanticsLabel('Switch board'))
+        .getSemanticsData();
+    expect(data.value, 'Ops team');
+  });
+
   testWidgets('shows a keyboard focus ring when reached by Tab', (
     tester,
   ) async {

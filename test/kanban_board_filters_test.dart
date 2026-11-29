@@ -225,7 +225,12 @@ void main() {
       )
       ..onRequest('POST', '/api/plugins/kanban/boards', (_) {
         created = true;
-        return (status: 200, body: {'board': {}});
+        return (
+          status: 200,
+          body: {
+            'board': {'slug': 'q3-launch'},
+          },
+        );
       });
     await pumpBoard(tester);
 
@@ -355,7 +360,12 @@ void main() {
     // The create succeeds but its list reload fails; the slug stays reserved,
     // and the failed read leaves the names unknown.
     failLists = true;
-    post.complete((status: 200, body: {'board': {}}));
+    post.complete((
+      status: 200,
+      body: {
+        'board': {'slug': 'alpha'},
+      },
+    ));
     await settle(tester);
 
     await tester.tap(find.tooltip('Switch board'));
@@ -476,12 +486,22 @@ void main() {
 
     // Alpha's answer lands while Beta is still in flight: it must not jump in.
     created.add('alpha');
-    posts['alpha']!.complete((status: 200, body: {'board': {}}));
+    posts['alpha']!.complete((
+      status: 200,
+      body: {
+        'board': {'slug': 'alpha'},
+      },
+    ));
     await settle(tester);
     expect(lastBoardQuery()['board'], 'default');
 
     created.add('beta');
-    posts['beta']!.complete((status: 200, body: {'board': {}}));
+    posts['beta']!.complete((
+      status: 200,
+      body: {
+        'board': {'slug': 'beta'},
+      },
+    ));
     await settle(tester);
     expect(lastBoardQuery()['board'], 'beta');
   });
@@ -529,13 +549,23 @@ void main() {
     await submit('Beta');
 
     created.add('beta');
-    posts['beta']!.complete((status: 200, body: {'board': {}}));
+    posts['beta']!.complete((
+      status: 200,
+      body: {
+        'board': {'slug': 'beta'},
+      },
+    ));
     await settle(tester);
     expect(lastBoardQuery()['board'], 'beta');
 
     // The older answer lands afterwards and leaves the newer board alone.
     created.add('alpha');
-    posts['alpha']!.complete((status: 200, body: {'board': {}}));
+    posts['alpha']!.complete((
+      status: 200,
+      body: {
+        'board': {'slug': 'alpha'},
+      },
+    ));
     await settle(tester);
     expect(lastBoardQuery()['board'], 'beta');
   });
@@ -808,42 +838,59 @@ void main() {
     );
   });
 
-  testWidgets('a redirect does not complete the create', (tester) async {
-    server.on('POST', '/api/plugins/kanban/boards', {'board': {}}, status: 302);
-    await pumpBoard(tester);
+  testWidgets(
+    'a 303 redirect is not followed and does not complete the create',
+    (tester) async {
+      server.on('POST', '/api/plugins/kanban/boards', {
+        'board': {},
+      }, status: 303);
+      await pumpBoard(tester);
 
-    Future<void> openForm(String name) async {
-      await tester.tap(find.tooltip('Switch board'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('New board…'));
+      Future<void> openForm(String name) async {
+        await tester.tap(find.tooltip('Switch board'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('New board…'));
+        await settle(tester);
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Board name'),
+          name,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await openForm('Alpha');
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
       await settle(tester);
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Board name'),
-        name,
+
+      // The create asks not to follow redirects, so the 303 cannot become a
+      // GET whose 200 looks like a create.
+      expect(
+        server
+            .requestsTo('POST', '/api/plugins/kanban/boards')
+            .single
+            .followRedirects,
+        isFalse,
       );
-      await tester.pumpAndSettle();
-    }
+      expect(lastBoardQuery()['board'], 'default');
+      expect(
+        find.text(
+          "Couldn't confirm the board was created. Check the board list "
+          'before trying again.',
+        ),
+        findsOneWidget,
+      );
 
-    await openForm('Alpha');
-    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
-    await settle(tester);
-
-    expect(lastBoardQuery()['board'], 'default');
-    expect(
-      find.text(
-        "Couldn't confirm the board was created. Check the board list "
-        'before trying again.',
-      ),
-      findsOneWidget,
-    );
-
-    await openForm('Alpha!');
-    expect(find.text('A board with this name already exists.'), findsOneWidget);
-    expect(
-      server.requestsTo('POST', '/api/plugins/kanban/boards'),
-      hasLength(1),
-    );
-  });
+      await openForm('Alpha!');
+      expect(
+        find.text('A board with this name already exists.'),
+        findsOneWidget,
+      );
+      expect(
+        server.requestsTo('POST', '/api/plugins/kanban/boards'),
+        hasLength(1),
+      );
+    },
+  );
 
   testWidgets('a manager refresh decides names before the form opens', (
     tester,
@@ -902,13 +949,21 @@ void main() {
     tester,
   ) async {
     final held = Completer<FakeResponse>();
+    final restart = Completer<FakeResponse>();
     var reads = 0;
-    server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
-      reads++;
-      return reads == 1
-          ? (status: 500, body: {'detail': 'the board list failed'})
-          : held.future;
-    });
+    server
+      ..onRequest('GET', '/api/plugins/kanban/boards', (_) {
+        reads++;
+        return reads == 1
+            ? (status: 500, body: {'detail': 'the board list failed'})
+            : held.future;
+      })
+      ..onRequest(
+        'GET',
+        '/api/plugins/kanban/board',
+        (_) => restart.future,
+        query: {'board': 'default'},
+      );
     await pumpBoard(tester);
 
     await tester.tap(find.tooltip('Switch board'));
@@ -929,7 +984,27 @@ void main() {
         (slug: 'default', name: 'Default', total: 0, current: true),
       ]),
     ));
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    // The applied list restarts the board; the availability check is only
+    // settled once that read answers too.
+    for (var i = 0; i < 200; i++) {
+      final started = server
+          .requestsTo('GET', '/api/plugins/kanban/board')
+          .any((r) => r.queryParameters['board'] == 'default');
+      if (started) break;
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(
+      server
+          .requestsTo('GET', '/api/plugins/kanban/board')
+          .any((r) => r.queryParameters['board'] == 'default'),
+      isTrue,
+    );
+    restart.complete((status: 200, body: kanbanBoardBody([])));
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
     await tester.pumpAndSettle();
 
     // Neither the form nor its retry message appears over the manager.
@@ -1046,12 +1121,22 @@ void main() {
 
     // The older switcher answer must not select its board.
     created.add('alpha');
-    posts['alpha']!.complete((status: 200, body: {'board': {}}));
+    posts['alpha']!.complete((
+      status: 200,
+      body: {
+        'board': {'slug': 'alpha'},
+      },
+    ));
     await settle(tester);
     expect(lastBoardQuery()['board'], 'default');
 
     created.add('beta');
-    posts['beta']!.complete((status: 200, body: {'board': {}}));
+    posts['beta']!.complete((
+      status: 200,
+      body: {
+        'board': {'slug': 'beta'},
+      },
+    ));
     await settle(tester);
     expect(lastBoardQuery()['board'], 'default');
   });
@@ -1155,7 +1240,12 @@ void main() {
       expect(lastBoardQuery()['board'], 'default');
 
       created = true;
-      post.complete((status: 200, body: {'board': {}}));
+      post.complete((
+        status: 200,
+        body: {
+          'board': {'slug': 'q3-launch'},
+        },
+      ));
       await settle(tester);
 
       // The late answer reloads the list but leaves the picked board alone.
@@ -1186,7 +1276,12 @@ void main() {
       })
       ..onRequest('POST', '/api/plugins/kanban/boards', (_) {
         created = true;
-        return (status: 200, body: {'board': {}});
+        return (
+          status: 200,
+          body: {
+            'board': {'slug': 'q3-launch'},
+          },
+        );
       });
     await pumpBoard(tester);
 

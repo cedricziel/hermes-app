@@ -906,9 +906,6 @@ class AuthController extends ChangeNotifier {
             'hermes_request_epoch',
             () => _requestEpoch,
           );
-          if (options.extra[kNoRedirectExtra] == true) {
-            options.followRedirects = false;
-          }
           if (!allowed(options)) return handler.reject(cancelled(options));
           final session = _session;
           if (gated &&

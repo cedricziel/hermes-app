@@ -309,7 +309,9 @@ void main() {
           (slug: 'ops', name: 'Ops', total: 24, current: true),
         ]),
       )
-      ..on('POST', '/api/plugins/kanban/boards', {'board': {}});
+      ..on('POST', '/api/plugins/kanban/boards', {
+        'board': {'slug': 'extra'},
+      });
 
     await tester.tap(find.tooltip('Switch board'));
     await settle(tester);

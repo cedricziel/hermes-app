@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
 import 'package:hermes_app/src/api/response_status.dart';
 import 'package:hermes_app/src/chat/gateway/ticket_mint_gate.dart';
+import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/models/hermes_session.dart';
 import 'package:hermes_app/src/telemetry/telemetry.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -258,7 +259,7 @@ void main() {
 
     final responseStatus = ResponseStatus();
     final response = await controller.api!.raw.authWsTicketApiAuthWsTicketPost(
-      extra: {kResponseStatusExtra: responseStatus, kNoRedirectExtra: true},
+      extra: {kResponseStatusExtra: responseStatus},
       validateStatus: (value) {
         responseStatus.value = value;
         return value != null && value >= 200 && value < 300;
@@ -268,4 +269,29 @@ void main() {
     expect(calls, 2);
     expect(response.statusCode, 200);
   });
+
+  test(
+    'a board create whose 401 retry loses its connection is unconfirmed',
+    () async {
+      var calls = 0;
+      server.onRequest('POST', '/api/plugins/kanban/boards', (request) {
+        calls++;
+        if (calls == 1) {
+          return (status: 401, body: const FakeBrokenBody('{"detail":'));
+        }
+        throw DioException(
+          requestOptions: request,
+          type: DioExceptionType.connectionError,
+        );
+      });
+      await controller.bootstrap();
+
+      await expectLater(
+        KanbanRepository(controller.api!)
+            .createBoard(slug: 'alpha', name: 'Alpha'),
+        throwsA(isA<DioException>()),
+      );
+      expect(calls, 2);
+    },
+  );
 }

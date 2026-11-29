@@ -136,7 +136,12 @@ void main() {
       )
       ..onRequest('POST', '/api/plugins/kanban/boards', (_) {
         created = true;
-        return (status: 200, body: {'board': {}});
+        return (
+          status: 200,
+          body: {
+            'board': {'slug': 'ops-team'},
+          },
+        );
       })
       ..on(
         'GET',

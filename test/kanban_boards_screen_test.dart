@@ -101,7 +101,9 @@ void main() {
   });
 
   testWidgets('creates a board from its name', (tester) async {
-    server.on('POST', '/api/plugins/kanban/boards', {'board': {}});
+    server.on('POST', '/api/plugins/kanban/boards', {
+      'board': {'slug': 'q3-launch'},
+    });
     await pump(tester);
 
     await tester.tap(find.tooltip('New board'));
@@ -123,7 +125,9 @@ void main() {
   testWidgets(
     'Enter creates a valid name and sends nothing for an invalid one',
     (tester) async {
-      server.on('POST', '/api/plugins/kanban/boards', {'board': {}});
+      server.on('POST', '/api/plugins/kanban/boards', {
+        'board': {'slug': 'q3-launch'},
+      });
       await pump(tester);
 
       await tester.tap(find.tooltip('New board'));
@@ -374,7 +378,12 @@ void main() {
     // and the failed read also leaves the names unknown.
     created = true;
     failLists = true;
-    post.complete((status: 200, body: {'board': {}}));
+    post.complete((
+      status: 200,
+      body: {
+        'board': {'slug': 'alpha'},
+      },
+    ));
     await settle();
 
     await tester.tap(find.tooltip('New board'));
@@ -436,7 +445,12 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    post.complete((status: 200, body: {'board': {}}));
+    post.complete((
+      status: 200,
+      body: {
+        'board': {'slug': 'alpha'},
+      },
+    ));
     await tester.pumpAndSettle();
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
@@ -588,10 +602,12 @@ void main() {
         (slug: 'ops', name: 'Ops', total: 1, current: false),
       ]),
     ));
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 200 && local.boardListReads < 2; i++) {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 1));
     }
+    expect(local.boardListReads, greaterThanOrEqualTo(2));
+    await tester.pumpAndSettle();
     expect(find.text('Board name'), findsNothing);
 
     // The newer read brings an existing alpha board; the form uses it.
@@ -778,6 +794,7 @@ void main() {
 
   testWidgets('a newer read supersedes the availability retry', (tester) async {
     final retry = Completer<FakeResponse>();
+    final latest = Completer<FakeResponse>();
     var reads = 0;
     server.onRequest('GET', '/api/plugins/kanban/boards', (_) {
       reads++;
@@ -785,13 +802,7 @@ void main() {
         return (status: 500, body: {'detail': 'the board list failed'});
       }
       if (reads == 2) return retry.future;
-      return (
-        status: 200,
-        body: kanbanBoardsBody([
-          (slug: 'default', name: 'Default', total: 3, current: true),
-          (slug: 'ops', name: 'Ops', total: 1, current: false),
-        ]),
-      );
+      return latest.future;
     });
     final local = KanbanBoardController(
       repository: KanbanRepository(server.client()),
@@ -811,7 +822,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The availability retry is read 2; read 3 supersedes it and succeeds.
+    // The availability retry is read 2; read 3 supersedes it and is held.
     await tester.tap(find.tooltip('New board'));
     await tester.pump();
     unawaited(local.loadBoards());
@@ -819,9 +830,29 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 1));
     }
+    expect(reads, 3);
     retry.complete((status: 500, body: {'detail': 'the retry failed'}));
 
-    // The form waits for the authoritative read and opens against it.
+    // The retry failed, but the newer read is still in flight: the form stays
+    // closed and no error is shown for the superseded attempt.
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(find.text('Board name'), findsNothing);
+    expect(
+      find.text("Couldn't check the board names. Try again."),
+      findsNothing,
+    );
+
+    // The newer read answers successfully; the form opens against it.
+    latest.complete((
+      status: 200,
+      body: kanbanBoardsBody([
+        (slug: 'default', name: 'Default', total: 3, current: true),
+        (slug: 'ops', name: 'Ops', total: 1, current: false),
+      ]),
+    ));
     for (
       var i = 0;
       i < 200 && find.text('Board name').evaluate().isEmpty;
