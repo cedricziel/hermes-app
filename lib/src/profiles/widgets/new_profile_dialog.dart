@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/server_refusal.dart';
+import '../session_binding.dart';
 import '../../telemetry/report_bug.dart';
 import '../../../l10n/l10n.dart';
 import '../../theme/platform_chrome.dart';
@@ -102,9 +103,13 @@ Future<void> createProfile(
   BuildContext context,
   Future<void> Function(String name, {String? description}) create, {
   bool Function()? isShown,
+  SessionBinding? session,
 }) async {
   final created = await showNewProfileDialog(context);
   if (created == null || !context.mounted) return;
+  // The form was open for a while: the session this request belongs to is the
+  // one it is submitted under.
+  final stamp = session?.capture();
   final messenger = ScaffoldMessenger.maybeOf(context);
   final l10n = context.l10n;
   try {
@@ -115,6 +120,7 @@ Future<void> createProfile(
     // destination of the shell (those share one route): its message would
     // land on what is in front now.
     if (!context.mounted ||
+        (session != null && stamp != null && !session.holds(stamp)) ||
         (isShown != null && !isShown()) ||
         !(ModalRoute.isCurrentOf(context) ?? true) ||
         !Visibility.of(context)) {

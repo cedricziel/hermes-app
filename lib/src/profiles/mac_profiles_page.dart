@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../api/hermes_repositories.dart';
 import '../auth/auth_controller.dart';
+import '../auth/auth_session_binding.dart';
 import '../messaging/messaging_screen.dart';
 import '../chat/gateway_connection_transport.dart';
 import '../macos/mac_toolbar.dart';
@@ -356,14 +357,12 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
                 icon: AppIcons.add,
                 onPressed: () {
                   final auth = _maybeRead<AuthController>();
-                  final stamp = auth?.sessionStamp;
                   unawaited(
                     createProfile(
                       context,
                       _profiles.create,
-                      isShown: () =>
-                          (widget.isShown?.call() ?? true) &&
-                          (auth == null || auth.holdsSession(stamp!)),
+                      isShown: widget.isShown,
+                      session: auth == null ? null : AuthSessionBinding(auth),
                     ),
                   );
                 },

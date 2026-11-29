@@ -185,6 +185,46 @@ void main() {
     },
   );
 
+  testWidgets('a create submitted after a recovery still says why', (
+    tester,
+  ) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final auth = FakeSessionAuth();
+    addTearDown(auth.dispose);
+    final post = Completer<FakeResponse>();
+    server.onRequest('POST', '/api/profiles', (_) => post.future);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [ChangeNotifierProvider<AuthController>.value(value: auth)],
+        child: MaterialApp(
+          home: ProfilesScreen(
+            repository: HermesProfilesRepository(server.client().raw),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
+    await tester.pump();
+
+    // The session expires and recovers while the form is open; the create is
+    // submitted afterwards, so its answer belongs to this session.
+    auth.expire();
+    auth.recover();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    post.complete((status: 500, body: {'detail': 'Traceback'}));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not create the profile: the server answered 500.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('marks only the active profile as active', (tester) async {
     await pumpProfiles(tester);
 

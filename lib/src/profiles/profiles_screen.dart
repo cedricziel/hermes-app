@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../api/hermes_repositories.dart';
 import '../auth/auth_controller.dart';
+import '../auth/auth_session_binding.dart';
 import '../models/hermes_models_repository.dart';
 import '../models/model_provider_option.dart';
 import '../models/widgets/model_picker.dart';
@@ -181,7 +182,6 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
 
   Future<void> _create() {
     final auth = _maybeRead<AuthController>();
-    final stamp = auth?.sessionStamp;
     return createProfile(
       context,
       (name, {description}) async {
@@ -189,9 +189,9 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
         if (mounted) await _load();
       },
       // An expiry closes protected requests before the session is gone, and a
-      // recovery reopens them under the same owner: only the expiry stamp tells
-      // this screen its create was cancelled on the way.
-      isShown: auth == null ? null : () => auth.holdsSession(stamp!),
+      // recovery reopens them under the same owner: only the stamp taken at
+      // submission tells this screen its create was cancelled on the way.
+      session: auth == null ? null : AuthSessionBinding(auth),
     );
   }
 

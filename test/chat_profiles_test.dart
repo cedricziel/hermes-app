@@ -330,15 +330,18 @@ void main() {
     final selected = profiles.switchTo('work');
     await pumpEventQueue();
 
-    // A newer read starts and stays pending; the pick's answer comes first,
-    // without `work`.
+    // A newer read starts and stays pending. The pick's own answer still lists
+    // `work`, so only the fact that a newer read owns the list can refuse it.
     final refresh = Completer<FakeResponse>();
     server.onRequest('GET', '/api/profiles', (_) => refresh.future);
     final reload = profiles.load();
     await pumpEventQueue();
     pick.complete((
       status: 200,
-      body: profileListBody([profileRow(name: 'default')]),
+      body: profileListBody([
+        profileRow(name: 'default'),
+        profileRow(name: 'work'),
+      ]),
     ));
 
     expect(await selected, isFalse);

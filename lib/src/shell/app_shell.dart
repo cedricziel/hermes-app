@@ -14,6 +14,7 @@ import '../agent_messages/agent_message_watcher.dart';
 import '../api/hermes_repositories.dart';
 import '../app_lock/app_lock_controller.dart';
 import '../auth/auth_controller.dart';
+import '../auth/auth_session_binding.dart';
 import '../handoff/handoff_controller.dart';
 import '../bot_mode/bot_mode_chat_repository.dart';
 import '../bot_mode/bot_chat_context.dart';
