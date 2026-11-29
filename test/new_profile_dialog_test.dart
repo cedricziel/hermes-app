@@ -58,6 +58,23 @@ void main() {
         find.byKey(const Key('new-profile-name')),
         ' writer ',
       );
+      // A text area's keyboard offers Newline, and that key adds a line
+      // instead of creating the profile.
+      await tester.showKeyboard(
+        find.byKey(const Key('new-profile-description')),
+      );
+      expect(
+        tester.testTextInput.setClientArgs?['inputAction'],
+        TextInputAction.newline.toString(),
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await tester.pumpAndSettle();
+      expect(result, isNull);
+      expect(find.byType(GroupedDialog), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        ' writer ',
+      );
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(result, (
