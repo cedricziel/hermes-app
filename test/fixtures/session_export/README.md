@@ -1,7 +1,7 @@
 # Session export fixtures
 
 Answers of `GET /api/sessions/{id}/export?profile=` recorded from a throwaway
-Hermes at revision `d923a5eb487a17c0a68801bba9ef0f56c81040a8` (`openapi/HERMES_REF`
+Hermes at revision `d923a5eb487a17c0a68801bba9ef0f56c81040a8` (`openrpc/HERMES_REF`
 when recorded; every file also carries it as `revision`), with a scripted model
 on the loopback interface (no provider, no cost).
 

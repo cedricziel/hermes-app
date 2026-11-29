@@ -14,4 +14,4 @@ flutter test test/gateway/gateway_contract_test.dart
 
 Then add each new frame to the test's table, with a reason.
 
-The `Update Hermes contracts` workflow does this every Monday, together with the REST spec in `openapi/`, and opens a PR when either changed.
+The `Update Hermes contracts` workflow does this every Monday and opens a PR when the contract or its provenance changed. The dashboard's REST spec lives with the client it generates, in [cedricziel/dart-hermes-api](https://github.com/cedricziel/dart-hermes-api).

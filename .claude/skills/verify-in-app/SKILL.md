@@ -913,7 +913,7 @@ before the collector was up are lost, so start it first, or
 `hermes` must be on PATH. The currently pinned backend requires Python 3.14
 for its runtime dependencies; use `python3.14` or `uv` with that version.
 The recipe below uses `venv` and `pip`. It builds the revision resolved from
-matching `openapi/HERMES_REF` and `openrpc/HERMES_REF` into a cache directory that
+`openrpc/HERMES_REF` into a cache directory that
 survives between sessions, and leaves your real `~/.hermes` alone. Needs Node
 and network access.
 
@@ -941,11 +941,12 @@ Bash call. Once `$DIR` exists, only the `DIR=` and `export` lines are needed.
   `"$DIR[mcp]"` is read as an array subscript and pip gets an empty path.
 - With `uv`, `scripts/install-hermes-venv.sh "$DIR" "$DIR/.venv" --extra mcp`
   does the same as the `venv` and `pip` lines, from the checkout's `uv.lock`.
-  `openapi/README.md` has a from-source install too.
-- To verify a newer Hermes, refresh both bundled contracts and their matching
-  provenance files. The cache path follows their resolved revision. Keep
+- To verify a newer Hermes, refresh the bundled gateway contract and its
+  provenance file. The cache path follows the resolved revision. Keep
   latest-upstream experiments separate from the pinned advisory result.
-- Its API contract is `openapi/hermes-agent.openapi.json`.
+- Its REST contract is the OpenAPI spec in
+  [cedricziel/dart-hermes-api](https://github.com/cedricziel/dart-hermes-api),
+  which generates the `hermes_api` package this app depends on.
 
 ## Voice calls
 

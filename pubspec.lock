@@ -786,9 +786,11 @@ packages:
   hermes_api:
     dependency: "direct main"
     description:
-      path: "packages/hermes_api"
-      relative: true
-    source: path
+      path: "."
+      ref: "185b62e4186e21fc935cf0458e6c9c7374281dd7"
+      resolved-ref: "185b62e4186e21fc935cf0458e6c9c7374281dd7"
+      url: "https://github.com/cedricziel/dart-hermes-api.git"
+    source: git
     version: "1.0.0"
   hermes_calls:
     dependency: "direct main"

@@ -5,7 +5,7 @@ usage: [EXPECTED_SHARDS=n] coverage_summary.py <merged.lcov> <summary.md> <shard
 
 Each shard compiles its own test files, so one source file can appear in
 several shards: the hit counts of its lines are added. Generated code is
-left out (packages/hermes_api/**, *.g.dart). The summary lists the total and
+left out (build_runner output such as *.g.dart). The summary lists the total and
 the line coverage per top-level directory under lib/src/, lowest first.
 """
 import fnmatch
@@ -13,7 +13,7 @@ import os
 import sys
 from collections import defaultdict
 
-EXCLUDED = ("packages/hermes_api/*", "*.g.dart")
+EXCLUDED = ("*.g.dart",)
 
 
 def excluded(path):

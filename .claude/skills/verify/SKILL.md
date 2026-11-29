@@ -75,7 +75,7 @@ of memory, plus the packages in reference.md, Node 22 included.
 ## What each tier proves
 
 1. **Backend.** `scripts/install-hermes.sh` installs Hermes at
-   `openapi/HERMES_REF` (resolved by `scripts/hermes_contracts.py resolve`)
+   `openrpc/HERMES_REF` (resolved by `scripts/hermes_contracts.py resolve`)
    as `real-backend-contract.yml` does, into `~/.cache/hermes-agent/<sha>`
    (code only, reused). Each run then starts dashboards through
    `scripts/dev-backend.sh` with their own HERMES_HOME and HOME in a temp
