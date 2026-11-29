@@ -4,9 +4,11 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:hermes_api/hermes_api.dart';
+import 'package:uuid/uuid.dart';
 
 import '../agent_messages/agent_delivery.dart';
 import '../api/request_timeout.dart';
+import '../api/uninitialized_store.dart';
 import '../voice/calls/call_config.dart';
 import '../voice/voice_support.dart';
 import '../voice/synthesized_speech.dart';
@@ -80,13 +82,28 @@ class HermesChatRepository {
     int offset = 0,
     String? profile,
   }) async {
-    final response = await _api.getSessionsApiSessionsGet(
-      limit: limit,
-      offset: offset,
-      order: 'recent',
-      archived: 'exclude',
-      profile: profile,
-    );
+    final Response<Object> response;
+    try {
+      response = await _api.getSessionsApiSessionsGet(
+        limit: limit,
+        offset: offset,
+        order: 'recent',
+        archived: 'exclude',
+        profile: profile,
+      );
+    } on DioException catch (error) {
+      // A profile whose state.db Hermes has not initialized yet (its gateway
+      // has never run) holds no chats, and the server says so with a 503.
+      // That is an empty list, not a failed one; any other 503 still surfaces.
+      if (isUninitializedStore(error)) {
+        return ThreadPage(
+          threads: const [],
+          nextOffset: offset + limit,
+          hasMore: false,
+        );
+      }
+      rethrow;
+    }
     final rows = _rows(response.data, 'sessions');
     final total = switch (response.data) {
       {'total': final int total} => total,
@@ -363,6 +380,14 @@ class HermesChatRepository {
       named:
           row['title'] is String && (row['title'] as String).trim().isNotEmpty,
       unread: _unread(row),
+      runtimeRevision: switch (row['runtime_revision']) {
+        final int revision => revision,
+        _ => null,
+      },
+      runtimeGeneration: switch (row['runtime_generation']) {
+        final int generation => generation,
+        _ => null,
+      },
     );
   }
 
@@ -382,46 +407,215 @@ class HermesChatRepository {
   }
 
   /// The session-changing calls take the [profile] the session was listed
-  /// under, like [loadMessages].
+  /// under, like [loadMessages], and the chat's [revision]/[generation] when
+  /// the caller has them: since Hermes 0.23 a mutation must name the row it
+  /// was written against, and is refused otherwise.
   ///
-  /// Sets the title and returns the one the dashboard stored. An empty title
-  /// clears it.
-  Future<String> renameThread(
+  /// Sets the title and returns the one the dashboard stored (an empty title
+  /// clears it) with the counters its answer left for the next mutation.
+  Future<({String title, SessionMutation written})> renameThread(
     String id,
     String title, {
     String? profile,
+    int? revision,
+    int? generation,
   }) async {
     final response = await _patch(
       id,
-      SessionRename(title: title, profile: profile),
+      profile: profile,
+      title: title,
+      revision: revision,
+      generation: generation,
     );
-    return switch (response.data) {
-      {'title': final String stored} => stored,
-      _ => title,
-    };
+    return (
+      title: switch (response.data) {
+        {'title': final String stored} => stored,
+        _ => title,
+      },
+      written: _written(response.data),
+    );
   }
 
-  Future<void> setPinned(String id, bool pinned, {String? profile}) =>
-      _patch(id, SessionRename(pinned: pinned, profile: profile));
+  Future<SessionMutation> setPinned(
+    String id,
+    bool pinned, {
+    String? profile,
+    int? revision,
+    int? generation,
+  }) async => _written(
+    (await _patch(
+      id,
+      profile: profile,
+      pinned: pinned,
+      revision: revision,
+      generation: generation,
+    )).data,
+  );
 
-  Future<void> archiveThread(String id, {String? profile}) =>
-      _patch(id, SessionRename(archived: true, profile: profile));
+  Future<SessionMutation> archiveThread(
+    String id, {
+    String? profile,
+    int? revision,
+    int? generation,
+  }) async => _written(
+    (await _patch(
+      id,
+      profile: profile,
+      archived: true,
+      revision: revision,
+      generation: generation,
+    )).data,
+  );
 
-  Future<void> markRead(String id, {String? profile}) =>
-      _patch(id, SessionRename(unread: false, profile: profile));
+  Future<SessionMutation> markRead(
+    String id, {
+    String? profile,
+    int? revision,
+    int? generation,
+  }) async => _written(
+    (await _patch(
+      id,
+      profile: profile,
+      unread: false,
+      revision: revision,
+      generation: generation,
+    )).data,
+  );
 
   /// Deleting a session the dashboard no longer has counts as success.
-  Future<void> deleteThread(String id, {String? profile}) =>
-      _api.deleteSessionEndpointApiSessionsSessionIdDelete(
-        sessionId: id,
-        profile: profile,
-      );
+  Future<void> deleteThread(
+    String id, {
+    String? profile,
+    int? revision,
+    int? generation,
+  }) => _fenced(
+    id,
+    profile,
+    revision,
+    generation,
+    (fence) => _api.deleteSessionEndpointApiSessionsSessionIdDelete(
+      sessionId: id,
+      profile: profile,
+      requestId: fence.requestId,
+      expectedRevision: fence.revision,
+      expectedGeneration: fence.generation,
+    ),
+  );
 
-  Future<Response<Object>> _patch(String id, SessionRename update) =>
-      _api.renameSessionEndpointApiSessionsSessionIdPatch(
+  Future<Response<Object>> _patch(
+    String id, {
+    required String? profile,
+    String? title,
+    bool? pinned,
+    bool? archived,
+    bool? unread,
+    int? revision,
+    int? generation,
+  }) async {
+    return _fenced(
+      id,
+      profile,
+      revision,
+      generation,
+      (fence) => _api.renameSessionEndpointApiSessionsSessionIdPatch(
         sessionId: id,
-        sessionRename: update,
-      );
+        sessionRename: SessionRename(
+          requestId: fence.requestId,
+          expectedRevision: fence.revision,
+          expectedGeneration: fence.generation,
+          profile: profile,
+          title: title,
+          pinned: pinned,
+          archived: archived,
+          unread: unread,
+        ),
+      ),
+    );
+  }
+
+  /// Sends one fenced mutation, and re-reads the counters once if the row
+  /// moved meanwhile: another window's write, or a generation a claim reset.
+  /// The second refusal is the caller's to report.
+  Future<Response<Object>> _fenced(
+    String id,
+    String? profile,
+    int? revision,
+    int? generation,
+    Future<Response<Object>> Function(_SessionFence fence) send,
+  ) async {
+    final fence = await _fence(id, profile, revision, generation);
+    try {
+      return await send(fence);
+    } on DioException catch (error) {
+      if (!_staleFence(error)) rethrow;
+      return send(await _fence(id, profile, null, null));
+    }
+  }
+
+  /// A 409 whose counters are the stale side: the row moved after the read
+  /// that named it.
+  static bool _staleFence(DioException error) {
+    if (error.response?.statusCode != 409) return false;
+    final detail = switch (error.response?.data) {
+      {'detail': final String detail} => detail,
+      _ => '',
+    };
+    return detail == 'revision_conflict' || detail == 'stale_generation';
+  }
+
+  /// The row a committed mutation leaves, so the next one names it.
+  static SessionMutation _written(Object? body) {
+    final revision = body is Map ? body['revision'] : null;
+    final generation = body is Map ? body['execution_generation'] : null;
+    return SessionMutation(
+      revision: revision is int ? revision : null,
+      generation: generation is int ? generation : null,
+    );
+  }
+
+  /// What a session mutation carries since Hermes 0.23: a fresh receipt id and
+  /// the row's runtime counters, so a stale view is refused (409) instead of
+  /// overwriting a change made elsewhere. A Hermes without the fence has no
+  /// snapshot route and needs none.
+  Future<_SessionFence> _fence(
+    String id,
+    String? profile,
+    int? revision,
+    int? generation,
+  ) async {
+    final requestId = const Uuid().v4();
+    if (revision != null) {
+      return _SessionFence(requestId, revision, generation);
+    }
+    final Object? snapshot;
+    try {
+      snapshot =
+          (await _api
+                  .getSessionMutationSnapshotApiSessionsSessionIdMutationSnapshotGet(
+                    sessionId: id,
+                    profile: profile,
+                  ))
+              .data;
+    } on DioException catch (error) {
+      // No such route: a Hermes before the fence. It ignores the parameters
+      // and refuses nothing, so nothing new is sent.
+      if (error.response?.statusCode == 404) {
+        return const _SessionFence(null, null, null);
+      }
+      rethrow;
+    }
+    // An absent row is revision zero by the owner's contract, so a delete of
+    // a session that is already gone still reads as the success it is.
+    return _SessionFence(
+      requestId,
+      snapshot is Map && snapshot['runtime_revision'] is int
+          ? snapshot['runtime_revision'] as int
+          : 0,
+      snapshot is Map && snapshot['runtime_generation'] is int
+          ? snapshot['runtime_generation'] as int
+          : null,
+    );
+  }
 
   /// The newest rows of a session; the dashboard caps this at 500.
   ///
@@ -643,6 +837,28 @@ class HermesChatRepository {
     }
     return '';
   }
+}
+
+/// What a committed session mutation leaves behind: the row's new runtime
+/// counters, which the next mutation must name. Nulls when the server did not
+/// send them (an older Hermes).
+class SessionMutation {
+  const SessionMutation({this.revision, this.generation});
+
+  final int? revision;
+  final int? generation;
+}
+
+/// The identity a session mutation carries (see [_fence]): a receipt id and
+/// the row's runtime counters, either of which is null on a server without the
+/// fence.
+class _SessionFence {
+  const _SessionFence(this.requestId, this.revision, this.generation);
+
+  /// Null on a server without the fence, which is sent nothing new.
+  final String? requestId;
+  final int? revision;
+  final int? generation;
 }
 
 /// The title of a session that has neither a title nor a preview.

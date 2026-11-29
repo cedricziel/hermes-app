@@ -604,7 +604,7 @@ if [[ -n "$LAUNCH_PROFILE" ]]; then
 fi
 
 [[ "$(uname -s)" == Linux ]] || die "this runs on Linux; on a Mac use the verify-in-app skill"
-need git curl python3 uv npm flutter setsid lsof timeout md5sum flock find
+need git curl python3 uv node pnpm flutter setsid lsof timeout md5sum flock find
 
 # Paid model calls, external pairing and the Bot Screen stay off, and nothing
 # inherited may point a tool at another Hermes. (The allowlist above drops

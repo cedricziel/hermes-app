@@ -35,8 +35,12 @@ void main() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
     server = FakeHermesServer()
-      ..on('DELETE', '/api/sessions/s1', {'detail': 'busy'}, status: 409)
-      ..on('PATCH', '/api/sessions/s1', {'detail': 'busy'}, status: 409);
+      ..on('DELETE', '/api/sessions/s1', {
+        'detail': 'session_busy',
+      }, status: 409)
+      ..on('PATCH', '/api/sessions/s1', {
+        'detail': 'session_busy',
+      }, status: 409);
     thread = ChatThread(
       id: 's1',
       title: 'Plan',
@@ -98,6 +102,128 @@ void main() {
       await housekeeping(withBusy: false).delete(thread);
 
       expect(reported, ['Could not delete this chat']);
+    });
+
+    test('a stale generation is a plain failure, not busy', () async {
+      server.on('PATCH', '/api/sessions/s1', {
+        'detail': 'stale_generation',
+      }, status: 409);
+
+      await housekeeping(withBusy: true).setPinned(thread, true);
+
+      expect(busy, 0);
+      expect(reported, ['Could not pin this chat']);
+    });
+
+    test('a client upgrade refusal is a plain failure, not busy', () async {
+      server.on('PATCH', '/api/sessions/s1', {
+        'detail': 'client_upgrade_required: update the app to edit sessions',
+      }, status: 409);
+
+      await housekeeping(withBusy: true).setPinned(thread, true);
+
+      expect(busy, 0);
+      expect(reported, ['Could not pin this chat']);
+    });
+
+    test('a refusal waiting never clears is not the busy notice', () async {
+      server.on('PATCH', '/api/sessions/s1', {
+        'detail': 'revision_conflict',
+      }, status: 409);
+
+      await housekeeping(withBusy: true).setPinned(thread, true);
+
+      expect(busy, 0);
+      expect(reported, ['Could not pin this chat']);
+      expect(thread.pinned, isFalse);
+    });
+  });
+
+  group('the mutation fence', () {
+    test('a second action names the revision the first left', () async {
+      var calls = 0;
+      server.onRequest('PATCH', '/api/sessions/s1', (request) {
+        calls++;
+        return calls == 1
+            ? (
+                status: 200,
+                body: {'ok': true, 'revision': 6, 'execution_generation': 1},
+              )
+            : (status: 200, body: sessionPatchBody(flags: {'pinned': false}));
+      });
+      thread
+        ..runtimeRevision = 5
+        ..runtimeGeneration = 1;
+      final chats = housekeeping(withBusy: true);
+
+      await chats.setPinned(thread, true);
+      expect(thread.runtimeRevision, 6);
+
+      await chats.setPinned(thread, false);
+      expect(
+        (jsonBody(server.requestsTo('PATCH', '/api/sessions/s1').last)
+            as Map)['expected_revision'],
+        6,
+      );
+    });
+  });
+
+  group('the mutation fence', () {
+    test('rename and archive keep the revision their answers leave', () async {
+      server.on('PATCH', '/api/sessions/s1', {
+        'ok': true,
+        'revision': 7,
+        'execution_generation': 1,
+      });
+      thread
+        ..runtimeRevision = 6
+        ..runtimeGeneration = 1;
+      final chats = housekeeping(withBusy: true);
+
+      await chats.rename(thread, 'New');
+      expect(thread.runtimeRevision, 7);
+
+      server.on('PATCH', '/api/sessions/s1', {
+        'ok': true,
+        'revision': 8,
+        'execution_generation': 1,
+      });
+      await chats.archive(thread);
+      expect(thread.runtimeRevision, 8);
+    });
+
+    test('a refused mutation keeps the counters it had', () async {
+      server.on('PATCH', '/api/sessions/s1', {
+        'detail': 'revision_conflict',
+      }, status: 409);
+      thread
+        ..runtimeRevision = 6
+        ..runtimeGeneration = 1;
+
+      await housekeeping(withBusy: true).setPinned(thread, true);
+
+      expect(thread.runtimeRevision, 6);
+      expect(thread.runtimeGeneration, 1);
+    });
+
+    test('an older read does not push the counters back', () async {
+      thread
+        ..runtimeRevision = 6
+        ..runtimeGeneration = 1;
+
+      housekeeping(withBusy: true).adopt(
+        thread,
+        ChatThread(
+          id: 's1',
+          title: 'Older',
+          updatedAt: DateTime(2026, 1, 1),
+          remote: true,
+          runtimeRevision: 5,
+          runtimeGeneration: 1,
+        ),
+      );
+
+      expect(thread.runtimeRevision, 6);
     });
   });
 

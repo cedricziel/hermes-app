@@ -112,7 +112,7 @@ void main() {
     final schemas = (json['components'] as Map)['schemas'] as Map;
     expect(
       File('openrpc/HERMES_REF').readAsStringSync().trim(),
-      'd923a5eb487a17c0a68801bba9ef0f56c81040a8',
+      'a428f5344f777ccafe389c79d5b09384abef1437',
     );
     expect((schemas['MoaReferencePayload'] as Map)['required'], [
       'label',

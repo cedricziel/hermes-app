@@ -11,6 +11,7 @@ import 'package:hermes_api/src/deserialize.dart';
 import 'package:dio/dio.dart';
 
 import 'package:hermes_api/src/model/agent_plugin_install_body.dart';
+import 'package:hermes_api/src/model/apply_body.dart';
 import 'package:hermes_api/src/model/audio_transcription_request.dart';
 import 'package:hermes_api/src/model/automation_blueprint_instantiate.dart';
 import 'package:hermes_api/src/model/backup_request.dart';
@@ -30,6 +31,9 @@ import 'package:hermes_api/src/model/curator_pause.dart';
 import 'package:hermes_api/src/model/custom_endpoint_update.dart';
 import 'package:hermes_api/src/model/debug_share_request.dart';
 import 'package:hermes_api/src/model/decompose_body.dart';
+import 'package:hermes_api/src/model/delegation_backend_select.dart';
+import 'package:hermes_api/src/model/delegation_model_map_update.dart';
+import 'package:hermes_api/src/model/delegation_profile_routes_update.dart';
 import 'package:hermes_api/src/model/describe_auto_body.dart';
 import 'package:hermes_api/src/model/describe_body.dart';
 import 'package:hermes_api/src/model/env_var_delete.dart';
@@ -37,6 +41,7 @@ import 'package:hermes_api/src/model/env_var_reveal.dart';
 import 'package:hermes_api/src/model/env_var_update.dart';
 import 'package:hermes_api/src/model/estimate_body.dart';
 import 'package:hermes_api/src/model/export_board_body.dart';
+import 'package:hermes_api/src/model/file_ticket_request.dart';
 import 'package:hermes_api/src/model/font_set_body.dart';
 import 'package:hermes_api/src/model/fs_write_text.dart';
 import 'package:hermes_api/src/model/git_branch_switch_body.dart';
@@ -66,6 +71,7 @@ import 'package:hermes_api/src/model/memory_provider_config_update.dart';
 import 'package:hermes_api/src/model/memory_provider_select.dart';
 import 'package:hermes_api/src/model/memory_provider_setup_request.dart';
 import 'package:hermes_api/src/model/memory_reset.dart';
+import 'package:hermes_api/src/model/messaging_catalog_install.dart';
 import 'package:hermes_api/src/model/messaging_platform_update.dart';
 import 'package:hermes_api/src/model/moa_config_payload.dart';
 import 'package:hermes_api/src/model/model_activate_body.dart';
@@ -79,8 +85,10 @@ import 'package:hermes_api/src/model/orchestration_settings_body.dart';
 import 'package:hermes_api/src/model/pairing_approve.dart';
 import 'package:hermes_api/src/model/pairing_revoke.dart';
 import 'package:hermes_api/src/model/password_login_body.dart';
+import 'package:hermes_api/src/model/plugin_auto_update_body.dart';
 import 'package:hermes_api/src/model/plugin_providers_put_body.dart';
 import 'package:hermes_api/src/model/plugin_visibility_body.dart';
+import 'package:hermes_api/src/model/preferences_patch.dart';
 import 'package:hermes_api/src/model/profile_active_update.dart';
 import 'package:hermes_api/src/model/profile_create.dart';
 import 'package:hermes_api/src/model/profile_describe_auto.dart';
@@ -105,10 +113,12 @@ import 'package:hermes_api/src/model/sideload_body.dart';
 import 'package:hermes_api/src/model/skill_content_update.dart';
 import 'package:hermes_api/src/model/skill_create.dart';
 import 'package:hermes_api/src/model/skill_install_request.dart';
+import 'package:hermes_api/src/model/skill_lock.dart';
 import 'package:hermes_api/src/model/skill_toggle.dart';
 import 'package:hermes_api/src/model/skill_uninstall_request.dart';
 import 'package:hermes_api/src/model/skills_update_request.dart';
 import 'package:hermes_api/src/model/specify_body.dart';
+import 'package:hermes_api/src/model/start_body.dart';
 import 'package:hermes_api/src/model/stt_lease_request.dart';
 import 'package:hermes_api/src/model/telegram_onboarding_apply.dart';
 import 'package:hermes_api/src/model/telegram_onboarding_start.dart';
@@ -643,6 +653,79 @@ class DefaultApi {
     final _response = await _dio.request<Object>(
       _path,
       data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Append Transfer Chunk
+  /// Append one base64 chunk to a transfer upload; &#x60;&#x60;upload_id&#x60;&#x60; empty at offset 0 starts one.
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> appendTransferChunkApiOpsTransferChunkPost({
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/ops/transfer/chunk';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
       options: _options,
       queryParameters: _queryParameters,
       cancelToken: cancelToken,
@@ -1425,7 +1508,7 @@ class DefaultApi {
   }
 
   /// Auth Native Refresh
-  /// Rotate a desktop-held refresh token (mirrors the gate&#39;s &#x60;&#x60;_attempt_refresh&#x60;&#x60;): every provider rejecting the RT -&gt; 401 &#x60;&#x60;session_expired&#x60;&#x60; (desktop re-logs); none rotated and one unreachable -&gt; 503.
+  /// Rotate a desktop-held refresh token (mirrors the gate&#39;s &#x60;&#x60;_attempt_refresh&#x60;&#x60;): every provider rejecting the RT -&gt; 401 &#x60;&#x60;session_expired&#x60;&#x60; (desktop re-logs); none rotated and one unreachable -&gt; 503. On the gateway&#39;s Webapp behind the gate it renews only refresh tokens this listener gave a native app&#39;s sign-in (&#x60;&#x60;webapp_sign_in.token_works_alone&#x60;&#x60;).
   ///
   /// Parameters:
   /// * [nativeRefreshBody]
@@ -1908,6 +1991,332 @@ class DefaultApi {
     );
   }
 
+  /// Backend Migration Apply
+  /// Start &#x60;&#x60;hermes [-p &lt;profile&gt;] gateway migrate --backends --apply --yes --detach --json&#x60;&#x60;; refused (nothing started) when the plan is blocked, unsupported or empty, differs from the confirmed one (&#x60;&#x60;expect&#x60;&#x60;), or a run is live or unfinished.
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [applyBody]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  backendMigrationApplyApiGatewayMigrateBackendsApplyPost({
+    String? profile,
+    ApplyBody? applyBody,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway/migrate/backends/apply';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(applyBody);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Backend Migration Plan
+  /// What &#x60;&#x60;--apply --dry-run --json&#x60;&#x60; would do for the button&#39;s run (&#x60;&#x60;--detach&#x60;&#x60;), the read-only &#x60;&#x60;--backends&#x60;&#x60; report, and the last run&#39;s status. Changes nothing.
+  ///
+  /// Parameters:
+  /// * [address]
+  /// * [keepWebappAddress]
+  /// * [forceInterrupt]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  backendMigrationPlanApiGatewayMigrateBackendsPlanGet({
+    String? address,
+    bool? keepWebappAddress = false,
+    bool? forceInterrupt = false,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway/migrate/backends/plan';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (address != null) r'address': address,
+      if (keepWebappAddress != null) r'keep_webapp_address': keepWebappAddress,
+      if (forceInterrupt != null) r'force_interrupt': forceInterrupt,
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Backend Migration Restore
+  /// Start &#x60;&#x60;hermes [-p &lt;profile&gt;] gateway migrate --backends --restore --yes --detach --json&#x60;&#x60; (undo a finished move).  The restore stops the gateway, which on the Webapp&#39;s listener is the process answering this request: &#x60;&#x60;--detach&#x60;&#x60; runs it as its own transient unit / session, so it outlives that process.
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  backendMigrationRestoreApiGatewayMigrateBackendsRestorePost({
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway/migrate/backends/restore';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Backend Migration Status
+  /// &#x60;&#x60;--status --json&#x60;&#x60; (rule 13 shape) plus &#x60;&#x60;manual_steps&#x60;&#x60; (state &#x60;&#x60;failed&#x60;&#x60;), &#x60;&#x60;alive&#x60;&#x60; and &#x60;&#x60;reason&#x60;&#x60;, the run log&#39;s tail, the launcher this process started, and which server answered (&#x60;&#x60;served_by&#x60;&#x60;).
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  backendMigrationStatusApiGatewayMigrateBackendsStatusGet({
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway/migrate/backends/status';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Backfill Session Owner Profiles
   /// Stamp legacy &#x60;&#x60;profile_name &#x3D; NULL&#x60;&#x60; rows with the serving-profile identity.  A multi-connection Desktop fails closed on unowned rows.  Each &#x60;&#x60;state.db&#x60;&#x60; belongs to exactly one profile, so this is a single-match, idempotent backfill (non-NULL owners are never overwritten).  That was fine while one backend served everything, but a Desktop with registry topology (≥2 registered connections) fails closed on unowned rows by design — leaving every pre-campaign session unresumable with no migration path. Each profile&#39;s &#x60;&#x60;state.db&#x60;&#x60; belongs to exactly one profile, so stamping that store&#39;s own name is a single-match backfill, never a guess; the value written is the SAME serving-profile identity the list endpoints already stamp onto outgoing rows (&#x60;&#x60;row_profile&#x60;&#x60; in &#x60;&#x60;get_sessions&#x60;&#x60;). See #95407.
   ///
@@ -1993,7 +2402,7 @@ class DefaultApi {
   }
 
   /// Bulk Delete Sessions Endpoint
-  /// Delete every session in &#x60;&#x60;body.ids&#x60;&#x60; in one transaction (POST: many clients refuse a DELETE body).  Per :meth:&#x60;SessionDB.delete_sessions&#x60;: unknown ids are skipped (&#x60;&#x60;deleted&#x60;&#x60; reports what really happened), children are orphaned, active/archived rows ARE deleted (hand-picked), on-disk cleanup is left to the next prune.  Compression chains are deleted whole: the sessions list shows one row per logical conversation carrying the chain *tip&#39;s* id, so deleting only that row would leave the root to resurface as the previous chain link on the next reload (#57543). &#x60;&#x60;deleted&#x60;&#x60; still counts the selected rows, not the expanded chain links.
+  /// Delete every session in &#x60;&#x60;body.ids&#x60;&#x60; in one transaction (POST: many clients refuse a DELETE body).  Per &#x60;&#x60;SessionRepository.delete_many&#x60;&#x60;: unknown ids are skipped (&#x60;&#x60;deleted&#x60;&#x60; reports what really happened), children are orphaned, active/archived rows ARE deleted (hand-picked), on-disk cleanup is left to the next prune.  Compression chains are deleted whole: the sessions list shows one row per logical conversation carrying the chain *tip&#39;s* id, so deleting only that row would leave the root to resurface as the previous chain link on the next reload (#57543). &#x60;&#x60;deleted&#x60;&#x60; still counts the selected rows, not the expanded chain links.
   ///
   /// Parameters:
   /// * [bulkDeleteSessions]
@@ -2136,6 +2545,86 @@ class DefaultApi {
     final _response = await _dio.request<Object>(
       _path,
       data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Cancel Cron Job
+  ///
+  ///
+  /// Parameters:
+  /// * [jobId]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> cancelCronJobApiCronJobsJobIdCancelPost({
+    required String jobId,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/cron/jobs/{job_id}/cancel'.replaceAll(
+      '{'
+      r'job_id'
+      '}',
+      jobId.toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
       options: _options,
       queryParameters: _queryParameters,
       cancelToken: cancelToken,
@@ -2516,6 +3005,72 @@ class DefaultApi {
       _path,
       options: _options,
       queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Child Window Page
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> childWindowPageWebappWindowGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/webapp/window';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -4012,7 +4567,7 @@ class DefaultApi {
   }
 
   /// Delete Empty Sessions Endpoint
-  /// Delete every empty, ended, non-archived session in one transaction.  \&quot;Empty\&quot; means NO &#x60;&#x60;messages&#x60;&#x60; rows at all — a rewound/compacted chat reads &#x60;&#x60;message_count &#x3D;&#x3D; 0&#x60;&#x60; while its soft-archived rows are the only transcript copy (see :meth:&#x60;SessionDB.delete_empty_sessions&#x60;).  * Active sessions are skipped (&#x60;&#x60;ended_at IS NULL&#x60;&#x60;) so a live agent isn&#39;t yanked mid-handshake. * Archived sessions are skipped — the user explicitly chose to keep those rows. * Children of deleted parents are orphaned, not cascade-deleted. See #95868.
+  /// Delete every empty, ended, non-archived session in one transaction.  \&quot;Empty\&quot; means NO &#x60;&#x60;messages&#x60;&#x60; rows at all — a rewound/compacted chat reads &#x60;&#x60;message_count &#x3D;&#x3D; 0&#x60;&#x60; while its soft-archived rows are the only transcript copy (see &#x60;&#x60;SessionRepository.delete_empty&#x60;&#x60;).  * Active sessions are skipped (&#x60;&#x60;ended_at IS NULL&#x60;&#x60;) so a live agent isn&#39;t yanked mid-handshake. * Archived sessions are skipped — the user explicitly chose to keep those rows. * Children of deleted parents are orphaned, not cascade-deleted. See #95868.
   ///
   /// Parameters:
   /// * [profile]
@@ -4516,6 +5071,9 @@ class DefaultApi {
   /// Parameters:
   /// * [sessionId]
   /// * [profile]
+  /// * [requestId]
+  /// * [expectedRevision]
+  /// * [expectedGeneration]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -4528,6 +5086,9 @@ class DefaultApi {
   Future<Response<Object>> deleteSessionEndpointApiSessionsSessionIdDelete({
     required String sessionId,
     String? profile,
+    String? requestId,
+    int? expectedRevision,
+    int? expectedGeneration,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4550,6 +5111,10 @@ class DefaultApi {
 
     final _queryParameters = <String, dynamic>{
       if (profile != null) r'profile': profile,
+      if (requestId != null) r'request_id': requestId,
+      if (expectedRevision != null) r'expected_revision': expectedRevision,
+      if (expectedGeneration != null)
+        r'expected_generation': expectedGeneration,
     };
 
     final _response = await _dio.request<Object>(
@@ -4833,6 +5398,77 @@ class DefaultApi {
     }
 
     return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Desktop Plugins Root Route
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  desktopPluginsRootRouteApiDesktopPluginsRootGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/desktop-plugins/root';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -5835,7 +6471,7 @@ class DefaultApi {
   }
 
   /// Fs Download
-  ///
+  /// A workspace file as an attachment: from the profile&#39;s SSH workspace when it has one, else from this host. A browser download link authenticates with a path-bound &#x60;&#x60;?ticket&#x3D;&#x60;&#x60;.
   ///
   /// Parameters:
   /// * [path]
@@ -5864,6 +6500,85 @@ class DefaultApi {
     final _path = r'/api/fs/download';
     final _options = Options(
       method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'path': path,
+      if (profile != null) r'profile': profile,
+      if (sessionId != null) r'session_id': sessionId,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Fs Download
+  /// A workspace file as an attachment: from the profile&#39;s SSH workspace when it has one, else from this host. A browser download link authenticates with a path-bound &#x60;&#x60;?ticket&#x3D;&#x60;&#x60;.
+  ///
+  /// Parameters:
+  /// * [path]
+  /// * [profile]
+  /// * [sessionId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> fsDownloadApiFsDownloadHead({
+    required String path,
+    String? profile,
+    String? sessionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/fs/download';
+    final _options = Options(
+      method: r'HEAD',
       headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
       validateStatus: validateStatus,
@@ -6150,6 +6865,7 @@ class DefaultApi {
   /// Parameters:
   /// * [path]
   /// * [profile]
+  /// * [sessionId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -6162,6 +6878,7 @@ class DefaultApi {
   Future<Response<Object>> fsReadTextApiFsReadTextGet({
     required String path,
     String? profile,
+    String? sessionId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -6180,6 +6897,7 @@ class DefaultApi {
     final _queryParameters = <String, dynamic>{
       r'path': path,
       if (profile != null) r'profile': profile,
+      if (sessionId != null) r'session_id': sessionId,
     };
 
     final _response = await _dio.request<Object>(
@@ -6221,7 +6939,7 @@ class DefaultApi {
   }
 
   /// Fs Write Text
-  /// Overwrite (or create) a UTF-8 text file for the in-app spot editor.  Mirrors the Electron &#x60;&#x60;hermes:fs:writeText&#x60;&#x60; hardening: path validated by &#x60;&#x60;_fs_path&#x60;&#x60;, the parent must already exist (never build trees), only regular files may be replaced, payload size-capped, staged to a sibling temp file and &#x60;&#x60;os.replace&#x60;&#x60;-d so a crash can&#39;t truncate the original. Stale-on-disk detection is the client&#39;s job (re-read before save).
+  /// Overwrite (or create) a UTF-8 text file for the in-app spot editor.  Mirrors the Electron &#x60;&#x60;hermes:fs:writeText&#x60;&#x60; hardening: path validated by &#x60;&#x60;_fs_path&#x60;&#x60;, the parent must already exist (never build trees), only regular files may be replaced, payload size-capped, staged to a sibling temp file and &#x60;&#x60;os.replace&#x60;&#x60;-d so a crash can&#39;t truncate the original. Stale-on-disk detection is the client&#39;s job (re-read before save). The target resolves as &#x60;&#x60;read-text&#x60;&#x60; resolves it, &#x60;&#x60;session_id&#x60;&#x60; included, so a file saves to the same place it was read from, behind the same guards: the sensitive-file denylist and a locked managed-files root (#95306).
   ///
   /// Parameters:
   /// * [fsWriteText]
@@ -6973,7 +7691,7 @@ class DefaultApi {
   }
 
   /// Get Client Voice Config
-  /// The active profile&#39;s STT/TTS config for CLIENT-DIRECT voice.  Lets the desktop cut the audio relay hop: mic audio goes straight to the profile&#39;s STT provider and reply text is synthesized on the client with the profile&#39;s TTS provider — the desktop↔gateway link carries only text. Providers that can only run on this host (local whisper, edge-tts, command/plugin providers) resolve to &#x60;&#x60;{\&quot;mode\&quot;: \&quot;relay\&quot;}&#x60;&#x60; and the desktop keeps using the /api/audio/_* relay endpoints.  Same trust boundary as every profile-scoped route: the caller is an authenticated client that can already drive the agent. Keys in the response are held in client memory only, never persisted client-side. Gate: &#x60;&#x60;voice.client_direct&#x60;&#x60; in config.yaml (default true).
+  /// The active profile&#39;s STT/TTS config for CLIENT-DIRECT voice.  Lets the desktop cut the audio relay hop: mic audio goes straight to the profile&#39;s STT provider and reply text is synthesized on the client with the profile&#39;s TTS provider — the desktop↔gateway link carries only text. Providers that can only run on this host (local whisper, edge-tts, command/plugin providers) resolve to &#x60;&#x60;{\&quot;mode\&quot;: \&quot;relay\&quot;}&#x60;&#x60; and the desktop keeps using the /api/audio/_* relay endpoints.  Same trust boundary as every profile-scoped route: the caller is an authenticated client that can already drive the agent. Keys in the response are held in client memory only, never persisted client-side. Gate: &#x60;&#x60;voice.client_direct&#x60;&#x60; in config.yaml (default true), and the serving surface (&#x60;&#x60;client_direct_voice&#x60;&#x60;: the Webapp always relays).
   ///
   /// Parameters:
   /// * [profile]
@@ -7817,6 +8535,79 @@ class DefaultApi {
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Get Delegation Routing
+  /// The profile&#39;s delegation backend (&#x60;&#x60;configured&#x60;&#x60;) and, when it cannot run here, why (&#x60;&#x60;blocked_reason&#x60;&#x60;, &#x60;&#x60;None&#x60;&#x60; when it runs: core fails closed, so subagents are refused until it is fixed), the registered backends, both route blocks and the profiles a profile route may name.
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> getDelegationRoutingApiDelegationRoutingGet({
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/delegation/routing';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -8885,6 +9676,80 @@ class DefaultApi {
     );
   }
 
+  /// Get Messaging Platforms Signature
+  /// The digest &#x60;&#x60;GET /api/messaging/platforms&#x60;&#x60; returns as &#x60;&#x60;signature&#x60;&#x60;, without building the list: the Channels page polls it while visible and reloads when it moves (a platform plugin the background default install or another terminal added, the gateway coming up), the dashboard&#39;s twin of Desktop&#39;s &#x60;&#x60;platforms.changed&#x60;&#x60;. Stat-cheap, so it skips &#x60;&#x60;_profile_scope&#x60;&#x60;&#39;s process-wide lock.
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  getMessagingPlatformsSignatureApiMessagingPlatformsSignatureGet({
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/messaging/platforms/signature';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Get Moa Models
   /// Return the configured Mixture-of-Agents provider/model slots.
   ///
@@ -9230,6 +10095,73 @@ class DefaultApi {
       _path,
       options: _options,
       queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Get Plugins Auto Update
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  getPluginsAutoUpdateApiDashboardPluginsAutoUpdateGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/dashboard/plugins/auto-update';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -9698,11 +10630,12 @@ class DefaultApi {
   }
 
   /// Get Profiles Projects Tree
-  /// Project tree for every profile at once, for the all-profiles sidebar.  &#x60;&#x60;projects.tree&#x60;&#x60; over JSON-RPC answers for the backend&#39;s own profile only; this runs the same builder once per profile against its &#x60;&#x60;state.db&#x60;&#x60;, scoping the other inputs (projects.db, repo-scan policy, junk filters) through the home override. Discovery is off: a repo with zero sessions is the same repo in every profile (the disk scan would multiply empty lanes by the profile count), and discovery is the one part of the builder that writes (policy reconciliation), which a read-only fan-out must not do.
+  /// Project tree for every profile at once, for the all-profiles sidebar.  &#x60;&#x60;projects.tree&#x60;&#x60; over JSON-RPC answers for the backend&#39;s own profile only; this runs the same builder once per profile against its &#x60;&#x60;state.db&#x60;&#x60;, scoping the other inputs (projects.db, repo-scan policy, junk filters) through the home override. Discovery is off: a repo with zero sessions is the same repo in every profile (the disk scan would multiply empty lanes by the profile count), and discovery is the one part of the builder that writes (policy reconciliation), which a read-only fan-out must not do.  &#x60;&#x60;profile&#x60;&#x60; limits the scan to that one profile: a native grant may read only its own, so the Desktop merges one such read per profile by each project&#39;s &#x60;&#x60;mergeKey&#x60;&#x60;.
   ///
   /// Parameters:
   /// * [previewLimit]
   /// * [sessionLimit]
+  /// * [profile]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -9715,6 +10648,7 @@ class DefaultApi {
   Future<Response<Object>> getProfilesProjectsTreeApiProfilesProjectsTreeGet({
     int? previewLimit = 3,
     int? sessionLimit = 2000,
+    String? profile,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -9733,6 +10667,7 @@ class DefaultApi {
     final _queryParameters = <String, dynamic>{
       if (previewLimit != null) r'preview_limit': previewLimit,
       if (sessionLimit != null) r'session_limit': sessionLimit,
+      if (profile != null) r'profile': profile,
     };
 
     final _response = await _dio.request<Object>(
@@ -10005,6 +10940,145 @@ class DefaultApi {
       _path,
       options: _options,
       queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Get Relay Link State
+  ///
+  ///
+  /// Parameters:
+  /// * [code]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> getRelayLinkStateApiMessagingRelayLinkCodeGet({
+    required String code,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/messaging/relay/link/{code}'.replaceAll(
+      '{'
+      r'code'
+      '}',
+      code.toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Get Relay Links
+  /// Accounts linked to this instance per shared-bot platform, and each bot&#39;s DM link.
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> getRelayLinksApiMessagingRelayGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/messaging/relay';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -10498,6 +11572,87 @@ class DefaultApi {
       r'row_id': rowId,
       if (profile != null) r'profile': profile,
       if (limit != null) r'limit': limit,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Get Session Mutation Snapshot
+  ///
+  ///
+  /// Parameters:
+  /// * [sessionId]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  getSessionMutationSnapshotApiSessionsSessionIdMutationSnapshotGet({
+    required String sessionId,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/sessions/{session_id}/mutation-snapshot'.replaceAll(
+      '{'
+      r'session_id'
+      '}',
+      sessionId.toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
     };
 
     final _response = await _dio.request<Object>(
@@ -11165,7 +12320,7 @@ class DefaultApi {
   }
 
   /// Get Status
-  /// Public machine-level liveness probe (&#x60;&#x60;PUBLIC_API_PATHS&#x60;&#x60;): version, gateway state, active session count and the auth-gate shape — no bodies, no session content, no secrets.  &#x60;&#x60;?profile&#x3D;&#x60;&#x60; (dashboard management switcher) uses the config-only contextvar scope, NOT _profile_scope: this handler awaits the remote health probe, and _profile_scope swaps process-global skills-module attributes a concurrent request would cross-restore.
+  /// Public machine-level liveness probe (&#x60;&#x60;PUBLIC_API_PATHS&#x60;&#x60;): version, gateway state, active session count and the auth-gate shape — no bodies, no session content, no secrets.  &#x60;&#x60;?profile&#x3D;&#x60;&#x60; (dashboard management switcher) uses the config-only contextvar scope, NOT _profile_scope: this handler awaits the remote health probe, and _profile_scope holds a process-wide lock that must never be held across an await.
   ///
   /// Parameters:
   /// * [profile]
@@ -11850,6 +13005,76 @@ class DefaultApi {
     }
 
     return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Get Ui Preferences
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>> getUiPreferencesApiUiPreferencesGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/ui-preferences';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -13939,6 +15164,72 @@ class DefaultApi {
     );
   }
 
+  /// Guest Document
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> guestDocumentAssetsWebappGuestHtmlGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/assets/webapp-guest.html';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Import Board Endpoint
   /// Import a board archive as a NEW board; return the landed board.
   ///
@@ -14360,6 +15651,108 @@ class DefaultApi {
     );
   }
 
+  /// Install Messaging Catalog Platform
+  /// Install and enable one catalog platform into the target profile, through the catalog install every surface uses (pinned commit, kill list, scan). A refusal is &#x60;&#x60;ok: false&#x60;&#x60; with the reason and the one command that installs it; the card&#39;s platforms are the ids it registered. The install clones and resolves dependencies, so it runs outside &#x60;&#x60;_profile_scope&#x60;&#x60;&#39;s process-wide lock (the installer serializes its own config writes), like the Plugins page&#39;s installs.
+  ///
+  /// Parameters:
+  /// * [name]
+  /// * [messagingCatalogInstall]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  installMessagingCatalogPlatformApiMessagingCatalogNameInstallPost({
+    required String name,
+    required MessagingCatalogInstall messagingCatalogInstall,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/messaging/catalog/{name}/install'.replaceAll(
+      '{'
+      r'name'
+      '}',
+      name.toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(messagingCatalogInstall);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Install Skill Hub
   ///
   ///
@@ -14515,6 +15908,297 @@ class DefaultApi {
       data: _bodyData,
       options: _options,
       queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Issue File Ticket
+  /// Ticket a browser download/media URL instead of putting the session token in it.
+  ///
+  /// Parameters:
+  /// * [fileTicketRequest]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> issueFileTicketApiFilesTicketPost({
+    required FileTicketRequest fileTicketRequest,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/files/ticket';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(fileTicketRequest);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Issue Socket Ticket
+  /// The browser&#39;s one-use ticket for one dial of *socket* on this same origin: &#x60;&#x60;gateway&#x60;&#x60; for &#x60;&#x60;/api/ws&#x60;&#x60; (also offered as the &#x60;&#x60;hermes-gateway-ticket.&#x60;&#x60; subprotocol), &#x60;&#x60;host-terminal&#x60;&#x60; for &#x60;&#x60;/api/host-terminal&#x60;&#x60;, &#x60;&#x60;speak-stream&#x60;&#x60; and &#x60;&#x60;transcribe-stream&#x60;&#x60; for &#x60;&#x60;/api/audio/&lt;name&gt;&#x60;&#x60;. The upgrade gate (&#x60;&#x60;web_server_chat._consume_ws_ticket&#x60;&#x60;) redeems it as this caller&#39;s login; it opens that socket and nothing else, so the browser mints one per dial. Minted locally: the server that serves this page runs the socket&#39;s sessions. A &#x60;&#x60;gateway&#x60;&#x60; ticket minted with *profile* names it: that socket answers a request that names no profile for *profile*, as a native ticket does (&#x60;&#x60;chat_ws.gateway_ws&#x60;&#x60;), never for the gateway&#39;s launch profile.
+  ///
+  /// Parameters:
+  /// * [socket]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> issueSocketTicketApiWebappSocketTicketPost({
+    String? socket = '',
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/webapp/socket-ticket';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (socket != null) r'socket': socket,
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Issue Window Ticket
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> issueWindowTicketApiWebappWindowTicketPost({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/webapp/window-ticket';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Launch Page
+  /// Where the server&#39;s own browser-open lands: spends the one-use launch ticket from the fragment (never sent to the server), keeps the credential it receives in this tab&#39;s sessionStorage and enters the Webapp at an address that carries neither.
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> launchPageWebappLaunchGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/webapp/launch';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -14763,6 +16447,153 @@ class DefaultApi {
     }
 
     return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List Cloud Agents
+  /// The signed-in Nous account&#39;s Hermes Cloud agents, for a client with no portal session of its own (the Webapp&#39;s browser tab): &#x60;&#x60;hermes_cli.cloud_agents&#x60;&#x60;.
+  ///
+  /// Parameters:
+  /// * [org]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> listCloudAgentsApiCloudAgentsGet({
+    String? org,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/cloud/agents';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (org != null) r'org': org,
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List Connections
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  listConnectionsApiGatewayConnectionsGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -15138,6 +16969,82 @@ class DefaultApi {
     }
 
     return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List Desktop Plugins
+  ///
+  ///
+  /// Parameters:
+  /// * [path]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  listDesktopPluginsApiDesktopPluginsListGet({
+    required String path,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/desktop-plugins/list';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{r'path': path};
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -15915,6 +17822,79 @@ class DefaultApi {
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List Skill Hub Updates
+  /// Hub-installed skills with an upstream update, scoped to &#x60;&#x60;profile&#x60;&#x60; (the &#x60;&#x60;hermes skills check&#x60;&#x60; pass; fetches from each skill&#39;s recorded source).
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> listSkillHubUpdatesApiSkillsHubUpdatesGet({
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/skills/hub/updates';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -17603,6 +19583,100 @@ class DefaultApi {
     );
   }
 
+  /// Lock Skill
+  /// Lock/unlock a skill against AGENT edits (same record as &#x60;&#x60;hermes curator lock&#x60;&#x60;). The user&#39;s own edits (this dashboard&#39;s editor, their editor) stay allowed.
+  ///
+  /// Parameters:
+  /// * [skillLock]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> lockSkillApiSkillsLockPut({
+    required SkillLock skillLock,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/skills/lock';
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(skillLock);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Login Page
   ///
   ///
@@ -17985,6 +20059,516 @@ class DefaultApi {
     );
   }
 
+  /// Nous Handoff Status
+  /// The profile&#39;s latest free-tier handoff (&#x60;&#x60;guest_handoff.wire_status&#x60;&#x60;). Token-protected. A long-poll: given *since* (the &#x60;&#x60;updated_at&#x60;&#x60; the caller already shows) and *wait*, it answers once the record changes. The keepalive retries a move in the background; this only reads.
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [since]
+  /// * [wait]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> nousHandoffStatusApiProvidersOauthNousHandoffGet({
+    String? profile,
+    String? since,
+    num? wait = 0,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/providers/oauth/nous/handoff';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+      if (since != null) r'since': since,
+      if (wait != null) r'wait': wait,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Oauth Callback
+  /// The loopback redirect the remote sends the browser to. Answers a page only: the tokens stay on this server.
+  ///
+  /// Parameters:
+  /// * [code]
+  /// * [state]
+  /// * [error]
+  /// * [errorDescription]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  oauthCallbackWebappGatewayConnectionsOauthCallbackGet({
+    String? code = '',
+    String? state = '',
+    String? error = '',
+    String? errorDescription = '',
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/webapp/gateway-connections/oauth/callback';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (code != null) r'code': code,
+      if (state != null) r'state': state,
+      if (error != null) r'error': error,
+      if (errorDescription != null) r'error_description': errorDescription,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Oauth Complete
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [requestBody]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  oauthCompleteApiGatewayConnectionsConnectionIdOauthCompletePost({
+    required String connectionId,
+    required Map<String, Object> requestBody,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/{connection_id}/oauth/complete'
+        .replaceAll(
+          '{'
+          r'connection_id'
+          '}',
+          connectionId.toString(),
+        );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(requestBody);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Oauth Sign Out
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  oauthSignOutApiGatewayConnectionsConnectionIdOauthDelete({
+    required String connectionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/{connection_id}/oauth'.replaceAll(
+      '{'
+      r'connection_id'
+      '}',
+      connectionId.toString(),
+    );
+    final _options = Options(
+      method: r'DELETE',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Oauth Start
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [requestBody]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  oauthStartApiGatewayConnectionsConnectionIdOauthStartPost({
+    required String connectionId,
+    Map<String, Object?>? requestBody,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/{connection_id}/oauth/start'
+        .replaceAll(
+          '{'
+          r'connection_id'
+          '}',
+          connectionId.toString(),
+        );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(requestBody);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Oauth Status
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  oauthStatusApiGatewayConnectionsConnectionIdOauthGet({
+    required String connectionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/{connection_id}/oauth'.replaceAll(
+      '{'
+      r'connection_id'
+      '}',
+      connectionId.toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Open Profile Terminal Endpoint
   ///
   ///
@@ -18048,6 +20632,94 @@ class DefaultApi {
     }
 
     return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Patch Ui Preferences
+  ///
+  ///
+  /// Parameters:
+  /// * [preferencesPatch]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  patchUiPreferencesApiUiPreferencesPatch({
+    required PreferencesPatch preferencesPatch,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/ui-preferences';
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(preferencesPatch);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -18140,12 +20812,13 @@ class DefaultApi {
   }
 
   /// Poll Oauth Session
-  /// Poll a session&#39;s status (no auth — read-only state). One endpoint serves every device-code flow: all report progress via the worker-updated &#x60;&#x60;status&#x60;&#x60;.
+  /// Poll a session&#39;s status (no auth — read-only state). One endpoint serves every device-code flow: all report progress via the worker-updated &#x60;&#x60;status&#x60;&#x60;. With *wait* (seconds) it is a long-poll: it answers once the session leaves &#x60;&#x60;pending&#x60;&#x60;.
   ///
   /// Parameters:
   /// * [providerId]
   /// * [sessionId]
   /// * [profile]
+  /// * [wait]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -18160,6 +20833,7 @@ class DefaultApi {
     required String providerId,
     required String sessionId,
     String? profile,
+    num? wait = 0,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -18189,6 +20863,7 @@ class DefaultApi {
 
     final _queryParameters = <String, dynamic>{
       if (profile != null) r'profile': profile,
+      if (wait != null) r'wait': wait,
     };
 
     final _response = await _dio.request<Object>(
@@ -18602,6 +21277,73 @@ class DefaultApi {
     );
   }
 
+  /// Post Agent Plugins Update All
+  /// Update every plugin with an update, unattended: a widened pin or a git update&#39;s caution scan comes back &#x60;&#x60;needs_review&#x60;&#x60; (nothing changed) for the plugin&#39;s own Update action to walk.
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  postAgentPluginsUpdateAllApiDashboardAgentPluginsUpdateAllPost({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/dashboard/agent-plugins/update-all';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Post Health Retirement
   ///
   ///
@@ -18775,6 +21517,7 @@ class DefaultApi {
   ///
   /// Parameters:
   /// * [sessionPrScanBody]
+  /// * [profile]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -18787,6 +21530,7 @@ class DefaultApi {
   Future<Response<Object>>
   postProfilesSessionsPullRequestsApiProfilesSessionsPullRequestsPost({
     required SessionPrScanBody sessionPrScanBody,
+    String? profile,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -18803,13 +21547,21 @@ class DefaultApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
     dynamic _bodyData;
 
     try {
       _bodyData = jsonEncode(sessionPrScanBody);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -18819,6 +21571,139 @@ class DefaultApi {
     final _response = await _dio.request<Object>(
       _path,
       data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Preview Document
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> previewDocumentAssetsWebappPreviewHtmlGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/assets/webapp-preview.html';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Preview Loader
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> previewLoaderAssetsWebappPreviewJsGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/assets/webapp-preview.js';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
@@ -19251,6 +22136,90 @@ class DefaultApi {
     );
   }
 
+  /// Put Plugins Auto Update
+  ///
+  ///
+  /// Parameters:
+  /// * [pluginAutoUpdateBody]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  putPluginsAutoUpdateApiDashboardPluginsAutoUpdatePut({
+    required PluginAutoUpdateBody pluginAutoUpdateBody,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/dashboard/plugins/auto-update';
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(pluginAutoUpdateBody);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Put Shared Metrics Consent
   ///
   ///
@@ -19334,6 +22303,164 @@ class DefaultApi {
     }
 
     return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Read Dashboard Backup Chunk
+  /// One base64 slice of a backup this dashboard wrote.
+  ///
+  /// Parameters:
+  /// * [archive]
+  /// * [offset]
+  /// * [length]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> readDashboardBackupChunkApiOpsBackupChunkGet({
+    required String archive,
+    int? offset = 0,
+    int? length = 8388608,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/ops/backup/chunk';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'archive': archive,
+      if (offset != null) r'offset': offset,
+      if (length != null) r'length': length,
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Read Desktop Plugin File
+  ///
+  ///
+  /// Parameters:
+  /// * [path]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  readDesktopPluginFileApiDesktopPluginsReadGet({
+    required String path,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/desktop-plugins/read';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{r'path': path};
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -19700,6 +22827,717 @@ class DefaultApi {
     );
   }
 
+  /// Reconcile Desktop Plugins
+  /// Electron&#39;s &#x60;&#x60;reconcileDesktopPluginsReport&#x60;&#x60;: re-run the copy after an install, update or removal, and name each package whose desktop half it refused and no later profile published, so the install tab does not report it as installed.
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  reconcileDesktopPluginsApiDesktopPluginsReconcilePost({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/desktop-plugins/reconcile';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Redeem Window Ticket
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> redeemWindowTicketWebappWindowSessionPost({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/webapp/window-session';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Relay Http
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [path]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> relayHttpApiRelayConnectionIdPathHead({
+    required String connectionId,
+    required String path,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/relay/{connection_id}/{path}'
+        .replaceAll(
+          '{'
+          r'connection_id'
+          '}',
+          connectionId.toString(),
+        )
+        .replaceAll(
+          '{'
+          r'path'
+          '}',
+          path.toString(),
+        );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Relay Http
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [path]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> relayHttpApiRelayConnectionIdPathHead_1({
+    required String connectionId,
+    required String path,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/relay/{connection_id}/{path}'
+        .replaceAll(
+          '{'
+          r'connection_id'
+          '}',
+          connectionId.toString(),
+        )
+        .replaceAll(
+          '{'
+          r'path'
+          '}',
+          path.toString(),
+        );
+    final _options = Options(
+      method: r'HEAD',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Relay Http
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [path]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> relayHttpApiRelayConnectionIdPathHead_2({
+    required String connectionId,
+    required String path,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/relay/{connection_id}/{path}'
+        .replaceAll(
+          '{'
+          r'connection_id'
+          '}',
+          connectionId.toString(),
+        )
+        .replaceAll(
+          '{'
+          r'path'
+          '}',
+          path.toString(),
+        );
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Relay Http
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [path]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> relayHttpApiRelayConnectionIdPathHead_3({
+    required String connectionId,
+    required String path,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/relay/{connection_id}/{path}'
+        .replaceAll(
+          '{'
+          r'connection_id'
+          '}',
+          connectionId.toString(),
+        )
+        .replaceAll(
+          '{'
+          r'path'
+          '}',
+          path.toString(),
+        );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Relay Http
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [path]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> relayHttpApiRelayConnectionIdPathHead_4({
+    required String connectionId,
+    required String path,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/relay/{connection_id}/{path}'
+        .replaceAll(
+          '{'
+          r'connection_id'
+          '}',
+          connectionId.toString(),
+        )
+        .replaceAll(
+          '{'
+          r'path'
+          '}',
+          path.toString(),
+        );
+    final _options = Options(
+      method: r'DELETE',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Relay Http
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [path]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> relayHttpApiRelayConnectionIdPathHead_5({
+    required String connectionId,
+    required String path,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/relay/{connection_id}/{path}'
+        .replaceAll(
+          '{'
+          r'connection_id'
+          '}',
+          connectionId.toString(),
+        )
+        .replaceAll(
+          '{'
+          r'path'
+          '}',
+          path.toString(),
+        );
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Relay Http
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [path]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> relayHttpApiRelayConnectionIdPathHead_6({
+    required String connectionId,
+    required String path,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/relay/{connection_id}/{path}'
+        .replaceAll(
+          '{'
+          r'connection_id'
+          '}',
+          connectionId.toString(),
+        )
+        .replaceAll(
+          '{'
+          r'path'
+          '}',
+          path.toString(),
+        );
+    final _options = Options(
+      method: r'OPTIONS',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Remove Attachment
   ///
   ///
@@ -19773,6 +23611,84 @@ class DefaultApi {
     }
 
     return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Remove Connection
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  removeConnectionApiGatewayConnectionsConnectionIdDelete({
+    required String connectionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/{connection_id}'.replaceAll(
+      '{'
+      r'connection_id'
+      '}',
+      connectionId.toString(),
+    );
+    final _options = Options(
+      method: r'DELETE',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -20240,7 +24156,7 @@ class DefaultApi {
   }
 
   /// Rename Session Endpoint
-  /// Update &#x60;&#x60;title&#x60;&#x60; (empty clears) and/or the flags; &#x60;&#x60;pinned&#x60;&#x60; exempts from the auto-archive sweep, &#x60;&#x60;unread&#x3D;False&#x60;&#x60; marks read up to now.
+  /// Title and sidebar flags share one authoritative revision and receipt.
   ///
   /// Parameters:
   /// * [sessionId]
@@ -20423,6 +24339,79 @@ class DefaultApi {
     );
   }
 
+  /// Request Relay Link
+  /// A one-time &#x60;&#x60;/link &lt;code&gt;&#x60;&#x60; for the account that sends it to the shared bot.
+  ///
+  /// Parameters:
+  /// * [platform]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> requestRelayLinkApiMessagingRelayPlatformLinkPost({
+    required String platform,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/messaging/relay/{platform}/link'.replaceAll(
+      '{'
+      r'platform'
+      '}',
+      platform.toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Rescan
   ///
   ///
@@ -20497,9 +24486,10 @@ class DefaultApi {
   }
 
   /// Rescan Dashboard Plugins
-  /// Force re-scan of dashboard plugins.
+  /// Force re-scan of the selected profile&#39;s dashboard plugins (its own cache, PLG-3).
   ///
   /// Parameters:
+  /// * [profile]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -20510,6 +24500,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Object] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Object>> rescanDashboardPluginsApiDashboardPluginsRescanGet({
+    String? profile,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -20525,9 +24516,14 @@ class DefaultApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -20731,7 +24727,7 @@ class DefaultApi {
   }
 
   /// Restart Gateway
-  /// Kick off a &#x60;&#x60;hermes gateway restart&#x60;&#x60; in the background.
+  /// Kick off a &#x60;&#x60;hermes gateway restart --interrupt&#x60;&#x60; in the background: the user-commanded force path that supersedes a drain (D6, 19b26244046), so live sessions do not refuse it.
   ///
   /// Parameters:
   /// * [profile]
@@ -20754,6 +24750,152 @@ class DefaultApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/gateway/restart';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Restart Webapp Access
+  /// Apply the saved config to a gateway that has not restarted onto it yet: restart that gateway and nothing else (no Portal registration, no build, no config write).
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> restartWebappAccessApiWebappAccessRestartPost({
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/webapp-access/restart';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Restore Transfer
+  /// Restore a finished transfer upload with &#x60;&#x60;hermes import --keep-host --messaging-off&#x60;&#x60;: the agent&#39;s bots arrive switched off, so the computer it came from keeps answering.
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> restoreTransferApiOpsTransferRestorePost({
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/ops/transfer/restore';
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -21301,7 +25443,7 @@ class DefaultApi {
   }
 
   /// Run Debug Share Endpoint
-  /// Upload a redacted debug report + full logs and return the paste URLs. Synchronous, unlike the other diagnostics actions: the point is the shareable URLs, returned as a structured payload the dashboard renders as copyable links.
+  /// Upload the allowlisted public debug summary (no log text; full logs only via &#x60;&#x60;hermes debug share --nous&#x60;&#x60;) and return the paste URL; refused (400) unless the body carries &#x60;&#x60;consent: true&#x60;&#x60; from a user confirmation. Synchronous, unlike the other diagnostics actions: the point is the shareable URLs, returned as a structured payload the dashboard renders as copyable links.
   ///
   /// Parameters:
   /// * [profile]
@@ -21981,6 +26123,283 @@ class DefaultApi {
     );
   }
 
+  /// Save Connection
+  ///
+  ///
+  /// Parameters:
+  /// * [requestBody]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  saveConnectionApiGatewayConnectionsPost({
+    required Map<String, Object?> requestBody,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(requestBody);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Save Model Routes
+  /// Replace &#x60;&#x60;delegation.backends.model_map&#x60;&#x60; (&#x60;&#x60;options&#x60;&#x60; + &#x60;&#x60;default&#x60;&#x60;) after validating every route.
+  ///
+  /// Parameters:
+  /// * [delegationModelMapUpdate]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> saveModelRoutesApiDelegationBackendsModelMapPut({
+    required DelegationModelMapUpdate delegationModelMapUpdate,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/delegation/backends/model_map';
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(delegationModelMapUpdate);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Save Profile Routes
+  /// Replace &#x60;&#x60;delegation.backends.profile_routes&#x60;&#x60; (&#x60;&#x60;profiles&#x60;&#x60; + &#x60;&#x60;default&#x60;&#x60;); every name must be an existing profile.
+  ///
+  /// Parameters:
+  /// * [delegationProfileRoutesUpdate]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  saveProfileRoutesApiDelegationBackendsProfileRoutesPut({
+    required DelegationProfileRoutesUpdate delegationProfileRoutesUpdate,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/delegation/backends/profile_routes';
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(delegationProfileRoutesUpdate);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Save Toolset Env
   /// Persist API keys to &#x60;&#x60;.env&#x60;&#x60; via &#x60;&#x60;save_env_value&#x60;&#x60;.  Keys are validated against the union of the category&#39;s visible-provider &#x60;&#x60;env_vars&#x60;&#x60; so this can&#39;t write arbitrary env vars; a blank value means \&quot;leave unchanged\&quot;.
   ///
@@ -22401,8 +26820,102 @@ class DefaultApi {
     );
   }
 
+  /// Select Delegation Backend
+  /// Persist &#x60;&#x60;delegation.backend&#x60;&#x60; through core&#39;s &#x60;&#x60;set_global_backend&#x60;&#x60;: only &#x60;&#x60;default&#x60;&#x60; or a backend that can run for this profile (core fails closed on any other, refusing every subagent).
+  ///
+  /// Parameters:
+  /// * [delegationBackendSelect]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> selectDelegationBackendApiDelegationBackendPut({
+    required DelegationBackendSelect delegationBackendSelect,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/delegation/backend';
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(delegationBackendSelect);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Select Terminal Backend
-  /// Persist &#x60;&#x60;terminal.backend&#x60;&#x60;.  A backend that still needs setup is allowed — the picker shows guidance instead of blocking, like the CLI.
+  /// Persist &#x60;&#x60;terminal.backend&#x60;&#x60;.  A backend that still needs setup is allowed — the picker shows guidance instead of blocking, like the CLI. Validated inside the target profile&#39;s scope, like the GET: plugin backends are registered per profile.
   ///
   /// Parameters:
   /// * [terminalBackendSelect]
@@ -22772,11 +27285,12 @@ class DefaultApi {
   }
 
   /// Serve Plugin Asset
-  /// Serve static assets from a dashboard plugin&#39;s &#x60;&#x60;dashboard/&#x60;&#x60; directory.  Unauthenticated on purpose: the SPA loads plugin JS via &#x60;&#x60;&lt;script src&gt;&#x60;&#x60; and CSS via &#x60;&#x60;&lt;link href&gt;&#x60;&#x60;, which cannot attach an auth header. Hence the suffix allowlist — user plugins ship a &#x60;&#x60;plugin_api.py&#x60;&#x60; backend the browser never fetches, and without it anyone on the loopback port could curl a private plugin&#39;s source. Path traversal is blocked via &#x60;&#x60;resolve().is_relative_to()&#x60;&#x60;; user plugins must be enabled (bundled ones not disabled) (GHSA-mcfc-hp25-cjv7).  See #46435.
+  /// Serve static assets from a dashboard plugin&#39;s &#x60;&#x60;dashboard/&#x60;&#x60; directory.  Unauthenticated on purpose: the SPA loads plugin JS via &#x60;&#x60;&lt;script src&gt;&#x60;&#x60; and CSS via &#x60;&#x60;&lt;link href&gt;&#x60;&#x60;, which cannot attach an auth header. Hence the suffix allowlist — user plugins ship a &#x60;&#x60;plugin_api.py&#x60;&#x60; backend the browser never fetches, and without it anyone on the loopback port could curl a private plugin&#39;s source. Path traversal is blocked via &#x60;&#x60;resolve().is_relative_to()&#x60;&#x60;; user plugins must be enabled (bundled ones not disabled) (GHSA-mcfc-hp25-cjv7) in the profile whose copy these files are: a native ticket&#39;s, the &#x60;&#x60;?profile&#x3D;&#x60;&#x60; the browser&#39;s plugin list used (PLG-3), else the launch profile. An unknown profile answers as an unknown plugin.  See #46435.
   ///
   /// Parameters:
   /// * [pluginName]
   /// * [filePath]
+  /// * [profile]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -22790,6 +27304,7 @@ class DefaultApi {
   servePluginAssetDashboardPluginsPluginNameFilePathGet({
     required String pluginName,
     required String filePath,
+    String? profile,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -22798,6 +27313,102 @@ class DefaultApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/dashboard-plugins/{plugin_name}/{file_path}'
+        .replaceAll(
+          '{'
+          r'plugin_name'
+          '}',
+          pluginName.toString(),
+        )
+        .replaceAll(
+          '{'
+          r'file_path'
+          '}',
+          filePath.toString(),
+        );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Serve Profile Plugin Asset
+  /// &#x60;&#x60;serve_plugin_asset&#x60;&#x60; with the profile as a path segment (PLG-3): URLs relative to a stylesheet or bundle (&#x60;&#x60;url(\&quot;./icon.svg\&quot;)&#x60;&#x60;, chunk imports) drop a query string but keep this prefix.
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [pluginName]
+  /// * [filePath]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  serveProfilePluginAssetDashboardPluginsProfilePluginNameFilePathGet({
+    required String profile,
+    required String pluginName,
+    required String filePath,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/dashboard-plugins/@{profile}/{plugin_name}/{file_path}'
+        .replaceAll(
+          '{'
+          r'profile'
+          '}',
+          profile.toString(),
+        )
         .replaceAll(
           '{'
           r'plugin_name'
@@ -23469,6 +28080,182 @@ class DefaultApi {
     );
   }
 
+  /// Set Last Used
+  ///
+  ///
+  /// Parameters:
+  /// * [requestBody]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  setLastUsedApiGatewayConnectionsLastUsedPost({
+    required Map<String, Object> requestBody,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/last-used';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(requestBody);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Set Launch Mode
+  ///
+  ///
+  /// Parameters:
+  /// * [requestBody]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  setLaunchModeApiGatewayConnectionsLaunchModePost({
+    required Map<String, Object?> requestBody,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/launch-mode';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(requestBody);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Set Mcp Server Enabled
   /// Toggle &#x60;&#x60;enabled&#x60;&#x60; (takes effect on next session/gateway); disabled servers stay in config so they can be re-enabled without re-entry.
   ///
@@ -23947,6 +28734,85 @@ class DefaultApi {
     );
   }
 
+  /// Set Primary
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  setPrimaryApiGatewayConnectionsConnectionIdPrimaryPost({
+    required String connectionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/{connection_id}/primary'
+        .replaceAll(
+          '{'
+          r'connection_id'
+          '}',
+          connectionId.toString(),
+        );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Set Webhook Enabled
   /// Disabled routes stay on disk (re-enable later) but the gateway rejects their events with 403; it hot-reloads the file, so no restart is needed.
   ///
@@ -24348,6 +29214,240 @@ class DefaultApi {
     );
   }
 
+  /// Ssh Connect
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  sshConnectApiGatewayConnectionsConnectionIdSshPost({
+    required String connectionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/{connection_id}/ssh'.replaceAll(
+      '{'
+      r'connection_id'
+      '}',
+      connectionId.toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Ssh Disconnect
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  sshDisconnectApiGatewayConnectionsConnectionIdSshDelete({
+    required String connectionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/{connection_id}/ssh'.replaceAll(
+      '{'
+      r'connection_id'
+      '}',
+      connectionId.toString(),
+    );
+    final _options = Options(
+      method: r'DELETE',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Ssh Status
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  sshStatusApiGatewayConnectionsConnectionIdSshGet({
+    required String connectionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/{connection_id}/ssh'.replaceAll(
+      '{'
+      r'connection_id'
+      '}',
+      connectionId.toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Start Gateway
   ///
   ///
@@ -24666,11 +29766,106 @@ class DefaultApi {
     );
   }
 
+  /// Start Webapp Access
+  ///
+  ///
+  /// Parameters:
+  /// * [startBody]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> startWebappAccessApiWebappAccessStartPost({
+    required StartBody startBody,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/webapp-access/start';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(startBody);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Start Whatsapp Onboarding
   ///
   ///
   /// Parameters:
   /// * [whatsAppOnboardingStart]
+  /// * [profile]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -24683,6 +29878,7 @@ class DefaultApi {
   Future<Response<Object>>
   startWhatsappOnboardingApiMessagingWhatsappOnboardingStartPost({
     required WhatsAppOnboardingStart whatsAppOnboardingStart,
+    String? profile,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -24699,13 +29895,21 @@ class DefaultApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
     dynamic _bodyData;
 
     try {
       _bodyData = jsonEncode(whatsAppOnboardingStart);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -24716,6 +29920,7 @@ class DefaultApi {
       _path,
       data: _bodyData,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -24755,6 +29960,7 @@ class DefaultApi {
   ///
   /// Parameters:
   /// * [profile]
+  /// * [interrupt]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -24766,6 +29972,7 @@ class DefaultApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Object>> stopGatewayApiGatewayStopPost({
     String? profile,
+    bool? interrupt = false,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -24774,6 +29981,80 @@ class DefaultApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/gateway/stop';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+      if (interrupt != null) r'interrupt': interrupt,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Stop Webapp Access
+  ///
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> stopWebappAccessApiWebappAccessStopPost({
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/webapp-access/stop';
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -24824,10 +30105,12 @@ class DefaultApi {
   }
 
   /// Stream Managed File
-  /// Stream managed audio/video inline with HTTP Range support — Electron&#39;s media pipeline may reject an attachment response as an &#x60;&#x60;&lt;audio&gt;&#x60;&#x60;/ &#x60;&#x60;&lt;video&gt;&#x60;&#x60; source. Same auth, size cap, sensitive guard and MIME detection as download.
+  /// Stream managed audio/video inline with HTTP Range support — Electron&#39;s media pipeline may reject an attachment response as an &#x60;&#x60;&lt;audio&gt;&#x60;&#x60;/ &#x60;&#x60;&lt;video&gt;&#x60;&#x60; source. Browser media elements authenticate with a reusable path-bound &#x60;&#x60;?ticket&#x3D;&#x60;&#x60;; the session token is never accepted in this URL. No size cap (Range-served); sensitive guard and MIME detection as download. A &#x60;&#x60;session_id&#x60;&#x60; resolves &#x60;&#x60;/workspace&#x60;&#x60; in that session&#39;s own sandbox, as the ticket route does. An SSH profile&#39;s clip streams from its SSH machine (&#x60;&#x60;_remote_fs_backend&#x60;&#x60;, the rule download uses), one Range at a time. Every request checks its &#x60;&#x60;session_id&#x60;&#x60; first, a ticketed one included.
   ///
   /// Parameters:
   /// * [path]
+  /// * [profile]
+  /// * [sessionId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -24839,6 +30122,8 @@ class DefaultApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Object>> streamManagedFileApiFilesStreamGet({
     required String path,
+    String? profile,
+    String? sessionId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -24854,7 +30139,11 @@ class DefaultApi {
       validateStatus: validateStatus,
     );
 
-    final _queryParameters = <String, dynamic>{r'path': path};
+    final _queryParameters = <String, dynamic>{
+      r'path': path,
+      if (profile != null) r'profile': profile,
+      if (sessionId != null) r'session_id': sessionId,
+    };
 
     final _response = await _dio.request<Object>(
       _path,
@@ -24895,10 +30184,12 @@ class DefaultApi {
   }
 
   /// Stream Managed File
-  /// Stream managed audio/video inline with HTTP Range support — Electron&#39;s media pipeline may reject an attachment response as an &#x60;&#x60;&lt;audio&gt;&#x60;&#x60;/ &#x60;&#x60;&lt;video&gt;&#x60;&#x60; source. Same auth, size cap, sensitive guard and MIME detection as download.
+  /// Stream managed audio/video inline with HTTP Range support — Electron&#39;s media pipeline may reject an attachment response as an &#x60;&#x60;&lt;audio&gt;&#x60;&#x60;/ &#x60;&#x60;&lt;video&gt;&#x60;&#x60; source. Browser media elements authenticate with a reusable path-bound &#x60;&#x60;?ticket&#x3D;&#x60;&#x60;; the session token is never accepted in this URL. No size cap (Range-served); sensitive guard and MIME detection as download. A &#x60;&#x60;session_id&#x60;&#x60; resolves &#x60;&#x60;/workspace&#x60;&#x60; in that session&#39;s own sandbox, as the ticket route does. An SSH profile&#39;s clip streams from its SSH machine (&#x60;&#x60;_remote_fs_backend&#x60;&#x60;, the rule download uses), one Range at a time. Every request checks its &#x60;&#x60;session_id&#x60;&#x60; first, a ticketed one included.
   ///
   /// Parameters:
   /// * [path]
+  /// * [profile]
+  /// * [sessionId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -24910,6 +30201,8 @@ class DefaultApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Object>> streamManagedFileApiFilesStreamHead({
     required String path,
+    String? profile,
+    String? sessionId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -24925,7 +30218,11 @@ class DefaultApi {
       validateStatus: validateStatus,
     );
 
-    final _queryParameters = <String, dynamic>{r'path': path};
+    final _queryParameters = <String, dynamic>{
+      r'path': path,
+      if (profile != null) r'profile': profile,
+      if (sessionId != null) r'session_id': sessionId,
+    };
 
     final _response = await _dio.request<Object>(
       _path,
@@ -24966,7 +30263,7 @@ class DefaultApi {
   }
 
   /// Stt Lease
-  /// Desktop voice-input sessions as STT warm-up / release signals.  &#x60;&#x60;active: true&#x60;&#x60; registers a lease and pre-loads the configured local STT model (first-use download + load) so the transcription request doesn&#39;t pay the cold cost inside its timeout; &#x60;&#x60;active: false&#x60;&#x60; drops the lease. The model stays resident after the last release — it is shared with the gateway/CLI surfaces in this process, and &#x60;&#x60;stt.local.unload_after_idle_seconds&#x60;&#x60; still governs eviction. Blocking work runs off the event loop. Warm-up failures are reported in the body, never as an HTTP error — recording must start even when preload fails.
+  /// Desktop voice-input sessions as STT warm-up signals.  &#x60;&#x60;active: true&#x60;&#x60; pre-loads the configured local STT model (first-use download + load) so the transcription request doesn&#39;t pay the cold cost inside its timeout; &#x60;&#x60;active: false&#x60;&#x60; is acknowledged and does nothing. The model stays resident: it is shared with the gateway/CLI surfaces in this process, and &#x60;&#x60;stt.local.unload_after_idle_seconds&#x60;&#x60; governs eviction. Blocking work runs off the event loop. Warm-up failures are reported in the body, never as an HTTP error — recording must start even when preload fails.
   ///
   /// Parameters:
   /// * [sTTLeaseRequest]
@@ -25429,6 +30726,84 @@ class DefaultApi {
     }
 
     return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Test Connection
+  ///
+  ///
+  /// Parameters:
+  /// * [connectionId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Map<String, Object?>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Map<String, Object?>>>
+  testConnectionApiGatewayConnectionsConnectionIdTestPost({
+    required String connectionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/gateway-connections/{connection_id}/test'.replaceAll(
+      '{'
+      r'connection_id'
+      '}',
+      connectionId.toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Map<String, Object?>? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Map<String, Object?>, Object>(
+              rawData,
+              'Map<String, Object?>',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Map<String, Object?>>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -26124,6 +31499,89 @@ class DefaultApi {
       data: _bodyData,
       options: _options,
       queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Unlink Relay Account
+  ///
+  ///
+  /// Parameters:
+  /// * [platform]
+  /// * [platformUserId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>>
+  unlinkRelayAccountApiMessagingRelayPlatformAccountsPlatformUserIdDelete({
+    required String platform,
+    required String platformUserId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/messaging/relay/{platform}/accounts/{platform_user_id}'
+        .replaceAll(
+          '{'
+          r'platform'
+          '}',
+          platform.toString(),
+        )
+        .replaceAll(
+          '{'
+          r'platform_user_id'
+          '}',
+          platformUserId.toString(),
+        );
+    final _options = Options(
+      method: r'DELETE',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -27576,6 +33034,100 @@ class DefaultApi {
     );
   }
 
+  /// Upload Chat File
+  /// Stage one user-selected browser file under the active Hermes profile.  The client never chooses a server path. A unique 0600 file under &#x60;&#x60;$HERMES_HOME/uploads&#x60;&#x60; is returned for the existing &#x60;&#x60;file.attach&#x60;&#x60; flow.
+  ///
+  /// Parameters:
+  /// * [file]
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> uploadChatFileApiChatFileUploadPost({
+    required MultipartFile file,
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/chat/file-upload';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'multipart/form-data',
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = FormData.fromMap(<String, dynamic>{r'file': file});
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+          queryParameters: _queryParameters,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Upload Chat Image
   /// Persist a browser clipboard image where the embedded TUI can read it.  Browser clipboard bytes aren&#39;t visible to the server-side clipboard, so the /chat page uploads them here and drives the TUI&#39;s &#x60;&#x60;/image &lt;path&gt;&#x60;&#x60; with the returned gateway-visible path under &#x60;&#x60;HERMES_HOME/images/&#x60;&#x60; (the same dir &#x60;&#x60;clipboard.paste&#x60;&#x60; / &#x60;&#x60;image.attach&#x60;&#x60; use).
   ///
@@ -28181,6 +33733,79 @@ class DefaultApi {
       _path,
       data: _bodyData,
       options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Object? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<Object, Object>(rawData, 'Object', growable: true);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Object>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Webapp Access Status
+  /// &#x60;&#x60;restart_failure&#x60;&#x60;: the newest restart of this gateway exited without replacing it, and why; the pane waiting on that restart stops and says so instead of timing out. &#x60;&#x60;start_progress&#x60;&#x60;: the Start for this gateway (&#x60;&#x60;step&#x60;&#x60;, &#x60;&#x60;started_at&#x60;&#x60; in epoch seconds) from its request&#39;s arrival until a gateway serves the config it wrote (or its restart failed), else None. The pane polls this, so the status (a control-socket round trip) runs outside the skills lock, as in &#x60;&#x60;_restart&#x60;&#x60;.
+  ///
+  /// Parameters:
+  /// * [profile]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Object] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Object>> webappAccessStatusApiWebappAccessStatusGet({
+    String? profile,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/webapp-access/status';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (profile != null) r'profile': profile,
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

@@ -4,6 +4,7 @@ README.md
 analysis_options.yaml
 build.yaml
 doc/AgentPluginInstallBody.md
+doc/ApplyBody.md
 doc/AudioTranscriptionRequest.md
 doc/AutomationBlueprintInstantiate.md
 doc/BackupRequest.md
@@ -25,6 +26,9 @@ doc/CustomEndpointUpdate.md
 doc/DebugShareRequest.md
 doc/DecomposeBody.md
 doc/DefaultApi.md
+doc/DelegationBackendSelect.md
+doc/DelegationModelMapUpdate.md
+doc/DelegationProfileRoutesUpdate.md
 doc/DescribeAutoBody.md
 doc/DescribeBody.md
 doc/EnvVarDelete.md
@@ -32,6 +36,7 @@ doc/EnvVarReveal.md
 doc/EnvVarUpdate.md
 doc/EstimateBody.md
 doc/ExportBoardBody.md
+doc/FileTicketRequest.md
 doc/FontSetBody.md
 doc/FsWriteText.md
 doc/GitBranchSwitchBody.md
@@ -61,6 +66,7 @@ doc/MemoryProviderConfigUpdate.md
 doc/MemoryProviderSelect.md
 doc/MemoryProviderSetupRequest.md
 doc/MemoryReset.md
+doc/MessagingCatalogInstall.md
 doc/MessagingPlatformUpdate.md
 doc/MoaConfigPayload.md
 doc/MoaModelSlot.md
@@ -76,8 +82,10 @@ doc/OrchestrationSettingsBody.md
 doc/PairingApprove.md
 doc/PairingRevoke.md
 doc/PasswordLoginBody.md
+doc/PluginAutoUpdateBody.md
 doc/PluginProvidersPutBody.md
 doc/PluginVisibilityBody.md
+doc/PreferencesPatch.md
 doc/ProfileActiveUpdate.md
 doc/ProfileCreate.md
 doc/ProfileDescribeAuto.md
@@ -103,10 +111,12 @@ doc/SideloadBody.md
 doc/SkillContentUpdate.md
 doc/SkillCreate.md
 doc/SkillInstallRequest.md
+doc/SkillLock.md
 doc/SkillToggle.md
 doc/SkillUninstallRequest.md
 doc/SkillsUpdateRequest.md
 doc/SpecifyBody.md
+doc/StartBody.md
 doc/TTSLeaseRequest.md
 doc/TTSSpeakRequest.md
 doc/TelegramOnboardingApply.md
@@ -136,6 +146,7 @@ lib/src/auth/bearer_auth.dart
 lib/src/auth/oauth.dart
 lib/src/deserialize.dart
 lib/src/model/agent_plugin_install_body.dart
+lib/src/model/apply_body.dart
 lib/src/model/audio_transcription_request.dart
 lib/src/model/automation_blueprint_instantiate.dart
 lib/src/model/backup_request.dart
@@ -156,6 +167,9 @@ lib/src/model/custom_endpoint_model_detail.dart
 lib/src/model/custom_endpoint_update.dart
 lib/src/model/debug_share_request.dart
 lib/src/model/decompose_body.dart
+lib/src/model/delegation_backend_select.dart
+lib/src/model/delegation_model_map_update.dart
+lib/src/model/delegation_profile_routes_update.dart
 lib/src/model/describe_auto_body.dart
 lib/src/model/describe_body.dart
 lib/src/model/env_var_delete.dart
@@ -163,6 +177,7 @@ lib/src/model/env_var_reveal.dart
 lib/src/model/env_var_update.dart
 lib/src/model/estimate_body.dart
 lib/src/model/export_board_body.dart
+lib/src/model/file_ticket_request.dart
 lib/src/model/font_set_body.dart
 lib/src/model/fs_write_text.dart
 lib/src/model/git_branch_switch_body.dart
@@ -192,6 +207,7 @@ lib/src/model/memory_provider_config_update.dart
 lib/src/model/memory_provider_select.dart
 lib/src/model/memory_provider_setup_request.dart
 lib/src/model/memory_reset.dart
+lib/src/model/messaging_catalog_install.dart
 lib/src/model/messaging_platform_update.dart
 lib/src/model/moa_config_payload.dart
 lib/src/model/moa_model_slot.dart
@@ -207,8 +223,10 @@ lib/src/model/orchestration_settings_body.dart
 lib/src/model/pairing_approve.dart
 lib/src/model/pairing_revoke.dart
 lib/src/model/password_login_body.dart
+lib/src/model/plugin_auto_update_body.dart
 lib/src/model/plugin_providers_put_body.dart
 lib/src/model/plugin_visibility_body.dart
+lib/src/model/preferences_patch.dart
 lib/src/model/profile_active_update.dart
 lib/src/model/profile_create.dart
 lib/src/model/profile_describe_auto.dart
@@ -233,10 +251,12 @@ lib/src/model/sideload_body.dart
 lib/src/model/skill_content_update.dart
 lib/src/model/skill_create.dart
 lib/src/model/skill_install_request.dart
+lib/src/model/skill_lock.dart
 lib/src/model/skill_toggle.dart
 lib/src/model/skill_uninstall_request.dart
 lib/src/model/skills_update_request.dart
 lib/src/model/specify_body.dart
+lib/src/model/start_body.dart
 lib/src/model/stt_lease_request.dart
 lib/src/model/telegram_onboarding_apply.dart
 lib/src/model/telegram_onboarding_start.dart
@@ -259,6 +279,7 @@ lib/src/model/whats_app_onboarding_apply.dart
 lib/src/model/whats_app_onboarding_start.dart
 pubspec.yaml
 test/agent_plugin_install_body_test.dart
+test/apply_body_test.dart
 test/audio_transcription_request_test.dart
 test/automation_blueprint_instantiate_test.dart
 test/backup_request_test.dart
@@ -280,6 +301,9 @@ test/custom_endpoint_update_test.dart
 test/debug_share_request_test.dart
 test/decompose_body_test.dart
 test/default_api_test.dart
+test/delegation_backend_select_test.dart
+test/delegation_model_map_update_test.dart
+test/delegation_profile_routes_update_test.dart
 test/describe_auto_body_test.dart
 test/describe_body_test.dart
 test/env_var_delete_test.dart
@@ -287,6 +311,7 @@ test/env_var_reveal_test.dart
 test/env_var_update_test.dart
 test/estimate_body_test.dart
 test/export_board_body_test.dart
+test/file_ticket_request_test.dart
 test/font_set_body_test.dart
 test/fs_write_text_test.dart
 test/git_branch_switch_body_test.dart
@@ -316,6 +341,7 @@ test/memory_provider_config_update_test.dart
 test/memory_provider_select_test.dart
 test/memory_provider_setup_request_test.dart
 test/memory_reset_test.dart
+test/messaging_catalog_install_test.dart
 test/messaging_platform_update_test.dart
 test/moa_config_payload_test.dart
 test/moa_model_slot_test.dart
@@ -331,8 +357,10 @@ test/orchestration_settings_body_test.dart
 test/pairing_approve_test.dart
 test/pairing_revoke_test.dart
 test/password_login_body_test.dart
+test/plugin_auto_update_body_test.dart
 test/plugin_providers_put_body_test.dart
 test/plugin_visibility_body_test.dart
+test/preferences_patch_test.dart
 test/profile_active_update_test.dart
 test/profile_create_test.dart
 test/profile_describe_auto_test.dart
@@ -357,10 +385,12 @@ test/sideload_body_test.dart
 test/skill_content_update_test.dart
 test/skill_create_test.dart
 test/skill_install_request_test.dart
+test/skill_lock_test.dart
 test/skill_toggle_test.dart
 test/skill_uninstall_request_test.dart
 test/skills_update_request_test.dart
 test/specify_body_test.dart
+test/start_body_test.dart
 test/stt_lease_request_test.dart
 test/telegram_onboarding_apply_test.dart
 test/telegram_onboarding_start_test.dart

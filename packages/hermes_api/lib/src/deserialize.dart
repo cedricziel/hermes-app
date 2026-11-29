@@ -1,4 +1,5 @@
 import 'package:hermes_api/src/model/agent_plugin_install_body.dart';
+import 'package:hermes_api/src/model/apply_body.dart';
 import 'package:hermes_api/src/model/audio_transcription_request.dart';
 import 'package:hermes_api/src/model/automation_blueprint_instantiate.dart';
 import 'package:hermes_api/src/model/backup_request.dart';
@@ -19,6 +20,9 @@ import 'package:hermes_api/src/model/custom_endpoint_model_detail.dart';
 import 'package:hermes_api/src/model/custom_endpoint_update.dart';
 import 'package:hermes_api/src/model/debug_share_request.dart';
 import 'package:hermes_api/src/model/decompose_body.dart';
+import 'package:hermes_api/src/model/delegation_backend_select.dart';
+import 'package:hermes_api/src/model/delegation_model_map_update.dart';
+import 'package:hermes_api/src/model/delegation_profile_routes_update.dart';
 import 'package:hermes_api/src/model/describe_auto_body.dart';
 import 'package:hermes_api/src/model/describe_body.dart';
 import 'package:hermes_api/src/model/env_var_delete.dart';
@@ -26,6 +30,7 @@ import 'package:hermes_api/src/model/env_var_reveal.dart';
 import 'package:hermes_api/src/model/env_var_update.dart';
 import 'package:hermes_api/src/model/estimate_body.dart';
 import 'package:hermes_api/src/model/export_board_body.dart';
+import 'package:hermes_api/src/model/file_ticket_request.dart';
 import 'package:hermes_api/src/model/font_set_body.dart';
 import 'package:hermes_api/src/model/fs_write_text.dart';
 import 'package:hermes_api/src/model/git_branch_switch_body.dart';
@@ -55,6 +60,7 @@ import 'package:hermes_api/src/model/memory_provider_config_update.dart';
 import 'package:hermes_api/src/model/memory_provider_select.dart';
 import 'package:hermes_api/src/model/memory_provider_setup_request.dart';
 import 'package:hermes_api/src/model/memory_reset.dart';
+import 'package:hermes_api/src/model/messaging_catalog_install.dart';
 import 'package:hermes_api/src/model/messaging_platform_update.dart';
 import 'package:hermes_api/src/model/moa_config_payload.dart';
 import 'package:hermes_api/src/model/moa_model_slot.dart';
@@ -70,8 +76,10 @@ import 'package:hermes_api/src/model/orchestration_settings_body.dart';
 import 'package:hermes_api/src/model/pairing_approve.dart';
 import 'package:hermes_api/src/model/pairing_revoke.dart';
 import 'package:hermes_api/src/model/password_login_body.dart';
+import 'package:hermes_api/src/model/plugin_auto_update_body.dart';
 import 'package:hermes_api/src/model/plugin_providers_put_body.dart';
 import 'package:hermes_api/src/model/plugin_visibility_body.dart';
+import 'package:hermes_api/src/model/preferences_patch.dart';
 import 'package:hermes_api/src/model/profile_active_update.dart';
 import 'package:hermes_api/src/model/profile_create.dart';
 import 'package:hermes_api/src/model/profile_describe_auto.dart';
@@ -97,10 +105,12 @@ import 'package:hermes_api/src/model/sideload_body.dart';
 import 'package:hermes_api/src/model/skill_content_update.dart';
 import 'package:hermes_api/src/model/skill_create.dart';
 import 'package:hermes_api/src/model/skill_install_request.dart';
+import 'package:hermes_api/src/model/skill_lock.dart';
 import 'package:hermes_api/src/model/skill_toggle.dart';
 import 'package:hermes_api/src/model/skill_uninstall_request.dart';
 import 'package:hermes_api/src/model/skills_update_request.dart';
 import 'package:hermes_api/src/model/specify_body.dart';
+import 'package:hermes_api/src/model/start_body.dart';
 import 'package:hermes_api/src/model/tts_lease_request.dart';
 import 'package:hermes_api/src/model/tts_speak_request.dart';
 import 'package:hermes_api/src/model/telegram_onboarding_apply.dart';
@@ -146,6 +156,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'AgentPluginInstallBody':
       return AgentPluginInstallBody.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'ApplyBody':
+      return ApplyBody.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AudioTranscriptionRequest':
       return AudioTranscriptionRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -203,6 +215,16 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'DecomposeBody':
       return DecomposeBody.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'DelegationBackendSelect':
+      return DelegationBackendSelect.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'DelegationModelMapUpdate':
+      return DelegationModelMapUpdate.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'DelegationProfileRoutesUpdate':
+      return DelegationProfileRoutesUpdate.fromJson(
+        value as Map<String, dynamic>,
+      ) as ReturnType;
     case 'DescribeAutoBody':
       return DescribeAutoBody.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -218,6 +240,9 @@ ReturnType deserialize<ReturnType, BaseType>(
       return EstimateBody.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'ExportBoardBody':
       return ExportBoardBody.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'FileTicketRequest':
+      return FileTicketRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'FontSetBody':
       return FontSetBody.fromJson(value as Map<String, dynamic>) as ReturnType;
@@ -297,6 +322,9 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'MemoryReset':
       return MemoryReset.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'MessagingCatalogInstall':
+      return MessagingCatalogInstall.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'MessagingPlatformUpdate':
       return MessagingPlatformUpdate.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -341,11 +369,17 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'PasswordLoginBody':
       return PasswordLoginBody.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'PluginAutoUpdateBody':
+      return PluginAutoUpdateBody.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'PluginProvidersPutBody':
       return PluginProvidersPutBody.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'PluginVisibilityBody':
       return PluginVisibilityBody.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'PreferencesPatch':
+      return PreferencesPatch.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'ProfileActiveUpdate':
       return ProfileActiveUpdate.fromJson(value as Map<String, dynamic>)
@@ -417,6 +451,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'SkillInstallRequest':
       return SkillInstallRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'SkillLock':
+      return SkillLock.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'SkillToggle':
       return SkillToggle.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'SkillUninstallRequest':
@@ -427,6 +463,8 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'SpecifyBody':
       return SpecifyBody.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'StartBody':
+      return StartBody.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'TTSLeaseRequest':
       return TTSLeaseRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;

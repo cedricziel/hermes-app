@@ -27,6 +27,8 @@ abstract class _$WebhookCreateCWProxy {
 
   WebhookCreate secret(String? secret);
 
+  WebhookCreate signature(WebhookCreateSignatureEnum? signature);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `WebhookCreate(...).copyWith.fieldName(value)`.
@@ -46,6 +48,7 @@ abstract class _$WebhookCreateCWProxy {
     bool? deliverOnly,
     String? deliverChatId,
     String? secret,
+    WebhookCreateSignatureEnum? signature,
   });
 }
 
@@ -89,6 +92,10 @@ class _$WebhookCreateCWProxyImpl implements _$WebhookCreateCWProxy {
   @override
   WebhookCreate secret(String? secret) => call(secret: secret);
 
+  @override
+  WebhookCreate signature(WebhookCreateSignatureEnum? signature) =>
+      call(signature: signature);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `WebhookCreate(...).copyWith.fieldName(value)`.
@@ -109,6 +116,7 @@ class _$WebhookCreateCWProxyImpl implements _$WebhookCreateCWProxy {
     Object? deliverOnly = const $CopyWithPlaceholder(),
     Object? deliverChatId = const $CopyWithPlaceholder(),
     Object? secret = const $CopyWithPlaceholder(),
+    Object? signature = const $CopyWithPlaceholder(),
   }) {
     return WebhookCreate(
       name: name == const $CopyWithPlaceholder() || name == null
@@ -151,6 +159,10 @@ class _$WebhookCreateCWProxyImpl implements _$WebhookCreateCWProxy {
           ? _value.secret
           // ignore: cast_nullable_to_non_nullable
           : secret as String?,
+      signature: signature == const $CopyWithPlaceholder()
+          ? _value.signature
+          // ignore: cast_nullable_to_non_nullable
+          : signature as WebhookCreateSignatureEnum?,
     );
   }
 }
@@ -186,10 +198,18 @@ WebhookCreate _$WebhookCreateFromJson(
         'skills',
         (v) => (v as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
       ),
-      deliver: $checkedConvert('deliver', (v) => v as String? ?? 'log'),
+      deliver: $checkedConvert('deliver', (v) => v as String?),
       deliverOnly: $checkedConvert('deliver_only', (v) => v as bool? ?? false),
       deliverChatId: $checkedConvert('deliver_chat_id', (v) => v as String?),
       secret: $checkedConvert('secret', (v) => v as String?),
+      signature: $checkedConvert(
+        'signature',
+        (v) => $enumDecodeNullable(
+          _$WebhookCreateSignatureEnumEnumMap,
+          v,
+          unknownValue: WebhookCreateSignatureEnum.unknownDefaultOpenApi,
+        ),
+      ),
     );
     return val;
   },
@@ -211,4 +231,13 @@ Map<String, dynamic> _$WebhookCreateToJson(WebhookCreate instance) =>
       'deliver_only': ?instance.deliverOnly,
       'deliver_chat_id': ?instance.deliverChatId,
       'secret': ?instance.secret,
+      'signature': ?_$WebhookCreateSignatureEnumEnumMap[instance.signature],
     };
+
+const _$WebhookCreateSignatureEnumEnumMap = {
+  WebhookCreateSignatureEnum.generic: 'generic',
+  WebhookCreateSignatureEnum.github: 'github',
+  WebhookCreateSignatureEnum.gitlab: 'gitlab',
+  WebhookCreateSignatureEnum.linear: 'linear',
+  WebhookCreateSignatureEnum.unknownDefaultOpenApi: 'unknown_default_open_api',
+};

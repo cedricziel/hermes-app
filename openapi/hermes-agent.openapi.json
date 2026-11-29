@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hermes Agent",
-    "version": "d923a5eb487a"
+    "version": "a428f5344f77"
   },
   "paths": {
     "/api/memory/providers/{provider}/oauth/start": {
@@ -359,6 +359,43 @@
         }
       }
     },
+    "/api/files/ticket": {
+      "post": {
+        "summary": "Issue File Ticket",
+        "description": "Ticket a browser download/media URL instead of putting the session token in it.",
+        "operationId": "issue_file_ticket_api_files_ticket_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileTicketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/files/download": {
       "get": {
         "summary": "Download Managed File",
@@ -400,7 +437,7 @@
     "/api/files/stream": {
       "head": {
         "summary": "Stream Managed File",
-        "description": "Stream managed audio/video inline with HTTP Range support \u2014 Electron's\nmedia pipeline may reject an attachment response as an ``<audio>``/\n``<video>`` source. Same auth, size cap, sensitive guard and MIME detection\nas download.",
+        "description": "Stream managed audio/video inline with HTTP Range support \u2014 Electron's\nmedia pipeline may reject an attachment response as an ``<audio>``/\n``<video>`` source. Browser media elements authenticate with a reusable\npath-bound ``?ticket=``; the session token is never accepted in this URL.\nNo size cap (Range-served); sensitive guard and MIME detection as download. A\n``session_id`` resolves ``/workspace`` in that session's own sandbox, as the\nticket route does. An SSH profile's clip streams from its SSH machine\n(``_remote_fs_backend``, the rule download uses), one Range at a time.\nEvery request checks its ``session_id`` first, a ticketed one included.",
         "operationId": "stream_managed_file_api_files_stream_head",
         "parameters": [
           {
@@ -410,6 +447,38 @@
             "schema": {
               "type": "string",
               "title": "Path"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
             }
           }
         ],
@@ -436,7 +505,7 @@
       },
       "get": {
         "summary": "Stream Managed File",
-        "description": "Stream managed audio/video inline with HTTP Range support \u2014 Electron's\nmedia pipeline may reject an attachment response as an ``<audio>``/\n``<video>`` source. Same auth, size cap, sensitive guard and MIME detection\nas download.",
+        "description": "Stream managed audio/video inline with HTTP Range support \u2014 Electron's\nmedia pipeline may reject an attachment response as an ``<audio>``/\n``<video>`` source. Browser media elements authenticate with a reusable\npath-bound ``?ticket=``; the session token is never accepted in this URL.\nNo size cap (Range-served); sensitive guard and MIME detection as download. A\n``session_id`` resolves ``/workspace`` in that session's own sandbox, as the\nticket route does. An SSH profile's clip streams from its SSH machine\n(``_remote_fs_backend``, the rule download uses), one Range at a time.\nEvery request checks its ``session_id`` first, a ticketed one included.",
         "operationId": "stream_managed_file_api_files_stream_get",
         "parameters": [
           {
@@ -446,6 +515,38 @@
             "schema": {
               "type": "string",
               "title": "Path"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
             }
           }
         ],
@@ -662,6 +763,22 @@
               ],
               "title": "Profile"
             }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
           }
         ],
         "responses": {
@@ -689,7 +806,7 @@
     "/api/fs/write-text": {
       "post": {
         "summary": "Fs Write Text",
-        "description": "Overwrite (or create) a UTF-8 text file for the in-app spot editor.\n\nMirrors the Electron ``hermes:fs:writeText`` hardening: path validated by\n``_fs_path``, the parent must already exist (never build trees), only\nregular files may be replaced, payload size-capped, staged to a sibling\ntemp file and ``os.replace``-d so a crash can't truncate the original.\nStale-on-disk detection is the client's job (re-read before save).",
+        "description": "Overwrite (or create) a UTF-8 text file for the in-app spot editor.\n\nMirrors the Electron ``hermes:fs:writeText`` hardening: path validated by\n``_fs_path``, the parent must already exist (never build trees), only\nregular files may be replaced, payload size-capped, staged to a sibling\ntemp file and ``os.replace``-d so a crash can't truncate the original.\nStale-on-disk detection is the client's job (re-read before save). The\ntarget resolves as ``read-text`` resolves it, ``session_id`` included, so a\nfile saves to the same place it was read from, behind the same guards: the\nsensitive-file denylist and a locked managed-files root (#95306).",
         "operationId": "fs_write_text_api_fs_write_text_post",
         "parameters": [
           {
@@ -811,8 +928,77 @@
       }
     },
     "/api/fs/download": {
+      "head": {
+        "summary": "Fs Download",
+        "description": "A workspace file as an attachment: from the profile's SSH workspace when it has one, else\nfrom this host. A browser download link authenticates with a path-bound ``?ticket=``.",
+        "operationId": "fs_download_api_fs_download_head",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "summary": "Fs Download",
+        "description": "A workspace file as an attachment: from the profile's SSH workspace when it has one, else\nfrom this host. A browser download link authenticates with a path-bound ``?ticket=``.",
         "operationId": "fs_download_api_fs_download_get",
         "parameters": [
           {
@@ -960,6 +1146,184 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/file-upload": {
+      "post": {
+        "summary": "Upload Chat File",
+        "description": "Stage one user-selected browser file under the active Hermes profile.\n\nThe client never chooses a server path. A unique 0600 file under\n``$HERMES_HOME/uploads`` is returned for the existing ``file.attach`` flow.",
+        "operationId": "upload_chat_file_api_chat_file_upload_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_chat_file_api_chat_file_upload_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/desktop-plugins/root": {
+      "get": {
+        "summary": "Desktop Plugins Root Route",
+        "operationId": "desktop_plugins_root_route_api_desktop_plugins_root_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Desktop Plugins Root Route Api Desktop Plugins Root Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/desktop-plugins/reconcile": {
+      "post": {
+        "summary": "Reconcile Desktop Plugins",
+        "description": "Electron's ``reconcileDesktopPluginsReport``: re-run the copy after an install, update or removal, and\nname each package whose desktop half it refused and no later profile published, so the install tab does not\nreport it as installed.",
+        "operationId": "reconcile_desktop_plugins_api_desktop_plugins_reconcile_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Reconcile Desktop Plugins Api Desktop Plugins Reconcile Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/desktop-plugins/list": {
+      "get": {
+        "summary": "List Desktop Plugins",
+        "operationId": "list_desktop_plugins_api_desktop_plugins_list_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Desktop Plugins Api Desktop Plugins List Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/desktop-plugins/read": {
+      "get": {
+        "summary": "Read Desktop Plugin File",
+        "operationId": "read_desktop_plugin_file_api_desktop_plugins_read_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Read Desktop Plugin File Api Desktop Plugins Read Get"
+                }
               }
             }
           },
@@ -2579,7 +2943,7 @@
     "/api/status": {
       "get": {
         "summary": "Get Status",
-        "description": "Public machine-level liveness probe (``PUBLIC_API_PATHS``): version, gateway state,\nactive session count and the auth-gate shape \u2014 no bodies, no session content, no secrets.\n\n``?profile=`` (dashboard management switcher) uses the config-only contextvar scope, NOT\n_profile_scope: this handler awaits the remote health probe, and _profile_scope swaps\nprocess-global skills-module attributes a concurrent request would cross-restore.",
+        "description": "Public machine-level liveness probe (``PUBLIC_API_PATHS``): version, gateway state,\nactive session count and the auth-gate shape \u2014 no bodies, no session content, no secrets.\n\n``?profile=`` (dashboard management switcher) uses the config-only contextvar scope, NOT\n_profile_scope: this handler awaits the remote health probe, and _profile_scope holds a\nprocess-wide lock that must never be held across an await.",
         "operationId": "get_status_api_status_get",
         "parameters": [
           {
@@ -3030,6 +3394,67 @@
         }
       }
     },
+    "/api/cloud/agents": {
+      "get": {
+        "summary": "List Cloud Agents",
+        "description": "The signed-in Nous account's Hermes Cloud agents, for a client with no portal session of its\nown (the Webapp's browser tab): ``hermes_cli.cloud_agents``.",
+        "operationId": "list_cloud_agents_api_cloud_agents_get",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Org"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ops/prompt-size": {
       "post": {
         "summary": "Run Prompt Size",
@@ -3165,7 +3590,7 @@
     "/api/ops/debug-share": {
       "post": {
         "summary": "Run Debug Share Endpoint",
-        "description": "Upload a redacted debug report + full logs and return the paste URLs. Synchronous,\nunlike the other diagnostics actions: the point is the shareable URLs, returned as a\nstructured payload the dashboard renders as copyable links.",
+        "description": "Upload the allowlisted public debug summary (no log text; full logs only via\n``hermes debug share --nous``) and return the paste URL; refused (400) unless the body\ncarries ``consent: true`` from a user confirmation. Synchronous,\nunlike the other diagnostics actions: the point is the shareable URLs, returned as a\nstructured payload the dashboard renders as copyable links.",
         "operationId": "run_debug_share_endpoint_api_ops_debug_share_post",
         "parameters": [
           {
@@ -3227,7 +3652,7 @@
     "/api/gateway/restart": {
       "post": {
         "summary": "Restart Gateway",
-        "description": "Kick off a ``hermes gateway restart`` in the background.",
+        "description": "Kick off a ``hermes gateway restart --interrupt`` in the background: the user-commanded force\npath that supersedes a drain (D6, 19b26244046), so live sessions do not refuse it.",
         "operationId": "restart_gateway_api_gateway_restart_post",
         "parameters": [
           {
@@ -3297,6 +3722,239 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway/migrate/backends/plan": {
+      "get": {
+        "summary": "Backend Migration Plan",
+        "description": "What ``--apply --dry-run --json`` would do for the button's run (``--detach``), the read-only\n``--backends`` report, and the last run's status. Changes nothing.",
+        "operationId": "backend_migration_plan_api_gateway_migrate_backends_plan_get",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Address"
+            }
+          },
+          {
+            "name": "keep_webapp_address",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Keep Webapp Address"
+            }
+          },
+          {
+            "name": "force_interrupt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Force Interrupt"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway/migrate/backends/apply": {
+      "post": {
+        "summary": "Backend Migration Apply",
+        "description": "Start ``hermes [-p <profile>] gateway migrate --backends --apply --yes --detach --json``; refused\n(nothing started) when the plan is blocked, unsupported or empty, differs from the confirmed one\n(``expect``), or a run is live or unfinished.",
+        "operationId": "backend_migration_apply_api_gateway_migrate_backends_apply_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ApplyBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway/migrate/backends/restore": {
+      "post": {
+        "summary": "Backend Migration Restore",
+        "description": "Start ``hermes [-p <profile>] gateway migrate --backends --restore --yes --detach --json`` (undo a\nfinished move).\n\nThe restore stops the gateway, which on the Webapp's listener is the process answering this request:\n``--detach`` runs it as its own transient unit / session, so it outlives that process.",
+        "operationId": "backend_migration_restore_api_gateway_migrate_backends_restore_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway/migrate/backends/status": {
+      "get": {
+        "summary": "Backend Migration Status",
+        "description": "``--status --json`` (rule 13 shape) plus ``manual_steps`` (state ``failed``), ``alive`` and ``reason``,\nthe run log's tail, the launcher this process started, and which server answered (``served_by``).",
+        "operationId": "backend_migration_status_api_gateway_migrate_backends_status_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -3449,7 +4107,7 @@
     "/api/audio/voice-config": {
       "get": {
         "summary": "Get Client Voice Config",
-        "description": "The active profile's STT/TTS config for CLIENT-DIRECT voice.\n\nLets the desktop cut the audio relay hop: mic audio goes straight to the\nprofile's STT provider and reply text is synthesized on the client with\nthe profile's TTS provider \u2014 the desktop\u2194gateway link carries only text.\nProviders that can only run on this host (local whisper, edge-tts,\ncommand/plugin providers) resolve to ``{\"mode\": \"relay\"}`` and the\ndesktop keeps using the /api/audio/* relay endpoints.\n\nSame trust boundary as every profile-scoped route: the caller is an\nauthenticated client that can already drive the agent. Keys in the\nresponse are held in client memory only, never persisted client-side.\nGate: ``voice.client_direct`` in config.yaml (default true).",
+        "description": "The active profile's STT/TTS config for CLIENT-DIRECT voice.\n\nLets the desktop cut the audio relay hop: mic audio goes straight to the\nprofile's STT provider and reply text is synthesized on the client with\nthe profile's TTS provider \u2014 the desktop\u2194gateway link carries only text.\nProviders that can only run on this host (local whisper, edge-tts,\ncommand/plugin providers) resolve to ``{\"mode\": \"relay\"}`` and the\ndesktop keeps using the /api/audio/* relay endpoints.\n\nSame trust boundary as every profile-scoped route: the caller is an\nauthenticated client that can already drive the agent. Keys in the\nresponse are held in client memory only, never persisted client-side.\nGate: ``voice.client_direct`` in config.yaml (default true), and the\nserving surface (``client_direct_voice``: the Webapp always relays).",
         "operationId": "get_client_voice_config_api_audio_voice_config_get",
         "parameters": [
           {
@@ -3749,7 +4407,7 @@
     "/api/audio/stt-lease": {
       "post": {
         "summary": "Stt Lease",
-        "description": "Desktop voice-input sessions as STT warm-up / release signals.\n\n``active: true`` registers a lease and pre-loads the configured local STT\nmodel (first-use download + load) so the transcription request doesn't pay\nthe cold cost inside its timeout; ``active: false`` drops the lease. The\nmodel stays resident after the last release \u2014 it is shared with the\ngateway/CLI surfaces in this process, and ``stt.local.unload_after_idle_seconds``\nstill governs eviction. Blocking work runs off the event loop. Warm-up\nfailures are reported in the body, never as an HTTP error \u2014 recording must\nstart even when preload fails.",
+        "description": "Desktop voice-input sessions as STT warm-up signals.\n\n``active: true`` pre-loads the configured local STT model (first-use\ndownload + load) so the transcription request doesn't pay the cold cost\ninside its timeout; ``active: false`` is acknowledged and does nothing. The\nmodel stays resident: it is shared with the gateway/CLI surfaces in this\nprocess, and ``stt.local.unload_after_idle_seconds`` governs eviction.\nBlocking work runs off the event loop. Warm-up failures are reported in the\nbody, never as an HTTP error \u2014 recording must start even when preload fails.",
         "operationId": "stt_lease_api_audio_stt_lease_post",
         "parameters": [
           {
@@ -4292,7 +4950,7 @@
     "/api/profiles/projects/tree": {
       "get": {
         "summary": "Get Profiles Projects Tree",
-        "description": "Project tree for every profile at once, for the all-profiles sidebar.\n\n``projects.tree`` over JSON-RPC answers for the backend's own profile only; this runs the\nsame builder once per profile against its ``state.db``, scoping the other inputs\n(projects.db, repo-scan policy, junk filters) through the home override. Discovery is\noff: a repo with zero sessions is the same repo in every profile (the disk scan would\nmultiply empty lanes by the profile count), and discovery is the one part of the builder\nthat writes (policy reconciliation), which a read-only fan-out must not do.",
+        "description": "Project tree for every profile at once, for the all-profiles sidebar.\n\n``projects.tree`` over JSON-RPC answers for the backend's own profile only; this runs the\nsame builder once per profile against its ``state.db``, scoping the other inputs\n(projects.db, repo-scan policy, junk filters) through the home override. Discovery is\noff: a repo with zero sessions is the same repo in every profile (the disk scan would\nmultiply empty lanes by the profile count), and discovery is the one part of the builder\nthat writes (policy reconciliation), which a read-only fan-out must not do.\n\n``profile`` limits the scan to that one profile: a native grant may read only its own, so\nthe Desktop merges one such read per profile by each project's ``mergeKey``.",
         "operationId": "get_profiles_projects_tree_api_profiles_projects_tree_get",
         "parameters": [
           {
@@ -4313,6 +4971,22 @@
               "type": "integer",
               "default": 2000,
               "title": "Session Limit"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
             }
           }
         ],
@@ -4343,15 +5017,33 @@
         "summary": "Post Profiles Sessions Pull Requests",
         "description": "The PR each of these sessions opened, recovered from its own transcript: a session\nthat starts in the main checkout and works in a worktree has no branch of its own, so\nits PR is invisible to the branch join \u2014 but ``gh pr create`` ran in the conversation\n(see ``_pr_url_from_tool_output``). Read-only across every profile.",
         "operationId": "post_profiles_sessions_pull_requests_api_profiles_sessions_pull_requests_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SessionPrScanBody"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -5778,15 +6470,33 @@
       "post": {
         "summary": "Start Whatsapp Onboarding",
         "operationId": "start_whatsapp_onboarding_api_messaging_whatsapp_onboarding_start_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/WhatsAppOnboardingStart"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -6160,6 +6870,115 @@
         }
       }
     },
+    "/api/messaging/platforms/signature": {
+      "get": {
+        "summary": "Get Messaging Platforms Signature",
+        "description": "The digest ``GET /api/messaging/platforms`` returns as ``signature``, without building the list:\nthe Channels page polls it while visible and reloads when it moves (a platform plugin the background\ndefault install or another terminal added, the gateway coming up), the dashboard's twin of Desktop's\n``platforms.changed``. Stat-cheap, so it skips ``_profile_scope``'s process-wide lock.",
+        "operationId": "get_messaging_platforms_signature_api_messaging_platforms_signature_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messaging/catalog/{name}/install": {
+      "post": {
+        "summary": "Install Messaging Catalog Platform",
+        "description": "Install and enable one catalog platform into the target profile, through the catalog install\nevery surface uses (pinned commit, kill list, scan). A refusal is ``ok: false`` with the reason and\nthe one command that installs it; the card's platforms are the ids it registered. The install\nclones and resolves dependencies, so it runs outside ``_profile_scope``'s process-wide lock (the\ninstaller serializes its own config writes), like the Plugins page's installs.",
+        "operationId": "install_messaging_catalog_platform_api_messaging_catalog__name__install_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessagingCatalogInstall"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/messaging/platforms/{platform_id}": {
       "put": {
         "summary": "Update Messaging Platform",
@@ -6251,6 +7070,144 @@
                 }
               ],
               "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messaging/relay": {
+      "get": {
+        "summary": "Get Relay Links",
+        "description": "Accounts linked to this instance per shared-bot platform, and each bot's DM link.",
+        "operationId": "get_relay_links_api_messaging_relay_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messaging/relay/{platform}/link": {
+      "post": {
+        "summary": "Request Relay Link",
+        "description": "A one-time ``/link <code>`` for the account that sends it to the shared bot.",
+        "operationId": "request_relay_link_api_messaging_relay__platform__link_post",
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Platform"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messaging/relay/link/{code}": {
+      "get": {
+        "summary": "Get Relay Link State",
+        "operationId": "get_relay_link_state_api_messaging_relay_link__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messaging/relay/{platform}/accounts/{platform_user_id}": {
+      "delete": {
+        "summary": "Unlink Relay Account",
+        "operationId": "unlink_relay_account_api_messaging_relay__platform__accounts__platform_user_id__delete",
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "platform_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Platform User Id"
             }
           }
         ],
@@ -6496,7 +7453,7 @@
     "/api/providers/oauth/{provider_id}/poll/{session_id}": {
       "get": {
         "summary": "Poll Oauth Session",
-        "description": "Poll a session's status (no auth \u2014 read-only state). One endpoint serves\nevery device-code flow: all report progress via the worker-updated ``status``.",
+        "description": "Poll a session's status (no auth \u2014 read-only state). One endpoint serves\nevery device-code flow: all report progress via the worker-updated ``status``.\nWith *wait* (seconds) it is a long-poll: it answers once the session leaves ``pending``.",
         "operationId": "poll_oauth_session_api_providers_oauth__provider_id__poll__session_id__get",
         "parameters": [
           {
@@ -6531,6 +7488,87 @@
                 }
               ],
               "title": "Profile"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0,
+              "title": "Wait"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/providers/oauth/nous/handoff": {
+      "get": {
+        "summary": "Nous Handoff Status",
+        "description": "The profile's latest free-tier handoff (``guest_handoff.wire_status``). Token-protected. A\nlong-poll: given *since* (the ``updated_at`` the caller already shows) and *wait*, it answers once\nthe record changes. The keepalive retries a move in the background; this only reads.",
+        "operationId": "nous_handoff_status_api_providers_oauth_nous_handoff_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "default": 0,
+              "title": "Wait"
             }
           }
         ],
@@ -6613,7 +7651,7 @@
     "/api/sessions/bulk-delete": {
       "post": {
         "summary": "Bulk Delete Sessions Endpoint",
-        "description": "Delete every session in ``body.ids`` in one transaction (POST: many\nclients refuse a DELETE body).\n\nPer :meth:`SessionDB.delete_sessions`: unknown ids are skipped (``deleted``\nreports what really happened), children are orphaned, active/archived rows\nARE deleted (hand-picked), on-disk cleanup is left to the next prune.\n\nCompression chains are deleted whole: the sessions list shows one row per\nlogical conversation carrying the chain *tip's* id, so deleting only that\nrow would leave the root to resurface as the previous chain link on the\nnext reload (#57543). ``deleted`` still counts the selected rows, not the\nexpanded chain links.",
+        "description": "Delete every session in ``body.ids`` in one transaction (POST: many\nclients refuse a DELETE body).\n\nPer ``SessionRepository.delete_many``: unknown ids are skipped (``deleted``\nreports what really happened), children are orphaned, active/archived rows\nARE deleted (hand-picked), on-disk cleanup is left to the next prune.\n\nCompression chains are deleted whole: the sessions list shows one row per\nlogical conversation carrying the chain *tip's* id, so deleting only that\nrow would leave the root to resurface as the previous chain link on the\nnext reload (#57543). ``deleted`` still counts the selected rows, not the\nexpanded chain links.",
         "operationId": "bulk_delete_sessions_endpoint_api_sessions_bulk_delete_post",
         "requestBody": {
           "content": {
@@ -6712,7 +7750,7 @@
     "/api/sessions/empty": {
       "delete": {
         "summary": "Delete Empty Sessions Endpoint",
-        "description": "Delete every empty, ended, non-archived session in one transaction.\n\n\"Empty\" means NO ``messages`` rows at all \u2014 a rewound/compacted chat reads\n``message_count == 0`` while its soft-archived rows are the only transcript\ncopy (see :meth:`SessionDB.delete_empty_sessions`).\n\n* Active sessions are skipped (``ended_at IS NULL``) so a live agent isn't yanked mid-handshake. *\nArchived sessions are skipped \u2014 the user explicitly chose to keep those rows. * Children of deleted\nparents are orphaned, not cascade-deleted. See #95868.",
+        "description": "Delete every empty, ended, non-archived session in one transaction.\n\n\"Empty\" means NO ``messages`` rows at all \u2014 a rewound/compacted chat reads\n``message_count == 0`` while its soft-archived rows are the only transcript\ncopy (see ``SessionRepository.delete_empty``).\n\n* Active sessions are skipped (``ended_at IS NULL``) so a live agent isn't yanked mid-handshake. *\nArchived sessions are skipped \u2014 the user explicitly chose to keep those rows. * Children of deleted\nparents are orphaned, not cascade-deleted. See #95868.",
         "operationId": "delete_empty_sessions_endpoint_api_sessions_empty_delete",
         "parameters": [
           {
@@ -6879,6 +7917,54 @@
               ],
               "title": "Profile"
             }
+          },
+          {
+            "name": "request_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "expected_revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Revision"
+            }
+          },
+          {
+            "name": "expected_generation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Generation"
+            }
           }
         ],
         "responses": {
@@ -6904,7 +7990,7 @@
       },
       "patch": {
         "summary": "Rename Session Endpoint",
-        "description": "Update ``title`` (empty clears) and/or the flags; ``pinned`` exempts from\nthe auto-archive sweep, ``unread=False`` marks read up to now.",
+        "description": "Title and sidebar flags share one authoritative revision and receipt.",
         "operationId": "rename_session_endpoint_api_sessions__session_id__patch",
         "parameters": [
           {
@@ -6927,6 +8013,59 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}/mutation-snapshot": {
+      "get": {
+        "summary": "Get Session Mutation Snapshot",
+        "operationId": "get_session_mutation_snapshot_api_sessions__session_id__mutation_snapshot_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -7985,6 +9124,59 @@
       "post": {
         "summary": "Trigger Cron Job",
         "operationId": "trigger_cron_job_api_cron_jobs__job_id__trigger_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cron/jobs/{job_id}/cancel": {
+      "post": {
+        "summary": "Cancel Cron Job",
+        "operationId": "cancel_cron_job_api_cron_jobs__job_id__cancel_post",
         "parameters": [
           {
             "name": "job_id",
@@ -9274,6 +10466,16 @@
               ],
               "title": "Profile"
             }
+          },
+          {
+            "name": "interrupt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Interrupt"
+            }
           }
         ],
         "responses": {
@@ -10152,6 +11354,170 @@
         }
       }
     },
+    "/api/ops/backup/chunk": {
+      "get": {
+        "summary": "Read Dashboard Backup Chunk",
+        "description": "One base64 slice of a backup this dashboard wrote.",
+        "operationId": "read_dashboard_backup_chunk_api_ops_backup_chunk_get",
+        "parameters": [
+          {
+            "name": "archive",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Archive"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "length",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 8388608,
+              "title": "Length"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ops/transfer/chunk": {
+      "post": {
+        "summary": "Append Transfer Chunk",
+        "description": "Append one base64 chunk to a transfer upload; ``upload_id`` empty at offset 0 starts one.",
+        "operationId": "append_transfer_chunk_api_ops_transfer_chunk_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ops/transfer/restore": {
+      "post": {
+        "summary": "Restore Transfer",
+        "description": "Restore a finished transfer upload with ``hermes import --keep-host --messaging-off``: the\nagent's bots arrive switched off, so the computer it came from keeps answering.",
+        "operationId": "restore_transfer_api_ops_transfer_restore_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/skills/hub/install": {
       "post": {
         "summary": "Install Skill Hub",
@@ -10299,6 +11665,51 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skills/hub/updates": {
+      "get": {
+        "summary": "List Skill Hub Updates",
+        "description": "Hub-installed skills with an upstream update, scoped to ``profile`` (the\n``hermes skills check`` pass; fetches from each skill's recorded source).",
+        "operationId": "list_skill_hub_updates_api_skills_hub_updates_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -11299,6 +12710,61 @@
         }
       }
     },
+    "/api/skills/lock": {
+      "put": {
+        "summary": "Lock Skill",
+        "description": "Lock/unlock a skill against AGENT edits (same record as ``hermes curator lock``).\nThe user's own edits (this dashboard's editor, their editor) stay allowed.",
+        "operationId": "lock_skill_api_skills_lock_put",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillLock"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/skills/toggle": {
       "put": {
         "summary": "Toggle Skill",
@@ -11996,7 +13462,7 @@
     "/api/tools/terminal/backend": {
       "put": {
         "summary": "Select Terminal Backend",
-        "description": "Persist ``terminal.backend``.  A backend that still needs setup is\nallowed \u2014 the picker shows guidance instead of blocking, like the CLI.",
+        "description": "Persist ``terminal.backend``.  A backend that still needs setup is\nallowed \u2014 the picker shows guidance instead of blocking, like the CLI.\nValidated inside the target profile's scope, like the GET: plugin backends\nare registered per profile.",
         "operationId": "select_terminal_backend_api_tools_terminal_backend_put",
         "parameters": [
           {
@@ -12650,14 +14116,42 @@
     "/api/dashboard/plugins/rescan": {
       "get": {
         "summary": "Rescan Dashboard Plugins",
-        "description": "Force re-scan of dashboard plugins.",
+        "description": "Force re-scan of the selected profile's dashboard plugins (its own cache, PLG-3).",
         "operationId": "rescan_dashboard_plugins_api_dashboard_plugins_rescan_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -12735,6 +14229,73 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/_AgentPluginInstallBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dashboard/agent-plugins/update-all": {
+      "post": {
+        "summary": "Post Agent Plugins Update All",
+        "description": "Update every plugin with an update, unattended: a widened pin or a git update's caution scan comes back\n``needs_review`` (nothing changed) for the plugin's own Update action to walk.",
+        "operationId": "post_agent_plugins_update_all_api_dashboard_agent_plugins_update_all_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dashboard/plugins/auto-update": {
+      "get": {
+        "summary": "Get Plugins Auto Update",
+        "operationId": "get_plugins_auto_update_api_dashboard_plugins_auto_update_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Put Plugins Auto Update",
+        "operationId": "put_plugins_auto_update_api_dashboard_plugins_auto_update_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/_PluginAutoUpdateBody"
               }
             }
           },
@@ -13046,10 +14607,66 @@
         }
       }
     },
+    "/dashboard-plugins/@{profile}/{plugin_name}/{file_path}": {
+      "get": {
+        "summary": "Serve Profile Plugin Asset",
+        "description": "``serve_plugin_asset`` with the profile as a path segment (PLG-3): URLs relative to a stylesheet\nor bundle (``url(\"./icon.svg\")``, chunk imports) drop a query string but keep this prefix.",
+        "operationId": "serve_profile_plugin_asset_dashboard_plugins___profile___plugin_name___file_path__get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile"
+            }
+          },
+          {
+            "name": "plugin_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plugin Name"
+            }
+          },
+          {
+            "name": "file_path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard-plugins/{plugin_name}/{file_path}": {
       "get": {
         "summary": "Serve Plugin Asset",
-        "description": "Serve static assets from a dashboard plugin's ``dashboard/`` directory.\n\nUnauthenticated on purpose: the SPA loads plugin JS via ``<script src>`` and CSS\nvia ``<link href>``, which cannot attach an auth header. Hence the suffix\nallowlist \u2014 user plugins ship a ``plugin_api.py`` backend the browser never\nfetches, and without it anyone on the loopback port could curl a private\nplugin's source. Path traversal is blocked via ``resolve().is_relative_to()``;\nuser plugins must be enabled (bundled ones not disabled) (GHSA-mcfc-hp25-cjv7).\n\nSee #46435.",
+        "description": "Serve static assets from a dashboard plugin's ``dashboard/`` directory.\n\nUnauthenticated on purpose: the SPA loads plugin JS via ``<script src>`` and CSS\nvia ``<link href>``, which cannot attach an auth header. Hence the suffix\nallowlist \u2014 user plugins ship a ``plugin_api.py`` backend the browser never\nfetches, and without it anyone on the loopback port could curl a private\nplugin's source. Path traversal is blocked via ``resolve().is_relative_to()``;\nuser plugins must be enabled (bundled ones not disabled) (GHSA-mcfc-hp25-cjv7) in the profile\nwhose copy these files are: a native ticket's, the ``?profile=`` the browser's plugin list used\n(PLG-3), else the launch profile. An unknown profile answers as an unknown plugin.\n\nSee #46435.",
         "operationId": "serve_plugin_asset_dashboard_plugins__plugin_name___file_path__get",
         "parameters": [
           {
@@ -13068,6 +14685,452 @@
             "schema": {
               "type": "string",
               "title": "File Path"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webapp/window-ticket": {
+      "post": {
+        "summary": "Issue Window Ticket",
+        "operationId": "issue_window_ticket_api_webapp_window_ticket_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webapp/socket-ticket": {
+      "post": {
+        "summary": "Issue Socket Ticket",
+        "description": "The browser's one-use ticket for one dial of *socket* on this same origin: ``gateway`` for\n``/api/ws`` (also offered as the ``hermes-gateway-ticket.`` subprotocol), ``host-terminal`` for\n``/api/host-terminal``, ``speak-stream`` and ``transcribe-stream`` for ``/api/audio/<name>``. The\nupgrade gate (``web_server_chat._consume_ws_ticket``) redeems it as this caller's login; it opens\nthat socket and nothing else, so the browser mints one per dial. Minted locally: the server that\nserves this page runs the socket's sessions. A ``gateway`` ticket minted with *profile* names\nit: that socket answers a request that names no profile for *profile*, as a native ticket does\n(``chat_ws.gateway_ws``), never for the gateway's launch profile.",
+        "operationId": "issue_socket_ticket_api_webapp_socket_ticket_post",
+        "parameters": [
+          {
+            "name": "socket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Socket"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webapp/window-session": {
+      "post": {
+        "summary": "Redeem Window Ticket",
+        "operationId": "redeem_window_ticket_webapp_window_session_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webapp/launch": {
+      "get": {
+        "summary": "Launch Page",
+        "description": "Where the server's own browser-open lands: spends the one-use launch ticket from the\nfragment (never sent to the server), keeps the credential it receives in this tab's\nsessionStorage and enters the Webapp at an address that carries neither.",
+        "operationId": "launch_page_webapp_launch_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webapp/window": {
+      "get": {
+        "summary": "Child Window Page",
+        "operationId": "child_window_page_webapp_window_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/relay/{connection_id}/{path}": {
+      "head": {
+        "summary": "Relay Http",
+        "operationId": "relay_http_api_relay__connection_id___path__head",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Relay Http",
+        "operationId": "relay_http_api_relay__connection_id___path__head",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Relay Http",
+        "operationId": "relay_http_api_relay__connection_id___path__head",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "summary": "Relay Http",
+        "operationId": "relay_http_api_relay__connection_id___path__head",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Relay Http",
+        "operationId": "relay_http_api_relay__connection_id___path__head",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Relay Http",
+        "operationId": "relay_http_api_relay__connection_id___path__head",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Relay Http",
+        "operationId": "relay_http_api_relay__connection_id___path__head",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
             }
           }
         ],
@@ -13173,6 +15236,1103 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delegation/routing": {
+      "get": {
+        "summary": "Get Delegation Routing",
+        "description": "The profile's delegation backend (``configured``) and, when it cannot run here, why\n(``blocked_reason``, ``None`` when it runs: core fails closed, so subagents are refused until it is fixed), the registered\nbackends, both route blocks and the profiles a profile route may name.",
+        "operationId": "get_delegation_routing_api_delegation_routing_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delegation/backend": {
+      "put": {
+        "summary": "Select Delegation Backend",
+        "description": "Persist ``delegation.backend`` through core's ``set_global_backend``: only ``default`` or a backend\nthat can run for this profile (core fails closed on any other, refusing every subagent).",
+        "operationId": "select_delegation_backend_api_delegation_backend_put",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationBackendSelect"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delegation/backends/model_map": {
+      "put": {
+        "summary": "Save Model Routes",
+        "description": "Replace ``delegation.backends.model_map`` (``options`` + ``default``) after validating every route.",
+        "operationId": "save_model_routes_api_delegation_backends_model_map_put",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationModelMapUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delegation/backends/profile_routes": {
+      "put": {
+        "summary": "Save Profile Routes",
+        "description": "Replace ``delegation.backends.profile_routes`` (``profiles`` + ``default``); every name must be an\nexisting profile.",
+        "operationId": "save_profile_routes_api_delegation_backends_profile_routes_put",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationProfileRoutesUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webapp-access/status": {
+      "get": {
+        "summary": "Webapp Access Status",
+        "description": "``restart_failure``: the newest restart of this gateway exited without replacing it, and why;\nthe pane waiting on that restart stops and says so instead of timing out. ``start_progress``:\nthe Start for this gateway (``step``, ``started_at`` in epoch seconds) from its request's arrival\nuntil a gateway serves the config it wrote (or its restart failed), else None.\nThe pane polls this, so the status (a control-socket round trip) runs outside the skills lock,\nas in ``_restart``.",
+        "operationId": "webapp_access_status_api_webapp_access_status_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webapp-access/start": {
+      "post": {
+        "summary": "Start Webapp Access",
+        "operationId": "start_webapp_access_api_webapp_access_start_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webapp-access/stop": {
+      "post": {
+        "summary": "Stop Webapp Access",
+        "operationId": "stop_webapp_access_api_webapp_access_stop_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webapp-access/restart": {
+      "post": {
+        "summary": "Restart Webapp Access",
+        "description": "Apply the saved config to a gateway that has not restarted onto it yet: restart that gateway\nand nothing else (no Portal registration, no build, no config write).",
+        "operationId": "restart_webapp_access_api_webapp_access_restart_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ui-preferences": {
+      "get": {
+        "summary": "Get Ui Preferences",
+        "operationId": "get_ui_preferences_api_ui_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Ui Preferences Api Ui Preferences Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Patch Ui Preferences",
+        "operationId": "patch_ui_preferences_api_ui_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Patch Ui Preferences Api Ui Preferences Patch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway-connections": {
+      "get": {
+        "summary": "List Connections",
+        "operationId": "list_connections_api_gateway_connections_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response List Connections Api Gateway Connections Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save Connection",
+        "operationId": "save_connection_api_gateway_connections_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Payload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Save Connection Api Gateway Connections Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway-connections/{connection_id}": {
+      "delete": {
+        "summary": "Remove Connection",
+        "operationId": "remove_connection_api_gateway_connections__connection_id__delete",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Remove Connection Api Gateway Connections  Connection Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway-connections/launch-mode": {
+      "post": {
+        "summary": "Set Launch Mode",
+        "operationId": "set_launch_mode_api_gateway_connections_launch_mode_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Set Launch Mode Api Gateway Connections Launch Mode Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway-connections/last-used": {
+      "post": {
+        "summary": "Set Last Used",
+        "operationId": "set_last_used_api_gateway_connections_last_used_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Set Last Used Api Gateway Connections Last Used Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway-connections/{connection_id}/primary": {
+      "post": {
+        "summary": "Set Primary",
+        "operationId": "set_primary_api_gateway_connections__connection_id__primary_post",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Set Primary Api Gateway Connections  Connection Id  Primary Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway-connections/{connection_id}/test": {
+      "post": {
+        "summary": "Test Connection",
+        "operationId": "test_connection_api_gateway_connections__connection_id__test_post",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Test Connection Api Gateway Connections  Connection Id  Test Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway-connections/{connection_id}/oauth": {
+      "get": {
+        "summary": "Oauth Status",
+        "operationId": "oauth_status_api_gateway_connections__connection_id__oauth_get",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Oauth Status Api Gateway Connections  Connection Id  Oauth Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Oauth Sign Out",
+        "operationId": "oauth_sign_out_api_gateway_connections__connection_id__oauth_delete",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Oauth Sign Out Api Gateway Connections  Connection Id  Oauth Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway-connections/{connection_id}/oauth/start": {
+      "post": {
+        "summary": "Oauth Start",
+        "operationId": "oauth_start_api_gateway_connections__connection_id__oauth_start_post",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "default": {},
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Oauth Start Api Gateway Connections  Connection Id  Oauth Start Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway-connections/{connection_id}/oauth/complete": {
+      "post": {
+        "summary": "Oauth Complete",
+        "operationId": "oauth_complete_api_gateway_connections__connection_id__oauth_complete_post",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Oauth Complete Api Gateway Connections  Connection Id  Oauth Complete Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webapp/gateway-connections/oauth/callback": {
+      "get": {
+        "summary": "Oauth Callback",
+        "description": "The loopback redirect the remote sends the browser to. Answers a page only: the tokens stay\non this server.",
+        "operationId": "oauth_callback_webapp_gateway_connections_oauth_callback_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "State"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Error"
+            }
+          },
+          {
+            "name": "error_description",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Error Description"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gateway-connections/{connection_id}/ssh": {
+      "get": {
+        "summary": "Ssh Status",
+        "operationId": "ssh_status_api_gateway_connections__connection_id__ssh_get",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Ssh Status Api Gateway Connections  Connection Id  Ssh Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Ssh Connect",
+        "operationId": "ssh_connect_api_gateway_connections__connection_id__ssh_post",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Ssh Connect Api Gateway Connections  Connection Id  Ssh Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Ssh Disconnect",
+        "operationId": "ssh_disconnect_api_gateway_connections__connection_id__ssh_delete",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Ssh Disconnect Api Gateway Connections  Connection Id  Ssh Delete"
+                }
               }
             }
           },
@@ -17040,7 +20200,7 @@
     "/auth/native/refresh": {
       "post": {
         "summary": "Auth Native Refresh",
-        "description": "Rotate a desktop-held refresh token (mirrors the gate's ``_attempt_refresh``): every\nprovider rejecting the RT -> 401 ``session_expired`` (desktop re-logs); none rotated and one\nunreachable -> 503.",
+        "description": "Rotate a desktop-held refresh token (mirrors the gate's ``_attempt_refresh``): every\nprovider rejecting the RT -> 401 ``session_expired`` (desktop re-logs); none rotated and one\nunreachable -> 503. On the gateway's Webapp behind the gate it renews only refresh tokens\nthis listener gave a native app's sign-in (``webapp_sign_in.token_works_alone``).",
         "operationId": "auth_native_refresh_auth_native_refresh_post",
         "requestBody": {
           "content": {
@@ -17111,6 +20271,54 @@
         }
       }
     },
+    "/assets/webapp-preview.html": {
+      "get": {
+        "summary": "Preview Document",
+        "operationId": "preview_document_assets_webapp_preview_html_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/webapp-guest.html": {
+      "get": {
+        "summary": "Guest Document",
+        "operationId": "guest_document_assets_webapp_guest_html_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/webapp-preview.js": {
+      "get": {
+        "summary": "Preview Loader",
+        "operationId": "preview_loader_assets_webapp_preview_js_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/{full_path}": {
       "get": {
         "summary": "Serve Spa",
@@ -17151,6 +20359,46 @@
   },
   "components": {
     "schemas": {
+      "ApplyBody": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "keep_webapp_address": {
+            "type": "boolean",
+            "title": "Keep Webapp Address",
+            "default": false
+          },
+          "force_interrupt": {
+            "type": "boolean",
+            "title": "Force Interrupt",
+            "default": false
+          },
+          "expect": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expect"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ApplyBody",
+        "description": "The contract's apply flags; anything else is refused (a typo must not run a different plan).\n\n``expect``: the plan's ``expect_token`` the user confirmed. The route plans again before it starts the\nrun; when the fresh plan's token differs it answers 409 ``plan_changed`` (with the fresh, unfiltered\nplan) and starts nothing, and the background run gets ``--expect <token>`` to check again under the\nrun lock, so a confirmation never moves a backend the user was not shown."
+      },
       "AudioTranscriptionRequest": {
         "properties": {
           "data_url": {
@@ -17229,6 +20477,20 @@
           "file"
         ],
         "title": "Body_run_import_upload_api_ops_import_upload_post"
+      },
+      "Body_upload_chat_file_api_chat_file_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_chat_file_api_chat_file_upload_post"
       },
       "Body_upload_managed_file_stream_api_files_upload_stream_post": {
         "properties": {
@@ -17996,6 +21258,53 @@
             "type": "boolean",
             "title": "No Agent",
             "default": false
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "grace_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Minutes"
+          },
+          "catch_up": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catch Up"
+          },
+          "wrap_response": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wrap Response"
           }
         },
         "type": "object",
@@ -18174,6 +21483,11 @@
       },
       "DebugShareRequest": {
         "properties": {
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "default": false
+          },
           "redact": {
             "type": "boolean",
             "title": "Redact",
@@ -18204,6 +21518,108 @@
         },
         "type": "object",
         "title": "DecomposeBody"
+      },
+      "DelegationBackendSelect": {
+        "properties": {
+          "backend": {
+            "type": "string",
+            "title": "Backend"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        },
+        "type": "object",
+        "required": [
+          "backend"
+        ],
+        "title": "DelegationBackendSelect"
+      },
+      "DelegationModelMapUpdate": {
+        "properties": {
+          "options": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        },
+        "type": "object",
+        "required": [
+          "options"
+        ],
+        "title": "DelegationModelMapUpdate"
+      },
+      "DelegationProfileRoutesUpdate": {
+        "properties": {
+          "profiles": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Profiles"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profiles"
+        ],
+        "title": "DelegationProfileRoutesUpdate"
       },
       "DescribeAutoBody": {
         "properties": {
@@ -18363,6 +21779,51 @@
         "type": "object",
         "title": "ExportBoardBody"
       },
+      "FileTicketRequest": {
+        "properties": {
+          "route": {
+            "type": "string",
+            "enum": [
+              "download",
+              "stream"
+            ],
+            "title": "Route"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "route",
+          "path"
+        ],
+        "title": "FileTicketRequest",
+        "description": "POST /api/files/ticket \u2014 the exact query the ticketed download/stream URL carries."
+      },
       "FontSetBody": {
         "properties": {
           "font": {
@@ -18385,6 +21846,17 @@
           "content": {
             "type": "string",
             "title": "Content"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
           }
         },
         "type": "object",
@@ -18695,6 +22167,11 @@
           "force": {
             "type": "boolean",
             "title": "Force",
+            "default": false
+          },
+          "keep_host": {
+            "type": "boolean",
+            "title": "Keep Host",
             "default": false
           }
         },
@@ -19062,6 +22539,23 @@
         },
         "type": "object",
         "title": "MemoryReset"
+      },
+      "MessagingCatalogInstall": {
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        },
+        "type": "object",
+        "title": "MessagingCatalogInstall"
       },
       "MessagingPlatformUpdate": {
         "properties": {
@@ -19564,6 +23058,31 @@
         ],
         "title": "PairingRevoke"
       },
+      "PreferencesPatch": {
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          },
+          "seed": {
+            "type": "boolean",
+            "title": "Seed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PreferencesPatch"
+      },
       "ProfileActiveUpdate": {
         "properties": {
           "name": {
@@ -19582,6 +23101,17 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "soul": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soul"
           },
           "clone_from": {
             "anyOf": [
@@ -19662,6 +23192,16 @@
             "type": "array",
             "title": "Keep Skills",
             "default": []
+          },
+          "mirror_credentials": {
+            "type": "boolean",
+            "title": "Mirror Credentials",
+            "default": true
+          },
+          "share_auth": {
+            "type": "boolean",
+            "title": "Share Auth",
+            "default": true
           },
           "hub_skills": {
             "items": {
@@ -19984,7 +23524,7 @@
           "lease"
         ],
         "title": "STTLeaseRequest",
-        "description": "POST /api/audio/stt-lease: ``lease`` names the voice-input session holding the lease\n(``desktop:voice-input:<renderer>``); ``active`` True acquires + pre-loads the local\nSTT model, False releases. Unlike TTS, release never unloads (shared engine)."
+        "description": "POST /api/audio/stt-lease: ``lease`` names the voice-input session\n(``desktop:voice-input:<renderer>``); ``active`` True pre-loads the local STT model,\nFalse is a no-op. Unlike TTS, nothing unloads (shared engine)."
       },
       "ServerActionBody": {
         "properties": {
@@ -20292,6 +23832,41 @@
       },
       "SessionRename": {
         "properties": {
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          },
+          "expected_generation": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Generation"
+          },
           "title": {
             "anyOf": [
               {
@@ -20468,6 +24043,35 @@
         ],
         "title": "SkillInstallRequest"
       },
+      "SkillLock": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "locked"
+        ],
+        "title": "SkillLock"
+      },
       "SkillToggle": {
         "properties": {
           "name": {
@@ -20555,6 +24159,30 @@
         "type": "object",
         "title": "SpecifyBody",
         "description": "Only the author is configurable; model + prompt come from\n``auxiliary.triage_specifier`` in config.yaml, same as the CLI."
+      },
+      "StartBody": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "public_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "StartBody"
       },
       "TTSLeaseRequest": {
         "properties": {
@@ -21135,6 +24763,23 @@
               }
             ],
             "title": "Secret"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "generic",
+                  "github",
+                  "gitlab",
+                  "linear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature"
           }
         },
         "type": "object",
@@ -21231,6 +24876,11 @@
               }
             ],
             "title": "Profile"
+          },
+          "reset_session": {
+            "type": "boolean",
+            "title": "Reset Session",
+            "default": false
           }
         },
         "type": "object",
@@ -21345,6 +24995,19 @@
           "password"
         ],
         "title": "_PasswordLoginBody"
+      },
+      "_PluginAutoUpdateBody": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "_PluginAutoUpdateBody"
       },
       "_PluginProvidersPutBody": {
         "properties": {

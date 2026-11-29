@@ -173,10 +173,12 @@ void main() {
         build(async);
         controller.setAllowedUsers(' +1 555 555 0100 , 15555550101,, ');
         begin(async);
+        // The start body carries the server's `reset_session` default.
         expect(jsonBody(server.requests.single), {
           'mode': 'bot',
           'allowed_users': '+15555550100,15555550101',
           'profile': _profile,
+          'reset_session': false,
         });
       });
     });
@@ -186,9 +188,11 @@ void main() {
         build(async);
         controller.setMode(WhatsAppMode.selfChat);
         begin(async);
+        // The start body carries the server's `reset_session` default.
         expect(jsonBody(server.requests.single), {
           'mode': 'self-chat',
           'profile': _profile,
+          'reset_session': false,
         });
       });
     });
@@ -232,9 +236,11 @@ void main() {
         expect(controller.phase, WhatsAppPairingPhase.setup);
         begin(async);
         expect(starts(), 1);
+        // The start body carries the server's `reset_session` default.
         expect(jsonBody(server.requests.single), {
           'mode': 'self-chat',
           'profile': _profile,
+          'reset_session': false,
         });
         expect(controller.phase, WhatsAppPairingPhase.working);
         expect(controller.workStage, WhatsAppWorkStage.starting);

@@ -16,5 +16,10 @@ void main() {
     test('to test the property `content`', () async {
       // TODO
     });
+
+    // String sessionId
+    test('to test the property `sessionId`', () async {
+      // TODO
+    });
   });
 }

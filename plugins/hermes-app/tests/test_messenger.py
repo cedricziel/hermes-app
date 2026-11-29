@@ -17,6 +17,12 @@ PLUGIN = Path(__file__).resolve().parents[1]
 
 class MessengerTest(unittest.TestCase):
     def setUp(self):
+        # Hermes points TMPDIR/TMP/TEMP at <HERMES_HOME>/cache/scratch once a
+        # process knows its home. The previous test's home is gone by now, so
+        # the inherited scratch path would fail the first mkdtemp.
+        for key in ("TMPDIR", "TMP", "TEMP"):
+            os.environ.pop(key, None)
+        tempfile.tempdir = None
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         home_patch = patch.object(Path, "home", return_value=Path(self.temp.name))
@@ -74,10 +80,14 @@ class MessengerTest(unittest.TestCase):
             self.assertTrue(session["title"].startswith("Message: "))
             messages = db.get_messages(result["session_id"])
             self.assertEqual([(m["role"], m["content"]) for m in messages], [("assistant", text)])
-            self.assertTrue(db.session_unread(session))
+            rows = {row["id"]: row for row in db.list_sessions_rich(limit=-1)}
+            self.assertTrue(rows[result["session_id"]]["unread"])
 
     def send(self, text="Hello", target="hermes_app:inbox"):
-        from tools.send_message_tool import send_message_tool
+        try:
+            from gateway.outbound.send import send_message_tool
+        except ImportError:  # Hermes before the send engine moved out of tools/
+            from tools.send_message_tool import send_message_tool
         return json.loads(send_message_tool({"action": "send", "target": target, "message": text}))
 
     def test_send_engine_creates_replyable_saved_chat_without_gateway(self):
@@ -92,29 +102,38 @@ class MessengerTest(unittest.TestCase):
 
     def test_message_is_the_last_write_so_a_visible_delivery_is_complete(self):
         from hermes_state import SessionDB
+        from persistence.sqlite.conversation.sessions import SQLiteSessionRepository
+
         calls = []
-        for name in ("create_session", "set_session_read", "set_auto_title", "append_message"):
-            original = getattr(SessionDB, name)
+        for owner, name in (
+            (SessionDB, "create_session"),
+            (SQLiteSessionRepository, "set_read"),
+            (SQLiteSessionRepository, "set_auto_title"),
+            (SessionDB, "append_message"),
+        ):
+            original = getattr(owner, name)
 
-            def wrapper(db, *args, _name=name, _original=original, **kwargs):
+            def wrapper(target, *args, _name=name, _original=original, **kwargs):
                 calls.append(_name)
-                return _original(db, *args, **kwargs)
+                return _original(target, *args, **kwargs)
 
-            patcher = patch.object(SessionDB, name, wrapper)
+            patcher = patch.object(owner, name, wrapper)
             patcher.start()
             self.addCleanup(patcher.stop)
         result = asyncio.run(self.entry.standalone_sender_fn(self.config, "inbox", "Hi"))
         self.assertTrue(result.get("success"), result)
-        self.assertEqual(
-            calls, ["create_session", "set_session_read", "set_auto_title", "append_message"])
+        self.assertEqual(calls, ["create_session", "set_read", "set_auto_title", "append_message"])
 
     def test_delivery_uses_the_shared_session_db_and_releases_it(self):
         import hermes_state_registry as registry
+        from persistence_assembly import live_stores
+
         with patch.object(registry, "acquire", wraps=registry.acquire) as acquire:
             result = asyncio.run(self.entry.standalone_sender_fn(self.config, "inbox", "Hi"))
         self.assertTrue(result.get("success"), result)
         acquire.assert_called_once()
-        self.assertEqual(registry.stats()["total_refcounts"], 0)
+        with live_stores() as open_stores:
+            self.assertEqual(open_stores, [], "the delivery left its store open")
 
     def test_repeated_titles_get_short_numbers_then_a_random_suffix(self):
         titles = []

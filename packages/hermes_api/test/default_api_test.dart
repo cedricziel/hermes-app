@@ -53,6 +53,15 @@ void main() {
       // TODO
     });
 
+    // Append Transfer Chunk
+    //
+    // Append one base64 chunk to a transfer upload; ``upload_id`` empty at offset 0 starts one.
+    //
+    //Future<Object> appendTransferChunkApiOpsTransferChunkPost({ String profile }) async
+    test('test appendTransferChunkApiOpsTransferChunkPost', () async {
+      // TODO
+    });
+
     // Apply Telegram Onboarding
     //
     //Future<Object> applyTelegramOnboardingApiMessagingTelegramOnboardingPairingIdApplyPost(String pairingId, TelegramOnboardingApply telegramOnboardingApply, { String profile }) async
@@ -124,7 +133,7 @@ void main() {
 
     // Auth Native Refresh
     //
-    // Rotate a desktop-held refresh token (mirrors the gate's ``_attempt_refresh``): every provider rejecting the RT -> 401 ``session_expired`` (desktop re-logs); none rotated and one unreachable -> 503.
+    // Rotate a desktop-held refresh token (mirrors the gate's ``_attempt_refresh``): every provider rejecting the RT -> 401 ``session_expired`` (desktop re-logs); none rotated and one unreachable -> 503. On the gateway's Webapp behind the gate it renews only refresh tokens this listener gave a native app's sign-in (``webapp_sign_in.token_works_alone``).
     //
     //Future<Object> authNativeRefreshAuthNativeRefreshPost(NativeRefreshBody nativeRefreshBody) async
     test('test authNativeRefreshAuthNativeRefreshPost', () async {
@@ -174,6 +183,51 @@ void main() {
       // TODO
     });
 
+    // Backend Migration Apply
+    //
+    // Start ``hermes [-p <profile>] gateway migrate --backends --apply --yes --detach --json``; refused (nothing started) when the plan is blocked, unsupported or empty, differs from the confirmed one (``expect``), or a run is live or unfinished.
+    //
+    //Future<Object> backendMigrationApplyApiGatewayMigrateBackendsApplyPost({ String profile, ApplyBody applyBody }) async
+    test(
+      'test backendMigrationApplyApiGatewayMigrateBackendsApplyPost',
+      () async {
+        // TODO
+      },
+    );
+
+    // Backend Migration Plan
+    //
+    // What ``--apply --dry-run --json`` would do for the button's run (``--detach``), the read-only ``--backends`` report, and the last run's status. Changes nothing.
+    //
+    //Future<Object> backendMigrationPlanApiGatewayMigrateBackendsPlanGet({ String address, bool keepWebappAddress, bool forceInterrupt, String profile }) async
+    test('test backendMigrationPlanApiGatewayMigrateBackendsPlanGet', () async {
+      // TODO
+    });
+
+    // Backend Migration Restore
+    //
+    // Start ``hermes [-p <profile>] gateway migrate --backends --restore --yes --detach --json`` (undo a finished move).  The restore stops the gateway, which on the Webapp's listener is the process answering this request: ``--detach`` runs it as its own transient unit / session, so it outlives that process.
+    //
+    //Future<Object> backendMigrationRestoreApiGatewayMigrateBackendsRestorePost({ String profile }) async
+    test(
+      'test backendMigrationRestoreApiGatewayMigrateBackendsRestorePost',
+      () async {
+        // TODO
+      },
+    );
+
+    // Backend Migration Status
+    //
+    // ``--status --json`` (rule 13 shape) plus ``manual_steps`` (state ``failed``), ``alive`` and ``reason``, the run log's tail, the launcher this process started, and which server answered (``served_by``).
+    //
+    //Future<Object> backendMigrationStatusApiGatewayMigrateBackendsStatusGet({ String profile }) async
+    test(
+      'test backendMigrationStatusApiGatewayMigrateBackendsStatusGet',
+      () async {
+        // TODO
+      },
+    );
+
     // Backfill Session Owner Profiles
     //
     // Stamp legacy ``profile_name = NULL`` rows with the serving-profile identity.  A multi-connection Desktop fails closed on unowned rows.  Each ``state.db`` belongs to exactly one profile, so this is a single-match, idempotent backfill (non-NULL owners are never overwritten).  That was fine while one backend served everything, but a Desktop with registry topology (≥2 registered connections) fails closed on unowned rows by design — leaving every pre-campaign session unresumable with no migration path. Each profile's ``state.db`` belongs to exactly one profile, so stamping that store's own name is a single-match backfill, never a guess; the value written is the SAME serving-profile identity the list endpoints already stamp onto outgoing rows (``row_profile`` in ``get_sessions``). See #95407.
@@ -188,7 +242,7 @@ void main() {
 
     // Bulk Delete Sessions Endpoint
     //
-    // Delete every session in ``body.ids`` in one transaction (POST: many clients refuse a DELETE body).  Per :meth:`SessionDB.delete_sessions`: unknown ids are skipped (``deleted`` reports what really happened), children are orphaned, active/archived rows ARE deleted (hand-picked), on-disk cleanup is left to the next prune.  Compression chains are deleted whole: the sessions list shows one row per logical conversation carrying the chain *tip's* id, so deleting only that row would leave the root to resurface as the previous chain link on the next reload (#57543). ``deleted`` still counts the selected rows, not the expanded chain links.
+    // Delete every session in ``body.ids`` in one transaction (POST: many clients refuse a DELETE body).  Per ``SessionRepository.delete_many``: unknown ids are skipped (``deleted`` reports what really happened), children are orphaned, active/archived rows ARE deleted (hand-picked), on-disk cleanup is left to the next prune.  Compression chains are deleted whole: the sessions list shows one row per logical conversation carrying the chain *tip's* id, so deleting only that row would leave the root to resurface as the previous chain link on the next reload (#57543). ``deleted`` still counts the selected rows, not the expanded chain links.
     //
     //Future<Object> bulkDeleteSessionsEndpointApiSessionsBulkDeletePost(BulkDeleteSessions bulkDeleteSessions) async
     test('test bulkDeleteSessionsEndpointApiSessionsBulkDeletePost', () async {
@@ -201,6 +255,13 @@ void main() {
     //
     //Future<Object> bulkUpdateApiPluginsKanbanTasksBulkPost(BulkTaskBody bulkTaskBody, { String board, String profile }) async
     test('test bulkUpdateApiPluginsKanbanTasksBulkPost', () async {
+      // TODO
+    });
+
+    // Cancel Cron Job
+    //
+    //Future<Object> cancelCronJobApiCronJobsJobIdCancelPost(String jobId, { String profile }) async
+    test('test cancelCronJobApiCronJobsJobIdCancelPost', () async {
       // TODO
     });
 
@@ -245,6 +306,13 @@ void main() {
     //
     //Future<Object> checkHermesUpdateApiHermesUpdateCheckGet({ bool force, String profile }) async
     test('test checkHermesUpdateApiHermesUpdateCheckGet', () async {
+      // TODO
+    });
+
+    // Child Window Page
+    //
+    //Future<Object> childWindowPageWebappWindowGet() async
+    test('test childWindowPageWebappWindowGet', () async {
       // TODO
     });
 
@@ -393,7 +461,7 @@ void main() {
 
     // Delete Empty Sessions Endpoint
     //
-    // Delete every empty, ended, non-archived session in one transaction.  \"Empty\" means NO ``messages`` rows at all — a rewound/compacted chat reads ``message_count == 0`` while its soft-archived rows are the only transcript copy (see :meth:`SessionDB.delete_empty_sessions`).  * Active sessions are skipped (``ended_at IS NULL``) so a live agent isn't yanked mid-handshake. * Archived sessions are skipped — the user explicitly chose to keep those rows. * Children of deleted parents are orphaned, not cascade-deleted. See #95868.
+    // Delete every empty, ended, non-archived session in one transaction.  \"Empty\" means NO ``messages`` rows at all — a rewound/compacted chat reads ``message_count == 0`` while its soft-archived rows are the only transcript copy (see ``SessionRepository.delete_empty``).  * Active sessions are skipped (``ended_at IS NULL``) so a live agent isn't yanked mid-handshake. * Archived sessions are skipped — the user explicitly chose to keep those rows. * Children of deleted parents are orphaned, not cascade-deleted. See #95868.
     //
     //Future<Object> deleteEmptySessionsEndpointApiSessionsEmptyDelete({ String profile }) async
     test('test deleteEmptySessionsEndpointApiSessionsEmptyDelete', () async {
@@ -443,7 +511,7 @@ void main() {
 
     // Delete Session Endpoint
     //
-    //Future<Object> deleteSessionEndpointApiSessionsSessionIdDelete(String sessionId, { String profile }) async
+    //Future<Object> deleteSessionEndpointApiSessionsSessionIdDelete(String sessionId, { String profile, String requestId, int expectedRevision, int expectedGeneration }) async
     test('test deleteSessionEndpointApiSessionsSessionIdDelete', () async {
       // TODO
     });
@@ -473,6 +541,13 @@ void main() {
         // TODO
       },
     );
+
+    // Desktop Plugins Root Route
+    //
+    //Future<Map<String, Object?>> desktopPluginsRootRouteApiDesktopPluginsRootGet() async
+    test('test desktopPluginsRootRouteApiDesktopPluginsRootGet', () async {
+      // TODO
+    });
 
     // Disconnect Oauth Provider
     //
@@ -586,8 +661,19 @@ void main() {
 
     // Fs Download
     //
+    // A workspace file as an attachment: from the profile's SSH workspace when it has one, else from this host. A browser download link authenticates with a path-bound ``?ticket=``.
+    //
     //Future<Object> fsDownloadApiFsDownloadGet(String path, { String profile, String sessionId }) async
     test('test fsDownloadApiFsDownloadGet', () async {
+      // TODO
+    });
+
+    // Fs Download
+    //
+    // A workspace file as an attachment: from the profile's SSH workspace when it has one, else from this host. A browser download link authenticates with a path-bound ``?ticket=``.
+    //
+    //Future<Object> fsDownloadApiFsDownloadHead(String path, { String profile, String sessionId }) async
+    test('test fsDownloadApiFsDownloadHead', () async {
       // TODO
     });
 
@@ -614,14 +700,14 @@ void main() {
 
     // Fs Read Text
     //
-    //Future<Object> fsReadTextApiFsReadTextGet(String path, { String profile }) async
+    //Future<Object> fsReadTextApiFsReadTextGet(String path, { String profile, String sessionId }) async
     test('test fsReadTextApiFsReadTextGet', () async {
       // TODO
     });
 
     // Fs Write Text
     //
-    // Overwrite (or create) a UTF-8 text file for the in-app spot editor.  Mirrors the Electron ``hermes:fs:writeText`` hardening: path validated by ``_fs_path``, the parent must already exist (never build trees), only regular files may be replaced, payload size-capped, staged to a sibling temp file and ``os.replace``-d so a crash can't truncate the original. Stale-on-disk detection is the client's job (re-read before save).
+    // Overwrite (or create) a UTF-8 text file for the in-app spot editor.  Mirrors the Electron ``hermes:fs:writeText`` hardening: path validated by ``_fs_path``, the parent must already exist (never build trees), only regular files may be replaced, payload size-capped, staged to a sibling temp file and ``os.replace``-d so a crash can't truncate the original. Stale-on-disk detection is the client's job (re-read before save). The target resolves as ``read-text`` resolves it, ``session_id`` included, so a file saves to the same place it was read from, behind the same guards: the sensitive-file denylist and a locked managed-files root (#95306).
     //
     //Future<Object> fsWriteTextApiFsWriteTextPost(FsWriteText fsWriteText, { String profile }) async
     test('test fsWriteTextApiFsWriteTextPost', () async {
@@ -709,7 +795,7 @@ void main() {
 
     // Get Client Voice Config
     //
-    // The active profile's STT/TTS config for CLIENT-DIRECT voice.  Lets the desktop cut the audio relay hop: mic audio goes straight to the profile's STT provider and reply text is synthesized on the client with the profile's TTS provider — the desktop↔gateway link carries only text. Providers that can only run on this host (local whisper, edge-tts, command/plugin providers) resolve to ``{\"mode\": \"relay\"}`` and the desktop keeps using the /api/audio/_* relay endpoints.  Same trust boundary as every profile-scoped route: the caller is an authenticated client that can already drive the agent. Keys in the response are held in client memory only, never persisted client-side. Gate: ``voice.client_direct`` in config.yaml (default true).
+    // The active profile's STT/TTS config for CLIENT-DIRECT voice.  Lets the desktop cut the audio relay hop: mic audio goes straight to the profile's STT provider and reply text is synthesized on the client with the profile's TTS provider — the desktop↔gateway link carries only text. Providers that can only run on this host (local whisper, edge-tts, command/plugin providers) resolve to ``{\"mode\": \"relay\"}`` and the desktop keeps using the /api/audio/_* relay endpoints.  Same trust boundary as every profile-scoped route: the caller is an authenticated client that can already drive the agent. Keys in the response are held in client memory only, never persisted client-side. Gate: ``voice.client_direct`` in config.yaml (default true), and the serving surface (``client_direct_voice``: the Webapp always relays).
     //
     //Future<Object> getClientVoiceConfigApiAudioVoiceConfigGet({ String profile }) async
     test('test getClientVoiceConfigApiAudioVoiceConfigGet', () async {
@@ -804,6 +890,15 @@ void main() {
     //
     //Future<Object> getDefaultsApiConfigDefaultsGet() async
     test('test getDefaultsApiConfigDefaultsGet', () async {
+      // TODO
+    });
+
+    // Get Delegation Routing
+    //
+    // The profile's delegation backend (``configured``) and, when it cannot run here, why (``blocked_reason``, ``None`` when it runs: core fails closed, so subagents are refused until it is fixed), the registered backends, both route blocks and the profiles a profile route may name.
+    //
+    //Future<Object> getDelegationRoutingApiDelegationRoutingGet({ String profile }) async
+    test('test getDelegationRoutingApiDelegationRoutingGet', () async {
       // TODO
     });
 
@@ -926,6 +1021,18 @@ void main() {
       // TODO
     });
 
+    // Get Messaging Platforms Signature
+    //
+    // The digest ``GET /api/messaging/platforms`` returns as ``signature``, without building the list: the Channels page polls it while visible and reloads when it moves (a platform plugin the background default install or another terminal added, the gateway coming up), the dashboard's twin of Desktop's ``platforms.changed``. Stat-cheap, so it skips ``_profile_scope``'s process-wide lock.
+    //
+    //Future<Object> getMessagingPlatformsSignatureApiMessagingPlatformsSignatureGet({ String profile }) async
+    test(
+      'test getMessagingPlatformsSignatureApiMessagingPlatformsSignatureGet',
+      () async {
+        // TODO
+      },
+    );
+
     // Get Moa Models
     //
     // Return the configured Mixture-of-Agents provider/model slots.
@@ -973,6 +1080,13 @@ void main() {
         // TODO
       },
     );
+
+    // Get Plugins Auto Update
+    //
+    //Future<Object> getPluginsAutoUpdateApiDashboardPluginsAutoUpdateGet() async
+    test('test getPluginsAutoUpdateApiDashboardPluginsAutoUpdateGet', () async {
+      // TODO
+    });
 
     // Get Plugins Catalog
     //
@@ -1027,9 +1141,9 @@ void main() {
 
     // Get Profiles Projects Tree
     //
-    // Project tree for every profile at once, for the all-profiles sidebar.  ``projects.tree`` over JSON-RPC answers for the backend's own profile only; this runs the same builder once per profile against its ``state.db``, scoping the other inputs (projects.db, repo-scan policy, junk filters) through the home override. Discovery is off: a repo with zero sessions is the same repo in every profile (the disk scan would multiply empty lanes by the profile count), and discovery is the one part of the builder that writes (policy reconciliation), which a read-only fan-out must not do.
+    // Project tree for every profile at once, for the all-profiles sidebar.  ``projects.tree`` over JSON-RPC answers for the backend's own profile only; this runs the same builder once per profile against its ``state.db``, scoping the other inputs (projects.db, repo-scan policy, junk filters) through the home override. Discovery is off: a repo with zero sessions is the same repo in every profile (the disk scan would multiply empty lanes by the profile count), and discovery is the one part of the builder that writes (policy reconciliation), which a read-only fan-out must not do.  ``profile`` limits the scan to that one profile: a native grant may read only its own, so the Desktop merges one such read per profile by each project's ``mergeKey``.
     //
-    //Future<Object> getProfilesProjectsTreeApiProfilesProjectsTreeGet({ int previewLimit, int sessionLimit }) async
+    //Future<Object> getProfilesProjectsTreeApiProfilesProjectsTreeGet({ int previewLimit, int sessionLimit, String profile }) async
     test('test getProfilesProjectsTreeApiProfilesProjectsTreeGet', () async {
       // TODO
     });
@@ -1066,6 +1180,22 @@ void main() {
         // TODO
       },
     );
+
+    // Get Relay Link State
+    //
+    //Future<Object> getRelayLinkStateApiMessagingRelayLinkCodeGet(String code) async
+    test('test getRelayLinkStateApiMessagingRelayLinkCodeGet', () async {
+      // TODO
+    });
+
+    // Get Relay Links
+    //
+    // Accounts linked to this instance per shared-bot platform, and each bot's DM link.
+    //
+    //Future<Object> getRelayLinksApiMessagingRelayGet() async
+    test('test getRelayLinksApiMessagingRelayGet', () async {
+      // TODO
+    });
 
     // Get Run Endpoint
     //
@@ -1114,6 +1244,16 @@ void main() {
     //Future<Object> getSessionMessagesAroundApiSessionsSessionIdMessagesAroundGet(String sessionId, int rowId, { String profile, int limit }) async
     test(
       'test getSessionMessagesAroundApiSessionsSessionIdMessagesAroundGet',
+      () async {
+        // TODO
+      },
+    );
+
+    // Get Session Mutation Snapshot
+    //
+    //Future<Object> getSessionMutationSnapshotApiSessionsSessionIdMutationSnapshotGet(String sessionId, { String profile }) async
+    test(
+      'test getSessionMutationSnapshotApiSessionsSessionIdMutationSnapshotGet',
       () async {
         // TODO
       },
@@ -1187,7 +1327,7 @@ void main() {
 
     // Get Status
     //
-    // Public machine-level liveness probe (``PUBLIC_API_PATHS``): version, gateway state, active session count and the auth-gate shape — no bodies, no session content, no secrets.  ``?profile=`` (dashboard management switcher) uses the config-only contextvar scope, NOT _profile_scope: this handler awaits the remote health probe, and _profile_scope swaps process-global skills-module attributes a concurrent request would cross-restore.
+    // Public machine-level liveness probe (``PUBLIC_API_PATHS``): version, gateway state, active session count and the auth-gate shape — no bodies, no session content, no secrets.  ``?profile=`` (dashboard management switcher) uses the config-only contextvar scope, NOT _profile_scope: this handler awaits the remote health probe, and _profile_scope holds a process-wide lock that must never be held across an await.
     //
     //Future<Object> getStatusApiStatusGet({ String profile }) async
     test('test getStatusApiStatusGet', () async {
@@ -1257,6 +1397,13 @@ void main() {
     //
     //Future<Object> getToolsetsApiToolsToolsetsGet({ String profile }) async
     test('test getToolsetsApiToolsToolsetsGet', () async {
+      // TODO
+    });
+
+    // Get Ui Preferences
+    //
+    //Future<Map<String, Object?>> getUiPreferencesApiUiPreferencesGet() async
+    test('test getUiPreferencesApiUiPreferencesGet', () async {
       // TODO
     });
 
@@ -1464,6 +1611,13 @@ void main() {
       },
     );
 
+    // Guest Document
+    //
+    //Future<Object> guestDocumentAssetsWebappGuestHtmlGet() async
+    test('test guestDocumentAssetsWebappGuestHtmlGet', () async {
+      // TODO
+    });
+
     // Import Board Endpoint
     //
     // Import a board archive as a NEW board; return the landed board.
@@ -1510,6 +1664,18 @@ void main() {
       // TODO
     });
 
+    // Install Messaging Catalog Platform
+    //
+    // Install and enable one catalog platform into the target profile, through the catalog install every surface uses (pinned commit, kill list, scan). A refusal is ``ok: false`` with the reason and the one command that installs it; the card's platforms are the ids it registered. The install clones and resolves dependencies, so it runs outside ``_profile_scope``'s process-wide lock (the installer serializes its own config writes), like the Plugins page's installs.
+    //
+    //Future<Object> installMessagingCatalogPlatformApiMessagingCatalogNameInstallPost(String name, MessagingCatalogInstall messagingCatalogInstall, { String profile }) async
+    test(
+      'test installMessagingCatalogPlatformApiMessagingCatalogNameInstallPost',
+      () async {
+        // TODO
+      },
+    );
+
     // Install Skill Hub
     //
     //Future<Object> installSkillHubApiSkillsHubInstallPost(SkillInstallRequest skillInstallRequest, { String profile }) async
@@ -1523,6 +1689,40 @@ void main() {
     //
     //Future<Object> instantiateBlueprintApiCronBlueprintsInstantiatePost(AutomationBlueprintInstantiate automationBlueprintInstantiate, { String profile }) async
     test('test instantiateBlueprintApiCronBlueprintsInstantiatePost', () async {
+      // TODO
+    });
+
+    // Issue File Ticket
+    //
+    // Ticket a browser download/media URL instead of putting the session token in it.
+    //
+    //Future<Object> issueFileTicketApiFilesTicketPost(FileTicketRequest fileTicketRequest) async
+    test('test issueFileTicketApiFilesTicketPost', () async {
+      // TODO
+    });
+
+    // Issue Socket Ticket
+    //
+    // The browser's one-use ticket for one dial of *socket* on this same origin: ``gateway`` for ``/api/ws`` (also offered as the ``hermes-gateway-ticket.`` subprotocol), ``host-terminal`` for ``/api/host-terminal``, ``speak-stream`` and ``transcribe-stream`` for ``/api/audio/<name>``. The upgrade gate (``web_server_chat._consume_ws_ticket``) redeems it as this caller's login; it opens that socket and nothing else, so the browser mints one per dial. Minted locally: the server that serves this page runs the socket's sessions. A ``gateway`` ticket minted with *profile* names it: that socket answers a request that names no profile for *profile*, as a native ticket does (``chat_ws.gateway_ws``), never for the gateway's launch profile.
+    //
+    //Future<Object> issueSocketTicketApiWebappSocketTicketPost({ String socket, String profile }) async
+    test('test issueSocketTicketApiWebappSocketTicketPost', () async {
+      // TODO
+    });
+
+    // Issue Window Ticket
+    //
+    //Future<Object> issueWindowTicketApiWebappWindowTicketPost() async
+    test('test issueWindowTicketApiWebappWindowTicketPost', () async {
+      // TODO
+    });
+
+    // Launch Page
+    //
+    // Where the server's own browser-open lands: spends the one-use launch ticket from the fragment (never sent to the server), keeps the credential it receives in this tab's sessionStorage and enters the Webapp at an address that carries neither.
+    //
+    //Future<Object> launchPageWebappLaunchGet() async
+    test('test launchPageWebappLaunchGet', () async {
       // TODO
     });
 
@@ -1550,6 +1750,22 @@ void main() {
     //
     //Future<Object> listCheckpointsApiOpsCheckpointsGet({ String profile }) async
     test('test listCheckpointsApiOpsCheckpointsGet', () async {
+      // TODO
+    });
+
+    // List Cloud Agents
+    //
+    // The signed-in Nous account's Hermes Cloud agents, for a client with no portal session of its own (the Webapp's browser tab): ``hermes_cli.cloud_agents``.
+    //
+    //Future<Object> listCloudAgentsApiCloudAgentsGet({ String org, String profile }) async
+    test('test listCloudAgentsApiCloudAgentsGet', () async {
+      // TODO
+    });
+
+    // List Connections
+    //
+    //Future<Map<String, Object?>> listConnectionsApiGatewayConnectionsGet() async
+    test('test listConnectionsApiGatewayConnectionsGet', () async {
       // TODO
     });
 
@@ -1589,6 +1805,13 @@ void main() {
     //
     //Future<Object> listCustomEndpointsApiProvidersCustomEndpointsGet({ String profile }) async
     test('test listCustomEndpointsApiProvidersCustomEndpointsGet', () async {
+      // TODO
+    });
+
+    // List Desktop Plugins
+    //
+    //Future<Map<String, Object?>> listDesktopPluginsApiDesktopPluginsListGet(String path) async
+    test('test listDesktopPluginsApiDesktopPluginsListGet', () async {
       // TODO
     });
 
@@ -1680,6 +1903,15 @@ void main() {
     //
     //Future<Object> listProfilesEndpointApiProfilesGet() async
     test('test listProfilesEndpointApiProfilesGet', () async {
+      // TODO
+    });
+
+    // List Skill Hub Updates
+    //
+    // Hub-installed skills with an upstream update, scoped to ``profile`` (the ``hermes skills check`` pass; fetches from each skill's recorded source).
+    //
+    //Future<Object> listSkillHubUpdatesApiSkillsHubUpdatesGet({ String profile }) async
+    test('test listSkillHubUpdatesApiSkillsHubUpdatesGet', () async {
       // TODO
     });
 
@@ -1879,6 +2111,15 @@ void main() {
       // TODO
     });
 
+    // Lock Skill
+    //
+    // Lock/unlock a skill against AGENT edits (same record as ``hermes curator lock``). The user's own edits (this dashboard's editor, their editor) stay allowed.
+    //
+    //Future<Object> lockSkillApiSkillsLockPut(SkillLock skillLock, { String profile }) async
+    test('test lockSkillApiSkillsLockPut', () async {
+      // TODO
+    });
+
     // Login Page
     //
     //Future<Object> loginPageLoginGet() async
@@ -1921,6 +2162,64 @@ void main() {
       // TODO
     });
 
+    // Nous Handoff Status
+    //
+    // The profile's latest free-tier handoff (``guest_handoff.wire_status``). Token-protected. A long-poll: given *since* (the ``updated_at`` the caller already shows) and *wait*, it answers once the record changes. The keepalive retries a move in the background; this only reads.
+    //
+    //Future<Object> nousHandoffStatusApiProvidersOauthNousHandoffGet({ String profile, String since, num wait }) async
+    test('test nousHandoffStatusApiProvidersOauthNousHandoffGet', () async {
+      // TODO
+    });
+
+    // Oauth Callback
+    //
+    // The loopback redirect the remote sends the browser to. Answers a page only: the tokens stay on this server.
+    //
+    //Future<Object> oauthCallbackWebappGatewayConnectionsOauthCallbackGet({ String code, String state, String error, String errorDescription }) async
+    test(
+      'test oauthCallbackWebappGatewayConnectionsOauthCallbackGet',
+      () async {
+        // TODO
+      },
+    );
+
+    // Oauth Complete
+    //
+    //Future<Map<String, Object?>> oauthCompleteApiGatewayConnectionsConnectionIdOauthCompletePost(String connectionId, Map<String, Object> requestBody) async
+    test(
+      'test oauthCompleteApiGatewayConnectionsConnectionIdOauthCompletePost',
+      () async {
+        // TODO
+      },
+    );
+
+    // Oauth Sign Out
+    //
+    //Future<Map<String, Object?>> oauthSignOutApiGatewayConnectionsConnectionIdOauthDelete(String connectionId) async
+    test(
+      'test oauthSignOutApiGatewayConnectionsConnectionIdOauthDelete',
+      () async {
+        // TODO
+      },
+    );
+
+    // Oauth Start
+    //
+    //Future<Map<String, Object?>> oauthStartApiGatewayConnectionsConnectionIdOauthStartPost(String connectionId, { Map<String, Object?> requestBody }) async
+    test(
+      'test oauthStartApiGatewayConnectionsConnectionIdOauthStartPost',
+      () async {
+        // TODO
+      },
+    );
+
+    // Oauth Status
+    //
+    //Future<Map<String, Object?>> oauthStatusApiGatewayConnectionsConnectionIdOauthGet(String connectionId) async
+    test('test oauthStatusApiGatewayConnectionsConnectionIdOauthGet', () async {
+      // TODO
+    });
+
     // Open Profile Terminal Endpoint
     //
     //Future<Object> openProfileTerminalEndpointApiProfilesNameOpenTerminalPost(String name) async
@@ -1931,6 +2230,13 @@ void main() {
       },
     );
 
+    // Patch Ui Preferences
+    //
+    //Future<Map<String, Object?>> patchUiPreferencesApiUiPreferencesPatch(PreferencesPatch preferencesPatch) async
+    test('test patchUiPreferencesApiUiPreferencesPatch', () async {
+      // TODO
+    });
+
     // Pause Cron Job
     //
     //Future<Object> pauseCronJobApiCronJobsJobIdPausePost(String jobId, { String profile }) async
@@ -1940,9 +2246,9 @@ void main() {
 
     // Poll Oauth Session
     //
-    // Poll a session's status (no auth — read-only state). One endpoint serves every device-code flow: all report progress via the worker-updated ``status``.
+    // Poll a session's status (no auth — read-only state). One endpoint serves every device-code flow: all report progress via the worker-updated ``status``. With *wait* (seconds) it is a long-poll: it answers once the session leaves ``pending``.
     //
-    //Future<Object> pollOauthSessionApiProvidersOauthProviderIdPollSessionIdGet(String providerId, String sessionId, { String profile }) async
+    //Future<Object> pollOauthSessionApiProvidersOauthProviderIdPollSessionIdGet(String providerId, String sessionId, { String profile, num wait }) async
     test(
       'test pollOauthSessionApiProvidersOauthProviderIdPollSessionIdGet',
       () async {
@@ -2002,6 +2308,18 @@ void main() {
       },
     );
 
+    // Post Agent Plugins Update All
+    //
+    // Update every plugin with an update, unattended: a widened pin or a git update's caution scan comes back ``needs_review`` (nothing changed) for the plugin's own Update action to walk.
+    //
+    //Future<Object> postAgentPluginsUpdateAllApiDashboardAgentPluginsUpdateAllPost() async
+    test(
+      'test postAgentPluginsUpdateAllApiDashboardAgentPluginsUpdateAllPost',
+      () async {
+        // TODO
+      },
+    );
+
     // Post Health Retirement
     //
     //Future<Object> postHealthRetirementApiHealthRetirementPost() async
@@ -2025,8 +2343,22 @@ void main() {
     //
     // The PR each of these sessions opened, recovered from its own transcript: a session that starts in the main checkout and works in a worktree has no branch of its own, so its PR is invisible to the branch join — but ``gh pr create`` ran in the conversation (see ``_pr_url_from_tool_output``). Read-only across every profile.
     //
-    //Future<Object> postProfilesSessionsPullRequestsApiProfilesSessionsPullRequestsPost(SessionPrScanBody sessionPrScanBody) async
+    //Future<Object> postProfilesSessionsPullRequestsApiProfilesSessionsPullRequestsPost(SessionPrScanBody sessionPrScanBody, { String profile }) async
     test('test postProfilesSessionsPullRequestsApiProfilesSessionsPullRequestsPost', () async {
+      // TODO
+    });
+
+    // Preview Document
+    //
+    //Future<Object> previewDocumentAssetsWebappPreviewHtmlGet() async
+    test('test previewDocumentAssetsWebappPreviewHtmlGet', () async {
+      // TODO
+    });
+
+    // Preview Loader
+    //
+    //Future<Object> previewLoaderAssetsWebappPreviewJsGet() async
+    test('test previewLoaderAssetsWebappPreviewJsGet', () async {
       // TODO
     });
 
@@ -2073,10 +2405,33 @@ void main() {
       // TODO
     });
 
+    // Put Plugins Auto Update
+    //
+    //Future<Object> putPluginsAutoUpdateApiDashboardPluginsAutoUpdatePut(PluginAutoUpdateBody pluginAutoUpdateBody) async
+    test('test putPluginsAutoUpdateApiDashboardPluginsAutoUpdatePut', () async {
+      // TODO
+    });
+
     // Put Shared Metrics Consent
     //
     //Future<Object> putSharedMetricsConsentApiSharedMetricsConsentPut(ConsentAnswer consentAnswer, { String profile }) async
     test('test putSharedMetricsConsentApiSharedMetricsConsentPut', () async {
+      // TODO
+    });
+
+    // Read Dashboard Backup Chunk
+    //
+    // One base64 slice of a backup this dashboard wrote.
+    //
+    //Future<Object> readDashboardBackupChunkApiOpsBackupChunkGet(String archive, { int offset, int length, String profile }) async
+    test('test readDashboardBackupChunkApiOpsBackupChunkGet', () async {
+      // TODO
+    });
+
+    // Read Desktop Plugin File
+    //
+    //Future<Map<String, Object?>> readDesktopPluginFileApiDesktopPluginsReadGet(String path) async
+    test('test readDesktopPluginFileApiDesktopPluginsReadGet', () async {
       // TODO
     });
 
@@ -2121,11 +2476,89 @@ void main() {
       },
     );
 
+    // Reconcile Desktop Plugins
+    //
+    // Electron's ``reconcileDesktopPluginsReport``: re-run the copy after an install, update or removal, and name each package whose desktop half it refused and no later profile published, so the install tab does not report it as installed.
+    //
+    //Future<Map<String, Object?>> reconcileDesktopPluginsApiDesktopPluginsReconcilePost() async
+    test(
+      'test reconcileDesktopPluginsApiDesktopPluginsReconcilePost',
+      () async {
+        // TODO
+      },
+    );
+
+    // Redeem Window Ticket
+    //
+    //Future<Object> redeemWindowTicketWebappWindowSessionPost() async
+    test('test redeemWindowTicketWebappWindowSessionPost', () async {
+      // TODO
+    });
+
+    // Relay Http
+    //
+    //Future<Object> relayHttpApiRelayConnectionIdPathHead(String connectionId, String path) async
+    test('test relayHttpApiRelayConnectionIdPathHead', () async {
+      // TODO
+    });
+
+    // Relay Http
+    //
+    //Future<Object> relayHttpApiRelayConnectionIdPathHead_0(String connectionId, String path) async
+    test('test relayHttpApiRelayConnectionIdPathHead_0', () async {
+      // TODO
+    });
+
+    // Relay Http
+    //
+    //Future<Object> relayHttpApiRelayConnectionIdPathHead_1(String connectionId, String path) async
+    test('test relayHttpApiRelayConnectionIdPathHead_1', () async {
+      // TODO
+    });
+
+    // Relay Http
+    //
+    //Future<Object> relayHttpApiRelayConnectionIdPathHead_2(String connectionId, String path) async
+    test('test relayHttpApiRelayConnectionIdPathHead_2', () async {
+      // TODO
+    });
+
+    // Relay Http
+    //
+    //Future<Object> relayHttpApiRelayConnectionIdPathHead_3(String connectionId, String path) async
+    test('test relayHttpApiRelayConnectionIdPathHead_3', () async {
+      // TODO
+    });
+
+    // Relay Http
+    //
+    //Future<Object> relayHttpApiRelayConnectionIdPathHead_4(String connectionId, String path) async
+    test('test relayHttpApiRelayConnectionIdPathHead_4', () async {
+      // TODO
+    });
+
+    // Relay Http
+    //
+    //Future<Object> relayHttpApiRelayConnectionIdPathHead_5(String connectionId, String path) async
+    test('test relayHttpApiRelayConnectionIdPathHead_5', () async {
+      // TODO
+    });
+
     // Remove Attachment
     //
     //Future<Object> removeAttachmentApiPluginsKanbanAttachmentsAttachmentIdDelete(int attachmentId, { String board, String profile }) async
     test(
       'test removeAttachmentApiPluginsKanbanAttachmentsAttachmentIdDelete',
+      () async {
+        // TODO
+      },
+    );
+
+    // Remove Connection
+    //
+    //Future<Map<String, Object?>> removeConnectionApiGatewayConnectionsConnectionIdDelete(String connectionId) async
+    test(
+      'test removeConnectionApiGatewayConnectionsConnectionIdDelete',
       () async {
         // TODO
       },
@@ -2175,7 +2608,7 @@ void main() {
 
     // Rename Session Endpoint
     //
-    // Update ``title`` (empty clears) and/or the flags; ``pinned`` exempts from the auto-archive sweep, ``unread=False`` marks read up to now.
+    // Title and sidebar flags share one authoritative revision and receipt.
     //
     //Future<Object> renameSessionEndpointApiSessionsSessionIdPatch(String sessionId, SessionRename sessionRename) async
     test('test renameSessionEndpointApiSessionsSessionIdPatch', () async {
@@ -2191,6 +2624,15 @@ void main() {
       // TODO
     });
 
+    // Request Relay Link
+    //
+    // A one-time ``/link <code>`` for the account that sends it to the shared bot.
+    //
+    //Future<Object> requestRelayLinkApiMessagingRelayPlatformLinkPost(String platform) async
+    test('test requestRelayLinkApiMessagingRelayPlatformLinkPost', () async {
+      // TODO
+    });
+
     // Rescan
     //
     //Future<Object> rescanApiPluginsHermesAchievementsRescanPost({ String profile }) async
@@ -2200,9 +2642,9 @@ void main() {
 
     // Rescan Dashboard Plugins
     //
-    // Force re-scan of dashboard plugins.
+    // Force re-scan of the selected profile's dashboard plugins (its own cache, PLG-3).
     //
-    //Future<Object> rescanDashboardPluginsApiDashboardPluginsRescanGet() async
+    //Future<Object> rescanDashboardPluginsApiDashboardPluginsRescanGet({ String profile }) async
     test('test rescanDashboardPluginsApiDashboardPluginsRescanGet', () async {
       // TODO
     });
@@ -2223,10 +2665,28 @@ void main() {
 
     // Restart Gateway
     //
-    // Kick off a ``hermes gateway restart`` in the background.
+    // Kick off a ``hermes gateway restart --interrupt`` in the background: the user-commanded force path that supersedes a drain (D6, 19b26244046), so live sessions do not refuse it.
     //
     //Future<Object> restartGatewayApiGatewayRestartPost({ String profile }) async
     test('test restartGatewayApiGatewayRestartPost', () async {
+      // TODO
+    });
+
+    // Restart Webapp Access
+    //
+    // Apply the saved config to a gateway that has not restarted onto it yet: restart that gateway and nothing else (no Portal registration, no build, no config write).
+    //
+    //Future<Object> restartWebappAccessApiWebappAccessRestartPost({ String profile }) async
+    test('test restartWebappAccessApiWebappAccessRestartPost', () async {
+      // TODO
+    });
+
+    // Restore Transfer
+    //
+    // Restore a finished transfer upload with ``hermes import --keep-host --messaging-off``: the agent's bots arrive switched off, so the computer it came from keeps answering.
+    //
+    //Future<Object> restoreTransferApiOpsTransferRestorePost({ String profile }) async
+    test('test restoreTransferApiOpsTransferRestorePost', () async {
       // TODO
     });
 
@@ -2278,7 +2738,7 @@ void main() {
 
     // Run Debug Share Endpoint
     //
-    // Upload a redacted debug report + full logs and return the paste URLs. Synchronous, unlike the other diagnostics actions: the point is the shareable URLs, returned as a structured payload the dashboard renders as copyable links.
+    // Upload the allowlisted public debug summary (no log text; full logs only via ``hermes debug share --nous``) and return the paste URL; refused (400) unless the body carries ``consent: true`` from a user confirmation. Synchronous, unlike the other diagnostics actions: the point is the shareable URLs, returned as a structured payload the dashboard renders as copyable links.
     //
     //Future<Object> runDebugShareEndpointApiOpsDebugSharePost({ String profile, DebugShareRequest debugShareRequest }) async
     test('test runDebugShareEndpointApiOpsDebugSharePost', () async {
@@ -2336,6 +2796,34 @@ void main() {
       // TODO
     });
 
+    // Save Connection
+    //
+    //Future<Map<String, Object?>> saveConnectionApiGatewayConnectionsPost(Map<String, Object?> requestBody) async
+    test('test saveConnectionApiGatewayConnectionsPost', () async {
+      // TODO
+    });
+
+    // Save Model Routes
+    //
+    // Replace ``delegation.backends.model_map`` (``options`` + ``default``) after validating every route.
+    //
+    //Future<Object> saveModelRoutesApiDelegationBackendsModelMapPut(DelegationModelMapUpdate delegationModelMapUpdate, { String profile }) async
+    test('test saveModelRoutesApiDelegationBackendsModelMapPut', () async {
+      // TODO
+    });
+
+    // Save Profile Routes
+    //
+    // Replace ``delegation.backends.profile_routes`` (``profiles`` + ``default``); every name must be an existing profile.
+    //
+    //Future<Object> saveProfileRoutesApiDelegationBackendsProfileRoutesPut(DelegationProfileRoutesUpdate delegationProfileRoutesUpdate, { String profile }) async
+    test(
+      'test saveProfileRoutesApiDelegationBackendsProfileRoutesPut',
+      () async {
+        // TODO
+      },
+    );
+
     // Save Toolset Env
     //
     // Persist API keys to ``.env`` via ``save_env_value``.  Keys are validated against the union of the category's visible-provider ``env_vars`` so this can't write arbitrary env vars; a blank value means \"leave unchanged\".
@@ -2379,9 +2867,18 @@ void main() {
       // TODO
     });
 
+    // Select Delegation Backend
+    //
+    // Persist ``delegation.backend`` through core's ``set_global_backend``: only ``default`` or a backend that can run for this profile (core fails closed on any other, refusing every subagent).
+    //
+    //Future<Object> selectDelegationBackendApiDelegationBackendPut(DelegationBackendSelect delegationBackendSelect, { String profile }) async
+    test('test selectDelegationBackendApiDelegationBackendPut', () async {
+      // TODO
+    });
+
     // Select Terminal Backend
     //
-    // Persist ``terminal.backend``.  A backend that still needs setup is allowed — the picker shows guidance instead of blocking, like the CLI.
+    // Persist ``terminal.backend``.  A backend that still needs setup is allowed — the picker shows guidance instead of blocking, like the CLI. Validated inside the target profile's scope, like the GET: plugin backends are registered per profile.
     //
     //Future<Object> selectTerminalBackendApiToolsTerminalBackendPut(TerminalBackendSelect terminalBackendSelect, { String profile }) async
     test('test selectTerminalBackendApiToolsTerminalBackendPut', () async {
@@ -2415,15 +2912,24 @@ void main() {
 
     // Serve Plugin Asset
     //
-    // Serve static assets from a dashboard plugin's ``dashboard/`` directory.  Unauthenticated on purpose: the SPA loads plugin JS via ``<script src>`` and CSS via ``<link href>``, which cannot attach an auth header. Hence the suffix allowlist — user plugins ship a ``plugin_api.py`` backend the browser never fetches, and without it anyone on the loopback port could curl a private plugin's source. Path traversal is blocked via ``resolve().is_relative_to()``; user plugins must be enabled (bundled ones not disabled) (GHSA-mcfc-hp25-cjv7).  See #46435.
+    // Serve static assets from a dashboard plugin's ``dashboard/`` directory.  Unauthenticated on purpose: the SPA loads plugin JS via ``<script src>`` and CSS via ``<link href>``, which cannot attach an auth header. Hence the suffix allowlist — user plugins ship a ``plugin_api.py`` backend the browser never fetches, and without it anyone on the loopback port could curl a private plugin's source. Path traversal is blocked via ``resolve().is_relative_to()``; user plugins must be enabled (bundled ones not disabled) (GHSA-mcfc-hp25-cjv7) in the profile whose copy these files are: a native ticket's, the ``?profile=`` the browser's plugin list used (PLG-3), else the launch profile. An unknown profile answers as an unknown plugin.  See #46435.
     //
-    //Future<Object> servePluginAssetDashboardPluginsPluginNameFilePathGet(String pluginName, String filePath) async
+    //Future<Object> servePluginAssetDashboardPluginsPluginNameFilePathGet(String pluginName, String filePath, { String profile }) async
     test(
       'test servePluginAssetDashboardPluginsPluginNameFilePathGet',
       () async {
         // TODO
       },
     );
+
+    // Serve Profile Plugin Asset
+    //
+    // ``serve_plugin_asset`` with the profile as a path segment (PLG-3): URLs relative to a stylesheet or bundle (``url(\"./icon.svg\")``, chunk imports) drop a query string but keep this prefix.
+    //
+    //Future<Object> serveProfilePluginAssetDashboardPluginsProfilePluginNameFilePathGet(String profile, String pluginName, String filePath) async
+    test('test serveProfilePluginAssetDashboardPluginsProfilePluginNameFilePathGet', () async {
+      // TODO
+    });
 
     // Serve Spa
     //
@@ -2480,6 +2986,20 @@ void main() {
       // TODO
     });
 
+    // Set Last Used
+    //
+    //Future<Map<String, Object?>> setLastUsedApiGatewayConnectionsLastUsedPost(Map<String, Object> requestBody) async
+    test('test setLastUsedApiGatewayConnectionsLastUsedPost', () async {
+      // TODO
+    });
+
+    // Set Launch Mode
+    //
+    //Future<Map<String, Object?>> setLaunchModeApiGatewayConnectionsLaunchModePost(Map<String, Object?> requestBody) async
+    test('test setLaunchModeApiGatewayConnectionsLaunchModePost', () async {
+      // TODO
+    });
+
     // Set Mcp Server Enabled
     //
     // Toggle ``enabled`` (takes effect on next session/gateway); disabled servers stay in config so they can be re-enabled without re-entry.
@@ -2526,6 +3046,16 @@ void main() {
       },
     );
 
+    // Set Primary
+    //
+    //Future<Map<String, Object?>> setPrimaryApiGatewayConnectionsConnectionIdPrimaryPost(String connectionId) async
+    test(
+      'test setPrimaryApiGatewayConnectionsConnectionIdPrimaryPost',
+      () async {
+        // TODO
+      },
+    );
+
     // Set Webhook Enabled
     //
     // Disabled routes stay on disk (re-enable later) but the gateway rejects their events with 403; it hot-reloads the file, so no restart is needed.
@@ -2562,6 +3092,30 @@ void main() {
         // TODO
       },
     );
+
+    // Ssh Connect
+    //
+    //Future<Map<String, Object?>> sshConnectApiGatewayConnectionsConnectionIdSshPost(String connectionId) async
+    test('test sshConnectApiGatewayConnectionsConnectionIdSshPost', () async {
+      // TODO
+    });
+
+    // Ssh Disconnect
+    //
+    //Future<Map<String, Object?>> sshDisconnectApiGatewayConnectionsConnectionIdSshDelete(String connectionId) async
+    test(
+      'test sshDisconnectApiGatewayConnectionsConnectionIdSshDelete',
+      () async {
+        // TODO
+      },
+    );
+
+    // Ssh Status
+    //
+    //Future<Map<String, Object?>> sshStatusApiGatewayConnectionsConnectionIdSshGet(String connectionId) async
+    test('test sshStatusApiGatewayConnectionsConnectionIdSshGet', () async {
+      // TODO
+    });
 
     // Start Gateway
     //
@@ -2601,9 +3155,16 @@ void main() {
       },
     );
 
+    // Start Webapp Access
+    //
+    //Future<Object> startWebappAccessApiWebappAccessStartPost(StartBody startBody, { String profile }) async
+    test('test startWebappAccessApiWebappAccessStartPost', () async {
+      // TODO
+    });
+
     // Start Whatsapp Onboarding
     //
-    //Future<Object> startWhatsappOnboardingApiMessagingWhatsappOnboardingStartPost(WhatsAppOnboardingStart whatsAppOnboardingStart) async
+    //Future<Object> startWhatsappOnboardingApiMessagingWhatsappOnboardingStartPost(WhatsAppOnboardingStart whatsAppOnboardingStart, { String profile }) async
     test(
       'test startWhatsappOnboardingApiMessagingWhatsappOnboardingStartPost',
       () async {
@@ -2613,32 +3174,39 @@ void main() {
 
     // Stop Gateway
     //
-    //Future<Object> stopGatewayApiGatewayStopPost({ String profile }) async
+    //Future<Object> stopGatewayApiGatewayStopPost({ String profile, bool interrupt }) async
     test('test stopGatewayApiGatewayStopPost', () async {
+      // TODO
+    });
+
+    // Stop Webapp Access
+    //
+    //Future<Object> stopWebappAccessApiWebappAccessStopPost({ String profile }) async
+    test('test stopWebappAccessApiWebappAccessStopPost', () async {
       // TODO
     });
 
     // Stream Managed File
     //
-    // Stream managed audio/video inline with HTTP Range support — Electron's media pipeline may reject an attachment response as an ``<audio>``/ ``<video>`` source. Same auth, size cap, sensitive guard and MIME detection as download.
+    // Stream managed audio/video inline with HTTP Range support — Electron's media pipeline may reject an attachment response as an ``<audio>``/ ``<video>`` source. Browser media elements authenticate with a reusable path-bound ``?ticket=``; the session token is never accepted in this URL. No size cap (Range-served); sensitive guard and MIME detection as download. A ``session_id`` resolves ``/workspace`` in that session's own sandbox, as the ticket route does. An SSH profile's clip streams from its SSH machine (``_remote_fs_backend``, the rule download uses), one Range at a time. Every request checks its ``session_id`` first, a ticketed one included.
     //
-    //Future<Object> streamManagedFileApiFilesStreamGet(String path) async
+    //Future<Object> streamManagedFileApiFilesStreamGet(String path, { String profile, String sessionId }) async
     test('test streamManagedFileApiFilesStreamGet', () async {
       // TODO
     });
 
     // Stream Managed File
     //
-    // Stream managed audio/video inline with HTTP Range support — Electron's media pipeline may reject an attachment response as an ``<audio>``/ ``<video>`` source. Same auth, size cap, sensitive guard and MIME detection as download.
+    // Stream managed audio/video inline with HTTP Range support — Electron's media pipeline may reject an attachment response as an ``<audio>``/ ``<video>`` source. Browser media elements authenticate with a reusable path-bound ``?ticket=``; the session token is never accepted in this URL. No size cap (Range-served); sensitive guard and MIME detection as download. A ``session_id`` resolves ``/workspace`` in that session's own sandbox, as the ticket route does. An SSH profile's clip streams from its SSH machine (``_remote_fs_backend``, the rule download uses), one Range at a time. Every request checks its ``session_id`` first, a ticketed one included.
     //
-    //Future<Object> streamManagedFileApiFilesStreamHead(String path) async
+    //Future<Object> streamManagedFileApiFilesStreamHead(String path, { String profile, String sessionId }) async
     test('test streamManagedFileApiFilesStreamHead', () async {
       // TODO
     });
 
     // Stt Lease
     //
-    // Desktop voice-input sessions as STT warm-up / release signals.  ``active: true`` registers a lease and pre-loads the configured local STT model (first-use download + load) so the transcription request doesn't pay the cold cost inside its timeout; ``active: false`` drops the lease. The model stays resident after the last release — it is shared with the gateway/CLI surfaces in this process, and ``stt.local.unload_after_idle_seconds`` still governs eviction. Blocking work runs off the event loop. Warm-up failures are reported in the body, never as an HTTP error — recording must start even when preload fails.
+    // Desktop voice-input sessions as STT warm-up signals.  ``active: true`` pre-loads the configured local STT model (first-use download + load) so the transcription request doesn't pay the cold cost inside its timeout; ``active: false`` is acknowledged and does nothing. The model stays resident: it is shared with the gateway/CLI surfaces in this process, and ``stt.local.unload_after_idle_seconds`` governs eviction. Blocking work runs off the event loop. Warm-up failures are reported in the body, never as an HTTP error — recording must start even when preload fails.
     //
     //Future<Object> sttLeaseApiAudioSttLeasePost(STTLeaseRequest sTTLeaseRequest, { String profile }) async
     test('test sttLeaseApiAudioSttLeasePost', () async {
@@ -2682,6 +3250,16 @@ void main() {
     //Future<Object> terminateRunEndpointApiPluginsKanbanRunsRunIdTerminatePost(int runId, TerminateRunBody terminateRunBody, { String board, String profile }) async
     test(
       'test terminateRunEndpointApiPluginsKanbanRunsRunIdTerminatePost',
+      () async {
+        // TODO
+      },
+    );
+
+    // Test Connection
+    //
+    //Future<Map<String, Object?>> testConnectionApiGatewayConnectionsConnectionIdTestPost(String connectionId) async
+    test(
+      'test testConnectionApiGatewayConnectionsConnectionIdTestPost',
       () async {
         // TODO
       },
@@ -2749,6 +3327,13 @@ void main() {
     //
     //Future<Object> uninstallSkillHubApiSkillsHubUninstallPost(SkillUninstallRequest skillUninstallRequest, { String profile }) async
     test('test uninstallSkillHubApiSkillsHubUninstallPost', () async {
+      // TODO
+    });
+
+    // Unlink Relay Account
+    //
+    //Future<Object> unlinkRelayAccountApiMessagingRelayPlatformAccountsPlatformUserIdDelete(String platform, String platformUserId) async
+    test('test unlinkRelayAccountApiMessagingRelayPlatformAccountsPlatformUserIdDelete', () async {
       // TODO
     });
 
@@ -2883,6 +3468,15 @@ void main() {
       // TODO
     });
 
+    // Upload Chat File
+    //
+    // Stage one user-selected browser file under the active Hermes profile.  The client never chooses a server path. A unique 0600 file under ``$HERMES_HOME/uploads`` is returned for the existing ``file.attach`` flow.
+    //
+    //Future<Object> uploadChatFileApiChatFileUploadPost(MultipartFile file, { String profile }) async
+    test('test uploadChatFileApiChatFileUploadPost', () async {
+      // TODO
+    });
+
     // Upload Chat Image
     //
     // Persist a browser clipboard image where the embedded TUI can read it.  Browser clipboard bytes aren't visible to the server-side clipboard, so the /chat page uploads them here and drives the TUI's ``/image <path>`` with the returned gateway-visible path under ``HERMES_HOME/images/`` (the same dir ``clipboard.paste`` / ``image.attach`` use).
@@ -2947,6 +3541,15 @@ void main() {
     //
     //Future<Object> validateProviderCredentialApiProvidersValidatePost(EnvVarUpdate envVarUpdate) async
     test('test validateProviderCredentialApiProvidersValidatePost', () async {
+      // TODO
+    });
+
+    // Webapp Access Status
+    //
+    // ``restart_failure``: the newest restart of this gateway exited without replacing it, and why; the pane waiting on that restart stops and says so instead of timing out. ``start_progress``: the Start for this gateway (``step``, ``started_at`` in epoch seconds) from its request's arrival until a gateway serves the config it wrote (or its restart failed), else None. The pane polls this, so the status (a control-socket round trip) runs outside the skills lock, as in ``_restart``.
+    //
+    //Future<Object> webappAccessStatusApiWebappAccessStatusGet({ String profile }) async
+    test('test webappAccessStatusApiWebappAccessStatusGet', () async {
       // TODO
     });
   });

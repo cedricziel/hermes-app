@@ -22,5 +22,10 @@ void main() {
     test('to test the property `profile`', () async {
       // TODO
     });
+
+    // bool resetSession (default value: false)
+    test('to test the property `resetSession`', () async {
+      // TODO
+    });
   });
 }
