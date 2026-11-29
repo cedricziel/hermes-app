@@ -48,11 +48,11 @@ void main() {
 
   test('creates a task and hands back the dispatcher warning', () async {
     server.on('POST', '/api/plugins/kanban/tasks', {
-      'task': {'id': 't9'},
+      'task': {'id': 't9', 'status': 'triage'},
       'warning': 'No dispatcher is running',
     });
 
-    final warning = await repository.createTask(
+    final result = await repository.createTask(
       title: 'Add dark mode',
       assignee: 'coder',
       priority: 2,
@@ -60,7 +60,9 @@ void main() {
       board: 'ops',
     );
 
-    expect(warning, 'No dispatcher is running');
+    expect(result.taskId, 't9');
+    expect(result.status, 'triage');
+    expect(result.warning, 'No dispatcher is running');
     final request = server
         .requestsTo('POST', '/api/plugins/kanban/tasks')
         .single;
@@ -68,6 +70,34 @@ void main() {
     expect(jsonBody(request), containsPair('title', 'Add dark mode'));
     expect(jsonBody(request), containsPair('triage', true));
     expect(jsonBody(request), containsPair('priority', 2));
+  });
+
+  test('sends the workspace, skills, parent and goal mode', () async {
+    server.on('POST', '/api/plugins/kanban/tasks', {
+      'task': {'id': 't9', 'status': 'ready'},
+    });
+
+    await repository.createTask(
+      title: 'Ship the docs',
+      workspaceKind: 'worktree',
+      workspacePath: '/srv/app',
+      skills: ['docs', 'release'],
+      parents: ['t0'],
+      goalMode: true,
+    );
+    await repository.createTask(title: 'Plain');
+
+    final bodies = [
+      for (final r in server.requestsTo('POST', '/api/plugins/kanban/tasks'))
+        jsonBody(r) as Map,
+    ];
+    expect(bodies[0], containsPair('workspace_kind', 'worktree'));
+    expect(bodies[0], containsPair('workspace_path', '/srv/app'));
+    expect(bodies[0], containsPair('skills', ['docs', 'release']));
+    expect(bodies[0], containsPair('parents', ['t0']));
+    expect(bodies[0], containsPair('goal_mode', true));
+    expect(bodies[1].containsKey('skills'), isFalse);
+    expect(bodies[1].containsKey('workspace_kind'), isFalse);
   });
 
   test('creates a task on a chosen model and effort', () async {

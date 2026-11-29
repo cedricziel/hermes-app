@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hermes_app/src/kanban/kanban_create_screen.dart';
+import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 
@@ -10,6 +11,17 @@ import 'support/fake_hermes_server.dart';
 
 void main() {
   late FakeHermesServer server;
+
+  /// The form is a lazily built list, so a row has to be scrolled to before it
+  /// exists.
+  Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
 
   setUp(() {
     server = FakeHermesServer()
@@ -21,7 +33,13 @@ void main() {
       });
   });
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    String? initialStatus,
+    List<KanbanParentOption> parentOptions = const [],
+    String defaultWorkspaceKind = 'scratch',
+    String? defaultWorkdir,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildHermesLightTheme(),
@@ -33,6 +51,10 @@ void main() {
                   builder: (_) => KanbanCreateScreen(
                     repository: KanbanRepository(server.client()),
                     tenant: 'acme',
+                    initialStatus: initialStatus,
+                    parentOptions: parentOptions,
+                    defaultWorkspaceKind: defaultWorkspaceKind,
+                    defaultWorkdir: defaultWorkdir,
                   ),
                 ),
               ),
@@ -66,6 +88,8 @@ void main() {
     expect(body['priority'], 2);
     expect(body['triage'], true);
     expect(body['tenant'], 'acme');
+    expect(body['workspace_kind'], 'scratch');
+    expect(body['goal_mode'], false);
     expect(find.text('New task'), findsNothing);
   });
 
@@ -179,6 +203,174 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(server.requestsTo('POST', '/api/plugins/kanban/estimate'), isEmpty);
+  });
+
+  group('workspace, skills, parent and goal mode', () {
+    Future<void> create(WidgetTester tester) async {
+      final title = find.widgetWithText(TextField, 'Title');
+      if (title.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          title,
+          -200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(title, 'Task');
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+    }
+
+    Map sentBody() =>
+        jsonBody(server.requestsTo('POST', '/api/plugins/kanban/tasks').single)
+            as Map;
+
+    testWidgets('sends the board workspace, a path, skills, a parent and '
+        'goal mode', (tester) async {
+      server.on('POST', '/api/plugins/kanban/tasks', {
+        'task': {'id': 't9', 'status': 'triage'},
+      });
+      await pump(
+        tester,
+        parentOptions: const [
+          KanbanParentOption(id: 't0', title: 'Write the spec'),
+        ],
+        defaultWorkspaceKind: 'worktree',
+        defaultWorkdir: '/srv/app',
+      );
+
+      await scrollTo(tester, find.text('Workspace'));
+      expect(find.text('Git worktree'), findsOneWidget);
+      await scrollTo(tester, find.text('The board’s folder is /srv/app.'));
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Workspace path'),
+        '/srv/other',
+      );
+      await scrollTo(tester, find.text('Skills'));
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Skills'),
+        'docs, release, ',
+      );
+      await scrollTo(tester, find.text('Parent task'));
+      await tester.tap(find.text('Parent task'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Write the spec'),
+      );
+      await tester.pumpAndSettle();
+      final goal = find.byKey(const Key('kanban-create-goal-mode'));
+      await scrollTo(tester, goal);
+      await tester.tap(
+        find.descendant(of: goal, matching: find.byType(Switch)),
+      );
+      await tester.pumpAndSettle();
+      await create(tester);
+
+      final body = sentBody();
+      expect(body, containsPair('workspace_kind', 'worktree'));
+      expect(body, containsPair('workspace_path', '/srv/other'));
+      expect(body, containsPair('skills', ['docs', 'release']));
+      expect(body, containsPair('parents', ['t0']));
+      expect(body, containsPair('goal_mode', true));
+    });
+
+    testWidgets('warns that a temporary workspace is deleted', (tester) async {
+      await pump(tester);
+
+      await scrollTo(
+        tester,
+        find.text(
+          'This workspace and any files left in it are deleted when the '
+          'task completes.',
+        ),
+      );
+      expect(
+        find.text(
+          'This workspace and any files left in it are deleted when the '
+          'task completes.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Workspace path'), findsNothing);
+    });
+
+    testWidgets('a lane form hides the start choice and moves the card', (
+      tester,
+    ) async {
+      server
+        ..on('POST', '/api/plugins/kanban/tasks', {
+          'task': {'id': 't9', 'status': 'ready'},
+        })
+        ..on('PATCH', '/api/plugins/kanban/tasks/t9', {'ok': true});
+      await pump(tester, initialStatus: 'todo');
+
+      expect(find.text('New task in Todo'), findsOneWidget);
+      expect(find.text('Start as'), findsNothing);
+      await create(tester);
+
+      expect(sentBody(), containsPair('triage', false));
+      final patch = jsonBody(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t9').single,
+      ) as Map;
+      expect(patch, containsPair('status', 'todo'));
+      expect(find.text('New task in Todo'), findsNothing);
+    });
+
+    testWidgets('a task the plugin already put in the lane is not moved', (
+      tester,
+    ) async {
+      server.on('POST', '/api/plugins/kanban/tasks', {
+        'task': {'id': 't9', 'status': 'todo'},
+      });
+      await pump(tester, initialStatus: 'todo');
+      await create(tester);
+
+      expect(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t9'),
+        isEmpty,
+      );
+    });
+
+    testWidgets('a Todo start moves a card the plugin created Ready', (
+      tester,
+    ) async {
+      server
+        ..on('POST', '/api/plugins/kanban/tasks', {
+          'task': {'id': 't9', 'status': 'ready'},
+        })
+        ..on('PATCH', '/api/plugins/kanban/tasks/t9', {'ok': true});
+      await pump(tester);
+
+      await scrollTo(tester, find.text('Todo'));
+      await tester.tap(find.text('Todo'));
+      await tester.pumpAndSettle();
+      await create(tester);
+
+      expect(sentBody(), containsPair('triage', false));
+      expect(
+        jsonBody(
+          server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t9').single,
+        ),
+        containsPair('status', 'todo'),
+      );
+    });
+
+    testWidgets('says why a card stayed when the move is refused', (
+      tester,
+    ) async {
+      server
+        ..on('POST', '/api/plugins/kanban/tasks', {
+          'task': {'id': 't9', 'status': 'todo'},
+        })
+        ..on('PATCH', '/api/plugins/kanban/tasks/t9', {
+          'detail': 'unsatisfied parent dependencies',
+        }, status: 409);
+      await pump(tester, initialStatus: 'ready');
+      await create(tester);
+
+      expect(find.text('New task in Ready'), findsNothing);
+      expect(find.text('unsatisfied parent dependencies'), findsOneWidget);
+    });
   });
 
   group('model', () {

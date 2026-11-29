@@ -114,7 +114,7 @@ void main() {
     serveTasks();
     await pumpBoard(tester, size: const Size(1400, 900));
 
-    await tester.enterText(find.byType(TextField), 'docs');
+    await tester.enterText(find.byType(TextField).first, 'docs');
     await tester.pumpAndSettle();
 
     expect(find.text('Write docs'), findsOneWidget);
@@ -451,6 +451,131 @@ void main() {
     );
     // The bar never settles; take the board down before the test ends.
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('wide columns offer adding a card except where the workflow '
+      'owns it', (tester) async {
+    serveTasks();
+    await pumpBoard(tester, size: const Size(2400, 900));
+
+    for (final status in ['triage', 'todo', 'ready', 'blocked', 'done']) {
+      expect(
+        find.byKey(Key('kanban-add-$status')),
+        findsOneWidget,
+        reason: status,
+      );
+    }
+    for (final status in ['scheduled', 'running', 'review']) {
+      expect(
+        find.byKey(Key('kanban-add-$status')),
+        findsNothing,
+        reason: status,
+      );
+    }
+  });
+
+  testWidgets('the column add opens the form in that column and lands the '
+      'card there', (tester) async {
+    serveTasks();
+    server
+      ..on('POST', '/api/plugins/kanban/tasks', {
+        'task': {'id': 't9', 'status': 'ready'},
+      })
+      ..on('PATCH', '/api/plugins/kanban/tasks/t9', {'ok': true});
+    await pumpBoard(tester, size: const Size(1200, 900));
+
+    await tester.tap(find.byKey(const Key('kanban-add-todo')));
+    await tester.pumpAndSettle();
+    expect(find.text('New task in Todo'), findsOneWidget);
+    expect(find.text('Start as'), findsNothing);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Title'),
+      'Draft the changelog',
+    );
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    expect(
+      jsonBody(server.requestsTo('POST', '/api/plugins/kanban/tasks').single),
+      allOf(
+        containsPair('title', 'Draft the changelog'),
+        containsPair('triage', false),
+      ),
+    );
+    expect(
+      jsonBody(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t9').single,
+      ),
+      containsPair('status', 'todo'),
+    );
+  });
+
+  testWidgets('the add row under a column creates a card in that column', (
+    tester,
+  ) async {
+    serveTasks();
+    server
+      ..on('POST', '/api/plugins/kanban/tasks', {
+        'task': {'id': 't9', 'status': 'ready'},
+      })
+      ..on('PATCH', '/api/plugins/kanban/tasks/t9', {'ok': true});
+    await pumpBoard(tester, size: const Size(1200, 900));
+
+    final row = find.byKey(const Key('kanban-quick-add-todo'));
+    final field = find.descendant(of: row, matching: find.byType(TextField));
+    await tester.enterText(field, 'Update the docs');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(
+      jsonBody(server.requestsTo('POST', '/api/plugins/kanban/tasks').single),
+      allOf(
+        containsPair('title', 'Update the docs'),
+        containsPair('triage', false),
+        containsPair('workspace_kind', 'scratch'),
+      ),
+    );
+    expect(
+      jsonBody(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t9').single,
+      ),
+      containsPair('status', 'todo'),
+    );
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+  });
+
+  testWidgets('a refused add keeps the title and says why', (tester) async {
+    serveTasks();
+    server.on('POST', '/api/plugins/kanban/tasks', {
+      'detail': 'title too long',
+    }, status: 400);
+    await pumpBoard(tester, size: const Size(1200, 900));
+
+    final row = find.byKey(const Key('kanban-quick-add-todo'));
+    final field = find.descendant(of: row, matching: find.byType(TextField));
+    await tester.enterText(field, 'Update the docs');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(find.text('title too long'), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, 'Update the docs');
+  });
+
+  testWidgets('a phone offers the add row for the shown status only', (
+    tester,
+  ) async {
+    serveTasks();
+    await pumpBoard(tester, size: const Size(400, 800));
+
+    expect(find.byKey(const Key('kanban-quick-add-running')), findsNothing);
+
+    await tester.ensureVisible(find.text('Todo 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Todo 1'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('kanban-quick-add-todo')), findsOneWidget);
   });
 
   testWidgets('New task opens the create form', (tester) async {

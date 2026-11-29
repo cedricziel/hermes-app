@@ -54,19 +54,28 @@ Map<String, Object?> kanbanBoardBody(
 };
 
 Map<String, Object?> kanbanBoardsBody(
-  List<({String slug, String name, int total, bool current})> boards,
-) => {
-  'boards': [
-    for (final b in boards)
-      {
-        'slug': b.slug,
-        'name': b.name,
-        'total': b.total,
-        'is_current': b.current,
-      },
-  ],
-  'current': boards.where((b) => b.current).firstOrNull?.slug,
-};
+  List<({String slug, String name, int total, bool current})> boards, {
+  Map<String, ({String kind, String? workdir})> workspaceDefaults = const {},
+}) {
+  Map<String, Object?> row(
+    ({String slug, String name, int total, bool current}) b,
+  ) {
+    final defaults = workspaceDefaults[b.slug];
+    return {
+      'slug': b.slug,
+      'name': b.name,
+      'total': b.total,
+      'is_current': b.current,
+      if (defaults != null) 'default_workspace_kind': defaults.kind,
+      'default_workdir': ?defaults?.workdir,
+    };
+  }
+
+  return {
+    'boards': [for (final b in boards) row(b)],
+    'current': boards.where((b) => b.current).firstOrNull?.slug,
+  };
+}
 
 /// `GET /api/plugins/kanban/tasks/{id}`.
 Map<String, Object?> kanbanTaskDetailBody(
