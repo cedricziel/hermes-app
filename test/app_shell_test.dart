@@ -3098,6 +3098,34 @@ void main() {
       // The recipient picker reads its own list; nothing here consumes it.
       expect(reads(), before);
     });
+
+    testWidgets('a refusal from Profiles does not open over Chat', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await pumpProfilesShell(tester);
+      await openInSidebar(tester, 'Profiles');
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      // Both destinations share one route, so the Profiles page stays mounted
+      // and current while Chat is in front of it.
+      await openInSidebar(tester, 'Chat');
+      post.complete((status: 400, body: {'detail': 'That name is reserved.'}));
+      await tester.pumpAndSettle();
+
+      expect(find.text('That name is reserved.'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
   });
 }
 
