@@ -411,8 +411,8 @@ class HermesChatRepository {
   /// the caller has them: since Hermes 0.23 a mutation must name the row it
   /// was written against, and is refused otherwise.
   ///
-  /// Sets the title and returns the one the dashboard stored. An empty title
-  /// clears it.
+  /// Sets the title and returns the one the dashboard stored (an empty title
+  /// clears it) with the counters its answer left for the next mutation.
   Future<({String title, SessionMutation written})> renameThread(
     String id,
     String title, {
@@ -801,9 +801,6 @@ class HermesChatRepository {
   }
 }
 
-/// The identity a session mutation carries (see [_fence]): a receipt id and
-/// the row's runtime counters, either of which is null on a server without the
-/// fence.
 /// What a committed session mutation leaves behind: the row's new runtime
 /// counters, which the next mutation must name. Nulls when the server did not
 /// send them (an older Hermes).
@@ -814,6 +811,9 @@ class SessionMutation {
   final int? generation;
 }
 
+/// The identity a session mutation carries (see [_fence]): a receipt id and
+/// the row's runtime counters, either of which is null on a server without the
+/// fence.
 class _SessionFence {
   const _SessionFence(this.requestId, this.revision, this.generation);
 

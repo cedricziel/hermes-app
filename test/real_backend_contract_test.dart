@@ -865,7 +865,10 @@ void main() {
     final renamed = 'contract check ${DateTime.now().microsecondsSinceEpoch}';
 
     try {
-      expect(await repository.renameThread(thread.id, renamed), renamed);
+      expect(
+        (await repository.renameThread(thread.id, renamed)).title,
+        renamed,
+      );
       final reloaded = await repository.loadThreads();
       expect(reloaded.firstWhere((t) => t.id == thread.id).title, renamed);
     } finally {

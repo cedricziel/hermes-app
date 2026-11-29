@@ -146,6 +146,65 @@ void main() {
     });
   });
 
+  group('the mutation fence', () {
+    test('rename and archive keep the revision their answers leave', () async {
+      server.on('PATCH', '/api/sessions/s1', {
+        'ok': true,
+        'revision': 7,
+        'execution_generation': 1,
+      });
+      thread
+        ..runtimeRevision = 6
+        ..runtimeGeneration = 1;
+      final chats = housekeeping(withBusy: true);
+
+      await chats.rename(thread, 'New');
+      expect(thread.runtimeRevision, 7);
+
+      server.on('PATCH', '/api/sessions/s1', {
+        'ok': true,
+        'revision': 8,
+        'execution_generation': 1,
+      });
+      await chats.archive(thread);
+      expect(thread.runtimeRevision, 8);
+    });
+
+    test('a refused mutation keeps the counters it had', () async {
+      server.on('PATCH', '/api/sessions/s1', {
+        'detail': 'revision_conflict',
+      }, status: 409);
+      thread
+        ..runtimeRevision = 6
+        ..runtimeGeneration = 1;
+
+      await housekeeping(withBusy: true).setPinned(thread, true);
+
+      expect(thread.runtimeRevision, 6);
+      expect(thread.runtimeGeneration, 1);
+    });
+
+    test('an older read does not push the counters back', () async {
+      thread
+        ..runtimeRevision = 6
+        ..runtimeGeneration = 1;
+
+      housekeeping(withBusy: true).adopt(
+        thread,
+        ChatThread(
+          id: 's1',
+          title: 'Older',
+          updatedAt: DateTime(2026, 1, 1),
+          remote: true,
+          runtimeRevision: 5,
+          runtimeGeneration: 1,
+        ),
+      );
+
+      expect(thread.runtimeRevision, 6);
+    });
+  });
+
   group('the controller wires the busy notice', () {
     ChatController controller({ValueChanged<ChatSendNotice>? onSendNotice}) {
       final attention = AttentionNotifier(

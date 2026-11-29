@@ -277,11 +277,19 @@ class ThreadHousekeeping {
       ..named = fresh.named
       ..pinned = fresh.pinned
       ..updatedAt = fresh.updatedAt
-      ..runtimeRevision = fresh.runtimeRevision ?? thread.runtimeRevision
-      ..runtimeGeneration = fresh.runtimeGeneration ?? thread.runtimeGeneration;
+      ..runtimeRevision = _newer(thread.runtimeRevision, fresh.runtimeRevision)
+      ..runtimeGeneration = _newer(
+        thread.runtimeGeneration,
+        fresh.runtimeGeneration,
+      );
     if (fresh.unread) thread.unread = true;
     _sort();
   }
+
+  /// The larger of two counters: the server's revision only grows, so a read
+  /// issued before a mutation's answer cannot push it back.
+  static int? _newer(int? held, int? read) =>
+      held == null ? read : (read == null || held >= read ? held : read);
 
   /// Drops [thread], which the dashboard no longer lists.
   void forget(ChatThread thread) {
@@ -357,9 +365,10 @@ class ThreadHousekeeping {
       const neverClears = {
         'revision_conflict',
         'mutation_identity_required',
-        'CLIENT_UPGRADE_REQUIRED',
+        'stale_generation',
       };
-      if (!neverClears.contains(detail)) {
+      if (!neverClears.contains(detail) &&
+          !detail.startsWith('client_upgrade_required')) {
         if (reportBusy case final busy?) return busy();
       }
     }
