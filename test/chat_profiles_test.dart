@@ -319,4 +319,53 @@ void main() {
     await profiles.load();
     expect(profiles.failed, isFalse);
   });
+
+  test('a pick overtaken by a pending read cannot select', () async {
+    await profiles.load();
+    profiles.showing('default');
+    final pick = Completer<FakeResponse>();
+    server.onRequest('GET', '/api/profiles', (_) => pick.future);
+    final selected = profiles.switchTo('work');
+    await pumpEventQueue();
+
+    // A newer read starts and stays pending; the pick's answer comes first,
+    // without `work`.
+    final refresh = Completer<FakeResponse>();
+    server.onRequest('GET', '/api/profiles', (_) => refresh.future);
+    final reload = profiles.load();
+    await pumpEventQueue();
+    pick.complete((
+      status: 200,
+      body: profileListBody([profileRow(name: 'default')]),
+    ));
+
+    expect(await selected, isFalse);
+    expect(profiles.current, 'default');
+
+    refresh.complete((
+      status: 200,
+      body: profileListBody([profileRow(name: 'default')]),
+    ));
+    await reload;
+    expect(profiles.profiles.map((p) => p.name), ['default']);
+  });
+
+  test('a rejected pick tells listeners what its read published', () async {
+    await profiles.load();
+    profiles.showing('default');
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([profileRow(name: 'default')]),
+    );
+    final seen = <List<String>>[];
+    profiles.addListener(
+      () => seen.add([for (final p in profiles.profiles) p.name]),
+    );
+
+    expect(await profiles.switchTo('work'), isFalse);
+
+    expect(profiles.profiles.map((p) => p.name), ['default']);
+    expect(seen, isNotEmpty);
+  });
 }

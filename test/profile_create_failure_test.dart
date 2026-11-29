@@ -151,14 +151,15 @@ void main() {
     await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
     await tester.pump();
     await tester.tap(find.text('Create'));
-    await tester.pumpAndSettle();
-    // The screen that asked is replaced while the create is still out.
+    await tester.pump();
+    // The screen that asked is replaced while the create is still out; the
+    // failed answer lands mid-transition, with that route still mounted.
     navigator.currentState!.pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => const Scaffold(body: Text('another screen')),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     answer.complete(
       _refused({'detail': 'Traceback (most recent call last):'}, status: 500),

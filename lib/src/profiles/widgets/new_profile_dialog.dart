@@ -102,13 +102,16 @@ Future<void> createProfile(
 ) async {
   final created = await showNewProfileDialog(context);
   if (created == null || !context.mounted) return;
+  final route = ModalRoute.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final l10n = context.l10n;
   try {
     await create(created.name, description: created.description);
   } on Object catch (error) {
-    // The screen that asked may be gone: its snack bar would land on the next.
-    if (!context.mounted) return;
+    // The screen that asked may be gone or replaced: its message would land on
+    // whatever is in front now. A route that is still mounted but no longer
+    // current is what a push or a replacement leaves behind mid-transition.
+    if (!context.mounted || !(route?.isCurrent ?? true)) return;
     final reason = serverRefusalDetail(error);
     // The dashboard's own sentence can be a paragraph: a snack bar cuts it
     // off at the largest text size, so it gets a dialog whose text scrolls.
