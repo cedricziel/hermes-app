@@ -5753,6 +5753,23 @@
   },
 
   "@@x-area-profiles": "",
+  "profilesCreateFailed": "Could not create the profile.",
+  "@profilesCreateFailed": {
+    "description": "Snack bar when a new profile could not be made and the server gave no reason."
+  },
+  "profilesCreateRefused": "Could not create the profile: the server answered {status}.",
+  "@profilesCreateRefused": {
+    "description": "Snack bar when a new profile could not be made and the server's answer held no reason of its own. {status} is the HTTP status code.",
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "profilesCreateUnanswered": "Could not create the profile: the server did not answer.",
+  "@profilesCreateUnanswered": {
+    "description": "Snack bar when a new profile could not be made because the request never reached the server or its answer never came back."
+  },
   "profilesRecipientChoose": "Choose a recipient",
   "@profilesRecipientChoose": {
     "description": "Label of the recipient chip in the composer when no profile is picked yet."

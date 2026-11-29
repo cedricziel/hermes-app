@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpt_markdown/gpt_markdown.dart' show CodeBlockStyle;
@@ -34,6 +35,7 @@ import 'package:hermes_app/src/plugins/hermes_plugin_manager_repository.dart';
 import 'package:hermes_app/src/plugins/plugins_screen.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
 import 'package:hermes_app/src/profiles/widgets/mac_profile_switcher.dart';
+import 'package:hermes_app/src/profiles/widgets/new_profile_dialog.dart';
 import 'package:hermes_app/src/quick_panel/widgets/quick_panel_view.dart';
 import 'package:hermes_app/src/schedules/hermes_cron_repository.dart';
 import 'package:hermes_app/src/schedules/schedule_actions.dart';
@@ -497,6 +499,50 @@ void main() {
       );
       expect(find.text('Profil'), findsOneWidget);
       expect(find.text('Profile'), findsNothing);
+    });
+
+    testWidgets('the new-profile failure when the server did not answer', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _de(
+          _scaffold(
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => createProfile(
+                  context,
+                  (name, {description}) async => throw DioException(
+                    requestOptions: RequestOptions(path: '/api/profiles'),
+                    type: DioExceptionType.connectionError,
+                  ),
+                ),
+                child: const Text('Neu'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Neu'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Das Profil konnte nicht erstellt werden: Der Server hat nicht '
+          'geantwortet.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Could not create the profile: the server did not answer.'),
+        findsNothing,
+      );
     });
 
     testWidgets('the quick panel before the first send', (tester) async {

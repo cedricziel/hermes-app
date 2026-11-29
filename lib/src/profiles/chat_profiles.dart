@@ -81,8 +81,18 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
 
   /// Creates [name] and lists the profiles again. Throws what the dashboard
   /// answered when it refuses.
+  ///
+  /// The profile the server made is listed at once, before the read below: a
+  /// read that fails must not leave a profile that exists out of the
+  /// switcher, and the read is the slower of the two.
   Future<void> create(String name, {String? description}) async {
-    await repository.create(name, description: description);
+    final created = await repository.create(name, description: description);
+    if (_profiles.any((profile) => profile.name == created.name)) {
+      await load();
+      return;
+    }
+    _profiles = [..._profiles, created];
+    notifyListeners();
     await load();
   }
 }

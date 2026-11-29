@@ -1,0 +1,90 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/api/server_refusal.dart';
+
+RequestOptions _request() => RequestOptions(path: '/api/profiles');
+
+DioException _refused(Object? data, {int status = 400}) => DioException(
+  requestOptions: _request(),
+  type: DioExceptionType.badResponse,
+  response: Response<Object?>(
+    requestOptions: _request(),
+    statusCode: status,
+    data: data,
+  ),
+);
+
+void main() {
+  test('a 4xx detail sentence is the reason', () {
+    expect(
+      serverRefusalDetail(_refused({'detail': "'test' is reserved."})),
+      "'test' is reserved.",
+    );
+  });
+
+  test("a 4xx validation list's first message is the reason", () {
+    expect(
+      serverRefusalDetail(
+        _refused({
+          'detail': [
+            {
+              'loc': ['body', 'name'],
+              'msg': 'String should have at most 64 characters',
+            },
+            {
+              'loc': ['body', 'mcp_servers'],
+              'msg': 'Input should be a list',
+            },
+          ],
+        }, status: 422),
+      ),
+      'String should have at most 64 characters',
+    );
+  });
+
+  test('a short plain-text answer is the reason on one line', () {
+    expect(
+      serverRefusalDetail(_refused('  Not Found\n', status: 404)),
+      'Not Found',
+    );
+  });
+
+  test("a 5xx detail is not shown: it is an unhandled error", () {
+    expect(
+      serverRefusalDetail(_refused({'detail': 'Traceback…'}, status: 500)),
+      isNull,
+    );
+  });
+
+  test('a proxy error page is not a reason', () {
+    expect(
+      serverRefusalDetail(
+        _refused('<html><body>Bad Gateway</body></html>', status: 502),
+      ),
+      isNull,
+    );
+  });
+
+  test('an empty answer and no answer at all have no reason', () {
+    expect(serverRefusalDetail(_refused(null)), isNull);
+    expect(serverRefusalDetail(_refused({'detail': '   '})), isNull);
+    expect(
+      serverRefusalDetail(
+        DioException(
+          requestOptions: _request(),
+          type: DioExceptionType.connectionError,
+        ),
+      ),
+      isNull,
+    );
+    expect(serverRefusalDetail(StateError('not a request failure')), isNull);
+  });
+
+  test('a long reason is cut and marked', () {
+    final reason = serverRefusalDetail(
+      _refused({'detail': 'x' * 400}),
+      limit: 10,
+    );
+    expect(reason, '${'x' * 10}…');
+  });
+}

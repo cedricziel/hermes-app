@@ -99,15 +99,26 @@ class HermesProfilesRepository {
     ];
   }
 
-  /// Makes a new, empty profile [name].
-  Future<void> create(String name, {String? description}) async {
-    await _api.createProfileEndpointApiProfilesPost(
+  /// Makes a new, empty profile [name] and answers it as the server stored it.
+  ///
+  /// The answer echoes the name as it was sent; Hermes writes a named profile
+  /// lowercased, which is the name every listing gives back.
+  Future<HermesProfile> create(String name, {String? description}) async {
+    final trimmed = description?.trim();
+    final response = await _api.createProfileEndpointApiProfilesPost(
       profileCreate: ProfileCreate(
         name: name,
-        description: description == null || description.isEmpty
-            ? null
-            : description,
+        description: trimmed == null || trimmed.isEmpty ? null : trimmed,
       ),
+    );
+    final body = response.data is Map ? response.data as Map : const {};
+    final answered = switch (body['name']) {
+      final String made when made.trim().isNotEmpty => made.trim(),
+      _ => name.trim(),
+    };
+    return HermesProfile(
+      name: answered.toLowerCase(),
+      description: trimmed ?? '',
     );
   }
 

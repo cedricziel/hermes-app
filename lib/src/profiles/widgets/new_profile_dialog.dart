@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/server_refusal.dart';
+import '../../../l10n/l10n.dart';
 import '../../theme/platform_chrome.dart';
 import '../../widgets/grouped_dialog.dart';
 import '../../widgets/grouped_form.dart';
@@ -99,16 +101,21 @@ Future<void> createProfile(
   final created = await showNewProfileDialog(context);
   if (created == null || !context.mounted) return;
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final l10n = context.l10n;
   try {
     await create(created.name, description: created.description);
   } on Object catch (error) {
-    final detail = switch (error) {
-      DioException(response: Response(data: {'detail': final String d})) =>
-        ': $d',
-      _ => '',
-    };
-    messenger?.showSnackBar(
-      SnackBar(content: Text('Could not create the profile$detail')),
-    );
+    final message = serverRefusalDetail(error) ?? _failedInWords(error, l10n);
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
   }
 }
+
+/// What to say when the server gave no reason of its own: whether it answered
+/// at all, and with which status.
+String _failedInWords(Object error, AppLocalizations l10n) => switch (error) {
+  DioException(:final response?) => l10n.profilesCreateRefused(
+    response.statusCode ?? 0,
+  ),
+  DioException() => l10n.profilesCreateUnanswered,
+  _ => l10n.profilesCreateFailed,
+};

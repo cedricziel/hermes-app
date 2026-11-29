@@ -175,4 +175,31 @@ void main() {
     await profiles.create('travel');
     expect(server.requestsTo('GET', '/api/profiles'), hasLength(1));
   });
+
+  test('a created profile is listed before the read answers, and stays '
+      'when the read fails', () async {
+    server.on('POST', '/api/profiles', {'ok': true, 'name': 'Writer'});
+    final listing = Completer<FakeResponse>();
+    server.onRequest('GET', '/api/profiles', (_) => listing.future);
+
+    final created = profiles.create('Writer');
+    await pumpEventQueue();
+    // Hermes writes a named profile lowercased.
+    expect(profiles.profiles.map((p) => p.name), ['writer']);
+
+    listing.complete((status: 500, body: {'detail': 'unavailable'}));
+    await created;
+
+    expect(profiles.profiles.map((p) => p.name), ['writer']);
+    expect(profiles.failed, isTrue);
+  });
+
+  test('a created profile that is already listed is not added twice', () async {
+    await profiles.load();
+    server.on('POST', '/api/profiles', {'ok': true, 'name': 'work'});
+
+    await profiles.create('work');
+
+    expect(profiles.profiles.where((p) => p.name == 'work'), hasLength(1));
+  });
 }

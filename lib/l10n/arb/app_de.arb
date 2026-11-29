@@ -1212,6 +1212,9 @@
   "pluginsUpdateFailed": "Das Plugin konnte nicht geändert werden",
 
   "@@x-area-profiles": "",
+  "profilesCreateFailed": "Das Profil konnte nicht erstellt werden.",
+  "profilesCreateRefused": "Das Profil konnte nicht erstellt werden: Der Server antwortete mit {status}.",
+  "profilesCreateUnanswered": "Das Profil konnte nicht erstellt werden: Der Server hat nicht geantwortet.",
   "profilesRecipientChoose": "Empfänger wählen",
   "profilesRecipientFallbackName": "Empfänger",
   "profilesRecipientLoadFailed": "Empfänger konnten nicht geladen werden",

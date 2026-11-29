@@ -620,6 +620,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _updateRun?.appResumed();
       _serverCheck?.resumed();
       _installs?.resumed();
+      // The server sends no profile change event, so a profile made elsewhere
+      // (the CLI, the web dashboard) is only read again here.
+      final profiles = _chatProfiles;
+      if (profiles != null) unawaited(profiles.load());
       _refreshTools();
       _detect();
     }

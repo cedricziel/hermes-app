@@ -3017,6 +3017,64 @@ void main() {
       expect(check.report, isNull);
     });
   });
+
+  group('profiles made elsewhere', () {
+    /// The shell on a Mac, with a server whose profile list [server] answers.
+    Future<void> pumpProfilesShell(WidgetTester tester) async {
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+    }
+
+    void profileRoutes(List<Map<String, Object?>> rows) => server
+      ..on('GET', '/api/profiles', profileListBody(rows))
+      ..on('GET', '/api/profiles/active', activeProfileBody(active: 'default'))
+      ..on('GET', '/api/sessions', sessionListBody([]))
+      ..on('POST', '/api/auth/ws-ticket', {'detail': 'offline'}, status: 503);
+
+    int reads() => server.requestsTo('GET', '/api/profiles').length;
+
+    testWidgets('coming back to the app lists them again', (tester) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      await pumpProfilesShell(tester);
+      final before = reads();
+
+      profileRoutes([
+        profileRow(name: 'default', isDefault: true),
+        profileRow(name: 'writer'),
+      ]);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(reads(), before + 1);
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      expect(find.text('writer'), findsOneWidget);
+    });
+
+    testWidgets('opening Profiles lists them again', (tester) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      await pumpProfilesShell(tester);
+      final before = reads();
+
+      profileRoutes([
+        profileRow(name: 'default', isDefault: true),
+        profileRow(name: 'writer'),
+      ]);
+      await openInSidebar(tester, 'Profiles');
+
+      expect(reads(), before + 1);
+      expect(find.text('writer'), findsOneWidget);
+    });
+  });
 }
 
 class _ShellAuth extends AuthController {
