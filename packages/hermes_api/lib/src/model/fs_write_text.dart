@@ -17,7 +17,7 @@ part 'fs_write_text.g.dart';
 )
 class FsWriteText {
   /// Returns a new [FsWriteText] instance.
-  FsWriteText({required this.path, required this.content});
+  FsWriteText({required this.path, required this.content, this.sessionId});
 
   @JsonKey(name: r'path', required: true, includeIfNull: false)
   final String path;
@@ -25,13 +25,22 @@ class FsWriteText {
   @JsonKey(name: r'content', required: true, includeIfNull: false)
   final String content;
 
+  @JsonKey(name: r'session_id', required: false, includeIfNull: false)
+  final String? sessionId;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is FsWriteText && other.path == path && other.content == content;
+      other is FsWriteText &&
+          other.path == path &&
+          other.content == content &&
+          other.sessionId == sessionId;
 
   @override
-  int get hashCode => path.hashCode + content.hashCode;
+  int get hashCode =>
+      path.hashCode +
+      content.hashCode +
+      (sessionId == null ? 0 : sessionId.hashCode);
 
   factory FsWriteText.fromJson(Map<String, dynamic> json) =>
       _$FsWriteTextFromJson(json);

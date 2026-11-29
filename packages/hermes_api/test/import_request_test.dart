@@ -16,5 +16,10 @@ void main() {
     test('to test the property `force`', () async {
       // TODO
     });
+
+    // bool keepHost (default value: false)
+    test('to test the property `keepHost`', () async {
+      // TODO
+    });
   });
 }

@@ -9,6 +9,8 @@ part of 'profile_create.dart';
 abstract class _$ProfileCreateCWProxy {
   ProfileCreate name(String name);
 
+  ProfileCreate soul(String? soul);
+
   ProfileCreate cloneFrom(String? cloneFrom);
 
   ProfileCreate cloneFromDefault(bool? cloneFromDefault);
@@ -29,6 +31,10 @@ abstract class _$ProfileCreateCWProxy {
 
   ProfileCreate keepSkills(List<String>? keepSkills);
 
+  ProfileCreate mirrorCredentials(bool? mirrorCredentials);
+
+  ProfileCreate shareAuth(bool? shareAuth);
+
   ProfileCreate hubSkills(List<String>? hubSkills);
 
   /// Creates a new instance with the provided field values.
@@ -41,6 +47,7 @@ abstract class _$ProfileCreateCWProxy {
   /// ```
   ProfileCreate call({
     String name,
+    String? soul,
     String? cloneFrom,
     bool? cloneFromDefault,
     bool? cloneAll,
@@ -51,6 +58,8 @@ abstract class _$ProfileCreateCWProxy {
     String? model,
     List<MCPServerCreate>? mcpServers,
     List<String>? keepSkills,
+    bool? mirrorCredentials,
+    bool? shareAuth,
     List<String>? hubSkills,
   });
 }
@@ -64,6 +73,9 @@ class _$ProfileCreateCWProxyImpl implements _$ProfileCreateCWProxy {
 
   @override
   ProfileCreate name(String name) => call(name: name);
+
+  @override
+  ProfileCreate soul(String? soul) => call(soul: soul);
 
   @override
   ProfileCreate cloneFrom(String? cloneFrom) => call(cloneFrom: cloneFrom);
@@ -101,6 +113,13 @@ class _$ProfileCreateCWProxyImpl implements _$ProfileCreateCWProxy {
       call(keepSkills: keepSkills);
 
   @override
+  ProfileCreate mirrorCredentials(bool? mirrorCredentials) =>
+      call(mirrorCredentials: mirrorCredentials);
+
+  @override
+  ProfileCreate shareAuth(bool? shareAuth) => call(shareAuth: shareAuth);
+
+  @override
   ProfileCreate hubSkills(List<String>? hubSkills) =>
       call(hubSkills: hubSkills);
 
@@ -115,6 +134,7 @@ class _$ProfileCreateCWProxyImpl implements _$ProfileCreateCWProxy {
   @override
   ProfileCreate call({
     Object? name = const $CopyWithPlaceholder(),
+    Object? soul = const $CopyWithPlaceholder(),
     Object? cloneFrom = const $CopyWithPlaceholder(),
     Object? cloneFromDefault = const $CopyWithPlaceholder(),
     Object? cloneAll = const $CopyWithPlaceholder(),
@@ -125,6 +145,8 @@ class _$ProfileCreateCWProxyImpl implements _$ProfileCreateCWProxy {
     Object? model = const $CopyWithPlaceholder(),
     Object? mcpServers = const $CopyWithPlaceholder(),
     Object? keepSkills = const $CopyWithPlaceholder(),
+    Object? mirrorCredentials = const $CopyWithPlaceholder(),
+    Object? shareAuth = const $CopyWithPlaceholder(),
     Object? hubSkills = const $CopyWithPlaceholder(),
   }) {
     return ProfileCreate(
@@ -132,6 +154,10 @@ class _$ProfileCreateCWProxyImpl implements _$ProfileCreateCWProxy {
           ? _value.name
           // ignore: cast_nullable_to_non_nullable
           : name as String,
+      soul: soul == const $CopyWithPlaceholder()
+          ? _value.soul
+          // ignore: cast_nullable_to_non_nullable
+          : soul as String?,
       cloneFrom: cloneFrom == const $CopyWithPlaceholder()
           ? _value.cloneFrom
           // ignore: cast_nullable_to_non_nullable
@@ -172,6 +198,14 @@ class _$ProfileCreateCWProxyImpl implements _$ProfileCreateCWProxy {
           ? _value.keepSkills
           // ignore: cast_nullable_to_non_nullable
           : keepSkills as List<String>?,
+      mirrorCredentials: mirrorCredentials == const $CopyWithPlaceholder()
+          ? _value.mirrorCredentials
+          // ignore: cast_nullable_to_non_nullable
+          : mirrorCredentials as bool?,
+      shareAuth: shareAuth == const $CopyWithPlaceholder()
+          ? _value.shareAuth
+          // ignore: cast_nullable_to_non_nullable
+          : shareAuth as bool?,
       hubSkills: hubSkills == const $CopyWithPlaceholder()
           ? _value.hubSkills
           // ignore: cast_nullable_to_non_nullable
@@ -199,6 +233,7 @@ ProfileCreate _$ProfileCreateFromJson(Map<String, dynamic> json) =>
         $checkKeys(json, requiredKeys: const ['name']);
         final val = ProfileCreate(
           name: $checkedConvert('name', (v) => v as String),
+          soul: $checkedConvert('soul', (v) => v as String?),
           cloneFrom: $checkedConvert('clone_from', (v) => v as String?),
           cloneFromDefault: $checkedConvert(
             'clone_from_default',
@@ -229,6 +264,11 @@ ProfileCreate _$ProfileCreateFromJson(Map<String, dynamic> json) =>
             (v) =>
                 (v as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
           ),
+          mirrorCredentials: $checkedConvert(
+            'mirror_credentials',
+            (v) => v as bool? ?? true,
+          ),
+          shareAuth: $checkedConvert('share_auth', (v) => v as bool? ?? true),
           hubSkills: $checkedConvert(
             'hub_skills',
             (v) =>
@@ -245,6 +285,8 @@ ProfileCreate _$ProfileCreateFromJson(Map<String, dynamic> json) =>
         'noSkills': 'no_skills',
         'mcpServers': 'mcp_servers',
         'keepSkills': 'keep_skills',
+        'mirrorCredentials': 'mirror_credentials',
+        'shareAuth': 'share_auth',
         'hubSkills': 'hub_skills',
       },
     );
@@ -252,6 +294,7 @@ ProfileCreate _$ProfileCreateFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$ProfileCreateToJson(ProfileCreate instance) =>
     <String, dynamic>{
       'name': instance.name,
+      'soul': ?instance.soul,
       'clone_from': ?instance.cloneFrom,
       'clone_from_default': ?instance.cloneFromDefault,
       'clone_all': ?instance.cloneAll,
@@ -262,5 +305,7 @@ Map<String, dynamic> _$ProfileCreateToJson(ProfileCreate instance) =>
       'model': ?instance.model,
       'mcp_servers': ?instance.mcpServers?.map((e) => e.toJson()).toList(),
       'keep_skills': ?instance.keepSkills,
+      'mirror_credentials': ?instance.mirrorCredentials,
+      'share_auth': ?instance.shareAuth,
       'hub_skills': ?instance.hubSkills,
     };

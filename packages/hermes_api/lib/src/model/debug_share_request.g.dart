@@ -7,6 +7,8 @@ part of 'debug_share_request.dart';
 // **************************************************************************
 
 abstract class _$DebugShareRequestCWProxy {
+  DebugShareRequest consent(bool? consent);
+
   DebugShareRequest redact(bool? redact);
 
   DebugShareRequest lines(int? lines);
@@ -19,7 +21,7 @@ abstract class _$DebugShareRequestCWProxy {
   /// ```dart
   /// DebugShareRequest(...).copyWith(id: 12, name: "My name")
   /// ```
-  DebugShareRequest call({bool? redact, int? lines});
+  DebugShareRequest call({bool? consent, bool? redact, int? lines});
 }
 
 /// Callable proxy for `copyWith` functionality.
@@ -28,6 +30,9 @@ class _$DebugShareRequestCWProxyImpl implements _$DebugShareRequestCWProxy {
   const _$DebugShareRequestCWProxyImpl(this._value);
 
   final DebugShareRequest _value;
+
+  @override
+  DebugShareRequest consent(bool? consent) => call(consent: consent);
 
   @override
   DebugShareRequest redact(bool? redact) => call(redact: redact);
@@ -45,10 +50,15 @@ class _$DebugShareRequestCWProxyImpl implements _$DebugShareRequestCWProxy {
   /// ```
   @override
   DebugShareRequest call({
+    Object? consent = const $CopyWithPlaceholder(),
     Object? redact = const $CopyWithPlaceholder(),
     Object? lines = const $CopyWithPlaceholder(),
   }) {
     return DebugShareRequest(
+      consent: consent == const $CopyWithPlaceholder()
+          ? _value.consent
+          // ignore: cast_nullable_to_non_nullable
+          : consent as bool?,
       redact: redact == const $CopyWithPlaceholder()
           ? _value.redact
           // ignore: cast_nullable_to_non_nullable
@@ -76,6 +86,7 @@ extension $DebugShareRequestCopyWith on DebugShareRequest {
 DebugShareRequest _$DebugShareRequestFromJson(Map<String, dynamic> json) =>
     $checkedCreate('DebugShareRequest', json, ($checkedConvert) {
       final val = DebugShareRequest(
+        consent: $checkedConvert('consent', (v) => v as bool? ?? false),
         redact: $checkedConvert('redact', (v) => v as bool? ?? true),
         lines: $checkedConvert('lines', (v) => (v as num?)?.toInt() ?? 200),
       );
@@ -83,4 +94,8 @@ DebugShareRequest _$DebugShareRequestFromJson(Map<String, dynamic> json) =>
     });
 
 Map<String, dynamic> _$DebugShareRequestToJson(DebugShareRequest instance) =>
-    <String, dynamic>{'redact': ?instance.redact, 'lines': ?instance.lines};
+    <String, dynamic>{
+      'consent': ?instance.consent,
+      'redact': ?instance.redact,
+      'lines': ?instance.lines,
+    };

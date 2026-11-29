@@ -39,6 +39,14 @@ abstract class _$CronJobCreateCWProxy {
 
   CronJobCreate noAgent(bool? noAgent);
 
+  CronJobCreate timezone(String? timezone);
+
+  CronJobCreate graceMinutes(Object? graceMinutes);
+
+  CronJobCreate catchUp(bool? catchUp);
+
+  CronJobCreate wrapResponse(bool? wrapResponse);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `CronJobCreate(...).copyWith.fieldName(value)`.
@@ -64,6 +72,10 @@ abstract class _$CronJobCreateCWProxy {
     List<String>? enabledToolsets,
     String? workdir,
     bool? noAgent,
+    String? timezone,
+    Object? graceMinutes,
+    bool? catchUp,
+    bool? wrapResponse,
   });
 }
 
@@ -125,6 +137,20 @@ class _$CronJobCreateCWProxyImpl implements _$CronJobCreateCWProxy {
   @override
   CronJobCreate noAgent(bool? noAgent) => call(noAgent: noAgent);
 
+  @override
+  CronJobCreate timezone(String? timezone) => call(timezone: timezone);
+
+  @override
+  CronJobCreate graceMinutes(Object? graceMinutes) =>
+      call(graceMinutes: graceMinutes);
+
+  @override
+  CronJobCreate catchUp(bool? catchUp) => call(catchUp: catchUp);
+
+  @override
+  CronJobCreate wrapResponse(bool? wrapResponse) =>
+      call(wrapResponse: wrapResponse);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `CronJobCreate(...).copyWith.fieldName(value)`.
@@ -151,6 +177,10 @@ class _$CronJobCreateCWProxyImpl implements _$CronJobCreateCWProxy {
     Object? enabledToolsets = const $CopyWithPlaceholder(),
     Object? workdir = const $CopyWithPlaceholder(),
     Object? noAgent = const $CopyWithPlaceholder(),
+    Object? timezone = const $CopyWithPlaceholder(),
+    Object? graceMinutes = const $CopyWithPlaceholder(),
+    Object? catchUp = const $CopyWithPlaceholder(),
+    Object? wrapResponse = const $CopyWithPlaceholder(),
   }) {
     return CronJobCreate(
       paused: paused == const $CopyWithPlaceholder()
@@ -217,6 +247,22 @@ class _$CronJobCreateCWProxyImpl implements _$CronJobCreateCWProxy {
           ? _value.noAgent
           // ignore: cast_nullable_to_non_nullable
           : noAgent as bool?,
+      timezone: timezone == const $CopyWithPlaceholder()
+          ? _value.timezone
+          // ignore: cast_nullable_to_non_nullable
+          : timezone as String?,
+      graceMinutes: graceMinutes == const $CopyWithPlaceholder()
+          ? _value.graceMinutes
+          // ignore: cast_nullable_to_non_nullable
+          : graceMinutes as Object?,
+      catchUp: catchUp == const $CopyWithPlaceholder()
+          ? _value.catchUp
+          // ignore: cast_nullable_to_non_nullable
+          : catchUp as bool?,
+      wrapResponse: wrapResponse == const $CopyWithPlaceholder()
+          ? _value.wrapResponse
+          // ignore: cast_nullable_to_non_nullable
+          : wrapResponse as bool?,
     );
   }
 }
@@ -261,6 +307,10 @@ CronJobCreate _$CronJobCreateFromJson(Map<String, dynamic> json) =>
           ),
           workdir: $checkedConvert('workdir', (v) => v as String?),
           noAgent: $checkedConvert('no_agent', (v) => v as bool? ?? false),
+          timezone: $checkedConvert('timezone', (v) => v as String?),
+          graceMinutes: $checkedConvert('grace_minutes', (v) => v),
+          catchUp: $checkedConvert('catch_up', (v) => v as bool?),
+          wrapResponse: $checkedConvert('wrap_response', (v) => v as bool?),
         );
         return val;
       },
@@ -270,6 +320,9 @@ CronJobCreate _$CronJobCreateFromJson(Map<String, dynamic> json) =>
         'contextFrom': 'context_from',
         'enabledToolsets': 'enabled_toolsets',
         'noAgent': 'no_agent',
+        'graceMinutes': 'grace_minutes',
+        'catchUp': 'catch_up',
+        'wrapResponse': 'wrap_response',
       },
     );
 
@@ -291,4 +344,8 @@ Map<String, dynamic> _$CronJobCreateToJson(CronJobCreate instance) =>
       'enabled_toolsets': ?instance.enabledToolsets,
       'workdir': ?instance.workdir,
       'no_agent': ?instance.noAgent,
+      'timezone': ?instance.timezone,
+      'grace_minutes': ?instance.graceMinutes,
+      'catch_up': ?instance.catchUp,
+      'wrap_response': ?instance.wrapResponse,
     };

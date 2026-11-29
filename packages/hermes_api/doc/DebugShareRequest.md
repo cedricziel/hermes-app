@@ -8,6 +8,7 @@ import 'package:hermes_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
+**consent** | **bool** |  | [optional] [default to false]
 **redact** | **bool** |  | [optional] [default to true]
 **lines** | **int** |  | [optional] [default to 200]
 

@@ -49,6 +49,14 @@ class CronJobCreate {
     this.workdir,
 
     this.noAgent = false,
+
+    this.timezone,
+
+    this.graceMinutes,
+
+    this.catchUp,
+
+    this.wrapResponse,
   });
 
   @JsonKey(
@@ -124,6 +132,18 @@ class CronJobCreate {
   )
   final bool? noAgent;
 
+  @JsonKey(name: r'timezone', required: false, includeIfNull: false)
+  final String? timezone;
+
+  @JsonKey(name: r'grace_minutes', required: false, includeIfNull: false)
+  final Object? graceMinutes;
+
+  @JsonKey(name: r'catch_up', required: false, includeIfNull: false)
+  final bool? catchUp;
+
+  @JsonKey(name: r'wrap_response', required: false, includeIfNull: false)
+  final bool? wrapResponse;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -143,7 +163,11 @@ class CronJobCreate {
           other.contextFrom == contextFrom &&
           other.enabledToolsets == enabledToolsets &&
           other.workdir == workdir &&
-          other.noAgent == noAgent;
+          other.noAgent == noAgent &&
+          other.timezone == timezone &&
+          other.graceMinutes == graceMinutes &&
+          other.catchUp == catchUp &&
+          other.wrapResponse == wrapResponse;
 
   @override
   int get hashCode =>
@@ -162,7 +186,11 @@ class CronJobCreate {
       (contextFrom == null ? 0 : contextFrom.hashCode) +
       (enabledToolsets == null ? 0 : enabledToolsets.hashCode) +
       (workdir == null ? 0 : workdir.hashCode) +
-      noAgent.hashCode;
+      noAgent.hashCode +
+      (timezone == null ? 0 : timezone.hashCode) +
+      (graceMinutes == null ? 0 : graceMinutes.hashCode) +
+      (catchUp == null ? 0 : catchUp.hashCode) +
+      (wrapResponse == null ? 0 : wrapResponse.hashCode);
 
   factory CronJobCreate.fromJson(Map<String, dynamic> json) =>
       _$CronJobCreateFromJson(json);

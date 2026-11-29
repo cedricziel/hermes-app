@@ -7,6 +7,21 @@ void main() {
   // TODO add properties to the entity
 
   group(SessionRename, () {
+    // String requestId
+    test('to test the property `requestId`', () async {
+      // TODO
+    });
+
+    // int expectedRevision
+    test('to test the property `expectedRevision`', () async {
+      // TODO
+    });
+
+    // int expectedGeneration
+    test('to test the property `expectedGeneration`', () async {
+      // TODO
+    });
+
     // String title
     test('to test the property `title`', () async {
       // TODO

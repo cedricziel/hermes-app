@@ -21,6 +21,8 @@ class ProfileCreate {
   ProfileCreate({
     required this.name,
 
+    this.soul,
+
     this.cloneFrom,
 
     this.cloneFromDefault = false,
@@ -41,11 +43,18 @@ class ProfileCreate {
 
     this.keepSkills = const [],
 
+    this.mirrorCredentials = true,
+
+    this.shareAuth = true,
+
     this.hubSkills = const [],
   });
 
   @JsonKey(name: r'name', required: true, includeIfNull: false)
   final String name;
+
+  @JsonKey(name: r'soul', required: false, includeIfNull: false)
+  final String? soul;
 
   @JsonKey(name: r'clone_from', required: false, includeIfNull: false)
   final String? cloneFrom;
@@ -108,6 +117,22 @@ class ProfileCreate {
   final List<String>? keepSkills;
 
   @JsonKey(
+    defaultValue: true,
+    name: r'mirror_credentials',
+    required: false,
+    includeIfNull: false,
+  )
+  final bool? mirrorCredentials;
+
+  @JsonKey(
+    defaultValue: true,
+    name: r'share_auth',
+    required: false,
+    includeIfNull: false,
+  )
+  final bool? shareAuth;
+
+  @JsonKey(
     defaultValue: [],
     name: r'hub_skills',
     required: false,
@@ -120,6 +145,7 @@ class ProfileCreate {
       identical(this, other) ||
       other is ProfileCreate &&
           other.name == name &&
+          other.soul == soul &&
           other.cloneFrom == cloneFrom &&
           other.cloneFromDefault == cloneFromDefault &&
           other.cloneAll == cloneAll &&
@@ -130,11 +156,14 @@ class ProfileCreate {
           other.model == model &&
           other.mcpServers == mcpServers &&
           other.keepSkills == keepSkills &&
+          other.mirrorCredentials == mirrorCredentials &&
+          other.shareAuth == shareAuth &&
           other.hubSkills == hubSkills;
 
   @override
   int get hashCode =>
       name.hashCode +
+      (soul == null ? 0 : soul.hashCode) +
       (cloneFrom == null ? 0 : cloneFrom.hashCode) +
       cloneFromDefault.hashCode +
       cloneAll.hashCode +
@@ -145,6 +174,8 @@ class ProfileCreate {
       (model == null ? 0 : model.hashCode) +
       mcpServers.hashCode +
       keepSkills.hashCode +
+      mirrorCredentials.hashCode +
+      shareAuth.hashCode +
       hubSkills.hashCode;
 
   factory ProfileCreate.fromJson(Map<String, dynamic> json) =>

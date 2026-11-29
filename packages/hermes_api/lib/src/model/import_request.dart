@@ -17,7 +17,13 @@ part 'import_request.g.dart';
 )
 class ImportRequest {
   /// Returns a new [ImportRequest] instance.
-  ImportRequest({required this.archive, this.force = false});
+  ImportRequest({
+    required this.archive,
+
+    this.force = false,
+
+    this.keepHost = false,
+  });
 
   @JsonKey(name: r'archive', required: true, includeIfNull: false)
   final String archive;
@@ -30,15 +36,24 @@ class ImportRequest {
   )
   final bool? force;
 
+  @JsonKey(
+    defaultValue: false,
+    name: r'keep_host',
+    required: false,
+    includeIfNull: false,
+  )
+  final bool? keepHost;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ImportRequest &&
           other.archive == archive &&
-          other.force == force;
+          other.force == force &&
+          other.keepHost == keepHost;
 
   @override
-  int get hashCode => archive.hashCode + force.hashCode;
+  int get hashCode => archive.hashCode + force.hashCode + keepHost.hashCode;
 
   factory ImportRequest.fromJson(Map<String, dynamic> json) =>
       _$ImportRequestFromJson(json);

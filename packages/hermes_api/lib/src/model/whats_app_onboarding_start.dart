@@ -17,7 +17,15 @@ part 'whats_app_onboarding_start.g.dart';
 )
 class WhatsAppOnboardingStart {
   /// Returns a new [WhatsAppOnboardingStart] instance.
-  WhatsAppOnboardingStart({this.mode, this.allowedUsers, this.profile});
+  WhatsAppOnboardingStart({
+    this.mode,
+
+    this.allowedUsers,
+
+    this.profile,
+
+    this.resetSession = false,
+  });
 
   @JsonKey(name: r'mode', required: false, includeIfNull: false)
   final String? mode;
@@ -28,19 +36,29 @@ class WhatsAppOnboardingStart {
   @JsonKey(name: r'profile', required: false, includeIfNull: false)
   final String? profile;
 
+  @JsonKey(
+    defaultValue: false,
+    name: r'reset_session',
+    required: false,
+    includeIfNull: false,
+  )
+  final bool? resetSession;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is WhatsAppOnboardingStart &&
           other.mode == mode &&
           other.allowedUsers == allowedUsers &&
-          other.profile == profile;
+          other.profile == profile &&
+          other.resetSession == resetSession;
 
   @override
   int get hashCode =>
       (mode == null ? 0 : mode.hashCode) +
       (allowedUsers == null ? 0 : allowedUsers.hashCode) +
-      (profile == null ? 0 : profile.hashCode);
+      (profile == null ? 0 : profile.hashCode) +
+      resetSession.hashCode;
 
   factory WhatsAppOnboardingStart.fromJson(Map<String, dynamic> json) =>
       _$WhatsAppOnboardingStartFromJson(json);
