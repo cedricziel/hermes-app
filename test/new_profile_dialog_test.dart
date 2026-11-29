@@ -40,12 +40,19 @@ void main() {
         isNull,
       );
       await tester.enterText(
+        find.byKey(const Key('new-profile-description')),
+        'Careful editing',
+      );
+      final description = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const Key('new-profile-description')),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(description.maxLines, greaterThan(1));
+      await tester.enterText(
         find.byKey(const Key('new-profile-name')),
         ' writer ',
-      );
-      await tester.enterText(
-        find.byKey(const Key('new-profile-description')),
-        ' Careful editing ',
       );
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
