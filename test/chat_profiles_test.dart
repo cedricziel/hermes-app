@@ -205,6 +205,7 @@ void main() {
       // is not a create at all: none of them made a profile.
       for (final answer in [
         {'ok': false, 'name': 'writer'},
+        {'name': 'writer'},
         {'ok': true},
         {'login': true},
       ]) {
@@ -215,7 +216,7 @@ void main() {
         );
         expect(profiles.profiles.map((p) => p.name), ['default', 'work']);
       }
-      expect(server.requestsTo('POST', '/api/profiles'), hasLength(3));
+      expect(server.requestsTo('POST', '/api/profiles'), hasLength(4));
     },
   );
 
