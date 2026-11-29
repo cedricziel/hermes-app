@@ -201,9 +201,11 @@ void main() {
       expect(server.requests.where((r) => r.method == 'POST'), isEmpty);
       await begin(tester);
       expect(starts(), 1);
+      // The start body carries the server's `reset_session` default.
       expect(jsonBody(server.requestsTo('POST', waStartPath).single), {
         'mode': 'bot',
         'profile': _profile,
+        'reset_session': false,
       });
     });
 

@@ -540,8 +540,10 @@ class HermesChatRepository {
                   ))
               .data;
     } on DioException catch (error) {
+      // No such route: a Hermes before the fence. It ignores the parameters
+      // and refuses nothing, so nothing new is sent.
       if (error.response?.statusCode == 404) {
-        return _SessionFence(requestId, null, null);
+        return const _SessionFence(null, null, null);
       }
       rethrow;
     }
@@ -786,7 +788,8 @@ class HermesChatRepository {
 class _SessionFence {
   const _SessionFence(this.requestId, this.revision, this.generation);
 
-  final String requestId;
+  /// Null on a server without the fence, which is sent nothing new.
+  final String? requestId;
   final int? revision;
   final int? generation;
 }

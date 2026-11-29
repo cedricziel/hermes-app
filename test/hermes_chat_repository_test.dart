@@ -365,7 +365,6 @@ void main() {
         server.requestsTo('PATCH', '/api/sessions/s1').single,
       ) as Map).cast<String, Object?>();
       expect(body['title'], 'Release notes');
-      expect(body['request_id'], isA<String>());
     });
 
     test('surfaces a rejected title as a DioException', () async {
@@ -395,7 +394,6 @@ void main() {
           server.requestsTo('PATCH', '/api/sessions/s1').single,
         ) as Map).cast<String, Object?>();
         expect(body['pinned'], pinned);
-        expect(body['request_id'], isA<String>());
       });
     }
   });
@@ -414,7 +412,6 @@ void main() {
         server.requestsTo('PATCH', '/api/sessions/s1').single,
       ) as Map).cast<String, Object?>();
       expect(body['archived'], true);
-      expect(body['request_id'], isA<String>());
     });
 
     test('surfaces a missing session as a DioException', () async {
@@ -652,7 +649,6 @@ void main() {
       ) as Map).cast<String, Object?>();
       expect(body['unread'], false);
       expect(body['profile'], 'work');
-      expect(body['request_id'], isA<String>());
     });
   });
 
@@ -662,8 +658,7 @@ void main() {
 
       await repository.deleteThread('s1');
 
-      final request = server.requestsTo('DELETE', '/api/sessions/s1').single;
-      expect(request.queryParameters['request_id'], isA<String>());
+      expect(server.requestsTo('DELETE', '/api/sessions/s1'), hasLength(1));
     });
 
     test('surfaces a server error as a DioException', () async {
@@ -820,7 +815,6 @@ void main() {
 
       final request = server.requestsTo('DELETE', '/api/sessions/s1').single;
       expect(request.queryParameters['profile'], 'work');
-      expect(request.queryParameters['request_id'], isA<String>());
     });
   });
 

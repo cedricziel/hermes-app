@@ -124,9 +124,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final request = server.requestsTo('PATCH', '/api/sessions/s2').single;
-    final body = (jsonBody(request) as Map).cast<String, Object?>();
-    expect(body['pinned'], true);
-    expect(body['request_id'], isA<String>());
+    expect(jsonBody(request), {'pinned': true});
   });
 
   testWidgets('Delete in the popover asks first, with Cancel as default', (
