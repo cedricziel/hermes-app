@@ -13,6 +13,7 @@ import 'kanban_transfer_options.dart';
 import 'widgets/kanban_board_export_dialog.dart';
 import 'widgets/kanban_board_import_dialog.dart';
 import 'widgets/kanban_list_rows.dart';
+import 'widgets/kanban_new_board_dialog.dart';
 import '../widgets/grouped_list.dart';
 import '../widgets/settings_scaffold.dart';
 import '../widgets/route_dismissal.dart';
@@ -31,32 +32,61 @@ class KanbanBoardsScreen extends StatelessWidget {
   final KanbanRepository repository;
 
   /// `Ops team!` becomes `ops-team`, the shape the plugin accepts for a slug.
-  static String slugFor(String name) => name
-      .trim()
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
+  static String slugFor(String name) => kanbanBoardSlugFor(name);
 
   Future<void> _create(BuildContext context) async {
-    final name = await askKanbanText(
-      context,
-      title: context.l10n.kanbanBoardsNew,
-      hint: context.l10n.kanbanBoardsNameHint,
-      confirm: context.l10n.kanbanBoardsCreate,
-    );
-    if (name == null || name.isEmpty || !context.mounted) return;
-    final slug = slugFor(name);
-    if (slug.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.kanbanBoardsNameInvalid)),
-      );
-      return;
+    // A dialog (Import), another route, a hidden tab or a paused app means the
+    // form and its message must not take over.
+    bool inFront() {
+      if (!context.mounted) return false;
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return false;
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      return lifecycle != AppLifecycleState.paused &&
+          lifecycle != AppLifecycleState.hidden &&
+          lifecycle != AppLifecycleState.detached;
     }
-    final ok = await runKanbanAction(
+
+    // The manager's opening refresh may still be in flight; a name accepted
+    // before it answers could reuse a board it is about to list.
+    await controller.boardsSettled;
+    if (!inFront()) return;
+    if (!controller.boardsKnown) {
+      await controller.loadBoards();
+      // A newer read may have started while the retry ran.
+      await controller.boardsSettled;
+      if (!inFront()) return;
+      if (!controller.boardsKnown) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.kanbanBoardsCheckFailed)),
+        );
+        return;
+      }
+    }
+    if (!context.mounted) return;
+    final name = await showKanbanNewBoardDialog(
       context,
-      () => repository.createBoard(slug: slug, name: name),
+      takenSlugs: () => {
+        'default',
+        for (final b in controller.boards) b.slug,
+        ...controller.submittedSlugs,
+      },
+      slugsChanged: controller,
     );
-    if (ok) await controller.loadBoards();
+    if (name == null || !context.mounted) return;
+    final slug = kanbanBoardSlugFor(name);
+    final created = await runKanbanBoardCreate(
+      context,
+      repository: repository,
+      controller: controller,
+      slug: slug,
+      name: name,
+    );
+    if (!created.ok) return;
+    // The list belongs to the controller, not this route: it reloads even if
+    // the manager was left while the create ran.
+    await controller.loadBoards();
   }
 
   Future<void> _rename(

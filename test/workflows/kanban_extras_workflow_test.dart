@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' show RequestOptions;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:hermes_app/src/widgets/grouped_form.dart';
+import 'package:hermes_app/src/widgets/grouped_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/widgets/row_actions.dart';
 import 'package:hermes_app/src/widgets/grouped_list.dart';
@@ -1370,7 +1371,9 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(sent('GET', '/api/plugins/kanban/boards'), hasLength(1));
+      // The start reads the list once; opening the manager retries it so a
+      // read that failed at start heals here.
+      expect(sent('GET', '/api/plugins/kanban/boards'), hasLength(2));
 
       final screen = find.byType(KanbanBoardsScreen);
       final list = find.descendant(of: screen, matching: find.byType(ListView));
@@ -1419,11 +1422,14 @@ void main() {
       await tester.tap(find.tooltip('New board'));
       await tester.pumpAndSettle();
       await shots.capture(tester, 'new-board');
+      // The grouped form, not an alert: a field, the slug it derives, and the
+      // two actions in the footer.
+      expect(find.byType(GroupedDialog), findsOneWidget);
       expect(find.text('New board'), findsOneWidget);
-      expect(find.byType(AppAlertDialog), findsOneWidget);
       expect(find.text('Name'), findsOneWidget);
-      expect(find.widgetWithText(AppDialogAction, 'Create'), findsOneWidget);
-      expect(find.widgetWithText(AppDialogAction, 'Cancel'), findsOneWidget);
+      expect(find.text('Board name'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Create'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Cancel'), findsOneWidget);
       await tester.enterText(
         find.byType(TextField),
         'Quarterly launch planning for the whole company',
@@ -1435,18 +1441,18 @@ void main() {
         findsOneWidget,
       );
       await tester.enterText(find.byType(TextField), '日本語');
-      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
       await tester.pumpAndSettle();
       await shots.capture(tester, 'new-board-invalid');
-      // A name with no letters or numbers makes no slug: it is told, and
-      // nothing is sent.
+      // A name with no letters or numbers makes no slug: it is told under the
+      // field, the form stays open and nothing is sent.
       expect(
-        snack('Use letters or numbers in the board name.'),
+        find.text('Use letters or numbers in the board name.'),
         findsOneWidget,
       );
-      expect(find.byType(AppAlertDialog), findsNothing);
+      expect(find.byType(GroupedDialog), findsOneWidget);
       expect(sent('POST', '/api/plugins/kanban/boards'), isEmpty);
-      await letSnackBarsGo(tester);
+      await popRoute(tester);
+      expect(find.byType(GroupedDialog), findsNothing);
 
       await rowMenu('Rename');
       await shots.capture(tester, 'rename');
@@ -1558,7 +1564,8 @@ void main() {
       expect(find.text('Import a board'), findsNothing);
       expect(find.text('Boards'), findsOneWidget);
       expect(find.text('14 boards'), findsOneWidget);
-      expect(sent('GET', '/api/plugins/kanban/boards'), hasLength(1));
+      // The start and the manager's retry.
+      expect(sent('GET', '/api/plugins/kanban/boards'), hasLength(2));
     });
   }
 

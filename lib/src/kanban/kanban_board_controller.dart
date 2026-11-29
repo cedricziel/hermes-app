@@ -120,6 +120,10 @@ class KanbanBoardController extends ChangeNotifier {
   /// was; a failure only when it is the newest fetch.
   int _fetches = 0;
   int _appliedFetch = 0;
+
+  /// Counts board-list reads, so a slower, older answer cannot replace a
+  /// newer list.
+  int _boardListFetches = 0;
   int _cursor = 0;
   // ignore: cancel_subscriptions
   StreamSubscription<String>? _events;
@@ -129,6 +133,41 @@ class KanbanBoardController extends ChangeNotifier {
 
   KanbanBoard? get board => _board;
   List<KanbanBoardInfo> get boards => _boards;
+
+  /// Whether [boards] came from a read that succeeded; an empty list from a
+  /// failed first read does not say which slugs are free.
+  bool get boardsKnown => _boardsKnown;
+  bool _boardsKnown = false;
+
+  /// Slugs a create has submitted and that the loaded list does not show yet.
+  /// A second create must not post one of them, even while the list is stale
+  /// or a reload after a successful create failed.
+  final _submittedSlugs = <String>{};
+  Set<String> get submittedSlugs => Set.unmodifiable(_submittedSlugs);
+
+  /// Counts started board creates across both screens, so an older create's
+  /// answer cannot take over a newer submission.
+  int _boardCreateGeneration = 0;
+
+  /// Starts a create for [slug] and returns its order. The slug stays
+  /// reserved until a loaded list shows it.
+  int beginBoardCreate(String slug) {
+    _submittedSlugs.add(slug);
+    _boardCreateGeneration++;
+    if (!_disposed) notifyListeners();
+    return _boardCreateGeneration;
+  }
+
+  /// Whether [generation] is still the newest create that was started.
+  bool isLatestBoardCreate(int generation) =>
+      generation == _boardCreateGeneration;
+
+  /// Frees [slug] again when the plugin itself refused the create. A lost or
+  /// 5xx answer keeps it, because the create may have been applied.
+  void releaseBoardSlug(String slug) {
+    if (_disposed) return;
+    if (_submittedSlugs.remove(slug)) notifyListeners();
+  }
 
   /// The selected board's entry in the board list, with its workspace
   /// defaults; null while the list has not loaded or does not know it.
@@ -157,6 +196,12 @@ class KanbanBoardController extends ChangeNotifier {
   }
 
   String? get boardSlug => _boardSlug;
+
+  /// Counts the user's own board picks (`selectBoard`), so a create that
+  /// started earlier can tell whether a pick has happened since. Falling back
+  /// to another board after a list read is not a pick.
+  int get selectionGeneration => _selectionGeneration;
+  int _selectionGeneration = 0;
   String? get tenant => _tenant;
   String? get assignee => _assignee;
   String get query => _query;
@@ -321,17 +366,67 @@ class KanbanBoardController extends ChangeNotifier {
 
   /// Reads the board list; on the first read, opens the board chosen last
   /// time, else the one the server has current.
-  Future<void> loadBoards() async {
-    final generation = _generation;
-    if (!_current(generation)) return;
+  Future<void> loadBoards() {
+    final read = _loadBoards();
+    _boardListRead = read;
+    unawaited(
+      read.whenComplete(() {
+        if (identical(_boardListRead, read)) _boardListRead = null;
+        _boardListReads++;
+      }),
+    );
+    return read;
+  }
+
+  /// Counts finished board-list reads, successful or not. A test can wait for
+  /// a read it superseded to return without polling the clock.
+  int get boardListReads => _boardListReads;
+  int _boardListReads = 0;
+
+  Future<void>? _boardListRead;
+
+  /// Waits until no board-list read is in flight, including one that starts
+  /// while an earlier read is awaited, so a form that is about to ask for a
+  /// name validates against the latest answer.
+  Future<void> get boardsSettled async {
+    var read = _boardListRead;
+    while (read != null) {
+      await read;
+      read = _boardListRead;
+    }
+  }
+
+  /// Whether a board-list read is in flight. A view waits on [boardsSettled]
+  /// rather than polling.
+  bool get readingBoards => _boardListRead != null;
+
+  /// Whether [slug] belongs to a known board, including `default`, which the
+  /// plugin always has.
+  bool boardSlugTaken(String slug) =>
+      slug == 'default' ||
+      _boards.any((b) => b.slug == slug) ||
+      _submittedSlugs.contains(slug);
+
+  Future<void> _loadBoards() async {
+    if (!_canWork) return;
+    // Two reads can overlap (opening the manager, then a create's reload); a
+    // slower, older answer must not replace a newer list. A board pick during
+    // the read does not make the list stale: it only decides which board to
+    // open.
+    final fetch = ++_boardListFetches;
+    bool newest() => _canWork && fetch == _boardListFetches;
     try {
       final boards = await repository.listBoards();
-      if (!_current(generation)) return;
+      if (!newest()) return;
       _boards = boards;
+      _boardsKnown = true;
+      // The list now vouches for these; a create's reservation survives only
+      // until its board shows up here.
+      _submittedSlugs.removeWhere((s) => boards.any((b) => b.slug == s));
       if (_boardSlug == null) {
         final saved = await prefs?.getString(prefsKey);
         // A board picked while the preference was loading wins over it.
-        if (!_current(generation) || _boardSlug != null) return;
+        if (!newest() || _boardSlug != null) return;
         _scopeChanged(
           () => _boardSlug =
               boards.where((b) => b.slug == saved).firstOrNull?.slug ??
@@ -348,8 +443,12 @@ class KanbanBoardController extends ChangeNotifier {
         });
         await _restart();
       }
-      if (_current(generation)) notifyListeners();
+      if (newest()) notifyListeners();
     } on Object catch (e, stack) {
+      if (!newest()) return;
+      // The cached rows stay for display, but they no longer vouch for a name:
+      // the next create retries the read before it accepts one.
+      _boardsKnown = false;
       // The switcher is optional; the board still loads without it.
       reportBug(e, stack, 'the Kanban board list');
     }
@@ -599,6 +698,9 @@ class KanbanBoardController extends ChangeNotifier {
 
   Future<void> selectBoard(String slug) async {
     if (!_canWork) return;
+    // A create that started earlier reads this to tell whether the user has
+    // picked a board since; a list fallback below is not a pick.
+    _selectionGeneration++;
     // Filters belong to the board they were set on; a tenant the new board
     // lacks would hide its tasks with no way to clear it.
     _scopeChanged(() {
