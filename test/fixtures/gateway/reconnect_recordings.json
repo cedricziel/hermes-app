@@ -1,5 +1,5 @@
 {
-  "note": "Shapes recorded from the pinned Hermes (see openapi/HERMES_REF) when a gateway socket dropped mid-turn and when the backend restarted; ids, epochs, timestamps and text are invented. test/gateway_reconnect_contract_test.dart checks the live answers.",
+  "note": "Shapes recorded from the pinned Hermes (see openrpc/HERMES_REF) when a gateway socket dropped mid-turn and when the backend restarted; ids, epochs, timestamps and text are invented. test/gateway_reconnect_contract_test.dart checks the live answers.",
   "events_since_turn_finished_while_away": {
     "last_seen": 9,
     "answer": {

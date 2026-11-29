@@ -118,7 +118,7 @@ The safety rules (consent, stopping, failed transcription, interruptions, teardo
 
 ### Invariants touched
 
-- API layering: REST through the generated client; sockets opened like `/api/ws`; no `packages/hermes_api` change.
+- API layering: REST through the generated client; sockets opened like `/api/ws`; no `hermes_api` change.
 - Privacy: events and breadcrumbs carry fixed words, flags, buckets. Audio is written only to temporary files that are deleted after use (the device recognizer's `transcribeFile` WAV and the speech-fallback decoder's files).
 - Auth: the call never signs the user out and ends on sign-out.
 - Chat: voice turns are ordinary messages; End leaves the thread intact.

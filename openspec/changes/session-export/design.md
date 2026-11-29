@@ -20,7 +20,7 @@ Verified in the Hermes source at `d923a5eb` (`openapi/HERMES_REF`), read only. T
 - Saving: `MediaActions.save(name, bytes)` is `FilePicker.saveFile` (`lib/src/chat/media/media_actions.dart`, also `kanban_files.dart`). `file_picker` 13.3.3 shows NSSavePanel on macOS, the save dialog on Windows and Linux, the Files export sheet on iOS and the system "create document" picker on Android, and returns null on cancel.
 - Not present: `share_plus` (Server files plans it, `openspec/changes/server-files` task 3.4), a Share action, any `Content-Disposition` handling.
 - Text export that exists: `threadTranscript`, `threadMarkdown`, `threadExportFileName` (`lib/src/chat/thread_export.dart`): visible turns only.
-- Generated client: `exportSessionEndpointApiSessionsSessionIdExportGet` (`packages/hermes_api`, `default_api.dart`) takes `sessionId`, `profile`, `headers`, `extra`; it returns `Response<Object>`.
+- Generated client: `exportSessionEndpointApiSessionsSessionIdExportGet` (the `hermes_api` package, `default_api.dart`) takes `sessionId`, `profile`, `headers`, `extra`; it returns `Response<Object>`.
 
 ## Decisions
 
