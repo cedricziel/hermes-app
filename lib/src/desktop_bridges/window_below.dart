@@ -95,9 +95,17 @@ class WindowsEnumerated extends WindowEnumeration {
 }
 
 class WindowsUnavailable extends WindowEnumeration {
-  const WindowsUnavailable({required super.platform, required this.error});
+  const WindowsUnavailable({
+    required super.platform,
+    required this.error,
+    this.code,
+  });
 
   final String error;
+
+  /// The native side's stable marker, when it sent one; a reworded [error]
+  /// never changes what the app does.
+  final String? code;
 }
 
 /// The window directly underneath [selfBounds], and the frontmost window of
@@ -137,11 +145,15 @@ class WindowsUnavailable extends WindowEnumeration {
 /// attached desktop can answer, not a result error.
 const kMainWindowNotOnScreen = 'The Hermes main window is not on screen.';
 
+/// The stable code the native side sends with [kMainWindowNotOnScreen], so a
+/// reworded message never turns a decline into a result error.
+const kMainWindowNotOnScreenCode = 'main_window_not_on_screen';
+
 /// The JSON the `window.read` bridge answers with.
 Map<String, Object?> windowReadAnswer(WindowEnumeration enumeration) {
   switch (enumeration) {
-    case WindowsUnavailable(:final error, :final platform):
-      return {'error': error, 'platform': platform};
+    case WindowsUnavailable(:final error, :final platform, :final code):
+      return {'error': error, 'platform': platform, 'code': ?code};
     case WindowsEnumerated(
       :final platform,
       :final selfPid,
@@ -152,7 +164,11 @@ Map<String, Object?> windowReadAnswer(WindowEnumeration enumeration) {
       final own = windows.where((window) => window.id == selfWindowId);
       final main = own.isEmpty ? null : own.first;
       if (main == null) {
-        return {'error': kMainWindowNotOnScreen, 'platform': platform};
+        return {
+          'error': kMainWindowNotOnScreen,
+          'code': kMainWindowNotOnScreenCode,
+          'platform': platform,
+        };
       }
       final (below, frontmost) = pickWindowBelow(
         windows: windows,
@@ -220,7 +236,12 @@ class WindowBelowChannel {
         : _platformName();
     final error = raw['error'];
     if (error is String && error.isNotEmpty) {
-      return WindowsUnavailable(platform: platform, error: error);
+      final code = raw['code'];
+      return WindowsUnavailable(
+        platform: platform,
+        error: error,
+        code: code is String && code.isNotEmpty ? code : null,
+      );
     }
     final selfPid = raw['selfPid'];
     final rows = raw['windows'];

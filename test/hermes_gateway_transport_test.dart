@@ -2147,6 +2147,50 @@ void main() {
       release();
     });
 
+    test('a failed model switch does not hold later bridges', () async {
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      scoped.registerServerRequestHandler('theme.pick', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        return const {'cancelled': true};
+      });
+      gateway.resumeResult = {
+        'session_id': 'rt-1',
+        'session_key': 'stored-1',
+        'running': true,
+      };
+      gateway.handlers['config.set'] = (_) =>
+          throw const FakeRpcError(4000, 'no model');
+
+      await expectLater(
+        scoped
+            .send(
+              text: 'hi',
+              threadId: 'stored-1',
+              profile: 'default',
+              model: const ModelChoice('provider', 'model'),
+            )
+            .toList(),
+        throwsA(isA<GatewayRpcException>()),
+      );
+
+      gateway.serverRequest('srq-late', 'theme.pick', 'rt-1');
+      await pumpEventQueue();
+
+      expect(calls, 1);
+      expect(
+        gateway.responses.where((response) => response['id'] == 'srq-late'),
+        isNotEmpty,
+      );
+    });
+
     test(
       'a live bridge before the resume answer sees the bound runtime',
       () async {

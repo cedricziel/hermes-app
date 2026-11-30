@@ -274,7 +274,6 @@ extension _Sending on HermesGatewayTransport {
       // runtime is bound now, so the window can answer it. The rest of the
       // snapshot (an approval, say) is delivered by the replay, not here.
       _dispatchPendingBridges([session['open_requests']], runtimeId, client);
-      _releaseBridges(client);
       watch = _watch(
         client,
         runtimeId,
@@ -288,6 +287,9 @@ extension _Sending on HermesGatewayTransport {
       );
       released = true;
     } finally {
+      // Even a failure after the resume (a refused model switch, say) must not
+      // leave this socket holding every later bridge unanswered.
+      _releaseBridges(client);
       if (!released) tap.close();
     }
     final mine = <String>{};

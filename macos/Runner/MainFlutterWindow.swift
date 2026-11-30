@@ -721,7 +721,11 @@ enum WindowBelowBridge {
     guard let mainWindow = MainFlutterWindow.shared,
       mainWindow.isVisible, !mainWindow.isMiniaturized, mainWindow.isOnActiveSpace
     else {
-      return ["platform": platform, "error": "The Hermes main window is not on screen."]
+      return [
+        "platform": platform,
+        "error": "The Hermes main window is not on screen.",
+        "code": "main_window_not_on_screen",
+      ]
     }
     guard
       let listed = CGWindowListCopyWindowInfo(

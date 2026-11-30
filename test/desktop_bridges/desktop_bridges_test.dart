@@ -100,6 +100,28 @@ void main() {
     ),
   );
 
+  test('a missing main window carries the stable decline code', () {
+    final answer = windowReadAnswer(
+      const WindowsEnumerated(
+        platform: 'macos',
+        selfPid: 7,
+        selfWindowId: 9,
+        windows: [
+          WindowInfo(
+            app: 'Hermes',
+            title: 'Conversation',
+            bounds: WindowBounds(x: 0, y: 0, width: 100, height: 100),
+            id: 3,
+            pid: 7,
+          ),
+        ],
+      ),
+    );
+
+    expect(answer['code'], kMainWindowNotOnScreenCode);
+    expect(answer['error'], kMainWindowNotOnScreen);
+  });
+
   group('window.read', () {
     test('answers the window below for the shown chat', () async {
       final result = await bridges().answer(
@@ -146,6 +168,28 @@ void main() {
         'error': 'Could not enumerate windows.',
         'platform': 'macos',
       });
+    });
+
+    test('a reworded hidden-window answer still declines', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'visible') return true;
+        return {
+          'platform': 'macos',
+          'error': 'Main window is not on this Space.',
+          'code': kMainWindowNotOnScreenCode,
+        };
+      });
+
+      await expectLater(
+        bridges().answer(_request('window.read'), stillShown: () => true),
+        throwsA(
+          isA<GatewayRpcException>().having(
+            (error) => error.code,
+            'code',
+            kDesktopBridgeNotShownCode,
+          ),
+        ),
+      );
     });
 
     test('a chat switched during enumeration is declined', () async {

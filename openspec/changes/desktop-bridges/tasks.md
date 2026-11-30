@@ -14,7 +14,7 @@
 
 ## 3. Native macOS enumeration
 
-- [x] 3.1 Add `macos/Runner/WindowBelow.swift` and register `hermes_app/window_below` in `MainFlutterWindow.swift`: on-screen layer-0 windows front to back with app, title (empty when `CGPreflightScreenCaptureAccess` is false), bounds, id and pid, plus `selfPid` and the withheld-title note; `{error, platform}` on failure.
+- [x] 3.1 Add `WindowBelowBridge` to `macos/Runner/MainFlutterWindow.swift` and register `hermes_app/window_below`: on-screen layer-0 windows front to back with app, title (empty when `CGPreflightScreenCaptureAccess` is false), bounds, id and pid, plus `selfPid` and the withheld-title note; `{error, platform}` on failure.
 - [x] 3.2 Write failing tests that a mocked channel answer with no title still produces the note, that the macOS answer maps to the result shape, and that a `MissingPluginException` on Windows or Linux becomes `{error, platform}`. Then implement the channel client and the platform fallback.
 - [x] 3.3 Check the real enumeration by hand on this Mac with a window behind the app; record the observed JSON in the PR body. It is not verified on Windows or Linux.
 

@@ -127,12 +127,14 @@ class DesktopBridges {
       );
     }
     final answer = windowReadAnswer(enumeration);
-    if (answer['error'] == kMainWindowNotOnScreen) {
+    if (answer['code'] == kMainWindowNotOnScreenCode) {
       throw const GatewayRpcException(
         kDesktopBridgeNotShownCode,
         kDesktopBridgeNotShownMessage,
       );
     }
+    // The native side's marker stays between the app and the bridge payload.
+    answer.remove('code');
     return {'value': jsonEncode(answer)};
   }
 
