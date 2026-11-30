@@ -437,6 +437,7 @@ Widget _boardRows({required bool removable}) => GroupedSection(
         board: board,
         current: board.slug == 'default',
         onOpen: () {},
+        onSettings: () {},
         onRename: () {},
         onExport: () {},
         removable: removable,

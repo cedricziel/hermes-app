@@ -12,6 +12,7 @@ import 'kanban_repository.dart';
 import 'kanban_transfer_options.dart';
 import 'widgets/kanban_board_export_dialog.dart';
 import 'widgets/kanban_board_import_dialog.dart';
+import 'kanban_board_settings_dialog.dart';
 import 'widgets/kanban_list_rows.dart';
 import 'widgets/kanban_new_board_dialog.dart';
 import '../widgets/grouped_list.dart';
@@ -109,6 +110,14 @@ class KanbanBoardsScreen extends StatelessWidget {
     );
     if (ok) await controller.loadBoards();
   }
+
+  Future<void> _settings(BuildContext context, KanbanBoardInfo board) =>
+      showKanbanBoardSettingsDialog(
+        context,
+        repository: repository,
+        board: board,
+        onSaved: () => controller.loadBoards(),
+      );
 
   Future<void> _remove(
     BuildContext context,
@@ -248,6 +257,7 @@ class KanbanBoardsScreen extends StatelessWidget {
                           Navigator.pop(context);
                         },
                         onRename: () => _rename(context, b.slug, b.name),
+                        onSettings: () => _settings(context, b),
                         onExport: () => _export(context, b.slug, b.name),
                         removable: removable,
                         onArchive: () =>
