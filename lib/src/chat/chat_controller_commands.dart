@@ -728,7 +728,9 @@ extension _ChatControllerCommands on ChatController {
         .skip(index + 1)
         .where(
           (m) =>
-              m.role == ChatRole.user &&
+              // `auto_continue` and `model_switch` are Hermes' own user rows,
+              // not turns it undoes.
+              m.isPrompt &&
               m.status != MessageStatus.error &&
               // A command run in this visit shows its text but was never a
               // prompt; a stored row is one whatever it starts with.

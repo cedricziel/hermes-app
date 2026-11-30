@@ -31,6 +31,19 @@ FakeHermesServer _server() {
 }
 
 void main() {
+  testWidgets('a chat with no provable family has no Branches entry', (
+    tester,
+  ) async {
+    final server = _server();
+    await pumpChatScreen(tester, server: server);
+    await openThread(tester, 'A plain chat');
+
+    await tester.tap(find.byKey(const Key('header-thread-actions')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Branches'), findsNothing);
+  });
+
   testWidgets('Branches opens the loaded family, and a row opens that chat '
       'without sending anything', (tester) async {
     final server = _server();

@@ -460,6 +460,33 @@ void main() {
     },
   );
 
+  test('an auto-continue row after the reply is not a later turn', () async {
+    await openChat(
+      rows: [
+        messageRow(id: 1, role: 'user', content: 'Only prompt'),
+        messageRow(id: 2, role: 'assistant', content: 'Interrupted answer'),
+        {
+          ...messageRow(id: 3, role: 'user', content: 'Continuing'),
+          'display_kind': 'auto_continue',
+        },
+        messageRow(id: 4, role: 'assistant', content: 'Continued answer'),
+      ],
+    );
+    final target = prompts().single;
+    final plan = chat.promptEditPlan(thread, target.id)!;
+
+    // Hermes does not undo the auto-continue row as a turn.
+    expect(plan.droppedTurns, 0);
+
+    await chat.editPrompt(thread, target.id, confirmed: plan);
+    await pumpEventQueue();
+
+    expect(transport.undos, hasLength(1));
+    expect(prefilled, 'Only prompt');
+    expect(chat.turnActionStatus(thread).problem, isNull);
+    expect(transport.undos.single.$1, 's1');
+  });
+
   test('the edit breadcrumb carries an outcome and a bucket only', () async {
     final trail = BreadcrumbTrail();
     await openChat(trail: trail);

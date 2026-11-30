@@ -562,16 +562,14 @@ extension _ChatScreenLayout on _ChatScreenState {
     await _chat.editPrompt(thread, messageId, confirmed: plan);
   }
 
-  /// "Branches" for [thread]'s menus, or null when the loaded list proves no
-  /// family. [known] is the family built for this rebuild; the entry re-reads
-  /// it when chosen, since a list read may have changed it meanwhile.
+  /// "Branches" for [thread]'s menus, or null when the family this rebuild
+  /// built for it is null. Only the map value is used (null is no family), so
+  /// a row without one costs no list scan.
   BranchFamilyOffer? _branchFamilyOffer(
-    ChatThread? thread, [
-    BranchFamily? known,
-  ]) {
-    if (thread == null) return null;
-    final family = known ?? _chat.branchFamilyOf(thread);
-    if (family == null) return null;
+    ChatThread? thread,
+    BranchFamily? family,
+  ) {
+    if (thread == null || family == null) return null;
     return BranchFamilyOffer(
       onSelected: () {
         final fresh = _chat.branchFamilyOf(thread);
