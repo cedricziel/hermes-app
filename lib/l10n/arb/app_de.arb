@@ -111,6 +111,7 @@
   "chatMcpOmitted": "{count, plural, =1{1 Element nicht angezeigt} other{{count} Elemente nicht angezeigt}}",
   "chatMcpResourceCopy": "Adresse kopieren",
   "chatMcpResourceUnavailable": "Diese Ressource kann hier nicht geladen werden. Ihre Adresse lässt sich kopieren.",
+  "chatMcpResourceUnreadable": "Diese Ressource kann hier nicht geladen werden.",
   "chatMcpToolError": "Der MCP-Server hat einen Fehler gemeldet.",
   "chatMcpUnsupportedContent": "Nicht unterstützter Inhalt",
   "chatMcpUnsupportedItem": "Nicht unterstützter Inhalt: {label}",

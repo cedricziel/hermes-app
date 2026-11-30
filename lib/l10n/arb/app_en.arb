@@ -440,6 +440,10 @@
   "@chatMcpResourceUnavailable": {
     "description": "Note on the card for an MCP resource the app cannot load, such as one named by a ui:// address."
   },
+  "chatMcpResourceUnreadable": "This resource can't be loaded here.",
+  "@chatMcpResourceUnreadable": {
+    "description": "Note on the card for an MCP resource whose address the app cannot read safely, so there is nothing to copy either."
+  },
   "chatMcpToolError": "The MCP server reported an error.",
   "@chatMcpToolError": {
     "description": "Error line above the content of an MCP tool result whose isError flag is set."

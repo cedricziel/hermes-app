@@ -115,7 +115,7 @@ void main() {
     expect((image.image as ResizeImage).imageProvider, isA<MemoryImage>());
   });
 
-  testWidgets('an image that cannot be decoded shows the tile failure', (
+  testWidgets('an image that cannot be decoded shows a couldn\'t-load note', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -240,6 +240,19 @@ void main() {
     await tester.tap(find.byType(ToolValueCopyButton));
     await tester.pump();
     expect(copied, 'ui://checkout/cart');
+  });
+
+  testWidgets('a resource card shows nothing of an unreadable address', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(const McpResourceCard(uri: 'ui://user:p@ss@host/cart')),
+    );
+
+    expect(find.textContaining('p@'), findsNothing);
+    expect(find.textContaining('user'), findsNothing);
+    expect(find.byType(ToolValueCopyButton), findsNothing);
+    expect(find.text('This resource can\'t be loaded here.'), findsOneWidget);
   });
 
   testWidgets('the omission note is a plural', (tester) async {

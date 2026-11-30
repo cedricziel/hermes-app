@@ -59,30 +59,34 @@ class _McpResourceCardState extends State<McpResourceCard> {
     final caption = chatDataPartCaption(context);
     final mime = widget.mimeType.trim();
     final address = mcpAddressText(widget.uri);
+    final note = address.isEmpty
+        ? l10n.chatMcpResourceUnreadable
+        : l10n.chatMcpResourceUnavailable;
     return ChatDataPartFrame(
-      semanticsLabel: l10n.chatMcpResourceUnavailable,
+      semanticsLabel: note,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppIcon(
-                AppIcons.hub,
-                size: 16,
-                color: context.hermesColors.subtleText,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  safePathText(address),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(color: scheme.onSurface),
+          if (address.isNotEmpty)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppIcon(
+                  AppIcons.hub,
+                  size: 16,
+                  color: context.hermesColors.subtleText,
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    safePathText(address),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall?.copyWith(color: scheme.onSurface),
+                  ),
+                ),
+              ],
+            ),
           if (mime.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 2, left: 24),
@@ -90,15 +94,18 @@ class _McpResourceCardState extends State<McpResourceCard> {
             ),
           const SizedBox(height: 4),
           Text(
-            l10n.chatMcpResourceUnavailable,
+            note,
             style: caption.copyWith(color: context.hermesColors.subtleText),
           ),
-          const SizedBox(height: 2),
-          ToolValueCopyButton(
-            label: l10n.chatMcpResourceCopy,
-            copied: _copied,
-            onPressed: _copy,
-          ),
+          // An address the app cannot read safely has no copy form either.
+          if (address.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            ToolValueCopyButton(
+              label: l10n.chatMcpResourceCopy,
+              copied: _copied,
+              onPressed: _copy,
+            ),
+          ],
         ],
       ),
     );

@@ -33,6 +33,12 @@ void main() {
     test('a scheme in capitals is still a web address', () {
       expect(PageLink.parse('HTTPS://Example.com/A').opens, isTrue);
     });
+
+    test('an ordinary address has no credentials', () {
+      expect(PageLink.parse('https://example.com/a').hasCredentials, isFalse);
+      expect(PageLink.parse('ui://checkout/cart').hasCredentials, isFalse);
+      expect(PageLink.parse('javascript:alert(1)').hasCredentials, isFalse);
+    });
   });
 
   group('credentials', () {
@@ -43,6 +49,7 @@ void main() {
       expect(link.uri, isNull);
       expect(link.host, 'example.com');
       expect(link.path, isEmpty);
+      expect(link.hasCredentials, isTrue);
       for (final shown in [link.host, link.path, link.copyText]) {
         expect(shown, isNot(contains('secret')));
         expect(shown, isNot(contains('user')));
@@ -83,6 +90,7 @@ void main() {
       expect(link.host, 'files.example.com');
       expect(link.path, isEmpty);
       expect(link.copyText, isNull);
+      expect(link.hasCredentials, isTrue);
     });
 
     test('text with an @ and no host is not shown', () {

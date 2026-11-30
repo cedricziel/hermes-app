@@ -9,7 +9,8 @@ import 'mcp_content.dart';
 /// CallToolResult, which Hermes passes on unchanged. A failed, cancelled or
 /// still-running Hermes call is not read, and a result of another shape leaves
 /// the card's own body. Nothing is fetched or stored; the parse is kept per
-/// call, so a card rebuilt while it is open does not decode its images again.
+/// call, so a card rebuilt while it is open does not read the result again.
+/// The image bytes it draws are decoded by the mounted view, never here.
 McpContentResult? resolveMcpContent(ToolCall call) {
   if (call.preparing ||
       call.status == ToolCallStatus.error ||

@@ -310,19 +310,29 @@ Uint8List? decodeMcpImage(String data) {
 /// bytes, so an oversized image is refused before anything is decoded.
 bool _withinEncodedImageCap(String data) => data.length <= _maxImageBase64Chars;
 
-/// An address from an MCP resource as the card may show and copy it:
-/// [PageLink] decides what is safe, and an address of another scheme loses a
-/// user name or password rather than showing it.
+/// An address from an MCP resource as the card may show and copy it: only
+/// [PageLink]'s safe text, so an address it cannot read (a second `@` in the
+/// authority included) never passes through as written.
 String mcpAddressText(String address) {
   final text = address.trim();
   final link = PageLink.parse(text);
   if (link.kind == PageLinkKind.web) return link.copyText ?? text;
-  if (link.kind == PageLinkKind.withCredentials) return link.host;
-  final uri = Uri.tryParse(text);
-  if (uri != null && uri.userInfo.isNotEmpty) {
-    return uri.replace(userInfo: '').toString().trim();
+  // A web address keeps its path without its credentials. Another scheme has
+  // no copy form of its own, so its address is read once more only while the
+  // URI parses and the result is free of credentials; otherwise its host.
+  if (link.hasCredentials) {
+    final copy = link.copyText;
+    if (copy != null) return copy;
+    final uri = Uri.tryParse(text);
+    if (uri != null) {
+      final stripped = uri.replace(userInfo: '').toString().trim();
+      if (!stripped.contains('@')) return stripped;
+    }
+    return link.host;
   }
-  return text;
+  // A host was read, so the address had no credentials: the text is its own
+  // safe form. Without one, only PageLink's capped, credential-free path.
+  return link.host.isEmpty ? link.path : text;
 }
 
 String? _textOfBlob(Object? blob) {

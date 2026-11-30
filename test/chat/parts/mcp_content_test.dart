@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/parts/mcp/mcp_content.dart';
@@ -175,9 +174,11 @@ void main() {
       expect(decodeMcpImage(base64Encode(List.filled(64, 7))), isNull);
     });
 
-    test('decodeMcpImage refuses an image over 5 MB decoded', () {
+    test('decodeMcpImage refuses a valid image padded over 5 MB', () {
+      // The header claims 1 x 1, so the pixel check passes; only the decoded
+      // byte cap can refuse it.
       expect(
-        decodeMcpImage(base64Encode(Uint8List(kMcpMaxImageBytes + 1))),
+        decodeMcpImage(mcpPaddedPngBase64(1, 1, kMcpMaxImageBytes + 1)),
         isNull,
       );
     });
@@ -347,8 +348,25 @@ void main() {
 
       final label = (result!.items.single as McpUnsupportedItem).label;
       expect(label, contains('example.com'));
+      expect(label, contains('/report'));
       expect(label, isNot(contains('secret')));
       expect(label, isNot(contains('user')));
+    });
+
+    test('an address PageLink cannot read shows nothing of itself', () {
+      for (final uri in [
+        'https://user:p@ss@example.com/report',
+        'ui://user:p@ss@host/cart',
+      ]) {
+        final result = parseMcpContent(
+          mcpCallResult([mcpResource(uri: uri, text: 'x')]),
+        );
+
+        final item = result!.items.single;
+        expect(item, isA<McpUnsupportedItem>(), reason: uri);
+        final label = (item as McpUnsupportedItem).label;
+        expect(label, isEmpty, reason: uri);
+      }
     });
 
     test('a ui resource card address never shows credentials', () {
