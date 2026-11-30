@@ -276,7 +276,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
               PaletteGroup(
                 label: context.l10n.commandPaletteGroupContent,
                 results: const [],
-                hints: const ['Open Kanban to search its cards.'],
+                hints: const ['Still loading…'],
               ),
             ],
           ),
