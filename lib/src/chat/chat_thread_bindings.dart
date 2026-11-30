@@ -179,6 +179,8 @@ ChatThreadView boundChatThreadView({
   Widget? branchNotice,
   ToolCallExpansionStore? toolCallExpansion,
   ToolValueBudget? toolValueBudget,
+  ValueChanged<String>? onPartChoose,
+  ValueChanged<Uri>? onOpenLink,
 }) {
   final t = thread;
   return ChatThreadView(
@@ -198,6 +200,8 @@ ChatThreadView boundChatThreadView({
     toolCallExpansion: toolCallExpansion,
     toolProgress: chat.toolProgress,
     toolValueBudget: toolValueBudget,
+    onPartChoose: onPartChoose,
+    onOpenLink: onOpenLink,
     screenPreview: screen == null
         ? null
         : (run) => BoundBotScreenPreview(

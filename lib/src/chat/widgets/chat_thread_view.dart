@@ -32,6 +32,7 @@ import 'chat_earlier_messages_failed_row.dart';
 import 'chat_history_state.dart';
 import 'message_actions.dart' show TurnActionStatus;
 import '../tool_value_budget.dart';
+import 'link_tool_bodies.dart' show launchPage;
 import 'tool_call_expansion.dart';
 import '../tool_progress.dart';
 import '../reactions/reaction_state.dart';
@@ -106,6 +107,8 @@ class ChatThreadView extends StatelessWidget {
     this.onShowAgentDetails,
     this.toolCallExpansion,
     this.toolProgress,
+    this.onPartChoose,
+    this.onOpenLink,
     this.toolValueBudget,
     this.workingDirectoryRow,
     this.branchNotice,
@@ -254,6 +257,14 @@ class ChatThreadView extends StatelessWidget {
   /// for its own call. Null draws none.
   final ToolProgressStore? toolProgress;
 
+  /// Sends a choice of a structured result through the chat's normal send
+  /// path; null leaves the choices read-only.
+  final ValueChanged<String>? onPartChoose;
+
+  /// Opens a safe web address a structured result named. Null falls back to
+  /// the system browser.
+  final ValueChanged<Uri>? onOpenLink;
+
   /// What the open tool cards of this chat may colour in all.
   final ToolValueBudget? toolValueBudget;
 
@@ -304,6 +315,8 @@ class ChatThreadView extends StatelessWidget {
                 ),
           toolCallExpansion: toolCallExpansion,
           toolProgress: toolProgress,
+          onPartChoose: onPartChoose,
+          onOpenLink: onOpenLink ?? launchPage,
         ).copyWith(
           composerBuilder: buildChatComposer(
             controller: composerController,

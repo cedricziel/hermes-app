@@ -395,6 +395,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ({GatewayRequester requests, GatewayConnectionTransport events})?
   _screenGateway;
   AppLockController? _screenLock;
+
+  /// App Lock, for the choices of a structured result: a covered screen has no
+  /// send path, so the part reads as unavailable until it lifts.
+  AppLockController? _appLock;
   StreamSubscription<bool>? _windowlessChanges;
   bool _windowless = false;
   SessionActivity? _sessionActivity;
@@ -513,7 +517,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _callSettings = _maybeRead<PortableCallSettings>()
       ?..addListener(_callSettingsChanged);
     final liveActivities = _maybeRead<LiveActivities?>();
-    final appLock = _maybeRead<AppLockController>();
+    final appLock = _maybeRead<AppLockController>()
+      ?..addListener(_appLockChanged);
+    _appLock = appLock;
     final auth = _maybeRead<AuthController>();
     _attention = AttentionNotifier(
       service: _maybeRead<NotificationService>(),
@@ -1028,6 +1034,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _agentSelection.dispose();
     _disposeBotScreen();
     _windowlessChanges?.cancel();
+    _appLock?.removeListener(_appLockChanged);
     _listChanges?.controller.removeListener(_invalidationsChanged);
     _listChanges?.dispose();
     _menuBar?.disconnect(_chat);
@@ -1109,6 +1116,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   // State updates stay on the State instance, including those requested by parts.
   void _rebuild(VoidCallback update) => setState(update);
+
+  void _appLockChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _refreshReadAloud() =>
       unawaited(_ChatScreenReadAloud(this)._refreshReadAloud());
   void _followReadAloudProfile() {

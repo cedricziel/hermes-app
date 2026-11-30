@@ -166,6 +166,7 @@ extension _ChatScreenLayout on _ChatScreenState {
             onShowAgentDetails: _showAgentDetails,
             toolCallExpansion: _toolCallExpansion,
             toolValueBudget: _toolValueBudget,
+            onPartChoose: _appLock?.covered == true ? null : _send,
             needsYou: _needsYou,
             // The inspector lists the same items, so it replaces the line
             // (a phone's sheet covers the chat, so there the line stays); the
