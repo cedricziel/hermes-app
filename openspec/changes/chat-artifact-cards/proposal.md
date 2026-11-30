@@ -15,8 +15,7 @@ server-side has to change.
   or is large regardless of language, is an artifact. An open fence is not, so a half-written
   document is never mistaken for a finished one. A reply with no artifact renders exactly as today.
 - **An artifact card** in the transcript in place of the fence: title, kind (HTML, SVG, code),
-  language and size, and one tap to open. It is a single accessible control; Copy still copies the
-  original text.
+  language and size, and one tap to open. It is a single accessible control.
 - **A viewer**: a full-screen surface with the artifact's source, Copy, Save, and a close control,
   coloured by the app's existing markdown code pipeline within the same budget. When a reply holds
   several artifacts with the same kind and title, the viewer steps through them ("2 of 3").

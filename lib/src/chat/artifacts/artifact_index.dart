@@ -9,7 +9,7 @@ const int kArtifactMinDocumentChars = 1000;
 /// The smallest block of any language that becomes an artifact, by lines and
 /// by characters: a 60-line fence is code the reader will not read in a
 /// bubble.
-const int kArtifactMinCodeLines = 60;
+const int kArtifactMinLines = 60;
 const int kArtifactMinCodeChars = 4000;
 
 final _unescape = HtmlUnescape();
@@ -84,7 +84,7 @@ final class ArtifactIndex {
       final kind = _kindOf(block);
       final lines = _lineCount(block.body);
       final qualifies =
-          lines >= kArtifactMinCodeLines ||
+          lines >= kArtifactMinLines ||
           block.body.length >= kArtifactMinCodeChars ||
           (kind != ArtifactKind.code &&
               block.body.length >= kArtifactMinDocumentChars);
