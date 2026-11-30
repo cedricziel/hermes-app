@@ -12,7 +12,9 @@ extension _AppShellNavigation on _AppShellState {
     if (!mounted) return;
     if (_maybeRead<AppLockController>()?.covered ?? false) return;
     // A dialog, sheet or menu blocks it; a page pushed over the chat does not
-    // (the palette still acts in the main window).
+    // (the palette still acts in the main window). The observer is not
+    // provided here, so this uses the focus heuristic of `isModalBlocking`:
+    // every popup route in the app takes focus.
     if (isModalBlocking(null)) return;
     final registry = MacCommandScope.registryOf(context);
     if (registry == null) return;

@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_otel/flutter_otel.dart' show BreadcrumbTrail;
 import 'package:flutter_test/flutter_test.dart';
@@ -308,17 +309,23 @@ void main() {
     final handle = await open(tester, [
       _command('New Chat', onRun: () => runs++),
     ]);
+    await tester.pumpAndSettle();
 
-    final semantics = tester.widget<Semantics>(
-      find
-          .ancestor(of: find.text('New Chat'), matching: find.byType(Semantics))
-          .first,
-    );
-    semantics.properties.onTap!();
+    // Activate the row on the semantics tree, as a screen reader does: the
+    // nearest Semantics widget belongs to the row's ink response, so reading
+    // its onTap would not prove the row's own node has an action.
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+    // ignore: deprecated_member_use
+    final owner = tester.binding.pipelineOwner.semanticsOwner!;
+    final node = _tappableNode(owner.rootSemanticsNode!, 'New Chat');
+    expect(node, isNotNull, reason: 'the row has no tappable semantics node');
+    owner.performAction(node!.id, SemanticsAction.tap);
     await tester.pumpAndSettle();
     expect(runs, 1);
     expect(find.byKey(const Key('command-palette-field')), findsNothing);
     handle.close();
+    semantics.dispose();
   });
 }
 
@@ -329,4 +336,19 @@ class _AvailableAuthenticator implements DeviceAuthenticator {
   @override
   Future<DeviceAuthResult> authenticate(String reason) async =>
       DeviceAuthResult.confirmed;
+}
+
+/// The semantics node whose label names [text] and that a screen reader can
+/// tap, or null before the fix.
+SemanticsNode? _tappableNode(SemanticsNode node, String text) {
+  final data = node.getSemanticsData();
+  if (data.label.contains(text) && data.hasAction(SemanticsAction.tap)) {
+    return node;
+  }
+  SemanticsNode? found;
+  node.visitChildren((child) {
+    found ??= _tappableNode(child, text);
+    return found == null;
+  });
+  return found;
 }
