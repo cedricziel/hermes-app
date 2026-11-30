@@ -40,13 +40,43 @@ bool supportsArtifactPreview(TargetPlatform? platform) => switch (platform) {
 bool isPreviewableArtifact(ArtifactKind kind) =>
     kind == ArtifactKind.html || kind == ArtifactKind.svg;
 
-/// A doctype the document starts with, after a BOM, whitespace, an XML prolog
-/// or leading comments. Only this position counts: anywhere else the doctype
-/// could be a sample in the text, and the head would land inside it.
-final _doctypeAtStart = RegExp(
-  r'^(?:\uFEFF|\s|<!--[\s\S]*?-->|<\?[\s\S]*?\?>)*<!doctype[^>]*>',
-  caseSensitive: false,
-);
+/// Where a doctype the document starts with ends, after a BOM, whitespace, an
+/// XML prolog and leading comments; null when the document does not start
+/// with one.
+///
+/// A linear scan, not a pattern: each comment may end at any later `-->`, so a
+/// regex of alternatives backtracks exponentially on a document of many short
+/// comments — and this runs on the UI isolate, before any frame.
+int? doctypeEndOfDocumentStart(String body) {
+  var i = body.startsWith('\uFEFF') ? 1 : 0;
+  while (i < body.length) {
+    final unit = body.codeUnitAt(i);
+    if (unit == 0x20 || unit == 0x09 || unit == 0x0A || unit == 0x0D) {
+      i++;
+      continue;
+    }
+    if (body.startsWith('<!--', i)) {
+      final end = body.indexOf('-->', i + 4);
+      if (end < 0) return null;
+      i = end + 3;
+      continue;
+    }
+    if (body.startsWith('<?', i)) {
+      final end = body.indexOf('?>', i + 2);
+      if (end < 0) return null;
+      i = end + 2;
+      continue;
+    }
+    break;
+  }
+  const doctype = '<!doctype';
+  if (i + doctype.length > body.length) return null;
+  if (body.substring(i, i + doctype.length).toLowerCase() != doctype) {
+    return null;
+  }
+  final end = body.indexOf('>', i);
+  return end < 0 ? null : end + 1;
+}
 
 /// The head an artifact preview starts with: the policy, a viewport, and the
 /// page's own neutral styling.
@@ -71,9 +101,9 @@ String sandboxedArtifactDocument(String body, {required ArtifactKind kind}) {
     return '<!DOCTYPE html><html><head>$_previewHead</head>'
         '<body>$body</body></html>';
   }
-  final doctype = _doctypeAtStart.firstMatch(body);
-  if (doctype != null) {
-    return body.replaceRange(doctype.end, doctype.end, _previewHead);
+  final doctypeEnd = doctypeEndOfDocumentStart(body);
+  if (doctypeEnd != null) {
+    return body.replaceRange(doctypeEnd, doctypeEnd, _previewHead);
   }
   return '$_previewHead$body';
 }

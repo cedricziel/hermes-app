@@ -68,7 +68,7 @@ Future<void> _pumpPreview(
       home: Scaffold(
         body: ArtifactPreview(
           document: '<html></html>',
-          hostFactory: () => host,
+          host: host,
           onOpenLink: (_) {},
           onFailed: onFailed ?? () {},
           loadTimeout: timeout,
@@ -166,11 +166,39 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('unmounting destroys the host', (tester) async {
-    final host = _FakeHost();
-    await _pumpPreview(tester, host);
-    await tester.pumpWidget(const SizedBox());
-    expect(host.disposed, isTrue);
+  testWidgets('leaving the foreground unloads the page at once', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final host = _FakeHost();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildHermesLightTheme(),
+          builder: (context, child) => AppThemeScopes(child: child!),
+          home: ArtifactViewer(
+            versions: [_artifact()],
+            initialIndex: 0,
+            previewHostFactory: () => host,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preview'));
+      await tester.pumpAndSettle();
+      expect(host.disposed, isFalse);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+
+      // No frame is scheduled in the background, so the host must be gone
+      // before one would have run.
+      expect(host.disposed, isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Preview'), findsOneWidget);
+    } finally {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('the viewer offers Preview on iOS and loads only on the tap', (

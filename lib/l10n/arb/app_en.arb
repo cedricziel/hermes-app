@@ -20,7 +20,9 @@
   },
 
   "@@x-area-agent_messages": "",
+
   "@@x-area-api": "",
+
   "@@x-area-app_lock": "",
   "appLockFooterAndroid": "Hermes asks for your fingerprint, face or screen lock when you open it and when you come back to it.",
   "@appLockFooterAndroid": {
@@ -76,7 +78,9 @@
   },
 
   "@@x-area-auth": "",
+
   "@@x-area-background": "",
+
   "@@x-area-bot_mode": "",
   "botModeCreateModelServerDefault": "Use server default",
   "@botModeCreateModelServerDefault": {
@@ -1961,8 +1965,11 @@
   },
 
   "@@x-area-chat/gateway": "",
+
   "@@x-area-chat/invalidation": "",
+
   "@@x-area-chat/media": "",
+
   "@@x-area-chat/memory": "",
   "chatMemoryReviewFallback": "Background review",
   "@chatMemoryReviewFallback": {
@@ -1970,9 +1977,13 @@
   },
 
   "@@x-area-chat/queue_storage": "",
+
   "@@x-area-chat/reactions": "",
+
   "@@x-area-chat/session_usage": "",
+
   "@@x-area-chat/side_results": "",
+
   "@@x-area-chat/subagents": "",
   "chatSubagentsActionShowDetails": "Show details",
   "@chatSubagentsActionShowDetails": {
@@ -2366,6 +2377,7 @@
   },
 
   "@@x-area-chat/todo_plan": "",
+
   "@@x-area-chat/widgets": "",
   "chatWidgetsApprovalAnswered": "Answered",
   "@chatWidgetsApprovalAnswered": {
@@ -3330,8 +3342,11 @@
   },
 
   "@@x-area-core": "",
+
   "@@x-area-deep_links": "",
+
   "@@x-area-drag_out": "",
+
   "@@x-area-files": "",
   "filesAboutList": "About this list",
   "@filesAboutList": {
@@ -3812,7 +3827,9 @@
   },
 
   "@@x-area-handoff": "",
+
   "@@x-area-intents": "",
+
   "@@x-area-kanban": "",
   "kanbanArchive": "Archive",
   "@kanbanArchive": {
@@ -4877,6 +4894,7 @@
   },
 
   "@@x-area-live_activities": "",
+
   "@@x-area-macos": "",
   "macosCompressConversation": "Compress Conversation…",
   "@macosCompressConversation": {
@@ -5937,6 +5955,7 @@
   },
 
   "@@x-area-network": "",
+
   "@@x-area-notifications": "",
   "notificationsDeniedWarning": "Turn on notifications for Hermes in system settings.",
   "@notificationsDeniedWarning": {
@@ -5952,6 +5971,7 @@
   },
 
   "@@x-area-platform_hint": "",
+
   "@@x-area-plugins": "",
   "pluginsInstall": "Install",
   "@pluginsInstall": {
@@ -7646,6 +7666,7 @@
   },
 
   "@@x-area-quick_actions": "",
+
   "@@x-area-quick_panel": "",
   "quickPanelTitleFallback": "Ask Hermes",
   "@quickPanelTitleFallback": {
@@ -9515,7 +9536,9 @@
   },
 
   "@@x-area-share": "",
+
   "@@x-area-shell": "",
+
   "@@x-area-skills": "",
   "skillsCheckForUpdatesMac": "Check for Updates",
   "@skillsCheckForUpdatesMac": {
@@ -10196,9 +10219,13 @@
   },
 
   "@@x-area-spotlight": "",
+
   "@@x-area-surfaces": "",
+
   "@@x-area-telemetry": "",
+
   "@@x-area-theme": "",
+
   "@@x-area-tools": "",
   "toolsActionCount": "{count, plural, =1{1 action} other{{count} actions}}",
   "@toolsActionCount": {
@@ -11255,6 +11282,7 @@
   },
 
   "@@x-area-update": "",
+
   "@@x-area-voice": "",
   "voiceCallAskHermes": "Ask Hermes for help",
   "@voiceCallAskHermes": {
@@ -11630,6 +11658,7 @@
   },
 
   "@@x-area-watch": "",
+
   "@@x-area-widgets": "",
   "widgetsBack": "Back",
   "@widgetsBack": {
@@ -11691,6 +11720,7 @@
   },
 
   "@@x-area-windows": "",
+
   "@@x-area-workspaces": "",
   "workspacesBrowseBack": "Choose",
   "@workspacesBrowseBack": {

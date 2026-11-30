@@ -158,8 +158,9 @@ class _CardDemo extends StatelessWidget {
 }
 
 /// A preview host for the catalog: the published catalog runs in a browser,
-/// where the plugin has no implementation, so a real host would throw on the
-/// Preview tap and show nothing. This one reports a page finish at once.
+/// where the plugin has no implementation, so a real host would fall back to
+/// Source with the failure banner instead of showing a rendered page. This one
+/// reports a page finish at once.
 class _CatalogHost implements ArtifactPreviewHost {
   _CatalogHost();
 

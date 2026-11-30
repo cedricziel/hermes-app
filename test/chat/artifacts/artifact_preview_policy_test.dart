@@ -138,6 +138,29 @@ void main() {
       expect(head, startsWith('<meta http-equiv="Content-Security-Policy"'));
     });
 
+    test(
+      'many leading comments are read linearly and still police the page',
+      () {
+        final comments = List.filled(200, '<!-- x -->').join();
+        final head = document(
+          '$comments<!DOCTYPE html><html><body>x</body></html>',
+        );
+        expect(head, startsWith('$comments<!DOCTYPE html><meta'));
+        expect(
+          RegExp('Content-Security-Policy').allMatches(head),
+          hasLength(1),
+        );
+        final fragment = document(
+          '${List.filled(200, '<!-- x -->').join()}<p>x</p>',
+        );
+        expect(
+          fragment,
+          startsWith('<meta http-equiv="Content-Security-Policy"'),
+        );
+        expect(fragment, endsWith('<p>x</p>'));
+      },
+    );
+
     test('a doctype the document starts with keeps the head after it', () {
       const body =
           '\n  <!DOCTYPE html><html><head><title>Q3</title></head><body>x</body></html>';

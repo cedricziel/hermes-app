@@ -59,6 +59,7 @@ class _ArtifactViewerState extends State<ArtifactViewer>
   var _preview = false;
   var _previewFailed = false;
   Uri? _blockedLink;
+  ArtifactPreviewHost? _host;
 
   Artifact get _artifact => widget.versions[_index];
 
@@ -88,20 +89,39 @@ class _ArtifactViewerState extends State<ArtifactViewer>
       AppLifecycleState.hidden,
       AppLifecycleState.detached,
     };
-    if (!left.contains(state) || !mounted || !_preview) return;
+    if (!left.contains(state) || _host == null) return;
     setState(_stopPreview);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _host?.dispose();
+    _host = null;
     super.dispose();
   }
 
+  /// Stops the page now: the host is unloaded and cleared here, not on the
+  /// next frame, because while the app is in the background there is no frame.
   void _stopPreview() {
+    _host?.dispose();
+    _host = null;
     _preview = false;
     _previewFailed = false;
     _blockedLink = null;
+  }
+
+  void _startPreview() {
+    if (_host != null) return;
+    try {
+      _host = (widget.previewHostFactory ?? WebViewArtifactPreviewHost.new)();
+    } on Object catch (error, stack) {
+      reportChatBug(error, stack, 'artifact.preview.create');
+      _host = null;
+      _previewFailed = true;
+      return;
+    }
+    _preview = true;
   }
 
   @override
@@ -162,12 +182,13 @@ class _ArtifactViewerState extends State<ArtifactViewer>
   }
 
   Widget _content(BuildContext context) {
-    if (!_preview || !_canPreview) return _source(context);
+    final host = _host;
+    if (!_preview || !_canPreview || host == null) return _source(context);
     final artifact = _artifact;
     return ArtifactPreview(
       key: ValueKey('artifact-preview-${artifact.body.hashCode}'),
       document: sandboxedArtifactDocument(artifact.body, kind: artifact.kind),
-      hostFactory: widget.previewHostFactory,
+      host: host,
       onOpenLink: _offerLink,
       onFailed: _previewDidFail,
     );
@@ -232,6 +253,7 @@ class _ArtifactViewerState extends State<ArtifactViewer>
             _blockedLink = null;
           });
           if (preview) {
+            _startPreview();
             artifactTelemetryOf(context).crumbs('artifact.preview_requested', {
               'kind': _artifact.kind.name,
             });
@@ -340,6 +362,8 @@ class _ArtifactViewerState extends State<ArtifactViewer>
       'kind': _artifact.kind.name,
     });
     setState(() {
+      _host?.dispose();
+      _host = null;
       _preview = false;
       _previewFailed = true;
       _blockedLink = null;

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../report_chat_bug.dart';
 import 'artifact_preview_host.dart';
 
 /// One artifact rendered live, inside the sandbox its document carries. It
@@ -12,9 +11,9 @@ class ArtifactPreview extends StatefulWidget {
   const ArtifactPreview({
     super.key,
     required this.document,
+    required this.host,
     required this.onOpenLink,
     required this.onFailed,
-    this.hostFactory,
     this.loadTimeout = const Duration(seconds: 10),
   });
 
@@ -27,8 +26,10 @@ class ArtifactPreview extends StatefulWidget {
   /// The preview could not be shown; the viewer falls back to Source.
   final VoidCallback onFailed;
 
-  /// Builds the host; the tests pass a fake, so no engine is needed.
-  final ArtifactPreviewHost Function()? hostFactory;
+  /// The host this preview runs in. The viewer owns it, so it can unload the
+  /// page the moment the app leaves the foreground instead of waiting for a
+  /// frame that will not come.
+  final ArtifactPreviewHost host;
 
   /// After this long without a page finish, the preview counts as failed.
   final Duration loadTimeout;
@@ -38,7 +39,6 @@ class ArtifactPreview extends StatefulWidget {
 }
 
 class _ArtifactPreviewState extends State<ArtifactPreview> {
-  ArtifactPreviewHost? _host;
   Timer? _timeout;
   var _ready = false;
   var _reported = false;
@@ -46,19 +46,8 @@ class _ArtifactPreviewState extends State<ArtifactPreview> {
   @override
   void initState() {
     super.initState();
-    try {
-      _host = (widget.hostFactory ?? WebViewArtifactPreviewHost.new)();
-    } on Object catch (error, stack) {
-      reportChatBug(error, stack, 'artifact.preview.create');
-      _host = null;
-    }
-    if (_host == null) {
-      // A build without a web view implementation falls back to Source.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _fail());
-      return;
-    }
     _timeout = Timer(widget.loadTimeout, _fail);
-    _host!.load(
+    widget.host.load(
       widget.document,
       onReady: () {
         _timeout?.cancel();
@@ -80,17 +69,15 @@ class _ArtifactPreviewState extends State<ArtifactPreview> {
   @override
   void dispose() {
     _timeout?.cancel();
-    _host?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final host = _host;
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (host != null) host.build(),
+        widget.host.build(),
         if (!_ready) const Center(child: CircularProgressIndicator.adaptive()),
       ],
     );
