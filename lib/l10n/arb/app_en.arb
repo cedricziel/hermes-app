@@ -7548,6 +7548,14 @@
   },
 
   "@@x-area-schedules": "",
+  "schedulesCatchUpSubtitle": "Runs once after the server was off",
+  "@schedulesCatchUpSubtitle": {
+    "description": "Description under the job form's switch that catches up a scheduled run the server could not start on time."
+  },
+  "schedulesCatchUpTitle": "Catch up missed runs",
+  "@schedulesCatchUpTitle": {
+    "description": "Title of the job form's switch that decides whether a scheduled run missed while the server was off is caught up once."
+  },
   "schedulesDeliveryLocal": "Local",
   "@schedulesDeliveryLocal": {
     "description": "Where a schedule's result goes: it stays on the machine the agent runs on, with no message sent. Shown in a schedule's row and in its Deliver to fact."
@@ -7607,6 +7615,70 @@
   "schedulesRunRequested": "Run requested",
   "@schedulesRunRequested": {
     "description": "Snackbar after Run now when the server confirmed without a message."
+  },
+  "schedulesStopRun": "Stop run",
+  "@schedulesStopRun": {
+    "description": "Action in a task's detail that stops the run now in progress, and the confirm button of its question."
+  },
+  "schedulesStopRunAlreadyFinished": "That run already finished",
+  "@schedulesStopRunAlreadyFinished": {
+    "description": "Message when a stop request finds that nothing was running."
+  },
+  "schedulesStopRunConfirmMessage": "“{title}” stops at its next cancel check. The task keeps its schedule.",
+  "@schedulesStopRunConfirmMessage": {
+    "description": "Body of the question before a task's live run is stopped. {title} is the task's name.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Morning brief"
+      }
+    }
+  },
+  "schedulesStopRunConfirmTitle": "Stop this run?",
+  "@schedulesStopRunConfirmTitle": {
+    "description": "Title of the question before a task's live run is stopped."
+  },
+  "schedulesStopRunGone": "This task no longer exists",
+  "@schedulesStopRunGone": {
+    "description": "Message when a stop request finds that the task itself is gone."
+  },
+  "schedulesStopRunKeepRunning": "Keep running",
+  "@schedulesStopRunKeepRunning": {
+    "description": "Cancel button of the question before a task's live run is stopped."
+  },
+  "schedulesStopRunLive": "Stops the run in progress",
+  "@schedulesStopRunLive": {
+    "description": "Subtitle of the Stop row while a run can be stopped."
+  },
+  "schedulesStopRunRefused": "Could not stop “{title}”",
+  "@schedulesStopRunRefused": {
+    "description": "Message when the server refused to stop a task's run. {title} is the task's name.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Morning brief"
+      }
+    }
+  },
+  "schedulesStopRunRequested": "Stopping the run",
+  "@schedulesStopRunRequested": {
+    "description": "Message after the server accepted a stop request, before the run has actually stopped."
+  },
+  "schedulesStopRunStopping": "Stopping…",
+  "@schedulesStopRunStopping": {
+    "description": "Title of the Stop row while the stop request waits for the server."
+  },
+  "schedulesStopRunUnconfirmed": "Couldn't confirm the stop. Check the run before trying again.",
+  "@schedulesStopRunUnconfirmed": {
+    "description": "Line under the Stop row when a stop request got no answer, so the app cannot say whether it arrived."
+  },
+  "schedulesStopRunUnsupported": "This server can't stop runs",
+  "@schedulesStopRunUnsupported": {
+    "description": "Message when the server has no route for stopping a run, so the app does not offer Stop for that task again."
+  },
+  "schedulesStopRunWaiting": "Waiting for the server",
+  "@schedulesStopRunWaiting": {
+    "description": "Subtitle of the Stop row while the stop request waits for the server."
   },
   "schedulesToolbarScopeAll": "All profiles",
   "@schedulesToolbarScopeAll": {

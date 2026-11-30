@@ -223,6 +223,23 @@ extension HermesMediaRoutes on FakeHermesServer {
       on('GET', '/api/files/download', {'detail': 'no'}, status: status);
 }
 
+/// The cron routes the Schedules screens call.
+extension HermesCronRoutes on FakeHermesServer {
+  /// `POST /api/cron/jobs/[jobId]/cancel`: the dashboard's cancel answer,
+  /// with `cancelled` true when a run was in flight and false when none was.
+  /// A null [cancelled] stands for a body the app cannot read.
+  void onCronCancel(
+    String jobId, {
+    String profile = 'work',
+    bool? cancelled = true,
+  }) => on(
+    'POST',
+    '/api/cron/jobs/$jobId/cancel',
+    {'success': true, 'cancelled': cancelled, 'job_id': jobId},
+    query: {'profile': profile},
+  );
+}
+
 /// The JSON body a request carried (the generated client sends it encoded).
 Object? jsonBody(RequestOptions request) =>
     request.data is String ? jsonDecode(request.data as String) : request.data;
