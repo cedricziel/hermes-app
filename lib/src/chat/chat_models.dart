@@ -637,6 +637,13 @@ class ChatMessage {
   /// reply ends without any, since history does not invent it.
   final bool thinkingStarted;
   final DateTime createdAt;
+
+  /// When the reply finished while the app was open, as the local clock read
+  /// it: the completion, the failure or the loss that settled it. Null while
+  /// it runs and for a reply read from history, which keeps the stored row's
+  /// time in [createdAt] instead. The action row shows this time when it has
+  /// one, so a live reply does not move to its prompt's time after reopening.
+  DateTime? finishedAt;
   MessageStatus status;
 
   /// The user stopped this reply after some of it had streamed, so it is not

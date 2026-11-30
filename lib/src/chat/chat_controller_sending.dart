@@ -127,6 +127,7 @@ extension _ChatControllerSending on ChatController {
         if (!_currentActivity(epoch)) return;
         _updateReply(thread, placeholder, () {
           placeholder.status = MessageStatus.sent;
+          placeholder.finishedAt ??= DateTime.now();
           placeholder.content = buildMockReply(label);
         });
         _drainQueue(thread);

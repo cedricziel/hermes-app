@@ -34,9 +34,13 @@ import 'approval_card.dart';
 import 'chat_text_message.dart';
 import 'attachment_views.dart';
 import 'clarify_card.dart';
+import 'day_separator.dart';
 import 'following_chat_list.dart';
 import 'message_actions.dart';
+import 'message_time.dart';
 import 'prompt_actions.dart';
+import 'quote_selection.dart';
+import 'relative_time.dart';
 import '../../macos/menu_selection_area.dart';
 import 'message_drag_grip.dart';
 import 'read_aloud_actions.dart';
@@ -102,7 +106,10 @@ typedef ScreenPreviewBuilder = Widget Function(ScreenPreviewRun run);
 /// A tapped link goes to [openLink], the system browser when null. A
 /// [topSliver] sits above the first message and scrolls with the thread. A
 /// finished reply shows the row of the pages it drew on unless [showSources]
-/// is false (the quick panel).
+/// is false (the quick panel). A message that opens a new local day gets a
+/// separator above it, read from the order in [transcriptController]. Every
+/// user bubble and every finished reply shows its local time, and reply text
+/// offers Quote when [onQuote] is given (a surface with a composer).
 Builders buildChatBuilders({
   required ValueChanged<StarterPrompt> onPickPrompt,
   bool showSources = true,
@@ -121,6 +128,8 @@ Builders buildChatBuilders({
   void Function(String messageId, PromptEditPlan plan)? onEditPrompt,
   ValueChanged<String>? onBranch,
   Future<void> Function()? onLoadOlder,
+  ValueChanged<String>? onQuote,
+  ChatController? transcriptController,
   Future<void> Function(String requestId, String choice)? onAnswerApproval,
   Future<void> Function(String requestId, Map<String, List<String>> answers)?
   onAnswerClarify,
@@ -175,6 +184,7 @@ Builders buildChatBuilders({
               onCheckProviders: onCheckProviders,
               showSources: showSources,
               showArtifacts: showArtifacts,
+              onQuote: onQuote,
             ),
     imageMessageBuilder: (
       context,
@@ -220,22 +230,45 @@ Builders buildChatBuilders({
           isRemoved,
           required isSentByMe,
           groupStatus,
-        }) => ChatMessage(
-          message: message,
-          index: index,
-          animation: animation,
-          isRemoved: isRemoved,
-          groupStatus: groupStatus,
-          horizontalPadding: kChatGutter,
-          verticalPadding: kChatTurnGap,
-          verticalGroupedPadding: kChatItemGap,
-          child: _withReactions(
-            child,
-            message.metadata,
-            reactionsFor,
-            onReactionDetails,
-          ),
-        ),
+        }) {
+          final bubble = ChatMessage(
+            message: message,
+            index: index,
+            animation: animation,
+            isRemoved: isRemoved,
+            groupStatus: groupStatus,
+            horizontalPadding: kChatGutter,
+            verticalPadding: kChatTurnGap,
+            verticalGroupedPadding: kChatItemGap,
+            child: _withReactions(
+              child,
+              message.metadata,
+              reactionsFor,
+              onReactionDetails,
+            ),
+          );
+          // A row that is animating out keeps an index the list no longer
+          // has, and a label it leaves behind would float over the next turn.
+          final label = isRemoved == true
+              ? null
+              : _daySeparatorLabel(
+                  context,
+                  message,
+                  index,
+                  transcriptController,
+                );
+          if (label == null) return bubble;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: kChatGutter),
+                child: ChatDaySeparator(label: label),
+              ),
+              bubble,
+            ],
+          );
+        },
     emptyChatListBuilder: (context) => WelcomeView(
       greetingName: greetingName,
       assistantName: assistantName,
@@ -272,6 +305,36 @@ Widget _withReactions(
   );
 }
 
+/// The label of the separator above [message], when it opens a new local day.
+///
+/// The message before it comes from the live flyer list, because the list
+/// holds the order the reader sees. Null above the first message, for a row
+/// with no timestamp, and wherever there is no controller to ask (a widget
+/// built alone).
+String? _daySeparatorLabel(
+  BuildContext context,
+  Message message,
+  int index,
+  ChatController? controller,
+) {
+  final at = message.createdAt;
+  if (at == null || controller == null) return null;
+  final messages = controller.messages;
+  Message? previous;
+  if (index > 0 &&
+      index < messages.length &&
+      messages[index].id == message.id) {
+    previous = messages[index - 1];
+  } else {
+    final atIndex = messages.indexWhere((m) => m.id == message.id);
+    if (atIndex > 0) previous = messages[atIndex - 1];
+  }
+  if (previous == null || !startsNewLocalDay(at, previous.createdAt)) {
+    return null;
+  }
+  return daySeparatorLabel(context.l10n, at);
+}
+
 Widget _buildText(
   BuildContext context,
   TextMessage message,
@@ -290,6 +353,7 @@ Widget _buildText(
   VoidCallback? onCheckProviders,
   bool showSources = true,
   bool showArtifacts = true,
+  ValueChanged<String>? onQuote,
 }) {
   final scheme = Theme.of(context).colorScheme;
   final error = message.metadata?[kMetaError] as String?;
@@ -300,22 +364,23 @@ Widget _buildText(
     fontSize: messageFontSizeFor(Theme.of(context).platform),
     height: 1.5,
   );
-  final bubble = MenuSelectionArea(
-    child: ChatTextMessage(
-      message: message,
-      linksDecoration: TextDecoration.underline,
-      onLinkTap: onLinkTap,
-      textStyle: style,
-      backgroundColor: isSentByMe
-          ? scheme.surfaceContainerHighest.withValues(alpha: 0.6)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(isSentByMe ? kHermesRadius : 0),
-      padding: isSentByMe
-          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
-          : EdgeInsets.zero,
-      artifacts: showArtifacts && !isSentByMe,
-    ),
+  final textMessage = ChatTextMessage(
+    message: message,
+    linksDecoration: TextDecoration.underline,
+    onLinkTap: onLinkTap,
+    textStyle: style,
+    backgroundColor: isSentByMe
+        ? scheme.surfaceContainerHighest.withValues(alpha: 0.6)
+        : Colors.transparent,
+    borderRadius: BorderRadius.circular(isSentByMe ? kHermesRadius : 0),
+    padding: isSentByMe
+        ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
+        : EdgeInsets.zero,
+    artifacts: showArtifacts && !isSentByMe,
   );
+  final bubble = isSentByMe
+      ? MenuSelectionArea(child: textMessage)
+      : QuotableSelection(onQuote: onQuote, child: textMessage);
   // The grip drags the text out where drag-out exists; a reply that is still
   // streaming has no final text to hand out yet.
   final streaming = message.metadata?[kMetaStreaming] == true;
@@ -324,6 +389,8 @@ Widget _buildText(
     enabled: !streaming,
     child: bubble,
   );
+  final time =
+      message.metadata?[kMetaFinishedAt] as DateTime? ?? message.createdAt;
   // A prompt Hermes counts as a turn offers Edit; a command line, a note or a
   // steer does not. The action is shown only when the controller says it can
   // be taken back now, and never on the last prompt: the latest reply's own
@@ -347,13 +414,28 @@ Widget _buildText(
           ],
         )
       : draggable;
-  if (isSentByMe || streaming) return withPromptActions;
+  if (isSentByMe) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        withPromptActions,
+        if (time != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: ChatMessageTime(time: time, textAlign: TextAlign.end),
+          ),
+      ],
+    );
+  }
+  if (streaming) return withPromptActions;
 
   Widget actions(bool latest, TurnActionStatus status) => ReadAloudActions(
     messageId: message.id,
     text: message.text,
     builder: (readAloud, onReadAloud) => MessageActions(
       text: message.text,
+      time: time,
       showCopy: message.text.isNotEmpty,
       stopped: message.metadata?[kMetaStopped] == true,
       regenerated: message.metadata?[kMetaRegenerated] == true,

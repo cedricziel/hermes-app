@@ -281,7 +281,8 @@ void main() {
     expect(inTranscript('Let me'), findsOneWidget);
     expect(inTranscript('Model unavailable'), findsOneWidget);
     final last = transcriptMessages(tester).last as TextMessage;
-    expect(last.metadata, {kMetaError: 'Model unavailable'});
+    expect(last.metadata, containsPair(kMetaError, 'Model unavailable'));
+    expect(last.metadata?[kMetaFinishedAt], isA<DateTime>());
   });
 
   chatTest('a dropped stream marks the reply as an error', (tester) async {
@@ -294,7 +295,8 @@ void main() {
     expect(inTranscript(_failedText), findsOneWidget);
     expect(waitingForReasoning, findsNothing);
     final last = transcriptMessages(tester).last as TextMessage;
-    expect(last.metadata, {kMetaFailure: 'generic'});
+    expect(last.metadata, containsPair(kMetaFailure, 'generic'));
+    expect(last.metadata?[kMetaFinishedAt], isA<DateTime>());
   });
 
   chatTest('a profile that no longer exists is explained, not retried', (
@@ -311,7 +313,8 @@ void main() {
     expect(inTranscript('Any news?'), findsOneWidget);
     expect(waitingForReasoning, findsNothing);
     final last = transcriptMessages(tester).last as TextMessage;
-    expect(last.metadata, {kMetaFailure: 'profileUnavailable'});
+    expect(last.metadata, containsPair(kMetaFailure, 'profileUnavailable'));
+    expect(last.metadata?[kMetaFinishedAt], isA<DateTime>());
     expect(transport.sends, hasLength(1));
   });
 
@@ -329,7 +332,8 @@ void main() {
     expect(inTranscript('Half an ans'), findsOneWidget);
     expect(inTranscript(_failedText), findsOneWidget);
     final last = transcriptMessages(tester).last as TextMessage;
-    expect(last.metadata, {kMetaFailure: 'generic'});
+    expect(last.metadata, containsPair(kMetaFailure, 'generic'));
+    expect(last.metadata?[kMetaFinishedAt], isA<DateTime>());
   });
 
   chatTest('the user can send again after a dropped stream', (tester) async {

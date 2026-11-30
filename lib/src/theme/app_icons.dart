@@ -88,6 +88,10 @@ abstract final class AppIcons {
     Icons.content_copy_outlined,
     CupertinoIcons.doc_on_doc,
   );
+  static const quote = AppIconSet(
+    Icons.format_quote,
+    CupertinoIcons.quote_bubble,
+  );
   static const check = AppIconSet(Icons.check, CupertinoIcons.check_mark);
   static const chat = AppIconSet(
     Icons.chat_bubble_outline,
