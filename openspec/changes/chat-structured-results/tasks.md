@@ -79,9 +79,9 @@
 
 ## 7. Second review fixes
 
-- [x] 7.1 Key the options view by the call and write an accepted choice to the chat's receipt store
-  even when the row was rebuilt meanwhile; a chat-screen test taps twice and sees one send, one
-  receipt, and the draft untouched.
+- [x] 7.1 Keep the options view's element at its position across a re-resolve and write an
+  accepted choice to the chat's receipt store even when the row was rebuilt meanwhile; a
+  chat-screen test taps twice and sees one send, one receipt, and the draft untouched.
 - [x] 7.2 Give the conversation window and the quick panel their own `ChatPartReceipts`, threaded
   through `boundChatThreadView` and keyed by chat id.
 - [x] 7.3 Add `clearDraft: false` to a part send in the main screen, a window and the panel, so a

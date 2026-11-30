@@ -29,7 +29,7 @@
   leaves the choices, a send in flight disables them, and a label that reads as a slash command is
   shown unsendable with its reason on every surface (it is never run as a command). A choice leaves
   the composer's draft alone. The main screen passes its send path only while
-  its composer can send and App Lock is up; conversation windows and the quick panel pass theirs
+  its composer can send and App Lock is not up; conversation windows and the quick panel pass theirs
   while their own composer can send (never the draft attachments). A surface with no send path
   shows the localized reason; the catalog shows both. Each surface owns its own
   `ChatPartReceipts`, memory only and keyed by profile and chat id (`follow`), so a list re-read of

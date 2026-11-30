@@ -66,10 +66,11 @@ part joins the run.
 - **Telemetry once per call.** A small stateful `ChatDataPartSlot` resolves once per call object
   identity, the read receipt and the send/open callbacks; it records `chat.part.rendered` when the
   outcome changes and re-resolves when the parent hands it another call or another callback (so a
-  slot rebuilt without a send path cannot keep the old one). The options view is keyed by the call,
-  not by the parsed part, so a re-resolve while its prompt goes out updates the same state instead
-  of replacing it; an accepted choice is written to the chat's receipt store before that state
-  checks whether it is still mounted, so even a replaced row starts read-only. The crumb carries
+  slot rebuilt without a send path cannot keep the old one). The options view keeps its element at
+  the same position across a re-resolve while its prompt goes out (the same slot builds the same
+  widget type), so its state survives without a per-part key; an accepted choice is written to the
+  chat's receipt store before that state checks whether it is still mounted, so even a replaced
+  row starts read-only. The crumb carries
   `type` and `outcome` only. `Breadcrumbs` is read through a `Provider` with the existing `Breadcrumbs.none` fallback, so
   the catalog and tests need no telemetry.
 - **Receipts are plain memory.** `ChatPartReceipts` is a tiny plain store (a `Map<String, String>`
