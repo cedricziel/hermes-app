@@ -87,18 +87,14 @@ class _ChatDataPartSlotState extends State<ChatDataPartSlot> {
       _view = null;
       _outcome = resolution.outcome;
     } else {
-      final callKey = widget.receiptKey.isNotEmpty
-          ? widget.receiptKey
-          : (call.id.isNotEmpty ? call.id : 'part');
       final render = standardChatPartRegistry(
         onSend: widget.onChoose,
         onOpenLink: widget.onOpenLink,
         chosenLabel: receipt,
         onChosen: (label) => widget.receipts?.record(widget.receiptKey, label),
-        // Keyed by the call, so a re-resolved part (the send path is dropped
-        // while the prompt goes out) updates the options state instead of
-        // replacing it and losing the choice in flight.
-        optionsKey: ValueKey('chat-data-part-options-$callKey'),
+        // The options view keeps its element at this position across a
+        // re-resolve (the send path is dropped while the prompt goes out), so
+        // its state survives; no per-part key is needed.
       ).build(part);
       _view = render.view;
       _outcome = render.view == null || render.fallback
