@@ -218,21 +218,40 @@ WidgetbookUseCase _phoneBar(
 WidgetbookUseCase _tool(String name, Widget card) =>
     WidgetbookUseCase(name: name, builder: (_) => frame(card));
 
-/// The reports of [progressToolCall], as a running MCP call would send them.
-ToolProgressStore _toolProgress({
-  int? percent,
-  String? message,
-  double progress = 42,
-}) => ToolProgressStore()
-  ..update(
-    progressToolCall.id,
-    ToolProgress(
-      progress: progress,
-      total: 100,
-      percent: percent,
-      message: message,
-    ),
-  );
+/// A running [progressToolCall] with the report its server would send: the
+/// store is made once per use case and disposed with it.
+class _ProgressCard extends StatefulWidget {
+  const _ProgressCard({this.percent, this.message});
+
+  final int? percent;
+  final String? message;
+
+  @override
+  State<_ProgressCard> createState() => _ProgressCardState();
+}
+
+class _ProgressCardState extends State<_ProgressCard> {
+  late final ToolProgressStore _store = ToolProgressStore()
+    ..update(
+      progressToolCall.id,
+      ToolProgress(
+        progress: 42,
+        total: 100,
+        percent: widget.percent,
+        message: widget.message,
+      ),
+    );
+
+  @override
+  void dispose() {
+    _store.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ToolCallCard(call: progressToolCall, toolProgress: _store);
+}
 
 /// A run that grows by one call per press, to open a card and then see it
 /// survive the next call starting.
@@ -411,20 +430,11 @@ WidgetbookNode chatNode() => WidgetbookFolder(
         _tool('Running, timed', ToolCallCard(call: timedToolCall())),
         _tool(
           'Running with progress',
-          ToolCallCard(
-            call: progressToolCall,
-            toolProgress: _toolProgress(
-              percent: 42,
-              message: 'Indexing lib/src',
-            ),
-          ),
+          const _ProgressCard(percent: 42, message: 'Indexing lib/src'),
         ),
         _tool(
           'Running, progress without a percentage',
-          ToolCallCard(
-            call: progressToolCall,
-            toolProgress: _toolProgress(message: 'Indexing lib/src'),
-          ),
+          const _ProgressCard(message: 'Indexing lib/src'),
         ),
         _tool(
           'Progress line',

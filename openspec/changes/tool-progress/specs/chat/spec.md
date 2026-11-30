@@ -2,7 +2,7 @@
 
 ### Requirement: Live tool progress
 
-The system SHALL show a running tool call's own `tool.progress` report on that call's card, keyed by `tool_id`: the percentage when the frame carries `percent`, and the `message` when it carries one. A later frame for the same call SHALL update the same card in place.
+The system SHALL show a running tool call's own `tool.progress` report on that call's card, keyed by the reply's runtime session and `tool_id`: the percentage when the frame carries `percent`, and the `message` when it carries one. A later frame for the same call SHALL update the same card in place.
 
 #### Scenario: Percentage and message arrive
 
@@ -18,6 +18,11 @@ The system SHALL show a running tool call's own `tool.progress` report on that c
 
 - **WHEN** a frame names a call other than the one it follows
 - **THEN** only the named call's card shows it
+
+#### Scenario: The same id in another runtime session
+
+- **WHEN** a `tool.progress` frame carries a `tool_id` this reply runs but a session that is not the reply's
+- **THEN** the reply's call keeps its own report and the frame is not shown for it
 
 ### Requirement: No percentage the server did not state
 

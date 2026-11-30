@@ -220,6 +220,25 @@ void main() {
     },
   );
 
+  test('the same report twice costs one update', () async {
+    final (_, send) = await twoRunningCalls();
+    var notifications = 0;
+    void count() => notifications++;
+    chat.toolProgress.addListener(count);
+    addTearDown(() => chat.toolProgress.removeListener(count));
+
+    send.emit(progress('call-a', percent: 42, message: 'Indexing lib/src'));
+    await pumpEventQueue();
+    expect(notifications, 1);
+
+    // The gateway throttles but can repeat itself; a report that says the same
+    // as the last one rebuilds nothing.
+    send.emit(progress('call-a', percent: 42, message: 'Indexing lib/src'));
+    await pumpEventQueue();
+    expect(notifications, 1);
+    expect(report('call-a')?.percent, 42);
+  });
+
   test('a report for a call the reply does not run is not stored', () async {
     final (_, send) = await twoRunningCalls();
     send.emit(progress('unknown-call'));
