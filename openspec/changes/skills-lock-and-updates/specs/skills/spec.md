@@ -23,7 +23,12 @@ The system SHALL offer a lock switch on the skill detail page for every skill. T
 #### Scenario: The write fails
 
 - **WHEN** the server refuses the lock write or cannot be reached
-- **THEN** the switch returns to the value it had before the tap and a message says the lock on that skill could not be changed
+- **THEN** the switch returns to the value it had before the tap, and the message says the lock on that skill could not be changed or repeats the server's own reason when it gave one
+
+#### Scenario: An older server has no lock route
+
+- **WHEN** the lock write answers a bare 404 or 405
+- **THEN** the switch returns to its previous value, the message is not shown, and the lock switch is hidden because the server cannot lock skills
 
 #### Scenario: One write at a time
 
@@ -34,6 +39,16 @@ The system SHALL offer a lock switch on the skill detail page for every skill. T
 
 - **WHEN** the list is reloaded while a lock write is in flight
 - **THEN** the list keeps the tapped value on screen, and a failed write still returns the switch to its previous value
+
+#### Scenario: A later tap after another client changed it
+
+- **WHEN** a lock write was accepted, a reload showed another client changed it, and the next lock write fails
+- **THEN** the switch returns to the value the reload showed, not the value of the earlier accepted write
+
+#### Scenario: A failed write on one skill with another in flight
+
+- **WHEN** two different skills have lock writes and the earlier one fails
+- **THEN** that skill returns to its previous value even though a newer write for another skill is in flight
 
 #### Scenario: A locked skill in the list
 
@@ -101,7 +116,7 @@ The system SHALL read the gateway's `skills.changed` frame as an invalidation of
 #### Scenario: Another client changes a skill
 
 - **WHEN** `skills.changed` arrives while the Skills page is open on the current connection and profile
-- **THEN** the page reads the installed skills again without a progress screen, keeping the search, filter and any write in flight
+- **THEN** the page reads the installed skills again without a progress screen, keeping the search, filter and any write in flight, and a write that was already accepted no longer overrides the fresh catalog
 
 #### Scenario: A stale connection
 

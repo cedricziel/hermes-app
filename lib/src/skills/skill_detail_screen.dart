@@ -160,6 +160,7 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
           busy: widget.hub?.busy ?? false,
           locked: skill.locked,
           locking: widget.controller.locking,
+          lockSupported: widget.controller.lockSupported,
           onToggle: (value) => _toggle(skill, value),
           onLock: (value) => _setLocked(skill, value),
           onEdit: _edit,
@@ -205,11 +206,14 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
   }
 
   Future<void> _setLocked(HermesSkill skill, bool locked) async {
-    final ok = await widget.controller.setLocked(skill.name, locked);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.skillsLockFailed(skill.name))),
-      );
-    }
+    final result = await widget.controller.setLocked(skill.name, locked);
+    if (result.ok || result.unsupported || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.reason ?? context.l10n.skillsLockFailed(skill.name),
+        ),
+      ),
+    );
   }
 }

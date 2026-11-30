@@ -163,15 +163,23 @@ class HermesSkillsRepository {
   }
 
   /// A lock that cannot be saved answers 500 with the reason ("usage.json is
-  /// damaged or not writable"), which is worth showing.
+  /// damaged or not writable"), which is worth showing. A bare 404 or 405 is a
+  /// server without the route, told apart from the skill-not-found 404.
   Future<void> _lockWriting(Future<Object?> Function() call) async {
     try {
       await call();
     } on DioException catch (e) {
-      final detail = switch (e.response) {
-        Response(statusCode: final int code, data: {'detail': final String d})
-            when code >= 400 && code < 600 =>
-          d,
+      final code = e.response?.statusCode;
+      final data = e.response?.data;
+      if (code == 404 || code == 405) {
+        final detailed =
+            data is Map &&
+            data['detail'] is String &&
+            data['detail'] != 'Not Found';
+        if (!detailed) throw const SkillsUnsupported();
+      }
+      final detail = switch (data) {
+        {'detail': final String d} when code != null && code < 600 => d,
         _ => null,
       };
       if (detail != null) throw SkillsRejected(detail);

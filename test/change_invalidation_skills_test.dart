@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
@@ -30,6 +32,8 @@ void main() {
       ..on('GET', '/api/skills', [
         skillRow(name: 'apple-notes', category: 'apple'),
       ])
+      ..on('PUT', '/api/skills/lock', {'ok': true})
+      ..on('PUT', '/api/skills/toggle', {'ok': true})
       ..on(
         'GET',
         '/api/profiles',
@@ -143,5 +147,79 @@ void main() {
       'apple',
     );
     expect(find.text('apple-notes'), findsOneWidget);
+  });
+
+  testWidgets('a lock the catalog no longer holds is cleared', (tester) async {
+    await pumpSkills(tester);
+    await tester.tap(find.text('apple-notes'));
+    await tester.pumpAndSettle();
+
+    final lock = find.descendant(
+      of: find.byKey(const ValueKey('skill-lock')),
+      matching: find.byType(Switch),
+    );
+    await tester.tap(lock);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(lock).value, isTrue);
+
+    // Another client unlocked it; the catalog still says unlocked.
+    feed.hint('skills.changed');
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Switch>(lock).value, isFalse);
+  });
+
+  testWidgets('an enabled change the catalog no longer holds is cleared', (
+    tester,
+  ) async {
+    await pumpSkills(tester);
+    final tile = find.byKey(const ValueKey('skill-apple-notes'));
+    final toggle = find.descendant(of: tile, matching: find.byType(Switch));
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(toggle).value, isFalse);
+
+    feed.hint('skills.changed');
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+  });
+
+  testWidgets('a profile switch spans an invalidation read', (tester) async {
+    await pumpSkills(tester);
+    final gate = Completer<FakeResponse>();
+    server.onRequest(
+      'GET',
+      '/api/skills',
+      (_) => gate.future,
+      query: {'profile': 'work'},
+    );
+    server.on(
+      'GET',
+      '/api/skills',
+      [skillRow(name: 'home-skill', category: 'home')],
+      query: {'profile': 'home'},
+    );
+
+    feed.hint('skills.changed');
+    await tester.pump();
+    expect(server.requestsTo('GET', '/api/skills').last.queryParameters, {
+      'profile': 'work',
+    });
+
+    await tester.tap(find.text('work'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'home'));
+    await tester.pumpAndSettle();
+    expect(find.text('home-skill'), findsOneWidget);
+
+    gate.complete((
+      status: 200,
+      body: [skillRow(name: 'work-skill', category: 'work')],
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('work-skill'), findsNothing);
+    expect(find.text('home-skill'), findsOneWidget);
   });
 }

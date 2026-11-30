@@ -161,6 +161,28 @@ void main() {
     );
   });
 
+  test('a missing skill lock 404 is a rejection, not an old server', () async {
+    server.on('PUT', '/api/skills/lock', {
+      'detail': "Skill 'pr' not found.",
+    }, status: 404);
+
+    expect(repository.setLocked('pr', true), throwsA(isA<SkillsRejected>()));
+  });
+
+  test('a bare 404 or 405 lock answer means the route is absent', () async {
+    for (final status in [404, 405]) {
+      server.on('PUT', '/api/skills/lock', {
+        'detail': 'Not Found',
+      }, status: status);
+
+      expect(
+        repository.setLocked('pr', true),
+        throwsA(isA<SkillsUnsupported>()),
+        reason: '$status',
+      );
+    }
+  });
+
   group('save', () {
     test('sends the whole text', () async {
       server.on('PUT', '/api/skills/content', {'success': true});

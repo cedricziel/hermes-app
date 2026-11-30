@@ -38,7 +38,7 @@ Already used by the app. Body `SkillsUpdateRequest {profile?}`; query `profile`.
 
 - The switch moves at once. The previous value is kept for the rollback.
 - Writes are serialized across all skills: the second tap waits for the first write to finish. This matches the one-record sidecar the server writes and avoids lost updates.
-- On failure the switch returns to the previous value and the screen shows "Could not change the lock on <name>".
+- On failure the switch returns to the value on screen before the tap, and the screen shows the server's own reason when it gave one, else "Could not change the lock on <name>". The baseline is rebased on every tap made while nothing is in flight for that skill, so an external change seen by a reload is the value a later failure returns to; a queued tap keeps the baseline of the write before it. Each skill has its own newest-tap bookkeeping, so one skill's failure never skips its rollback because another skill was tapped.
 - A reload that lands while the write is in flight keeps the tapped value on screen. A reload that started before a successful write still shows the written value. A failed write rolls back to the previous value even if a reload read something else meanwhile.
 - Switching profile drops the pending lock state and never applies an answer to the new profile's list.
 
@@ -56,7 +56,7 @@ A check sent for profile A that lands after a profile switch or a new check is d
 
 ### Change invalidation
 
-`SkillsScreen` registers the catalog read with `ChangeInvalidationBinding` using a new `InvalidationResource.skills`, the current profile and the `skills.changed` decoder. The read captures the controller's load generation and the scope's profile; the snapshot applies only while the page is mounted, the profile is still current and no newer load started. Applying it reuses the same pending-write merge as a normal load, so a filter, search, selection and an in-flight toggle or lock survive. A failure keeps the last list and reports nothing new: the page already has its failed state from the ordinary load.
+`SkillsScreen` registers the catalog read with `ChangeInvalidationBinding` using a new `InvalidationResource.skills`, the current profile and the `skills.changed` decoder. Each invalidation read advances the controller's generation, so a value written *before* the read started no longer shields its row and the fresh catalog wins; a write still in flight is shielded. The read captures that generation and the scope's profile; the snapshot applies only while the page is mounted, the status is ready, the profile is still current and no newer load started, and the controller rejects a stale generation or profile again when applying. Applying it reuses the same pending-write merge as a normal load, so a filter, search, selection and an in-flight toggle or lock survive. A failure keeps the last list and reports nothing new: the page already has its failed state from the ordinary load.
 
 ## Presentation
 
@@ -73,6 +73,7 @@ A check sent for profile A that lands after a profile switch or a new check is d
 ## Backend compatibility
 
 - A skill row without `locked` is unlocked.
+- A server without the lock route (a bare 404/405) hides the lock switch; a detailed 404 (`Skill 'x' not found.`) is shown as the write's reason.
 - A bare 404 on the updates route hides the check row only; the update job route already exists on those servers.
 - `skills.changed` from a newer server is harmless on a page that cannot decode it (it stays unclassified in the contract until this change, and the binding ignores unknown frames).
 

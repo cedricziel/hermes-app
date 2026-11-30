@@ -382,7 +382,7 @@ void main() {
       expect(c.locking, isTrue);
       gate.complete();
 
-      expect(await done, isTrue);
+      expect((await done).ok, isTrue);
       expect(c.locking, isFalse);
       expect(c.skill('zeta')!.locked, isTrue);
       expect(jsonBody(server.requestsTo('PUT', '/api/skills/lock').single), {
@@ -392,17 +392,67 @@ void main() {
       });
     });
 
-    test('goes back to the confirmed value when the server refuses', () async {
+    test('a refusal returns the reason and goes back on screen', () async {
       server.on('PUT', '/api/skills/lock', {
         'detail': 'skills/.usage.json is damaged',
       }, status: 500);
       final c = controller();
       await c.load();
 
-      expect(await c.setLocked('zeta', true), isFalse);
+      final result = await c.setLocked('zeta', true);
+
+      expect(result.ok, isFalse);
+      expect(result.reason, 'skills/.usage.json is damaged');
       expect(c.skill('zeta')!.locked, isFalse);
       expect(events.last.$1, 'skills.write');
       expect(events.last.$2, {'op': 'lock', 'result': 'error'});
+    });
+
+    test(
+      'a later failure rolls back to the value on screen, not a stale one',
+      () async {
+        server.on('PUT', '/api/skills/lock', {'ok': true});
+        final c = controller();
+        await c.load();
+        expect((await c.setLocked('zeta', true)).ok, isTrue);
+
+        // Another client unlocked it; the page reads that back.
+        server.on('GET', '/api/skills', [
+          skillRow(name: 'zeta', category: 'devops'),
+        ]);
+        await c.load(quiet: true);
+        expect(c.skill('zeta')!.locked, isFalse);
+
+        server.on('PUT', '/api/skills/lock', {'detail': 'x'}, status: 500);
+        final result = await c.setLocked('zeta', true);
+
+        expect(result.ok, isFalse);
+        expect(c.skill('zeta')!.locked, isFalse);
+      },
+    );
+
+    test('a failed write on one skill still rolls that skill back', () async {
+      final gate = Completer<void>();
+      final sent = <Object?>[];
+      server.onRequest('PUT', '/api/skills/lock', (r) async {
+        sent.add((jsonBody(r)! as Map)['name']);
+        if (sent.length == 1) await gate.future;
+        return (status: 500, body: {'detail': 'x'});
+      });
+      final c = controller();
+      await c.load();
+
+      final first = c.setLocked('zeta', true);
+      final second = c.setLocked('alpha', true);
+      await pumpEventQueue();
+      expect(sent, ['zeta']);
+
+      gate.complete();
+      await Future.wait([first, second]);
+
+      expect(sent, ['zeta', 'alpha']);
+      expect(c.skill('zeta')!.locked, isFalse);
+      expect(c.skill('alpha')!.locked, isFalse);
     });
 
     test('writes are sent one at a time', () async {
@@ -441,7 +491,7 @@ void main() {
       expect(c.skill('zeta')!.locked, isTrue);
       gate.complete();
 
-      expect(await done, isFalse);
+      expect((await done).ok, isFalse);
       expect(c.skill('zeta')!.locked, isFalse);
     });
 
@@ -461,7 +511,7 @@ void main() {
         expect(c.locking, isFalse);
         gate.complete();
 
-        expect(await done, isFalse);
+        expect((await done).ok, isFalse);
         expect(c.skill('zeta')!.locked, isFalse);
       },
     );
@@ -486,6 +536,53 @@ void main() {
         await reload;
 
         expect(c.skill('zeta')!.locked, isTrue);
+      },
+    );
+
+    test(
+      'an invalidation read started after the lock shows the server',
+      () async {
+        server.on('PUT', '/api/skills/lock', {'ok': true});
+        final c = controller();
+        await c.load();
+        await c.setLocked('zeta', true);
+
+        final generation = c.beginInvalidatedRead();
+        expect(
+          c.applyInvalidated(
+            [const HermesSkill(name: 'zeta', category: 'devops')],
+            generation: generation,
+            profile: 'work',
+          ),
+          isTrue,
+        );
+
+        expect(c.skill('zeta')!.locked, isFalse);
+      },
+    );
+
+    test(
+      'an invalidation read for another profile or generation is dropped',
+      () async {
+        final c = controller();
+        await c.load();
+
+        expect(
+          c.applyInvalidated(
+            [const HermesSkill(name: 'zeta', category: 'devops')],
+            generation: c.generation - 1,
+            profile: 'work',
+          ),
+          isFalse,
+        );
+        expect(
+          c.applyInvalidated(
+            [const HermesSkill(name: 'zeta', category: 'devops')],
+            generation: c.generation,
+            profile: 'home',
+          ),
+          isFalse,
+        );
       },
     );
 
@@ -521,6 +618,22 @@ void main() {
       final second = c.setLocked('zeta', false);
       await Future.wait([first, second]);
 
+      expect(c.skill('zeta')!.locked, isFalse);
+    });
+
+    test('a bare 404 hides the lock switch and rolls the tap back', () async {
+      server.on('PUT', '/api/skills/lock', {
+        'detail': 'Not Found',
+      }, status: 404);
+      final c = controller();
+      await c.load();
+      expect(c.lockSupported, isTrue);
+
+      final result = await c.setLocked('zeta', true);
+
+      expect(result.unsupported, isTrue);
+      expect(result.ok, isFalse);
+      expect(c.lockSupported, isFalse);
       expect(c.skill('zeta')!.locked, isFalse);
     });
   });

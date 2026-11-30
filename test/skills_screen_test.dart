@@ -461,7 +461,7 @@ void main() {
     });
 
     testWidgets('the lock switch and its failure are German', (tester) async {
-      server.on('PUT', '/api/skills/lock', {'detail': 'x'}, status: 500);
+      server.on('PUT', '/api/skills/lock', {'error': 'x'}, status: 500);
       await pumpSkills(tester, locale: de);
       await tester.tap(find.text('pr-review'));
       await tester.pumpAndSettle();
@@ -474,6 +474,8 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(find.text('Bearbeiten'), findsOneWidget);
+      expect(find.text('Agenten bitten zu löschen'), findsOneWidget);
 
       await tester.tap(
         find.descendant(
@@ -621,7 +623,7 @@ void main() {
       });
     });
 
-    testWidgets('a refused lock goes back and says so', (tester) async {
+    testWidgets('a refused lock goes back and says why', (tester) async {
       server.on('PUT', '/api/skills/lock', {
         'detail': 'skills/.usage.json is damaged',
       }, status: 500);
@@ -636,10 +638,29 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.widget<Switch>(lock).value, isFalse);
-      expect(
-        find.text('Could not change the lock on pr-review'),
-        findsOneWidget,
+      expect(find.text('skills/.usage.json is damaged'), findsOneWidget);
+    });
+
+    testWidgets('a server without the lock route hides the switch', (
+      tester,
+    ) async {
+      server.on('PUT', '/api/skills/lock', {
+        'detail': 'Not Found',
+      }, status: 404);
+      await pumpSkills(tester);
+      await openSkill(tester, 'pr-review');
+      expect(find.byKey(const ValueKey('skill-lock')), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('skill-lock')),
+          matching: find.byType(Switch),
+        ),
       );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('skill-lock')), findsNothing);
+      expect(find.text('Locked'), findsNothing);
     });
 
     testWidgets('a locked skill is marked in the list', (tester) async {

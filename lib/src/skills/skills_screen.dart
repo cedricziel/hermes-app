@@ -142,7 +142,7 @@ class _SkillsScreenState extends State<SkillsScreen>
         .register<({int generation, String profile, List<HermesSkill> skills})>(
           InvalidationResource.skills,
           readSnapshot: (scope) async {
-            final generation = _controller.generation;
+            final generation = _controller.beginInvalidatedRead();
             final profile = scope.profile!;
             final skills = await _controller.repository.list(profile: profile);
             return (generation: generation, profile: profile, skills: skills);
@@ -155,6 +155,7 @@ class _SkillsScreenState extends State<SkillsScreen>
           applySnapshot: (snapshot) => _controller.applyInvalidated(
             snapshot.skills,
             generation: snapshot.generation,
+            profile: snapshot.profile,
           ),
         );
     changes.controller.addListener(_invalidationsChanged);

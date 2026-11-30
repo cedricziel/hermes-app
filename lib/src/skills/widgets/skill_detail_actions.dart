@@ -13,6 +13,7 @@ class SkillDetailActions extends StatelessWidget {
     required this.busy,
     required this.locked,
     required this.locking,
+    required this.lockSupported,
     required this.onToggle,
     required this.onLock,
     required this.onEdit,
@@ -25,7 +26,8 @@ class SkillDetailActions extends StatelessWidget {
       canUninstall,
       busy,
       locked,
-      locking;
+      locking,
+      lockSupported;
   final ValueChanged<bool> onToggle, onLock;
   final VoidCallback onEdit, onAskDelete, onUninstall;
 
@@ -36,36 +38,37 @@ class SkillDetailActions extends StatelessWidget {
       footer: !editable && !canUninstall ? l10n.skillsLimitedSkillFooter : null,
       children: [
         GroupedSwitchRow(
-          title: 'Enabled',
-          subtitle: 'The agent may load this skill',
+          title: l10n.skillsEnabledTitle,
+          subtitle: l10n.skillsEnabledSubtitle,
           value: enabled,
           onChanged: onToggle,
           onTap: () => onToggle(!enabled),
         ),
-        GroupedSwitchRow(
-          key: const ValueKey('skill-lock'),
-          title: l10n.skillsLockTitle,
-          subtitle: l10n.skillsLockSubtitle,
-          subtitleMaxLines: 2,
-          value: locked,
-          onChanged: locking ? null : onLock,
-          onTap: locking ? null : () => onLock(!locked),
-        ),
+        if (lockSupported)
+          GroupedSwitchRow(
+            key: const ValueKey('skill-lock'),
+            title: l10n.skillsLockTitle,
+            subtitle: l10n.skillsLockSubtitle,
+            subtitleMaxLines: 2,
+            value: locked,
+            onChanged: locking ? null : onLock,
+            onTap: locking ? null : () => onLock(!locked),
+          ),
         if (editable) ...[
           GroupedRow(
-            title: 'Edit',
+            title: l10n.skillsEdit,
             enabled: contentReady,
             onTap: contentReady ? onEdit : null,
           ),
           GroupedRow(
-            title: 'Ask agent to delete',
+            title: l10n.skillsAskAgentToDelete,
             destructive: true,
             chevron: false,
             onTap: onAskDelete,
           ),
         ] else if (canUninstall)
           GroupedRow(
-            title: 'Uninstall',
+            title: l10n.skillsUninstall,
             destructive: true,
             chevron: false,
             enabled: !busy,

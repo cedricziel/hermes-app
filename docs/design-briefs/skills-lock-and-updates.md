@@ -34,7 +34,8 @@ Two facts the copy must not blur:
 Order: Enabled, then Locked, then Edit / Ask agent to delete or Uninstall.
 
 - **Locked row.** `GroupedSwitchRow`, title "Locked", subtitle "The agent can no longer edit this skill. Your own edits still work." The row is offered for every source, since the lock guards the agent on any skill. The switch is disabled while a write is in flight.
-- **Failure.** A snackbar: "Could not change the lock on <name>". No dialog, no confirmation.
+- **Failure.** A snackbar with Hermes' own reason when it gave one, else "Could not change the lock on <name>". No dialog, no confirmation.
+- **Older server.** A bare 404/405 on the lock route hides the lock row after the tap rolls back; the server's copy of the page predates locking.
 - **Why under Enabled.** Both are switches that change how the agent treats the skill; the destructive and editing actions stay below them.
 
 ## Screen: Installed list

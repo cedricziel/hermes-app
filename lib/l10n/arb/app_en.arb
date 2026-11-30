@@ -9404,6 +9404,10 @@
   "@@x-area-shell": "",
 
   "@@x-area-skills": "",
+  "skillsAskAgentToDelete": "Ask agent to delete",
+  "@skillsAskAgentToDelete": {
+    "description": "Row on an agent-authored skill that drafts a chat message asking the agent to delete it."
+  },
   "skillsCheckForUpdatesMac": "Check for Updates",
   "@skillsCheckForUpdatesMac": {
     "description": "Bordered button on the Hub skills row on a Mac. Starts the check for updates of the skills installed from the hub."
@@ -9872,6 +9876,18 @@
       }
     }
   },
+  "skillsEdit": "Edit",
+  "@skillsEdit": {
+    "description": "Row that opens the editor for an agent-authored skill."
+  },
+  "skillsEnabledSubtitle": "The agent may load this skill",
+  "@skillsEnabledSubtitle": {
+    "description": "Subtitle of the on/off switch on a skill's detail page."
+  },
+  "skillsEnabledTitle": "Enabled",
+  "@skillsEnabledTitle": {
+    "description": "Title of the on/off switch on a skill's detail page."
+  },
   "skillsHubInstallAnyway": "Install anyway",
   "@skillsHubInstallAnyway": {
     "description": "Confirm button of the dialog that asks before installing a hub skill whose security scan raised findings."
@@ -10103,6 +10119,10 @@
   "skillsTrustTrusted": "Trusted",
   "@skillsTrustTrusted": {
     "description": "Trust badge of a hub skill from a publisher Hermes trusts; also the word before a hub skill's description. Keep it short."
+  },
+  "skillsUninstall": "Uninstall",
+  "@skillsUninstall": {
+    "description": "Row that removes a hub skill from the profile after a confirmation."
   },
 
   "skillsUpdatesAvailable": "{count, plural, =1{1 update available} other{{count} updates available}}",

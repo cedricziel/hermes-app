@@ -29,3 +29,13 @@ Status: code, tests, OpenSpec change and design record in one PR. Design canvas 
 - [x] 5.2 Workflow test `test/workflows/skills_lock_updates_workflow_test.dart` for the locked detail, updates available, updating and up-to-date states, and a look at `build/workflow_screenshots/`.
 - [x] 5.3 OpenSpec change, `docs/design-briefs/skills-lock-and-updates.md`, and the Skills paragraph in `docs/architecture/settings-screens.md`.
 - [x] 5.4 `dart format`, `flutter analyze`, `dart run tool/style_score.dart --no-list`, the touched tests and the changed-string tests; report the roadmap row (orchestrator edits it). Done: format and analyze clean, style ratchet unchanged, `test/architecture` green (after moving `SkillHubUpdate` to the plain model file `lib/src/skills/hub_update.dart` for the widget-layer guard), all touched suites and the new workflow green, `npx @fission-ai/openspec@2.1.1 validate skills-lock-and-updates --strict` valid.
+
+## Review fixes (changes-requested on #1442, head 8e90414b)
+
+- [x] R.1 A later failure after an accepted write and an external change rolls back to the value on screen: the lock baseline rebases on every tap made while nothing is in flight for that skill; success updates it. Test: `skills_controller_test.dart` "a later failure rolls back to the value on screen, not a stale one".
+- [x] R.2 An invalidation read advances the controller generation so a value written before the read no longer shields its row; a write in flight still does. `applyInvalidated` also rejects a stale profile or generation. Tests: the lock and enabled "catalog no longer holds" cases in `change_invalidation_skills_test.dart`, plus the controller generation/profile cases.
+- [x] R.3 The scope guards are exercised: a profile switch spans a gated invalidation read; the stale generation and profile are unit-tested on `applyInvalidated`.
+- [x] R.4 Lock writes carry per-skill newest-tap bookkeeping, so one skill's failure rolls back even while another skill's write is in flight. Test: "a failed write on one skill still rolls that skill back".
+- [x] R.5 A refused lock shows Hermes' `detail`; a lost write falls back to the generic message.
+- [x] R.6 `SkillDetailActions` labels are localized (`skillsEnabledTitle`, `skillsEnabledSubtitle`, `skillsEdit`, `skillsAskAgentToDelete`, `skillsUninstall`).
+- [x] R.7 A bare 404/405 on the lock route hides the switch and rolls the tap back; a detailed 404 stays a refusal. Repository, controller and screen tests.

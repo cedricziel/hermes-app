@@ -20,7 +20,7 @@ The gateway also emits `skills.changed` when a skill root moves. The app classif
 - Per-skill hub updates. `POST /api/skills/hub/update` applies every hub skill; the app does not invent a subset route.
 - An upstream changelog per skill. The update route returns only `name`, `identifier` and `source`; "what changed" is which skills have a newer version and where they come from.
 - Locking as a bulk action, a lock filter, or a lock badge on the Discover tab.
-- A minimum Hermes version bump: an older server's 404 for the update route hides the check and keeps the existing update job available; a row without `locked` reads as unlocked.
+- A minimum Hermes version bump: an older server's bare 404 for the update route hides the check and keeps the existing update job available; a bare 404/405 on the lock route hides the lock switch; a row without `locked` reads as unlocked.
 
 ## Security and privacy impact
 
