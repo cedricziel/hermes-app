@@ -32,7 +32,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:dio/dio.dart' show DioException;
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_otel/flutter_otel.dart' show noopAppEventLogger;
+import 'package:flutter_otel/flutter_otel.dart'
+    show AppEventLogger, noopAppEventLogger;
 import 'package:provider/provider.dart';
 import 'package:stream_channel/stream_channel.dart' show StreamChannel;
 
@@ -144,6 +145,7 @@ import '../voice/read_aloud.dart';
 import '../voice/voice_support.dart';
 import 'media/media_store.dart';
 import 'prompt_library/prompt_insertion.dart';
+import 'prompt_library/prompt_library_scope.dart';
 import 'prompt_library/prompt_library_sheet.dart';
 import 'prompt_library/prompt_library_store.dart';
 import 'session_export_controller.dart';
@@ -404,6 +406,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   _screenGateway;
   AppLockController? _screenLock;
   PromptLibraryStore? _promptLibrary;
+  PromptLibraryScope? _promptLibraryScope;
+  AuthController? _promptLibraryAuth;
+  StreamSubscription<void>? _promptLibrarySignedOut;
+  var _promptLibraryEvents = noopAppEventLogger;
   var _ownsPromptLibrary = false;
   StreamSubscription<bool>? _windowlessChanges;
   bool _windowless = false;
@@ -580,15 +586,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     final queues = _maybeRead<QueuePersistence>();
     final breadcrumbs = _maybeRead<Breadcrumbs>() ?? Breadcrumbs.none;
-    final injectedLibrary = widget.promptLibrary;
-    if (injectedLibrary != null) {
-      _promptLibrary = injectedLibrary;
-    } else {
-      _promptLibrary = PromptLibraryStore(
-        events: repositories?.telemetry.events ?? noopAppEventLogger,
-      );
-      _ownsPromptLibrary = true;
-    }
+    _initPromptLibrary(auth, repositories?.telemetry.events);
     // Only the main window reads folders: the repository needs the gateway
     // this screen owns.
     final workspaces =
@@ -1101,6 +1099,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _composerFocus.dispose();
     _latestReply.dispose();
     _searchFocus.dispose();
+    _promptLibraryAuth?.removeListener(_checkPromptLibraryScope);
+    unawaited(_promptLibrarySignedOut?.cancel());
     if (_ownsPromptLibrary) _promptLibrary?.dispose();
     super.dispose();
   }

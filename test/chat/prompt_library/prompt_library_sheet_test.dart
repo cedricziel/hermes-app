@@ -3,15 +3,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/app_lock/app_lock_controller.dart';
 import 'package:hermes_app/src/chat/prompt_library/prompt_insertion.dart';
+import 'package:hermes_app/src/chat/prompt_library/prompt_library_scope.dart';
 import 'package:hermes_app/src/chat/prompt_library/prompt_library_sheet.dart';
 import 'package:hermes_app/src/chat/prompt_library/prompt_library_store.dart';
+import 'package:hermes_app/src/chat/prompt_library/saved_prompt.dart';
+import 'package:hermes_app/src/telemetry/breadcrumbs.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:hermes_app/src/theme/material_ui_bridge.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../support/fake_device_authenticator.dart';
+import '../../support/recorded_breadcrumbs.dart';
 import '../../support/test_localizations.dart';
+
+/// A preferences store whose writes fail, to prove the editor keeps the text
+/// and says nothing was stored.
+class _FailingWritePrefs extends SharedPreferencesAsync {
+  @override
+  Future<void> setString(String key, String value) async =>
+      throw StateError('preferences unwritable');
+}
+
+PromptLibraryScope _scope() => const PromptLibraryScope(
+  serverKey: 'https://hermes.example',
+  accountKey: 'alice',
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,12 +39,16 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
+  PromptLibraryStore makeStore({SharedPreferencesAsync? prefs}) =>
+      PromptLibraryStore(scope: _scope(), prefs: prefs);
+
   Future<void> pumpHost(
     WidgetTester tester, {
     required PromptLibraryStore store,
     required TextEditingController composer,
     required List<String> inserted,
     AppLockController? lock,
+    Breadcrumbs breadcrumbs = Breadcrumbs.none,
   }) async {
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1;
@@ -47,6 +69,7 @@ void main() {
                   store: store,
                   draft: composer.text,
                   lock: lock,
+                  breadcrumbs: breadcrumbs,
                   onInsert: (body) {
                     inserted.add(body);
                     composer.value = insertPrompt(composer.value, body);
@@ -63,13 +86,41 @@ void main() {
   }
 
   Future<PromptLibraryStore> seeded(List<String> titles) async {
-    final store = PromptLibraryStore();
+    final store = makeStore();
     addTearDown(store.dispose);
     await store.load();
     for (final title in titles) {
       await store.create(title: title, body: 'Check the diff for $title');
     }
     return store;
+  }
+
+  Future<void> openAddEditor(
+    WidgetTester tester, {
+    String? title,
+    String? body,
+  }) async {
+    final emptyAdd = find.byKey(const Key('prompt-library-empty-add'));
+    await tester.tap(
+      emptyAdd.evaluate().isEmpty
+          ? find.byKey(const Key('prompt-library-add'))
+          : emptyAdd,
+    );
+    await tester.pumpAndSettle();
+    if (title != null) {
+      await tester.enterText(
+        find.byKey(const Key('prompt-library-title-field')),
+        title,
+      );
+    }
+    if (body != null) {
+      await tester.enterText(
+        find.byKey(const Key('prompt-library-body-field')),
+        body,
+      );
+    }
+    await tester.tap(find.byKey(const Key('prompt-library-save')));
+    await tester.pumpAndSettle();
   }
 
   testWidgets(
@@ -102,7 +153,7 @@ void main() {
   testWidgets('the current composer text is saved from the library', (
     tester,
   ) async {
-    final store = PromptLibraryStore();
+    final store = makeStore();
     addTearDown(store.dispose);
     await store.load();
     final composer = TextEditingController(
@@ -232,5 +283,161 @@ void main() {
     expect(find.text('Edit prompt'), findsNothing);
     expect(find.text('Prompt library'), findsNothing);
     expect(find.text('Secret prompt'), findsNothing);
+  });
+
+  group('the editor words every refusal', () {
+    Future<void> pumpEmpty(WidgetTester tester) async {
+      final store = makeStore();
+      addTearDown(store.dispose);
+      await store.load();
+      final composer = TextEditingController();
+      addTearDown(composer.dispose);
+      await pumpHost(tester, store: store, composer: composer, inserted: []);
+      await tester.tap(find.text('Open library'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an empty title', (tester) async {
+      await pumpEmpty(tester);
+
+      await openAddEditor(tester, body: 'A body');
+
+      expect(find.text('Give the prompt a title.'), findsOneWidget);
+      expect(find.text('New prompt'), findsOneWidget);
+    });
+
+    testWidgets('an empty body', (tester) async {
+      await pumpEmpty(tester);
+
+      await openAddEditor(tester, title: 'A title');
+
+      expect(find.text('The prompt is empty.'), findsOneWidget);
+    });
+
+    testWidgets('an over-long title', (tester) async {
+      await pumpEmpty(tester);
+
+      await openAddEditor(
+        tester,
+        title: 't' * (kMaxPromptTitleLength + 1),
+        body: 'A body',
+      );
+
+      expect(
+        find.text(
+          'The title can be at most $kMaxPromptTitleLength characters.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an over-long body', (tester) async {
+      await pumpEmpty(tester);
+
+      await openAddEditor(
+        tester,
+        title: 'A title',
+        body: 'b' * (kMaxPromptBodyLength + 1),
+      );
+
+      expect(
+        find.text(
+          'The prompt can be at most $kMaxPromptBodyLength characters.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a full library', (tester) async {
+      final store = makeStore();
+      addTearDown(store.dispose);
+      await store.load();
+      for (var i = 0; i < kMaxPrompts; i++) {
+        await store.create(title: 'Prompt $i', body: 'Body $i');
+      }
+      final composer = TextEditingController();
+      addTearDown(composer.dispose);
+      await pumpHost(tester, store: store, composer: composer, inserted: []);
+      await tester.tap(find.text('Open library'));
+      await tester.pumpAndSettle();
+
+      await openAddEditor(tester, title: 'One more', body: 'Body');
+
+      expect(
+        find.text('The library is full. Delete a prompt to add another.'),
+        findsOneWidget,
+      );
+      expect(store.count, kMaxPrompts);
+    });
+
+    testWidgets('a prompt deleted while it is edited', (tester) async {
+      final store = await seeded(['Review']);
+      final composer = TextEditingController();
+      addTearDown(composer.dispose);
+      await pumpHost(tester, store: store, composer: composer, inserted: []);
+      await tester.tap(find.text('Open library'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(
+          ValueKey('prompt-library-row-menu-${store.prompts.single.id}'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+
+      await store.delete(store.prompts.single.id);
+      await tester.tap(find.byKey(const Key('prompt-library-save')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'This prompt was deleted. Close the editor to see your library.',
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
+  testWidgets('a failed write keeps the editor open and says so', (
+    tester,
+  ) async {
+    final store = makeStore(prefs: _FailingWritePrefs());
+    addTearDown(store.dispose);
+    await store.load();
+    final composer = TextEditingController();
+    addTearDown(composer.dispose);
+    await pumpHost(tester, store: store, composer: composer, inserted: []);
+    await tester.tap(find.text('Open library'));
+    await tester.pumpAndSettle();
+
+    await openAddEditor(tester, title: 'A title', body: 'A body');
+
+    expect(find.text("Couldn't save this prompt."), findsOneWidget);
+    expect(find.text('New prompt'), findsOneWidget);
+    expect(store.prompts, isEmpty);
+  });
+
+  testWidgets('opening the library records counts only', (tester) async {
+    final recorded = RecordedBreadcrumbs();
+    final store = await seeded(['Secret prompt']);
+    final composer = TextEditingController();
+    addTearDown(composer.dispose);
+    await pumpHost(
+      tester,
+      store: store,
+      composer: composer,
+      inserted: [],
+      breadcrumbs: recorded.breadcrumbs,
+    );
+
+    await tester.tap(find.text('Open library'));
+    await tester.pumpAndSettle();
+
+    expect(recorded.named('chat.prompt_library.opened'), [
+      {'source': 'composer', 'count': '1-5'},
+    ]);
+    expect(recorded.text, isNot(contains('Secret')));
+    expect(recorded.text, isNot(contains('Check the diff')));
   });
 }

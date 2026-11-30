@@ -159,6 +159,14 @@ void main() {
     expect(link.calls, contains('present:Trip plan'));
   });
 
+  testWidgets('offers no prompt library action', (tester) async {
+    await pump(tester);
+
+    // The library belongs to the main window's composer; a window has none.
+    expect(find.byKey(const Key('composer-prompt-library')), findsNothing);
+    expect(find.byKey(chatComposerFieldKey), findsOneWidget);
+  });
+
   testWidgets('a branch shows no "Branched from" row, and so cannot navigate', (
     tester,
   ) async {

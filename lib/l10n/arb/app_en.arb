@@ -1993,6 +1993,10 @@
   "@chatPromptLibraryDeleteConfirm": {
     "description": "Confirms deleting a saved prompt; the destructive action of the question."
   },
+  "chatPromptLibraryDeleteFailed": "Couldn't delete this prompt.",
+  "@chatPromptLibraryDeleteFailed": {
+    "description": "Notice when a saved prompt could not be removed from the device."
+  },
   "chatPromptLibraryDeleteMessage": "“{title}” is removed from this device.",
   "@chatPromptLibraryDeleteMessage": {
     "description": "Body of the question that deletes a saved prompt.",
@@ -2138,6 +2142,10 @@
   "chatPromptLibrarySaveCurrent": "Save current text",
   "@chatPromptLibrarySaveCurrent": {
     "description": "Bar action of the prompt library that saves the composer's current text as a prompt."
+  },
+  "chatPromptLibrarySaveFailed": "Couldn't save this prompt.",
+  "@chatPromptLibrarySaveFailed": {
+    "description": "Editor error when the prompt could not be written to the device."
   },
   "chatPromptLibrarySearchHint": "Search prompts",
   "@chatPromptLibrarySearchHint": {

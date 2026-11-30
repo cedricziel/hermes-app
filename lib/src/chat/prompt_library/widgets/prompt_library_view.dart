@@ -146,7 +146,7 @@ class PromptLibraryView extends StatelessWidget {
               GroupedRow(
                 key: ValueKey('prompt-library-row-${row.id}'),
                 title: row.title,
-                subtitle: _preview(row.body),
+                subtitle: row.preview,
                 value: relativeTimeLabel(l10n, row.updatedAt),
                 separateTrailing: true,
                 onTap: () => onInsert(row),
@@ -172,14 +172,5 @@ class PromptLibraryView extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  /// The body's first non-blank line, its whitespace runs collapsed.
-  static String _preview(String body) {
-    for (final line in body.split('\n')) {
-      final collapsed = line.trim().replaceAll(RegExp(r'\s+'), ' ');
-      if (collapsed.isNotEmpty) return collapsed;
-    }
-    return body.trim().replaceAll(RegExp(r'\s+'), ' ');
   }
 }

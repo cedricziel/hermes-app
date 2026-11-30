@@ -1,10 +1,13 @@
+import 'package:characters/characters.dart';
+
 /// How many prompts the library holds at most.
 const int kMaxPrompts = 200;
 
-/// The longest title a prompt may have.
+/// The longest title a prompt may have, in characters (grapheme clusters),
+/// so an emoji counts once and is never cut in half.
 const int kMaxPromptTitleLength = 120;
 
-/// The longest body a prompt may have.
+/// The longest body a prompt may have, in characters (grapheme clusters).
 const int kMaxPromptBodyLength = 20000;
 
 /// What a save did: the caller words the outcome, this type has no text.
@@ -18,11 +21,11 @@ enum PromptSaveResult {
 
   /// The prompt an edit named is no longer in the library.
   missing,
-}
 
-/// Whether [result] stored anything.
-bool promptSaveSucceeded(PromptSaveResult result) =>
-    result == PromptSaveResult.saved;
+  /// The preferences write failed, so nothing was stored and the change was
+  /// rolled back.
+  notStored,
+}
 
 /// A prompt the user keeps on this device.
 class SavedPrompt {
@@ -39,16 +42,6 @@ class SavedPrompt {
   final String body;
   final DateTime createdAt;
   final DateTime updatedAt;
-
-  /// The first line of [body] with its whitespace runs collapsed, for a row's
-  /// one-line preview.
-  String get preview {
-    for (final line in body.split('\n')) {
-      final collapsed = line.trim().replaceAll(RegExp(r'\s+'), ' ');
-      if (collapsed.isNotEmpty) return collapsed;
-    }
-    return body.trim().replaceAll(RegExp(r'\s+'), ' ');
-  }
 
   SavedPrompt copyWith({String? title, String? body, DateTime? updatedAt}) =>
       SavedPrompt(
@@ -92,14 +85,16 @@ class SavedPrompt {
       value is String ? DateTime.tryParse(value)?.toLocal() : null;
 
   /// The title a prompt saved from the composer gets: [body]'s first line with
-  /// its whitespace collapsed, cut to [kMaxPromptTitleLength].
+  /// its whitespace collapsed, cut to [kMaxPromptTitleLength] characters
+  /// (grapheme clusters, so an emoji stays whole).
   static String autoTitle(String body) {
     var line = body.split('\n').first.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (line.isEmpty) {
       line = body.trim().replaceAll(RegExp(r'\s+'), ' ');
     }
-    return line.length <= kMaxPromptTitleLength
+    final characters = line.characters;
+    return characters.length <= kMaxPromptTitleLength
         ? line
-        : line.substring(0, kMaxPromptTitleLength).trimRight();
+        : characters.take(kMaxPromptTitleLength).toString().trimRight();
   }
 }

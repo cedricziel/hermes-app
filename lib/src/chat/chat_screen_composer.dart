@@ -55,6 +55,70 @@ extension _ChatScreenComposer on _ChatScreenState {
     });
   }
 
+  /// Binds the prompt library to the signed-in server and account, and drops
+  /// it, with its stored prompts, on an explicit sign-out or a change of
+  /// either. A test may inject its own store instead.
+  void _initPromptLibrary(AuthController? auth, AppEventLogger? events) {
+    final injected = widget.promptLibrary;
+    if (injected != null) {
+      _promptLibrary = injected;
+      return;
+    }
+    _promptLibraryAuth = auth;
+    _promptLibraryEvents = events ?? noopAppEventLogger;
+    auth?.addListener(_checkPromptLibraryScope);
+    _promptLibrarySignedOut = auth?.signedOut.listen((_) {
+      if (auth.sessionExpired) return;
+      unawaited(_deletePromptLibrary());
+    });
+    _applyPromptLibraryScope(rebuild: false);
+  }
+
+  void _checkPromptLibraryScope() => _applyPromptLibraryScope();
+
+  /// Creates the store for the current connection, or drops the one of
+  /// another server or account (deleting what it stored), so a different
+  /// person signing in on this device reads an empty library.
+  void _applyPromptLibraryScope({bool rebuild = true}) {
+    final auth = _promptLibraryAuth;
+    final next = promptLibraryScopeFor(
+      serverUrl: auth?.baseUrl,
+      accountKey: auth == null ? null : windowSessionOwnerKey(auth),
+    );
+    if (next == _promptLibraryScope) return;
+    final previous = _promptLibraryScope;
+    _promptLibraryScope = next;
+    if (_ownsPromptLibrary) {
+      _promptLibrary?.dispose();
+      _ownsPromptLibrary = false;
+    }
+    _promptLibrary = null;
+    if (previous != null && previous != next) {
+      unawaited(PromptLibraryStore.deleteStored(previous));
+    }
+    if (next != null) {
+      _promptLibrary = PromptLibraryStore(
+        scope: next,
+        events: _promptLibraryEvents,
+      );
+      _ownsPromptLibrary = true;
+    }
+    if (rebuild && mounted) _rebuild(() {});
+  }
+
+  Future<void> _deletePromptLibrary() async {
+    final scope = _promptLibraryScope;
+    final store = _promptLibrary;
+    _promptLibraryScope = null;
+    _promptLibrary = null;
+    if (_ownsPromptLibrary) {
+      store?.dispose();
+      _ownsPromptLibrary = false;
+    }
+    if (scope != null) await PromptLibraryStore.deleteStored(scope);
+    if (mounted) _rebuild(() {});
+  }
+
   /// Opens the prompt library over the chat and puts an inserted prompt into
   /// the draft, at the cursor, without sending anything.
   Future<void> _openPromptLibrary() async {

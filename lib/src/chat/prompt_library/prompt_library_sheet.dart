@@ -223,8 +223,15 @@ class _PromptLibrarySheetState extends State<_PromptLibrarySheet> {
       dismissWhen: _covered,
     );
     if (!confirmed) return;
-    await widget.store.delete(row.id);
+    final deleted = await widget.store.delete(row.id);
+    if (!deleted && mounted) _showDeleteFailed(context);
   }
+}
+
+void _showDeleteFailed(BuildContext context) {
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    SnackBar(content: Text(context.l10n.chatPromptLibraryDeleteFailed)),
+  );
 }
 
 /// The editor's route: owns the save outcome wording, the busy flag and the
@@ -290,6 +297,8 @@ class _EditorPageState extends State<_EditorPage> {
         _banner = l10n.chatPromptLibraryErrorFull;
       case PromptSaveResult.missing:
         _banner = l10n.chatPromptLibraryErrorMissing;
+      case PromptSaveResult.notStored:
+        _banner = l10n.chatPromptLibrarySaveFailed;
     }
     setState(() => _busy = false);
   }
@@ -307,8 +316,13 @@ class _EditorPageState extends State<_EditorPage> {
       dismissWhen: widget.covered,
     );
     if (!confirmed) return;
-    await widget.store.delete(prompt.id);
-    if (mounted) widget.onClose();
+    final deleted = await widget.store.delete(prompt.id);
+    if (!mounted) return;
+    if (!deleted) {
+      _showDeleteFailed(context);
+      return;
+    }
+    widget.onClose();
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:characters/characters.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_otel/flutter_otel.dart'
@@ -9,22 +10,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/safe_notifier.dart';
 import '../../settings/report_unreadable_prefs.dart';
 import '../report_chat_bug.dart';
+import 'prompt_library_scope.dart';
 import 'saved_prompt.dart';
 
-/// The prompts the user saved, kept in the device's preferences and never
+/// The prompts one person saved for one server, kept in the device's
+/// preferences under a key made from the server and the account, and never
 /// sent anywhere.
 ///
 /// A store is cheap: it reads once on [load] and writes its whole list after
 /// each change through one serialized chain. Corrupt rows are skipped, never
-/// thrown; a value that is not a list reads as an empty library.
+/// thrown; a value that is not a list reads as an empty library. A write that
+/// fails rolls the change back and reports [PromptSaveResult.notStored], so
+/// the editor never closes on a prompt that was not stored.
 class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
   PromptLibraryStore({
+    required this.scope,
     SharedPreferencesAsync? prefs,
     this.events = noopAppEventLogger,
   }) : _prefs = prefs ?? SharedPreferencesAsync();
 
-  static const String storageKey = 'hermes.prompt_library';
-
+  final PromptLibraryScope scope;
   final SharedPreferencesAsync _prefs;
   final AppEventLogger events;
 
@@ -40,6 +45,10 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
   List<SavedPrompt> get prompts => _prompts;
 
   int get count => _prompts.length;
+
+  /// Where this library lives in the preferences. It holds no server address,
+  /// account name, profile or prompt text in its name.
+  String get storageKey => scope.storageKey;
 
   Future<void> load() async {
     List<SavedPrompt> read;
@@ -58,19 +67,6 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
     _prompts = read;
     _loaded = true;
     notifyListeners();
-  }
-
-  /// The prompts whose title or body contains [query], ignoring case. An
-  /// empty query lists everything.
-  List<SavedPrompt> search(String query) {
-    final needle = query.trim().toLowerCase();
-    if (needle.isEmpty) return _prompts;
-    return [
-      for (final prompt in _prompts)
-        if (prompt.title.toLowerCase().contains(needle) ||
-            prompt.body.toLowerCase().contains(needle))
-          prompt,
-    ];
   }
 
   Future<PromptSaveResult> create({
@@ -93,6 +89,7 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
       return PromptSaveResult.full;
     }
     _touched = true;
+    final previous = _prompts;
     final now = clock.now().toLocal();
     final prompt = SavedPrompt(
       id: _nextId(now),
@@ -103,7 +100,15 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
     );
     _prompts = [prompt, ..._prompts];
     notifyListeners();
-    await _save();
+    if (!await _save()) {
+      _prompts = previous;
+      notifyListeners();
+      events('chat.prompt_library.saved', {
+        'outcome': PromptSaveResult.notStored.name,
+        'created': false,
+      });
+      return PromptSaveResult.notStored;
+    }
     events('chat.prompt_library.saved', {
       'outcome': PromptSaveResult.saved.name,
       'created': true,
@@ -136,6 +141,7 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
       return PromptSaveResult.missing;
     }
     _touched = true;
+    final previous = _prompts;
     final updated = _prompts[index].copyWith(
       title: checked.title!,
       body: checked.body!,
@@ -147,7 +153,15 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
         if (prompt.id != id) prompt,
     ];
     notifyListeners();
-    await _save();
+    if (!await _save()) {
+      _prompts = previous;
+      notifyListeners();
+      events('chat.prompt_library.saved', {
+        'outcome': PromptSaveResult.notStored.name,
+        'created': false,
+      });
+      return PromptSaveResult.notStored;
+    }
     events('chat.prompt_library.saved', {
       'outcome': PromptSaveResult.saved.name,
       'created': false,
@@ -155,20 +169,48 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
     return PromptSaveResult.saved;
   }
 
-  Future<void> delete(String id) async {
+  /// Removes one prompt; false, with the prompt kept, when the write failed.
+  Future<bool> delete(String id) async {
     final before = _prompts.length;
     _touched = true;
+    final previous = _prompts;
     _prompts = [
       for (final prompt in _prompts)
         if (prompt.id != id) prompt,
     ];
     if (_prompts.length == before) {
       events('chat.prompt_library.deleted', {'outcome': 'missing'});
-      return;
+      return true;
     }
     notifyListeners();
-    await _save();
+    if (!await _save()) {
+      _prompts = previous;
+      notifyListeners();
+      events('chat.prompt_library.deleted', {'outcome': 'failed'});
+      return false;
+    }
     events('chat.prompt_library.deleted', {'outcome': 'deleted'});
+    return true;
+  }
+
+  /// Deletes this scope's stored prompts (sign-out, server change). The list
+  /// in memory is left alone; the store is dropped with its screen.
+  Future<void> clearStored() => deleteStored(scope, prefs: _prefs);
+
+  /// Deletes [scope]'s prompts from the preferences. A failure is reported and
+  /// swallowed: sign-out must finish.
+  static Future<void> deleteStored(
+    PromptLibraryScope scope, {
+    SharedPreferencesAsync? prefs,
+  }) async {
+    try {
+      await (prefs ?? SharedPreferencesAsync()).remove(scope.storageKey);
+    } on Object catch (error, stack) {
+      // A store that cannot be written also cannot be cleared; the next
+      // sign-in of the same account would read it again, so the failure is
+      // visible to the crash reporter although nothing can be done now.
+      reportChatBug(error, stack, 'a saved prompt library clear');
+    }
   }
 
   ({String? title, String? body, PromptSaveResult? refused}) _check({
@@ -183,10 +225,10 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
     if (trimmedBody.isEmpty) {
       return (title: null, body: null, refused: PromptSaveResult.bodyEmpty);
     }
-    if (trimmedTitle.length > kMaxPromptTitleLength) {
+    if (trimmedTitle.characters.length > kMaxPromptTitleLength) {
       return (title: null, body: null, refused: PromptSaveResult.titleTooLong);
     }
-    if (trimmedBody.length > kMaxPromptBodyLength) {
+    if (trimmedBody.characters.length > kMaxPromptBodyLength) {
       return (title: null, body: null, refused: PromptSaveResult.bodyTooLong);
     }
     return (title: trimmedTitle, body: trimmedBody, refused: null);
@@ -197,20 +239,24 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
     return '${now.microsecondsSinceEpoch.toRadixString(36)}-$_idSequence';
   }
 
-  Future<void> _save() {
+  Future<bool> _save() {
     final encoded = jsonEncode([
       for (final prompt in _prompts) prompt.toJson(),
     ]);
-    _writes = _writes.then((_) async {
+    final write = _writes.then((_) async {
       try {
         await _prefs.setString(storageKey, encoded);
+        return true;
       } on Object catch (error, stack) {
-        // Preferences are optional storage, so the list stays usable in
-        // memory; a broken store still reaches the crash reporter.
+        // A broken store reaches the crash reporter; the caller rolls back
+        // and tells the user nothing was stored.
         reportChatBug(error, stack, 'a saved prompt library write');
+        return false;
       }
     });
-    return _writes;
+    // One write at a time: each save waits for the one before it.
+    _writes = write.then((_) {});
+    return write;
   }
 
   static List<SavedPrompt> _parse(String? stored) {
