@@ -334,8 +334,9 @@ extension _ChatControllerCommands on ChatController {
     int generation,
   ) async {
     if (canEditLastPrompt(thread) && _lastPrompt(thread)!.attachments.isEmpty) {
+      final int? removed;
       try {
-        await _undoLastTurn(thread, TurnAction.retry);
+        removed = await _undoLastTurn(thread, TurnAction.retry);
       } on Object catch (error, stack) {
         reportChatBug(error, stack, 'a turn retry');
         if (_currentActivity(epoch) &&
@@ -346,6 +347,16 @@ extension _ChatControllerCommands on ChatController {
       }
       if (!_currentActivity(epoch) ||
           !_sessionActionCurrent(thread, generation)) {
+        return;
+      }
+      if (removed == 0) {
+        // The server removed nothing: sending the prompt again would add a
+        // second copy of the turn instead of replacing it.
+        _failTurnAction(
+          thread,
+          StateError('the server removed no turn'),
+          TurnAction.retry,
+        );
         return;
       }
     }
@@ -628,15 +639,19 @@ extension _ChatControllerCommands on ChatController {
   };
 
   /// The branch family the loaded session rows prove for [thread].
-  BranchFamily? _branchFamilyOfImpl(ChatThread thread) =>
-      _familyOf(thread, _branchesByParent());
+  BranchFamily? _branchFamilyOfImpl(ChatThread thread) => _familyOf(
+    thread,
+    _branchesByParent(),
+    {for (final thread in _threads) thread.id: thread},
+  );
 
   /// Every loaded chat's branch family, built from one pass over the list.
   Map<String, BranchFamily> _branchFamiliesImpl() {
+    final byId = {for (final thread in _threads) thread.id: thread};
     final byParent = _branchesByParent();
     final families = <String, BranchFamily>{};
     for (final thread in _threads) {
-      final family = _familyOf(thread, byParent);
+      final family = _familyOf(thread, byParent, byId);
       if (family != null) families[thread.id] = family;
     }
     return families;
@@ -654,16 +669,13 @@ extension _ChatControllerCommands on ChatController {
   BranchFamily? _familyOf(
     ChatThread thread,
     Map<String, List<ChatThread>> byParent,
+    Map<String, ChatThread> byId,
   ) {
     final parentId = thread.branchParentId ?? thread.id;
-    final parent = thread.branchParentId == null
-        ? thread
-        : _threads.where((t) => t.id == parentId).firstOrNull;
+    final parent = thread.branchParentId == null ? thread : byId[parentId];
     final branches = <ChatThread>[
       ...?byParent[parentId],
-      if (thread.branchParentId != null &&
-          !_threads.any((t) => t.id == thread.id))
-        thread,
+      if (thread.branchParentId != null && !byId.containsKey(thread.id)) thread,
     ];
     if (parent == null && branches.isEmpty) return null;
     if (thread.branchParentId == null && branches.isEmpty) return null;

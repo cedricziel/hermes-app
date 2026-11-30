@@ -271,10 +271,24 @@ class ChatThreadView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final openThread = thread;
-    final lastPromptId = openThread?.messages.reversed
-        .where((message) => message.isPrompt)
-        .firstOrNull
-        ?.id;
+    final messages = openThread?.messages ?? const <ChatMessage>[];
+    final lastPromptIndex = messages.lastIndexWhere(
+      (message) => message.isPrompt,
+    );
+    // The row Edit is hidden only where the reply bar's own Edit exists: a
+    // thread ending on a prompt with no finished reply has no bar, so its
+    // prompt keeps the row Edit.
+    final lastPromptHasReply =
+        lastPromptIndex >= 0 &&
+        messages
+            .skip(lastPromptIndex + 1)
+            .any(
+              (message) =>
+                  message.role == ChatRole.assistant && !message.isPending,
+            );
+    final lastPromptId = lastPromptHasReply
+        ? messages[lastPromptIndex].id
+        : null;
     final builders =
         buildChatBuilders(
           starterPrompts: starterPrompts,

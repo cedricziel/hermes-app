@@ -440,6 +440,26 @@ void main() {
     );
   });
 
+  test(
+    'a retry whose undo removed nothing does not send the prompt again',
+    () async {
+      await openChat();
+      transport.undoRemoved = 0;
+      final before = thread.messages.length;
+
+      await chat.retry(thread);
+      await pumpEventQueue();
+
+      expect(transport.undos, hasLength(1));
+      expect(transport.sends, isEmpty);
+      expect(thread.messages, hasLength(before));
+      expect(
+        chat.turnActionStatus(thread).problem?.kind,
+        TurnProblemKind.rejected,
+      );
+    },
+  );
+
   test('the edit breadcrumb carries an outcome and a bucket only', () async {
     final trail = BreadcrumbTrail();
     await openChat(trail: trail);

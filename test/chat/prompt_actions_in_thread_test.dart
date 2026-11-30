@@ -6,6 +6,7 @@ import 'package:hermes_app/src/chat/chat_message_mapper.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/media/media_store.dart';
 import 'package:hermes_app/src/chat/widgets/chat_thread_view.dart';
+import 'package:hermes_app/src/chat/widgets/message_drag_grip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -97,6 +98,18 @@ void main() {
     // from the latest reply's bar, so there is no second identical button.
     expect(find.bySemanticsLabel('Edit prompt'), findsNWidgets(2));
 
+    // The action row does not stretch the bubble: it keeps its intrinsic
+    // width and stays against the right edge, as before the action existed.
+    final bubble = tester.getSize(
+      find
+          .ancestor(
+            of: find.text('First prompt'),
+            matching: find.byType(MessageDragGrip),
+          )
+          .first,
+    );
+    expect(bubble.width, lessThan(300));
+
     await tester.tap(find.bySemanticsLabel('Edit prompt').first);
     expect(edited, 'u1');
   });
@@ -167,5 +180,70 @@ void main() {
 
     // Only the reply bar's Edit remains; the prompt offers none.
     expect(find.bySemanticsLabel('Edit prompt'), findsOneWidget);
+  });
+
+  testWidgets('a thread ending on a prompt with no reply still offers Edit', (
+    tester,
+  ) async {
+    final messages = [
+      ChatMessage(
+        id: 'u1',
+        role: ChatRole.user,
+        content: 'Only prompt',
+        createdAt: DateTime(2026, 11, 20),
+      ),
+    ];
+    final thread = ChatThread(
+      id: 's1',
+      title: 'Plan',
+      updatedAt: DateTime(2026, 11, 20),
+      remote: true,
+      messages: messages,
+    );
+    final controller = InMemoryChatController(
+      messages: [
+        for (final message in messages) ...chatMessageToFlyer(message),
+      ],
+    );
+    final text = TextEditingController();
+    final focus = FocusNode();
+    final latest = ValueNotifier<String?>(null);
+    addTearDown(() {
+      controller.dispose();
+      text.dispose();
+      focus.dispose();
+      latest.dispose();
+    });
+    var edits = 0;
+
+    await pumpOnPlatform(
+      tester,
+      Provider<MediaStore?>.value(
+        value: null,
+        child: ChatThreadView(
+          thread: thread,
+          chatController: controller,
+          composerController: text,
+          composerFocus: focus,
+          attachments: const [],
+          attachmentSource: FakeAttachmentSource(),
+          onAddAttachments: (_) {},
+          onRemoveAttachment: (_) {},
+          onSend: (_) {},
+          onPickStarter: (_) {},
+          latestReplyId: latest,
+          promptEditPlan: (id) =>
+              PromptEditPlan(text: 'Only prompt', droppedTurns: 0),
+          onEditPrompt: (_, _) => edits++,
+          welcome: false,
+        ),
+      ),
+      platform: TargetPlatform.iOS,
+    );
+
+    // There is no reply bar to carry the last prompt's Edit.
+    expect(find.bySemanticsLabel('Edit prompt'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Edit prompt'));
+    expect(edits, 1);
   });
 }

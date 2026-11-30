@@ -328,7 +328,7 @@ Widget _buildText(
   final editPrompt = onEditPrompt;
   final withPromptActions = prompt
       ? Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             draggable,
             PromptActions(

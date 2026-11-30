@@ -41,7 +41,7 @@ Alternatives considered: a new gateway method (does not exist), `session.branch_
 
 ### The Edit affordance lives under each prompt, in its own small widget
 
-`PromptActions` is a public widget under `lib/src/chat/widgets/`: one Edit icon button with a label, a tap target per platform, and an optional unavailable state. It is built under a user prompt in `chat_builders.dart` only when the controller's plan for that prompt is non-null and the prompt is not the last one; the reply action bar keeps its own Edit for the last prompt, so there is never a duplicate button.
+`PromptActions` is a public widget under `lib/src/chat/widgets/`: one Edit icon button with a label, a tap target per platform, and an optional unavailable state. It is built under a user prompt in `chat_builders.dart` only when the controller's plan for that prompt is non-null; on the last prompt it is drawn only when a finished reply under it provides the reply bar's Edit, so there is never a duplicate button and a thread ending on a prompt with no reply still offers Edit.
 
 `ChatThreadView` gains `promptEditPlan` (a plan per flyer message id) and `onEditPrompt` (message id plus the plan the user agreed to); `boundChatThreadView` binds the plan from the controller, and only the main window passes the callback (`editable`), so conversation windows and the quick panel do not offer it, as they do not offer Edit today. A prompt whose plan is null (replying, held, queued, a command, another client's turn) draws no button rather than a button that does nothing.
 
@@ -54,7 +54,7 @@ Alternatives considered: a long-press menu on the bubble (undiscoverable, and it
 - For a branch, the parent id is `thread.branchParentId`; the parent row is the loaded thread with that id; siblings are loaded threads whose `branchParentId` equals it, plus the open thread itself.
 - For an original, the family exists only when at least one loaded thread names it as parent; the parent row is the open thread and the rows are those children.
 - Null when there is neither a parent nor a loaded child. Rows are ordered as the list orders them (most recently active first), the open chat is marked, and the original is marked as the original.
-- `ChatController.branchFamilies()` builds every loaded chat's family from one pass over `_threads`, and `ChatScreen` uses that map per rebuild, so a sidebar pass over a long list is not a family scan per row.
+- `ChatController.branchFamilies()` builds every loaded chat's family from one pass over `_threads`, indexing threads by id and branches by parent id once; `ChatScreen` uses that map per rebuild, so a sidebar pass over a long list is not a family scan per row.
 
 The sheet is `BranchFamilySheet` (public, plain model: rows with a title, a kind and a current flag, plus `onOpen`), shown through `showAdaptiveSheet` from the thread menu's new `Branches` entry. The entry is offered by `ThreadActionsButton`/`macThreadMenuItems` only when a `BranchFamilyOffer` is passed, which `ChatScreen` builds from the controller map; the sidebar, conversation window and quick panel pass none. The sheet does not call the server; a row opens through the existing `open(..., fetchMissing: false)` path because every row is loaded. Each non-current row is a semantics button with a tap action and an "Open <title>" hint, so a screen reader can activate it.
 
