@@ -8,6 +8,9 @@ import '../../theme/hermes_theme.dart';
 import '../../theme/platform_chrome.dart';
 import '../../widgets/disclosure_toggled.dart';
 import '../chat_models.dart';
+import '../parts/chat_part_receipts.dart';
+import '../parts/chat_data_part.dart' show ChatPartSend;
+import '../parts/widgets/chat_data_part_slot.dart';
 import '../tool_call_presentation.dart';
 import '../tool_progress.dart';
 import 'tool_call_card.dart';
@@ -44,6 +47,10 @@ class ToolCallGroup extends StatefulWidget {
     this.expansion,
     this.expansionScope = '',
     this.toolProgress,
+    this.onPartChoose,
+    this.onOpenLink,
+    this.partReceipts,
+    this.showParts = true,
   });
 
   final List<ToolCall> calls;
@@ -70,6 +77,20 @@ class ToolCallGroup extends StatefulWidget {
   /// Where the running calls of the run report their progress; each card
   /// listens for its own call. Null draws none.
   final ToolProgressStore? toolProgress;
+
+  /// Sends a chosen option as a normal message; null disables the choices.
+  final ChatPartSend? onPartChoose;
+
+  /// Opens a safe web address from a part; null leaves links inert.
+  final ValueChanged<Uri>? onOpenLink;
+
+  /// What was chosen from an options part of the run, so a row rebuilt after
+  /// scrolling away shows the choice read-only.
+  final ChatPartReceipts? partReceipts;
+
+  /// Whether a call's structured result is drawn under it. False for a run
+  /// that is not an assistant reply.
+  final bool showParts;
 
   @override
   State<ToolCallGroup> createState() => _ToolCallGroupState();
@@ -153,18 +174,32 @@ class _ToolCallGroupState extends State<ToolCallGroup> {
     final answers = widget.onAnswerApproval != null;
     Widget card(int i) {
       final approval = widget.approvals[i];
-      return ToolCallCard(
+      final slot = ChatDataPartSlot(
+        key: ValueKey('part-$_scope-${_keyOf(i)}'),
         call: calls[i],
-        initiallyOpen: _store.cardOpen(_scope, _keyOf(i)),
-        onOpenChanged: (open) {
-          _store.setCardOpen(_scope, _keyOf(i), open);
-          if (widget.calls.length == 1) _store.setLoneOpened(_scope, open);
-        },
-        approval: approval,
-        toolProgress: widget.toolProgress,
-        onAnswerApproval: approval == null || !answers
-            ? null
-            : (choice) => _answer(approval.requestId, choice),
+        onChoose: widget.onPartChoose,
+        onOpenLink: widget.onOpenLink,
+        receiptKey: '$_scope\u0000${_keyOf(i)}',
+        receipts: widget.partReceipts,
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ToolCallCard(
+            call: calls[i],
+            initiallyOpen: _store.cardOpen(_scope, _keyOf(i)),
+            onOpenChanged: (open) {
+              _store.setCardOpen(_scope, _keyOf(i), open);
+              if (widget.calls.length == 1) _store.setLoneOpened(_scope, open);
+            },
+            approval: approval,
+            toolProgress: widget.toolProgress,
+            onAnswerApproval: approval == null || !answers
+                ? null
+                : (choice) => _answer(approval.requestId, choice),
+          ),
+          if (widget.showParts) slot,
+        ],
       );
     }
 
@@ -303,6 +338,10 @@ class _ToolCallGroupState extends State<ToolCallGroup> {
       scope: _scope,
       open: open,
       toolProgress: widget.toolProgress,
+      partChooses: widget.onPartChoose != null,
+      partOpens: widget.onOpenLink != null,
+      partReceipts: widget.partReceipts,
+      showParts: widget.showParts,
       header: header,
       cards: cards,
     );
@@ -355,6 +394,10 @@ class _Pieces {
     required this.scope,
     required this.open,
     required this.toolProgress,
+    required this.partChooses,
+    required this.partOpens,
+    required this.partReceipts,
+    required this.showParts,
     required this.header,
     required this.cards,
   });
@@ -366,6 +409,10 @@ class _Pieces {
   final String scope;
   final bool open;
   final ToolProgressStore? toolProgress;
+  final bool partChooses;
+  final bool partOpens;
+  final ChatPartReceipts? partReceipts;
+  final bool showParts;
   final Widget? header;
   final Widget? cards;
 
@@ -374,6 +421,10 @@ class _Pieces {
         scope != widget.expansionScope ||
         this.open != open ||
         !identical(toolProgress, widget.toolProgress) ||
+        partChooses != (widget.onPartChoose != null) ||
+        partOpens != (widget.onOpenLink != null) ||
+        !identical(partReceipts, widget.partReceipts) ||
+        showParts != widget.showParts ||
         answers != (widget.onAnswerApproval != null) ||
         calls.length != widget.calls.length ||
         approvals.length != widget.approvals.length) {

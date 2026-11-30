@@ -24,6 +24,7 @@ enum MacCommand {
   nextChange,
   toggleSidebar,
   toggleInspector,
+  commandPalette,
   showFiles,
   find,
   openParentChat,
@@ -43,15 +44,36 @@ enum MacCommand {
 
 /// What a [MacCommand] does on the screen in front. A null [onInvoke] shows
 /// the menu item disabled; [title] replaces the item's label, as Pin becomes
-/// Unpin.
+/// Unpin, and [disabledReason] says why a disabled item cannot run, for the
+/// command palette.
 @immutable
 class MacCommandHandler {
-  const MacCommandHandler(this.onInvoke, {this.title});
+  const MacCommandHandler(this.onInvoke, {this.title, this.disabledReason});
 
   final VoidCallback? onInvoke;
   final String? title;
+  final String? disabledReason;
 
   bool get enabled => onInvoke != null;
+}
+
+/// A command the screen in front offers, with what its menu item would show.
+/// The palette lists these; the menu bar reads the same registry.
+@immutable
+class MacCommandOffer {
+  const MacCommandOffer({
+    required this.command,
+    required this.enabled,
+    this.title,
+    this.disabledReason,
+    this.onInvoke,
+  });
+
+  final MacCommand command;
+  final bool enabled;
+  final String? title;
+  final String? disabledReason;
+  final VoidCallback? onInvoke;
 }
 
 /// An open window listed in the Window menu.
@@ -134,6 +156,26 @@ class MacCommandRegistry extends ChangeNotifier {
     action?.call();
     return action != null;
   }
+
+  /// What the menu would show for [command] right now, or null when no
+  /// visible screen offers it.
+  MacCommandOffer? offerFor(MacCommand command) {
+    final handler = handlerFor(command);
+    if (handler == null) return null;
+    return MacCommandOffer(
+      command: command,
+      enabled: handler.enabled,
+      title: handler.title,
+      disabledReason: handler.disabledReason,
+      onInvoke: handler.onInvoke,
+    );
+  }
+
+  /// Every command a visible screen offers, in [MacCommand] order. The palette
+  /// orders them as the menus do.
+  List<MacCommandOffer> get offers => [
+    for (final command in MacCommand.values) ?offerFor(command),
+  ];
 
   void _changed() {
     final shown = {

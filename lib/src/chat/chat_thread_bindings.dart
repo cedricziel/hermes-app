@@ -20,6 +20,8 @@ import 'slash_command.dart';
 import 'starter_prompts.dart';
 import 'widgets/chat_thread_view.dart';
 import 'widgets/message_actions.dart' show TurnActionStatus;
+import 'parts/chat_data_part.dart' show ChatPartSend;
+import 'parts/chat_part_receipts.dart';
 import 'tool_value_budget.dart' show ToolValueBudget;
 import 'widgets/tool_call_expansion.dart';
 
@@ -180,6 +182,9 @@ ChatThreadView boundChatThreadView({
   Widget? branchNotice,
   ToolCallExpansionStore? toolCallExpansion,
   ToolValueBudget? toolValueBudget,
+  ChatPartSend? onPartChoose,
+  ValueChanged<Uri>? onOpenLink,
+  ChatPartReceipts? partReceipts,
 }) {
   final t = thread;
   return ChatThreadView(
@@ -199,6 +204,9 @@ ChatThreadView boundChatThreadView({
     toolCallExpansion: toolCallExpansion,
     toolProgress: chat.toolProgress,
     toolValueBudget: toolValueBudget,
+    onPartChoose: onPartChoose,
+    onOpenLink: onOpenLink,
+    partReceipts: partReceipts,
     screenPreview: screen == null
         ? null
         : (run) => BoundBotScreenPreview(

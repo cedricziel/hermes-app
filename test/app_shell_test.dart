@@ -10,6 +10,7 @@ import 'package:hermes_app/src/api/hermes_repositories.dart';
 import 'package:hermes_app/src/app_lock/app_lock_controller.dart';
 import 'package:hermes_app/src/app_lock/app_lock_gate.dart';
 import 'package:hermes_app/src/chat/chat_screen.dart';
+import 'package:hermes_app/src/command_palette/widgets/palette_overlay.dart';
 import 'package:hermes_app/src/deep_links/deep_link_listener.dart';
 import 'package:hermes_app/src/kanban/hermes_plugins_repository.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
@@ -3451,6 +3452,103 @@ void main() {
 
       expect(find.text('That name is reserved.'), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
+    });
+  });
+
+  group('command palette', () {
+    testWidgets('lists the destinations the server offers and selects one', (
+      tester,
+    ) async {
+      kanbanPlugin(on: true);
+      final registry = MacCommandRegistry();
+      addTearDown(registry.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        commands: registry,
+      );
+      expect(registry.handlerFor(MacCommand.commandPalette), isNotNull);
+
+      registry.invoke(MacCommand.commandPalette);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('command-palette-field')),
+        'kanban',
+      );
+      await tester.pump();
+      expect(find.text('Kanban'), findsWidgets);
+      expect(find.text('Chat'), findsWidgets);
+
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await tester.pumpAndSettle();
+      expect(find.text('the board'), findsOneWidget);
+      expect(find.byKey(const Key('command-palette-field')), findsNothing);
+    });
+
+    testWidgets('lists the Server destination with the sidebar label', (
+      tester,
+    ) async {
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      kanbanPlugin(on: false);
+      server
+        ..on('GET', '/api/profiles/active', activeProfileBody(active: 'work'))
+        ..on('GET', '/api/status', {
+          'version': '0.22.2',
+          'gateway_running': true,
+          'gateway_state': 'running',
+        });
+      final registry = MacCommandRegistry();
+      addTearDown(registry.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        commands: registry,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+
+      registry.invoke(MacCommand.commandPalette);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('command-palette-field')),
+        'server',
+      );
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byType(PaletteOverlay),
+          matching: find.text('Server'),
+        ),
+        findsOneWidget,
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await tester.pumpAndSettle();
+      expect(find.text('the board'), findsNothing);
+    });
+
+    testWidgets('opens nothing while a dialog is in front', (tester) async {
+      final registry = MacCommandRegistry();
+      addTearDown(registry.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        commands: registry,
+      );
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(AppShell)),
+          builder: (_) => const AlertDialog(content: Text('dialog')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      registry.invoke(MacCommand.commandPalette);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('command-palette-field')), findsNothing);
     });
   });
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/command_palette/palette_sources.dart';
 import 'package:hermes_app/src/notifications/notification_settings.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
 import 'package:hermes_app/src/schedules/hermes_cron_repository.dart';
@@ -49,15 +50,19 @@ void main() {
     required Size size,
     NotificationSettings? settings,
     bool settle = true,
+    PaletteSources? paletteSources,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     Widget app = MaterialApp(
       theme: buildHermesLightTheme(),
-      home: SchedulesScreen(
-        controller: controller,
-        onOpenRun: (run, job) => opened.add((run, job)),
+      home: PaletteSourceScope(
+        sources: paletteSources ?? PaletteSources(),
+        child: SchedulesScreen(
+          controller: controller,
+          onOpenRun: (run, job) => opened.add((run, job)),
+        ),
       ),
     );
     if (settings != null) {
@@ -86,6 +91,23 @@ void main() {
     lastStatus: 'ok',
     nextRunAt: '2026-09-20T15:00:00+00:00',
   );
+
+  testWidgets('a failed first read is a settled palette source', (
+    tester,
+  ) async {
+    final sources = PaletteSources();
+    addTearDown(sources.dispose);
+    server.on('GET', '/api/cron/jobs', {'detail': 'x'}, status: 500);
+    await pumpScreen(
+      tester,
+      size: const Size(1200, 900),
+      paletteSources: sources,
+    );
+
+    final source = sources.sources.single;
+    expect(source.loaded, isTrue);
+    expect(source.notLoadedHint(), isEmpty);
+  });
 
   group('list', () {
     testWidgets('a job vanishing during back navigation keeps the list', (
