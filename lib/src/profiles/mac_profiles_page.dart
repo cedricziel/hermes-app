@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../api/hermes_repositories.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_session_binding.dart';
@@ -20,6 +21,7 @@ import '../plugins/plugins_screen.dart';
 import '../providers/provider_results.dart';
 import '../providers/providers_screen.dart';
 import '../settings/helper_models_screen.dart';
+import '../widgets/app_banner.dart';
 import '../skills/skills_screen.dart';
 import '../theme/app_icons.dart';
 import '../tools/hermes_tools_repository.dart';
@@ -81,8 +83,8 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
 
   final _toolsReading = <String>{};
 
-  /// The notices this page shows; they go with the page, not the shell.
-  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  /// Why the last create failed, shown in the page that asked for it.
+  String? _createFailure;
   int _generation = 0;
 
   /// False once the server answered 404 to its model options.
@@ -345,65 +347,75 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
     final count = profiles.length == 1
         ? '1 profile'
         : '${profiles.length} profiles';
-    return ScaffoldMessenger(
-      key: _messenger,
-      child: Scaffold(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            MacToolbar(
-              title: 'Profiles',
-              subtitle: host == null ? count : '$count on $host',
-              border: true,
-              actions: [
-                MacToolbarButton(
-                  key: const Key('profiles-new'),
-                  label: 'New Profile',
-                  icon: AppIcons.add,
-                  onPressed: () {
-                    final auth = _maybeRead<AuthController>();
-                    unawaited(
-                      createProfile(
-                        context,
-                        _profiles.create,
-                        isShown: widget.isShown,
-                        session: auth == null ? null : AuthSessionBinding(auth),
-                        messenger: _messenger.currentState,
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-            Expanded(
-              child: _profiles.failed && profiles.isEmpty
-                  ? StateMessage(
-                      title: 'Could not load profiles',
-                      action: FilledButton(
-                        onPressed: _profiles.load,
-                        child: const Text('Retry'),
-                      ),
-                    )
-                  : MacProfilesView(
-                      profiles: profiles,
-                      selected: _selected,
-                      onSelect: _select,
-                      refreshFailed: _profiles.failed && profiles.isNotEmpty,
-                      onRetry: _profiles.load,
-                      counts: _counts[_selected] ?? const {},
-                      memoryWaiting: _waiting[_selected],
-                      toolsCount: _tools[_selected],
-                      onOpen: _open,
-                      hiddenSections: {
-                        if (!_providersOffered) ProfileSection.providers,
-                        if (!soulShown(context)) ProfileSection.personality,
-                        if (!(_availability?.offered ?? false))
-                          ProfileSection.tools,
-                      },
+    return Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MacToolbar(
+            title: 'Profiles',
+            subtitle: host == null ? count : '$count on $host',
+            border: true,
+            actions: [
+              MacToolbarButton(
+                key: const Key('profiles-new'),
+                label: 'New Profile',
+                icon: AppIcons.add,
+                onPressed: () {
+                  final auth = _maybeRead<AuthController>();
+                  unawaited(
+                    createProfile(
+                      context,
+                      _profiles.create,
+                      isShown: widget.isShown,
+                      session: auth == null ? null : AuthSessionBinding(auth),
+                      onFailure: (message) =>
+                          setState(() => _createFailure = message),
                     ),
+                  );
+                },
+              ),
+            ],
+          ),
+          if (_createFailure case final failure?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: AppBanner(
+                tone: AppBannerTone.error,
+                title: failure,
+                action: TextButton(
+                  onPressed: () => setState(() => _createFailure = null),
+                  child: Text(context.l10n.profilesCreateFailureDismiss),
+                ),
+              ),
             ),
-          ],
-        ),
+          Expanded(
+            child: _profiles.failed && profiles.isEmpty
+                ? StateMessage(
+                    title: 'Could not load profiles',
+                    action: FilledButton(
+                      onPressed: _profiles.load,
+                      child: const Text('Retry'),
+                    ),
+                  )
+                : MacProfilesView(
+                    profiles: profiles,
+                    selected: _selected,
+                    onSelect: _select,
+                    refreshFailed: _profiles.failed && profiles.isNotEmpty,
+                    onRetry: _profiles.load,
+                    counts: _counts[_selected] ?? const {},
+                    memoryWaiting: _waiting[_selected],
+                    toolsCount: _tools[_selected],
+                    onOpen: _open,
+                    hiddenSections: {
+                      if (!_providersOffered) ProfileSection.providers,
+                      if (!soulShown(context)) ProfileSection.personality,
+                      if (!(_availability?.offered ?? false))
+                        ProfileSection.tools,
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }

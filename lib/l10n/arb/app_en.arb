@@ -5855,6 +5855,10 @@
   "@profilesCreateFailedTitle": {
     "description": "Title of the dialog that shows the dashboard's own reason for refusing a new profile."
   },
+  "profilesCreateFailureDismiss": "Dismiss",
+  "@profilesCreateFailureDismiss": {
+    "description": "Action of the banner that says why a new profile could not be made."
+  },
   "profilesCreateRefused": "Could not create the profile: the server answered {status}.",
   "@profilesCreateRefused": {
     "description": "Snack bar when a new profile could not be made and the server's answer held no reason of its own. {status} is the HTTP status code.",

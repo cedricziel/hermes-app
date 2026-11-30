@@ -156,6 +156,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// the first Mac build.
   ChatProfiles? _chatProfiles;
 
+  /// The notices the shell shows, in its own Scaffold.
+  final _shellMessenger = GlobalKey<ScaffoldMessengerState>();
+
   /// What the Server screen and the attention mark read; one per shell, so
   /// it ends with the connection.
   ServerCareController? _serverCare;
@@ -899,18 +902,28 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               HeroMode(enabled: i == index, child: page(d)),
           ],
         );
-        if (wide) return Scaffold(body: pages);
+        // The shell owns the notices it shows: they stay in its Scaffold, so a
+        // route pushed over it cannot carry them along.
+        if (wide) {
+          return ScaffoldMessenger(
+            key: _shellMessenger,
+            child: Scaffold(body: pages),
+          );
+        }
         // A narrow layout keeps the destinations in a drawer, as Chat keeps
         // its threads: Chat lists them above its threads in its own drawer,
         // the other pages open this one from their app bar.
-        return Scaffold(
-          key: _scaffoldKey,
-          drawer: Drawer(
-            width: 280,
-            child: ShellSidebar(navigation: navigation),
+        return ScaffoldMessenger(
+          key: _shellMessenger,
+          child: Scaffold(
+            key: _scaffoldKey,
+            drawer: Drawer(
+              width: 280,
+              child: ShellSidebar(navigation: navigation),
+            ),
+            drawerEnableOpenDragGesture: _current != _Destination.chat,
+            body: ShellMenu(onOpen: _openMenu, child: pages),
           ),
-          drawerEnableOpenDragGesture: _current != _Destination.chat,
-          body: ShellMenu(onOpen: _openMenu, child: pages),
         );
       },
     );

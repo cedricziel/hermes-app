@@ -31,6 +31,7 @@ import 'package:hermes_app/src/server_care/gateway_restart.dart';
 import 'package:hermes_app/src/server_care/hermes_update_run.dart';
 import 'package:hermes_app/src/server_care/server_care_controller.dart';
 import 'package:hermes_app/src/server_care/server_check_controller.dart';
+import 'package:hermes_app/src/profiles/mac_profiles_page.dart';
 import 'package:hermes_app/src/profiles/widgets/mac_profiles_view.dart';
 import 'package:hermes_app/src/shell/app_shell.dart';
 import 'package:hermes_app/src/skills/skill_editor_screen.dart';
@@ -3334,7 +3335,7 @@ void main() {
       );
     });
 
-    testWidgets('a create notice belongs to the page that asked for it', (
+    testWidgets('a create refusal stays in the page that asked for it', (
       tester,
     ) async {
       profileRoutes([profileRow(name: 'default', isDefault: true)]);
@@ -3352,57 +3353,33 @@ void main() {
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
 
-      // The shell has notices of its own while the answer lands.
+      // A shell notice is showing while the page's refusal arrives.
       tester
-          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .state<ScaffoldMessengerState>(
+            find
+                .descendant(
+                  of: find.byType(AppShell),
+                  matching: find.byType(ScaffoldMessenger),
+                )
+                .first,
+          )
           .showSnackBar(const SnackBar(content: Text('An earlier notice')));
       await tester.pump();
       post.complete((status: 500, body: {'detail': 'Traceback'}));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
 
-      final notice = find.text(
+      final refusal = find.text(
         'Could not create the profile: the server answered 500.',
       );
-      expect(notice, findsOneWidget);
-
-      // Chat does not carry it.
-      await tester.tap(
-        find.descendant(
-          of: find.byType(ShellNavigation),
-          matching: find.text('Chat'),
-        ),
+      expect(refusal, findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(MacProfilesPage), matching: refusal),
+        findsOneWidget,
       );
-      await tester.pumpAndSettle();
-      expect(notice.hitTestable(), findsNothing);
-    });
+      // The shell's own notice is untouched by it.
+      expect(find.text('An earlier notice'), findsOneWidget);
 
-    testWidgets('a notice does not follow a route pushed over its page', (
-      tester,
-    ) async {
-      profileRoutes([profileRow(name: 'default', isDefault: true)]);
-      final post = Completer<FakeResponse>();
-      server.onRequest('POST', '/api/profiles', (_) => post.future);
-      await pumpProfilesShell(tester);
-      await openInSidebar(tester, 'Profiles');
-      await tester.tap(find.byKey(const Key('profiles-new')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('new-profile-name')),
-        'writer',
-      );
-      await tester.pump();
-      await tester.tap(find.text('Create'));
-      await tester.pumpAndSettle();
-      post.complete((status: 500, body: {'detail': 'Traceback'}));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      final notice = find.text(
-        'Could not create the profile: the server answered 500.',
-      );
-      expect(notice, findsOneWidget);
-
-      // Skills is pushed over the page within the notice's lifetime.
+      // A route pushed over the page does not carry the refusal.
       await tester.tap(
         find.descendant(
           of: find.byType(MacProfilesView),
@@ -3410,8 +3387,44 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(refusal.hitTestable(), findsNothing);
+    });
 
-      expect(notice.hitTestable(), findsNothing);
+    testWidgets('a sidebar refusal leaves when the person navigates', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await pumpProfilesShell(tester);
+
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Profile…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+      final refusal = find.text(
+        'Could not create the profile: the server answered 500.',
+      );
+      expect(refusal.hitTestable(), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ShellNavigation),
+          matching: find.text('Profiles'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(refusal, findsNothing);
     });
 
     testWidgets('a notice leaves when its destination goes by itself', (

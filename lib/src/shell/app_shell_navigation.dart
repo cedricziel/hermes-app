@@ -21,7 +21,7 @@ extension _AppShellNavigation on _AppShellState {
       _current = _Destination.chat;
       _breadcrumbs('nav.destination', {'destination': 'chat', 'gone': true});
       // A destination that goes by itself is left like one the person left.
-      ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+      _shellMessenger.currentState?.clearSnackBars();
     }
     if (destination == _Destination.schedules) {
       final controller = _schedulesController;
@@ -53,7 +53,7 @@ extension _AppShellNavigation on _AppShellState {
     // A notice belongs to the destination that showed it: leaving takes it
     // along, so a page's answer cannot first appear over the page that
     // replaces it.
-    ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+    _shellMessenger.currentState?.clearSnackBars();
     DesktopNavigationHistoryScope.maybeOf(context)?.clear();
     _breadcrumbs('nav.destination', {'destination': destination.name});
     _rebuild(() {

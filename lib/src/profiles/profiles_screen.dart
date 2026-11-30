@@ -12,6 +12,7 @@ import '../models/model_provider_option.dart';
 import '../models/widgets/model_picker.dart';
 import '../theme/app_icons.dart';
 import '../widgets/adaptive_dialog.dart';
+import '../widgets/app_banner.dart';
 import '../widgets/grouped_list.dart';
 import '../widgets/settings_scaffold.dart';
 import 'hermes_profiles_repository.dart';
@@ -83,7 +84,8 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   }
 
   void _say(String message) =>
-      _messenger.currentState?.showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _changeModel(
     HermesModelsRepository models,
@@ -179,8 +181,8 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     widget.onSwitched?.call(name);
   }
 
-  /// The notices this screen shows; they go with the route.
-  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  /// Why the last create failed, shown in the page that asked for it.
+  String? _createFailure;
 
   Future<void> _create() {
     final auth = _maybeRead<AuthController>();
@@ -194,7 +196,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       // recovery reopens them under the same owner: only the stamp taken at
       // submission tells this screen its create was cancelled on the way.
       session: auth == null ? null : AuthSessionBinding(auth),
-      messenger: _messenger.currentState,
+      onFailure: (message) => setState(() => _createFailure = message),
     );
   }
 
@@ -210,24 +212,37 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   @override
   Widget build(BuildContext context) {
     final count = _overview?.profiles.length;
-    return ScaffoldMessenger(
-      key: _messenger,
-      child: SettingsScaffold(
-        title: 'Profiles',
-        subtitle: switch (count) {
-          null => null,
-          1 => '1 profile',
-          _ => '$count profiles',
-        },
-        actions: [
-          SettingsBarAction(
-            key: const Key('profiles-new'),
-            label: 'New Profile',
-            icon: AppIcons.add,
-            onPressed: _create,
-          ),
+    return SettingsScaffold(
+      title: 'Profiles',
+      subtitle: switch (count) {
+        null => null,
+        1 => '1 profile',
+        _ => '$count profiles',
+      },
+      actions: [
+        SettingsBarAction(
+          key: const Key('profiles-new'),
+          label: 'New Profile',
+          icon: AppIcons.add,
+          onPressed: _create,
+        ),
+      ],
+      body: Column(
+        children: [
+          if (_createFailure case final failure?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: AppBanner(
+                tone: AppBannerTone.error,
+                title: failure,
+                action: TextButton(
+                  onPressed: () => setState(() => _createFailure = null),
+                  child: Text(context.l10n.profilesCreateFailureDismiss),
+                ),
+              ),
+            ),
+          Expanded(child: _body()),
         ],
-        body: _body(),
       ),
     );
   }
