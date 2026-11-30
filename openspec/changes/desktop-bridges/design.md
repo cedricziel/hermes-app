@@ -66,7 +66,7 @@ The write re-reads the key first and skips an entry that is current or foreign, 
 
 The handler captures the shown state, awaits the native enumeration, then asks the same predicate again before it sends anything: still mounted, the same connection, still the selected runtime, still in front, unlocked and on the visible detail page. A change in that window is a `4404` decline, never a late answer with window metadata. `theme.apply` rechecks before it writes.
 
-A reconnect replays a bridge the backend still holds open. The answer is kept per request id, but a window answer is released only through the current handler's `stillApplies` predicate, which runs the same shown check without enumerating again; a declined predicate turns the replay into `4404` instead of resending metadata. A live bridge that arrives while a resume is in flight waits for the resume answer to bind the runtime, so the handler sees the session it holds rather than the previous one.
+A reconnect replays a bridge the backend still holds open. The answer is kept per request id, but a window answer is released only through the current handler's `stillApplies` predicate, which runs the same shown check without enumerating again; the expiry generation captured when the answer was made is compared with the current one, so an expiry and recovery under the same owner does not release it. A declined predicate turns the replay into `4404` instead of resending metadata. The answer cache is bounded and drops an entry when its turn ends. A live bridge that arrives while a resume is in flight waits for the resume answer to bind the runtime, so the handler sees the session it holds rather than the previous one.
 
 ## The tool card
 

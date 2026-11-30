@@ -82,10 +82,18 @@ typedef ServerRequestHandler = Future<Map<String, Object?>> Function(
   Object connection,
 );
 
+/// What a registration wants remembered with each answer it gives, such as
+/// the expiry generation that authorized it, for a later replay to check.
+typedef ServerRequestStamp = Object? Function();
+
 /// Whether a cached bridge answer may still be released. A replay on a new
 /// socket asks this before it resends window metadata: the chat, the surface
-/// and the authorization may have changed while the answer was held.
-typedef ServerRequestStillApplies = bool Function(GatewayServerRequest request);
+/// and the authorization may have changed while the answer was held. [stamp]
+/// is what [ServerRequestStamp] returned when the answer was made.
+typedef ServerRequestStillApplies = bool Function(
+  GatewayServerRequest request,
+  Object? stamp,
+);
 
 /// What `image.attach_bytes` answers for a file that is not an image type it
 /// knows.
@@ -265,6 +273,7 @@ class HermesGatewayTransport
 
   final _requestHandlers = <String, ServerRequestHandler>{};
   final _requestValidators = <String, ServerRequestStillApplies>{};
+  final _requestStamps = <String, ServerRequestStamp>{};
 
   /// Bridge answers by request id, in arrival order. A replay on a new socket
   /// resends the answer without running the handler again, once its method's
@@ -274,6 +283,7 @@ class HermesGatewayTransport
         String,
         ({
           String sessionId,
+          Object? stamp,
           Map<String, Object?>? result,
           GatewayRpcException? error,
         })
@@ -338,6 +348,7 @@ class HermesGatewayTransport
       return;
     }
     _bridgePending[id] = client;
+    final stamp = _requestStamps[request.method]?.call();
     final handler = _requestHandlers[request.method];
     if (handler == null) {
       const declined = GatewayRpcException(
@@ -346,6 +357,7 @@ class HermesGatewayTransport
       );
       _bridgeAnswers[id] = (
         sessionId: request.sessionId,
+        stamp: null,
         result: null,
         error: declined,
       );
@@ -367,6 +379,7 @@ class HermesGatewayTransport
       } finally {
         _bridgeAnswers[id] = (
           sessionId: request.sessionId,
+          stamp: stamp,
           result: result,
           error: failure,
         );
@@ -396,6 +409,7 @@ class HermesGatewayTransport
     GatewayServerRequest request,
     ({
       String sessionId,
+      Object? stamp,
       Map<String, Object?>? result,
       GatewayRpcException? error,
     })
@@ -403,7 +417,7 @@ class HermesGatewayTransport
   ) {
     final validate = _requestValidators[request.method];
     if (validate == null) return request.method != 'window.read';
-    return validate(request);
+    return validate(request, cached.stamp);
   }
 
   void _sendBridgeAnswer(
@@ -411,6 +425,7 @@ class HermesGatewayTransport
     String id,
     ({
       String sessionId,
+      Object? stamp,
       Map<String, Object?>? result,
       GatewayRpcException? error,
     })
@@ -440,6 +455,7 @@ class HermesGatewayTransport
     String method,
     ServerRequestHandler handler, {
     ServerRequestStillApplies? stillApplies,
+    ServerRequestStamp? stamp,
   }) {
     if (!registrableServerRequests.contains(method)) {
       throw ArgumentError.value(method, 'method', 'cannot be registered');
@@ -450,10 +466,16 @@ class HermesGatewayTransport
     } else {
       _requestValidators[method] = stillApplies;
     }
+    if (stamp == null) {
+      _requestStamps.remove(method);
+    } else {
+      _requestStamps[method] = stamp;
+    }
     return () {
       if (identical(_requestHandlers[method], handler)) {
         _requestHandlers.remove(method);
         _requestValidators.remove(method);
+        _requestStamps.remove(method);
       }
     };
   }

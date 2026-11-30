@@ -1886,7 +1886,7 @@ void main() {
       ) async {
         calls++;
         return const {'value': '{"platform":"macos"}'};
-      }, stillApplies: (_) => allow);
+      }, stillApplies: (_, __) => allow);
       gateway.turn = (g, sid) {
         g.serverRequest('srq-meta', 'window.read', sid);
         g.event('message.start', sid);
@@ -1935,6 +1935,217 @@ void main() {
         'status': 'complete',
       });
       await done;
+    });
+
+    test('a replay compares the expiry stamped on its answer', () async {
+      var expiry = 0;
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      scoped.registerServerRequestHandler(
+        'window.read',
+        (request, connection) async {
+          calls++;
+          return const {'value': '{"platform":"macos"}'};
+        },
+        stamp: () => expiry,
+        stillApplies: (_, stamp) => stamp == expiry,
+      );
+      gateway.turn = (g, sid) {
+        g.serverRequest('srq-stamp', 'window.read', sid);
+        g.event('message.start', sid);
+      };
+      final done = scoped
+          .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+          .toList();
+      await pumpEventQueue();
+      expect(calls, 1);
+
+      // The session expired and recovered under the same owner while the
+      // answer was held: requests are allowed again, but not under the
+      // expiry the metadata was read with.
+      expiry = 1;
+      gateway.resumeResult = {
+        'session_id': 'rt-1',
+        'running': true,
+        'open_requests': [
+          {
+            'id': 'srq-stamp',
+            'method': 'window.read',
+            'params': {'session_id': 'rt-1'},
+          },
+        ],
+      };
+      gateway.openRequests = [
+        {
+          'id': 'srq-stamp',
+          'method': 'window.read',
+          'params': {'session_id': 'rt-1'},
+        },
+      ];
+      gateway.drop();
+      await pumpEventQueue();
+
+      expect(calls, 1);
+      expect(
+        gateway.responses.where(
+          (response) =>
+              response['id'] == 'srq-stamp' &&
+              (response['error'] as Map?)?['code'] ==
+                  kDesktopBridgeNotShownCode,
+        ),
+        isNotEmpty,
+      );
+
+      gateway.event('message.complete', 'rt-1', {
+        'text': 'ok',
+        'status': 'complete',
+      });
+      await done;
+    });
+
+    test(
+      'a window answer with no validator is not released on replay',
+      () async {
+        var calls = 0;
+        final scoped = HermesGatewayTransport(
+          connect: gateway.connect,
+          sleep: (_) async {},
+        );
+        addTearDown(scoped.close);
+        scoped.registerServerRequestHandler('window.read', (
+          request,
+          connection,
+        ) async {
+          calls++;
+          return const {'value': '{"platform":"macos"}'};
+        });
+        gateway.turn = (g, sid) {
+          g.serverRequest('srq-unchecked', 'window.read', sid);
+          g.event('message.start', sid);
+        };
+        final done = scoped
+            .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+            .toList();
+        await pumpEventQueue();
+        expect(calls, 1);
+
+        gateway.resumeResult = {
+          'session_id': 'rt-1',
+          'running': true,
+          'open_requests': [
+            {
+              'id': 'srq-unchecked',
+              'method': 'window.read',
+              'params': {'session_id': 'rt-1'},
+            },
+          ],
+        };
+        gateway.openRequests = [
+          {
+            'id': 'srq-unchecked',
+            'method': 'window.read',
+            'params': {'session_id': 'rt-1'},
+          },
+        ];
+        gateway.drop();
+        await pumpEventQueue();
+
+        expect(calls, 1);
+        expect(
+          gateway.responses.where(
+            (response) =>
+                response['id'] == 'srq-unchecked' &&
+                (response['error'] as Map?)?['code'] ==
+                    kDesktopBridgeNotShownCode,
+          ),
+          isNotEmpty,
+        );
+
+        gateway.event('message.complete', 'rt-1', {
+          'text': 'ok',
+          'status': 'complete',
+        });
+        await done;
+      },
+    );
+
+    test('the bridge answer cache holds at most 256 entries', () async {
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      final release = scoped.registerServerRequestHandler('window.read', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        return const {'value': '{"platform":"macos"}'};
+      }, stillApplies: (_, __) => true);
+      final events = scoped
+          .followUps('stored-1', profile: 'default')
+          .listen((_) {});
+      await pumpEventQueue();
+
+      for (var i = 0; i < 257; i++) {
+        gateway.serverRequest('srq-$i', 'window.read', 'rt-1');
+        await pumpEventQueue();
+      }
+      expect(calls, 257);
+
+      gateway.serverRequest('srq-0', 'window.read', 'rt-1');
+      await pumpEventQueue();
+
+      // The oldest answer was evicted, so the replay runs the handler again
+      // instead of being served from the cache.
+      expect(calls, 258);
+      expect(
+        gateway.responses.where(
+          (response) =>
+              response['id'] == 'srq-0' && response.containsKey('result'),
+        ),
+        hasLength(2),
+      );
+      release();
+      await events.cancel();
+    });
+
+    test('a bridge answer is dropped when its turn ends', () async {
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      final release = scoped.registerServerRequestHandler('window.read', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        return const {'value': '{"platform":"macos"}'};
+      }, stillApplies: (_, __) => true);
+      gateway.turn = (g, sid) {
+        g.serverRequest('srq-ended', 'window.read', sid);
+        g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
+      };
+      await scoped
+          .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+          .toList();
+      await pumpEventQueue();
+      expect(calls, 1);
+
+      gateway.serverRequest('srq-ended', 'window.read', 'rt-1');
+      await pumpEventQueue();
+
+      // The answer did not outlive its turn: the replay runs the handler
+      // again instead of being served from the cache.
+      expect(calls, 2);
+      release();
     });
 
     test(

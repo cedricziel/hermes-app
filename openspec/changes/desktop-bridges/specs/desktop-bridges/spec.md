@@ -132,7 +132,7 @@ The system SHALL answer `terminal.read`, `preview.read`, `preview.act` and `tour
 
 ### Requirement: Replayed bridge answers
 
-When the backend replays a bridge after a reconnect, the app SHALL release a cached answer only after re-checking that this window still shows the chat and is authorized. It SHALL NOT enumerate again to do so.
+When the backend replays a bridge after a reconnect, the app SHALL release a cached answer only after re-checking that this window still shows the chat and is authorized under the expiry generation the answer was made under. It SHALL NOT enumerate again to do so.
 
 #### Scenario: A replayed window answer
 

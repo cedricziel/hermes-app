@@ -28,6 +28,8 @@ class _RecordingTransport extends HermesGatewayTransport {
   static const notesRuntime = 'rt-2';
 
   final handlers = <String, ServerRequestHandler>{};
+  final validators = <String, ServerRequestStillApplies>{};
+  final stamps = <String, ServerRequestStamp>{};
   var released = 0;
 
   /// Null accepts any connection; set to another object to model a connection
@@ -51,15 +53,22 @@ class _RecordingTransport extends HermesGatewayTransport {
     String method,
     ServerRequestHandler handler, {
     ServerRequestStillApplies? stillApplies,
+    ServerRequestStamp? stamp,
   }) {
     handlers[method] = handler;
+    if (stillApplies != null) validators[method] = stillApplies;
+    if (stamp != null) stamps[method] = stamp;
     final release = super.registerServerRequestHandler(
       method,
       handler,
       stillApplies: stillApplies,
+      stamp: stamp,
     );
     return () {
       released++;
+      handlers.remove(method);
+      validators.remove(method);
+      stamps.remove(method);
       release();
     };
   }
@@ -363,6 +372,31 @@ void main() {
         transport,
       );
       expect(next['value'], isA<String>());
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('a replay cannot outlive the expiry its answer was made under', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      final transport = _RecordingTransport(connect: FakeGateway().connect);
+      addTearDown(transport.close);
+      await mount(tester, transport);
+
+      final stamp = transport.stamps['window.read']!();
+      auth.expiry++;
+      expect(auth.protectedRequestsAllowed, isTrue);
+
+      expect(
+        transport.validators['window.read']!(
+          request(_RecordingTransport.programsRuntime),
+          stamp,
+        ),
+        isFalse,
+      );
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

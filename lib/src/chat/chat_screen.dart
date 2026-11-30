@@ -1004,11 +1004,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         transport.registerServerRequestHandler(
           method,
           _answerDesktopBridge,
-          stillApplies: (request) =>
+          stamp: () => _avatarAuth?.sessionExpiryGeneration,
+          stillApplies: (request, stamp) =>
               mounted &&
               _showsSession(
                 request.sessionId,
-                expiry: _avatarAuth?.sessionExpiryGeneration,
+                expiry: stamp is int ? stamp : null,
               ),
         ),
     ];
