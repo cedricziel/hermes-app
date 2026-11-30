@@ -77,10 +77,16 @@ class _ArtifactViewerState extends State<ArtifactViewer>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _index = widget.initialIndex.clamp(0, widget.versions.length - 1);
+    final previewing = widget.initiallyPreviewing && _canPreview;
+    if (previewing) _startPreview();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      artifactTelemetryOf(context)
-          .crumbs('artifact.source_opened', {'kind': _artifact.kind.name});
+      final crumbs = artifactTelemetryOf(context).crumbs;
+      if (previewing) {
+        crumbs('artifact.preview_requested', {'kind': _artifact.kind.name});
+      } else {
+        crumbs('artifact.source_opened', {'kind': _artifact.kind.name});
+      }
     });
   }
 

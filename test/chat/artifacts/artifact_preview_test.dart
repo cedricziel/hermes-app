@@ -158,11 +158,16 @@ void main() {
     });
     expect(find.text("Couldn't load the preview"), findsOneWidget);
 
-    // Try again asks for a fresh host and shows it.
+    // Try again asks for a fresh host and records the request again.
+    final before = trail.recent.length;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(hosts, hasLength(2));
     expect(hosts.last.document, isNotNull);
+    expect(
+      trail.recent.skip(before).map((c) => c.name),
+      contains('artifact.preview_requested'),
+    );
     expect(
       trail.recent.map((c) => c.name),
       contains('artifact.preview_requested'),
@@ -239,6 +244,30 @@ void main() {
       expect(find.text('Preview'), findsOneWidget);
     } finally {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('a viewer can open on Preview for the catalog', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final host = _FakeHost();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildHermesLightTheme(),
+          builder: (context, child) => AppThemeScopes(child: child!),
+          home: ArtifactViewer(
+            versions: [_artifact()],
+            initialIndex: 0,
+            initiallyPreviewing: true,
+            previewHostFactory: () => host,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(host.document, isNotNull);
+      expect(find.byKey(const Key('fake-webview')), findsOneWidget);
+    } finally {
       debugDefaultTargetPlatformOverride = null;
     }
   });
