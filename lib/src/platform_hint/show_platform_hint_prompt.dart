@@ -26,6 +26,7 @@ Future<void> showPlatformHintPrompt(
           selected: offer.selected,
           onToggle: offer.toggle,
           text: offer.repository.text,
+          keyName: offer.repository.key,
           update: offer.update,
           busy: offer.busy,
           failed: offer.failed,

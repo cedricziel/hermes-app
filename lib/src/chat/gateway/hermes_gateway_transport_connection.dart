@@ -44,6 +44,9 @@ extension _Connection on HermesGatewayTransport {
   /// has left can wait forever, and a failure to close is of no use to anyone.
   void _drop(GatewayRpcClient client) {
     if (_open == client) _open = null;
+    // A replaced connection may be a restarted gateway whose sessions start
+    // over: whatever display state was settled on it is asked about again.
+    _reasoningSent.clear();
     unawaited(client.close().catchError((Object _) {}));
   }
 
@@ -100,6 +103,7 @@ extension _Connection on HermesGatewayTransport {
       unawaited(channel.sink.close());
       throw const GatewayConnectionClosed();
     }
+    _connections++;
     final client = GatewayRpcClient(
       channel,
       telemetry: _telemetry,
@@ -123,6 +127,14 @@ extension _Connection on HermesGatewayTransport {
     client.serverRequests
         .where((request) => !handledServerRequests.contains(request.method))
         .listen((request) {
+          if (desktopBridgeMethods.contains(request.method)) {
+            // A bridge reaches only the clients attached to its session. The
+            // dispatcher answers it once, or declines when no window here
+            // shows the chat; the decline lets another attached desktop
+            // answer and the backend settles when every client did.
+            _dispatchBridge(client, request);
+            return;
+          }
           if (_requestHandlers[request.method] case final handler?) {
             unawaited(_answerWithHandler(client, request, handler));
             return;

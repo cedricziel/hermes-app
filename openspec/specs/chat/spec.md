@@ -926,7 +926,7 @@ The system SHALL accept content shared into the app while the chat is open or be
 
 ### Requirement: Reasoning
 
-The system SHALL show the model's reasoning, when there is any, as blocks in the order it happened: the reasoning before each tool call sits above that call's card, and the reasoning after the last call sits below the cards and above the text. Each block SHALL be folded by default and open and close when tapped. A block SHALL read "Thinking…" while the reply is pending and "Reasoning" once it has ended. A reply without reasoning SHALL have no block.
+The system SHALL show the model's reasoning, when there is any, as blocks in the order it happened: the reasoning before each tool call sits above that call's card, and the reasoning after the last call sits below the cards and above the text. Each block SHALL be folded by default and open and close when tapped. A block SHALL read "Thinking…" while the reply is pending and "Reasoning" once it has ended. A reply without reasoning SHALL have no block. The app SHALL ask Hermes to show that reasoning for the chats it runs, as its Settings switch says, since Hermes sends `reasoning.delta` only while its reasoning display is on.
 
 #### Scenario: Reasoning streams in
 
@@ -934,6 +934,13 @@ The system SHALL show the model's reasoning, when there is any, as blocks in the
 - **THEN** their `text` is appended to the reasoning after the last tool call, or before the first when there is none, in order
 - **AND WHEN** it sends `reasoning.available`, a preview of the reply text sent after the model answered
 - **THEN** its `text` is shown as that reasoning only when no reasoning and no reply text streamed since the last tool call, and never replaces reasoning that streamed
+
+#### Scenario: The app asks for the reasoning it shows
+
+- **WHEN** the app creates or resumes a session for a send
+- **THEN** it asks `config.set key=reasoning` for `show` or `hide` — Hermes' own `/reasoning show|hide`, which sets the profile's display and that live session's flag in one call — once per session and connection, and again when the switch changes
+- **AND WHEN** the gateway refuses that call or does not answer it
+- **THEN** the send goes on and the reply shows whatever the session itself sends
 
 #### Scenario: Reasoning sent with the completion
 

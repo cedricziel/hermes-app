@@ -7,6 +7,8 @@ import 'frame.dart';
 
 Widget _prompt({
   List<String> profiles = const ['default'],
+  String keyName = 'hermes_app',
+  bool openNote = false,
   bool update = false,
   bool busy = false,
   List<String> failed = const [],
@@ -18,6 +20,8 @@ Widget _prompt({
     child: PlatformHintPrompt(
       profiles: profiles,
       text: appPlatformHint,
+      keyName: keyName,
+      initiallyExpanded: openNote,
       update: update,
       busy: busy,
       failed: failed,
@@ -72,6 +76,10 @@ WidgetbookNode platformHintNode() => WidgetbookComponent(
     WidgetbookUseCase(
       name: 'All failed',
       builder: (_) => _prompt(failed: const ['default']),
+    ),
+    WidgetbookUseCase(
+      name: 'Desktop key, note open',
+      builder: (_) => _prompt(keyName: 'desktop', openNote: true),
     ),
   ],
 );

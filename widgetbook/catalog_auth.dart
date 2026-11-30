@@ -3,6 +3,7 @@ import 'package:hermes_app/src/api/hermes_api_client.dart';
 import 'package:hermes_app/src/app_lock/app_lock_controller.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
 import 'package:hermes_app/src/auth/connect_failure.dart';
+import 'package:hermes_app/src/chat/reasoning_settings.dart';
 import 'package:hermes_app/src/models/auth_provider_info.dart';
 import 'package:hermes_app/src/models/hermes_session.dart';
 import 'package:hermes_app/src/models/hermes_status.dart';
@@ -121,6 +122,9 @@ Widget withAppProviders(
       create: (_) => ShareController(FakeShareInbox()),
     ),
     ChangeNotifierProvider<ThemeController>(create: (_) => ThemeController()),
+    ChangeNotifierProvider<ReasoningSettings>(
+      create: (_) => ReasoningSettings(),
+    ),
     ChangeNotifierProvider<AppLockController>.value(
       value:
           lock ?? AppLockController(authenticator: FakeDeviceAuthenticator()),

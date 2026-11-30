@@ -113,6 +113,18 @@ void main() {
     expect(o.failed, isEmpty);
   });
 
+  test('an entry that became foreign is not overwritten', () async {
+    hint('default', null);
+    final o = offer();
+    await o.check();
+
+    hint('default', {'replace': 'my words'});
+
+    expect(await o.add(), isTrue);
+    expect(written(), isEmpty);
+    expect(o.saved, contains('default'));
+  });
+
   test('a failed profile is reported and only it is retried', () async {
     hint('default', null);
     hint('work', null);

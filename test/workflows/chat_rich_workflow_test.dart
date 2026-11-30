@@ -26,6 +26,7 @@ import '../support/fake_chat_transport.dart';
 import '../support/fake_device_authenticator.dart';
 import '../support/fake_hermes_server.dart';
 import '../support/fake_media_actions.dart';
+import '../support/hittable_tap.dart';
 import '../support/screenshot_recorder.dart';
 import '../support/workflow_app.dart';
 import '../support/pump_chat.dart';
@@ -315,7 +316,9 @@ void main() {
   Future<void> send(WidgetTester tester, String text) async {
     await tester.enterText(composerField, text);
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.arrow_upward));
+    // A snackbar or a failure banner may still cover the button; wait until a
+    // tap at its centre reaches the button itself.
+    await tapWhenHittable(tester, find.byIcon(Icons.arrow_upward));
     await runFrames(tester);
   }
 

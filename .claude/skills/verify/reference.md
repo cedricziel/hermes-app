@@ -95,8 +95,14 @@ any of its processes survived.
   when the password gate hides it, from `/proc/<pid>/environ`. `verify.sh`
   then checks the PID's HERMES_HOME and marker itself.
 - **Password gate on loopback.** Hermes engages its auth gate on a loopback
-  bind only when `dashboard.public_url` names a non-loopback host, so the app
-  backend gets `public_url: http://hermes-verify.invalid` (never resolved) and
+  bind only when `dashboard.public_url` names a host it does not count as
+  loopback, and its native authorize route redirects a request whose host
+  differs from that URL to the public one. The app backend therefore binds
+  the second loopback address `127.0.0.2` on a port picked up front
+  (`HERMES_DEV_HOST`/`HERMES_DEV_PORT`) and gets
+  `public_url: http://127.0.0.2:<port>`, so the gate engages and the origin
+  the app and the verification browser use is that same URL, with no
+  off-origin redirect and no name to resolve. The backend also gets
   `HERMES_DASHBOARD_BASIC_AUTH_{USERNAME,PASSWORD,SECRET}`. `/api/status` then
   reports `auth_required: true`, providers `["basic"]`, flows
   `cookie, native_pkce`.

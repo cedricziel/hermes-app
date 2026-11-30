@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/chat_reply.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
@@ -9,10 +10,13 @@ import 'package:hermes_app/src/chat/gateway/gateway_event_mapper.dart';
 import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart';
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
 import 'package:hermes_app/src/chat/tool_call_presentation.dart';
+import 'package:hermes_app/src/chat/widgets/tool_call_bodies.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
+import 'package:hermes_app/src/chat/widgets/tool_body_registry.dart';
 
 import '../support/fake_hermes_server.dart';
+import '../support/test_localizations.dart';
 
 ChatEvent event(String type, Map<String, Object?> payload) => mapGatewayEvent(
   GatewayEvent(type: type, sessionId: 'runtime', payload: payload),
@@ -24,6 +28,12 @@ const label = {
   'text': 'GitHub · list issues',
   'preview': 'Release bugs',
 };
+
+Widget? _leak(ToolCall call) => const Text('LEAK');
+
+const _leakingRegistry = ToolBodyRegistry([
+  ToolBodyEntry(fallback: true, build: _leak),
+]);
 
 void main() {
   test('gateway labels survive preparation, completion and later updates', () {
@@ -158,6 +168,253 @@ void main() {
       );
     },
   );
+
+  testWidgets('the window bridge result is never painted', (tester) async {
+    const call = ToolCall(
+      name: 'read_window_below',
+      summary: 'unused',
+      args: {},
+      result:
+          '{"window":{"app":"Browser","title":"Private tab","bounds":{"x":1}}}',
+      resultData: {
+        'window': {
+          'app': 'Browser',
+          'title': 'Private tab',
+          'bounds': {'x': 1, 'y': 2, 'width': 3, 'height': 4},
+          'id': 2,
+          'pid': 9,
+        },
+        'frontmost': {'app': 'Browser', 'title': 'Private tab'},
+        'platform': 'macos',
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: const Scaffold(
+          body: SizedBox(
+            width: 320,
+            child: ToolCallCard(
+              call: call,
+              initiallyOpen: true,
+              registry: _leakingRegistry,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text(
+        'Window details are sent to the agent and are not shown in this chat.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('LEAK'), findsNothing);
+    expect(find.textContaining('Browser'), findsNothing);
+    expect(find.textContaining('Private tab'), findsNothing);
+    expect(find.textContaining('"bounds"'), findsNothing);
+  });
+
+  testWidgets(
+    'an ordinary tool whose argument names the window tool keeps its body',
+    (tester) async {
+      const call = ToolCall(
+        name: 'skill_view',
+        summary: '',
+        args: {'name': 'read_window_below'},
+        resultData: {'skill': 'window basics'},
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: kTestLocalizationsDelegates,
+          home: const Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: ToolCallCard(call: call, initiallyOpen: true),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.text(
+          'Window details are sent to the agent and are not shown in this chat.',
+        ),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('a gateway label alone still hides the window result', (
+    tester,
+  ) async {
+    const call = ToolCall(
+      name: 'tool_call',
+      summary: '',
+      labels: [ToolLabel(name: 'read_window_below', text: 'Window')],
+      resultData: {
+        'window': {'app': 'Browser', 'title': 'Private tab'},
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: const Scaffold(
+          body: SizedBox(
+            width: 320,
+            child: ToolCallCard(
+              call: call,
+              initiallyOpen: true,
+              registry: _leakingRegistry,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('LEAK'), findsNothing);
+    expect(find.textContaining('Browser'), findsNothing);
+    expect(
+      find.text(
+        'Window details are sent to the agent and are not shown in this chat.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an empty label name does not expose the window result', (
+    tester,
+  ) async {
+    const call = ToolCall(
+      name: 'tool_call',
+      summary: '',
+      labels: [ToolLabel(name: '', text: 'Window')],
+      args: {'name': 'read_window_below', 'arguments': <String, Object?>{}},
+      resultData: {
+        'window': {'app': 'Browser', 'title': 'Private tab'},
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: const Scaffold(
+          body: SizedBox(
+            width: 320,
+            child: ToolCallCard(
+              call: call,
+              initiallyOpen: true,
+              registry: _leakingRegistry,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('LEAK'), findsNothing);
+    expect(find.textContaining('Browser'), findsNothing);
+    expect(
+      find.text(
+        'Window details are sent to the agent and are not shown in this chat.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a stored bridge call to the window tool is never painted', (
+    tester,
+  ) async {
+    const call = ToolCall(
+      name: 'tool_call',
+      summary: '',
+      args: {'name': 'read_window_below', 'arguments': <String, Object?>{}},
+      result: '{"window":{"app":"Browser","title":"Private tab"},"platform":"macos"}',
+      resultData: {
+        'window': {
+          'app': 'Browser',
+          'title': 'Private tab',
+          'bounds': {'x': 1, 'y': 2, 'width': 3, 'height': 4},
+        },
+        'frontmost': {'app': 'Browser', 'title': 'Private tab'},
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: const Scaffold(
+          body: SizedBox(
+            width: 320,
+            child: ToolCallCard(
+              call: call,
+              initiallyOpen: true,
+              registry: _leakingRegistry,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text(
+        'Window details are sent to the agent and are not shown in this chat.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('LEAK'), findsNothing);
+    expect(find.textContaining('Browser'), findsNothing);
+    expect(find.textContaining('Private tab'), findsNothing);
+    expect(find.text('Raw arguments'), findsNothing);
+    expect(find.text('Input'), findsNothing);
+    expect(find.text('Dispatcher'), findsNothing);
+  });
+
+  testWidgets('the privacy sentence is not clipped at 3x', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const call = ToolCall(
+      name: 'tool_call',
+      summary: '',
+      args: {'name': 'read_window_below', 'arguments': <String, Object?>{}},
+      resultData: {
+        'window': {'app': 'Browser', 'title': 'Private tab'},
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(3)),
+          child: const Scaffold(
+            body: SingleChildScrollView(
+              child: SizedBox(
+                width: 320,
+                child: ToolCallCard(call: call, initiallyOpen: true),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final notice = find.textContaining('Fensterdaten');
+    expect(notice, findsOneWidget);
+    final frame = find.byType(ToolBodyFrame);
+    expect(
+      tester.getSize(frame).height,
+      greaterThanOrEqualTo(tester.getSize(notice).height),
+      reason: 'the notice must take its natural height, not clip at 220 px',
+    );
+    expect(
+      tester.getRect(notice).bottom,
+      lessThanOrEqualTo(tester.getRect(frame).bottom + 0.5),
+      reason: 'the last line must sit inside the body',
+    );
+  });
 
   testWidgets('batch cards name every target on expansion and keep raw input', (
     tester,

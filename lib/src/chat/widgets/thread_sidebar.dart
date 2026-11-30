@@ -1011,6 +1011,7 @@ class AccountFooter extends StatelessWidget {
                 if (value == 'change-server') auth.changeServer();
                 if (value == 'appearance') showAppearanceDialog(context);
                 if (value == 'notifications') showNotificationsDialog(context);
+                if (value == 'reasoning') showReasoningDialog(context);
                 if (value == 'dictation') showDictationDialog(context);
                 if (value == 'voice-calls') showPortableCallsDialog(context);
                 if (value == 'app-lock') showAppLockDialog(context);
@@ -1037,6 +1038,10 @@ class AccountFooter extends StatelessWidget {
                 const PopupMenuItem(
                   value: 'notifications',
                   child: Text('Notifications'),
+                ),
+                PopupMenuItem(
+                  value: 'reasoning',
+                  child: Text(context.l10n.settingsReasoning),
                 ),
                 if (DictationSettings.offered)
                   const PopupMenuItem(

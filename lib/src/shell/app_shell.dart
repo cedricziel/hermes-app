@@ -36,6 +36,7 @@ import '../command_palette/palette_sources.dart';
 import '../command_palette/show_command_palette.dart';
 import '../chat/chat_screen.dart';
 import '../chat/chat_transport.dart' show GatewayRequester;
+import '../chat/reasoning_settings.dart';
 import '../deep_links/deep_link_listener.dart';
 import '../deep_links/deep_link_target.dart';
 import '../kanban/hermes_plugins_repository.dart';
@@ -278,6 +279,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     auth?.addListener(_resumeExternalNavigation);
     if (repositories != null && auth?.baseUrl != null) {
       final telemetry = repositories.telemetry.gateway();
+      final reasoning = _maybeRead<ReasoningSettings>();
       final gateway = _gateway = HermesGatewayTransport(
         connect:
             widget.gatewayConnect ??
@@ -289,6 +291,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             ),
         telemetry: telemetry,
         events: repositories.telemetry.events,
+        showReasoning: reasoning?.streamChoice,
       );
       _installs = BotScreenInstalls(
         repository: BotScreenRepository(

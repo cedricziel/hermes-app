@@ -572,6 +572,7 @@
   "@@x-area-chat/todo_plan": "",
 
   "@@x-area-chat/widgets": "",
+
   "chatWidgetsApprovalAnswered": "Beantwortet",
   "chatWidgetsBranchFamilyCurrent": "Aktueller Chat",
   "chatWidgetsBranchFamilyCurrentRow": "{title}, {kind}, aktueller Chat",
@@ -750,6 +751,7 @@
   "chatWidgetsToolValueViewText": "Text",
   "chatWidgetsToolValueViewTree": "Baum",
 
+  "chatWidgetsWindowDetailsHidden": "Fensterdaten gehen an den Agenten und werden in diesem Chat nicht angezeigt.",
   "@@x-area-command_palette": "",
   "commandPaletteContentLoading": "Wird geladen…",
   "commandPaletteCount": "{count, plural, =1{1 Treffer} other{{count} Treffer}}",
@@ -1379,6 +1381,8 @@
   "notificationsReplyFootnote": "Auf iPhone, iPad und Mac kannst du direkt in der Mitteilung auf eine fertige Antwort antworten. Nicht, solange die App-Sperre aktiv ist.",
 
   "@@x-area-platform_hint": "",
+  "platformHintStoredAs": "Gespeichert als platform_hints.{key} in der Profilkonfiguration. Neue Chats nutzen ihn; du kannst ihn dort bearbeiten oder entfernen.",
+
 
   "@@x-area-plugins": "",
   "pluginsAutoUpdateLost": "Die Einstellung konnte nicht bestätigt werden. Zieh zum Aktualisieren nach unten.",
@@ -2328,6 +2332,9 @@
   "settingsHelperModelsTitle": "Hilfsmodelle",
   "settingsMenuSettings": "Einstellungen…",
   "settingsNotifications": "Benachrichtigungen",
+  "settingsReasoning": "Reasoning",
+  "settingsReasoningStreamFooter": "Hermes streamt das Reasoning des Modells während der Arbeit in einen eingeklappten Reasoning-Block über der Antwort. Ist das aus, kommt das Reasoning erst mit der fertigen Antwort.",
+  "settingsReasoningStreamTitle": "Reasoning streamen",
   "settingsReportBug": "Fehler melden",
   "settingsShowMenuBar": "Menüleiste anzeigen",
   "settingsSignOut": "Abmelden",

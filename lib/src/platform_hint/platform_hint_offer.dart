@@ -94,9 +94,20 @@ class PlatformHintOffer extends ChangeNotifier with SafeNotifier {
         if (selected.contains(p) && !saved.contains(p)) p,
     ];
     final results = await Future.wait(
-      pending.map(
-        (p) => repository.write(p).then((_) => true, onError: (_) => false),
-      ),
+      pending.map((profile) async {
+        try {
+          // The profile may have been edited while the prompt was open: never
+          // overwrite an entry that is current or someone else's.
+          final state = await repository.state(profile);
+          if (state == PlatformHintState.missing ||
+              state == PlatformHintState.outdated) {
+            await repository.write(profile);
+          }
+          return state != null;
+        } on Object {
+          return false;
+        }
+      }),
     );
     final missed = [
       for (final (i, p) in pending.indexed)

@@ -472,6 +472,29 @@ WidgetbookNode chatNode() => WidgetbookFolder(
           ToolCallCard(call: bridgeToolCall.copyWith(labels: [])),
         ),
         _tool(
+          'WindowToolBody (hidden details)',
+          const ToolCallCard(
+            call: ToolCall(
+              name: 'tool_call',
+              summary: '',
+              args: {
+                'name': 'read_window_below',
+                'arguments': <String, Object?>{},
+              },
+              result: '{"window":{"app":"Browser","title":"Private tab"},"platform":"macos"}',
+              resultData: {
+                'window': {
+                  'app': 'Browser',
+                  'title': 'Private tab',
+                  'bounds': {'x': 1, 'y': 2, 'width': 3, 'height': 4},
+                },
+                'frontmost': {'app': 'Browser', 'title': 'Private tab'},
+              },
+            ),
+            initiallyOpen: true,
+          ),
+        ),
+        _tool(
           'Deferred preparing',
           const ToolCallCard(
             call: ToolCall(

@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../app_lock/app_lock_controller.dart';
 import '../app_lock/app_lock_dialog.dart';
 import '../auth/auth_controller.dart';
+import '../chat/reasoning_settings.dart';
 import '../macos/menu_bar_extra/menu_bar_extra_settings.dart';
 import '../macos/menu_bar_extra/widgets/menu_bar_item_section.dart';
 import '../navigation/desktop_menu_bar_settings.dart';
@@ -96,6 +97,7 @@ Future<void> showSettingsDialog(BuildContext context) async {
       ? _maybeRead<DesktopMenuBarSettings>(context)
       : null;
   final callSettings = _maybeRead<PortableCallSettings>(context);
+  final reasoning = _maybeRead<ReasoningSettings>(context);
   final hasShortcutsPage = switch (Theme.of(context).platform) {
     TargetPlatform.macOS ||
     TargetPlatform.windows ||
@@ -128,6 +130,7 @@ Future<void> showSettingsDialog(BuildContext context) async {
               row(_Setting.appLock),
             ],
           ),
+          if (reasoning != null) _reasoningSection(l10n, reasoning),
           if (menuBar != null)
             ListenableBuilder(
               listenable: menuBar,
@@ -177,6 +180,41 @@ Future<void> showSettingsDialog(BuildContext context) async {
     case _Setting.changeServer:
       await context.read<AuthController>().changeServer();
   }
+}
+
+/// The reasoning switch and what it does, for the settings dialog and the
+/// account menus below the Mac, which list each settings page instead of
+/// opening that dialog.
+Widget _reasoningSection(AppLocalizations l10n, ReasoningSettings settings) =>
+    ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => GroupedSection(
+        footer: l10n.settingsReasoningStreamFooter,
+        children: [
+          GroupedSwitchRow(
+            key: const Key('stream-reasoning'),
+            title: l10n.settingsReasoningStreamTitle,
+            value: settings.enabled,
+            onChanged: settings.setEnabled,
+          ),
+        ],
+      ),
+    );
+
+/// The reasoning switch on its own, for the account menus below the Mac.
+Future<void> showReasoningDialog(BuildContext context) {
+  final settings = context.read<ReasoningSettings>();
+  final l10n = context.l10n;
+  return showAppDialog<void>(
+    context: context,
+    builder: (_) => ChangeNotifierProvider.value(
+      value: settings,
+      child: GroupedDialog(
+        title: l10n.settingsReasoning,
+        children: [_reasoningSection(l10n, settings)],
+      ),
+    ),
+  );
 }
 
 /// What [describe] says about the provided [T], or null where there is none.
