@@ -245,9 +245,49 @@
   "@chatArtifactKindSvg": {
     "description": "Kind label of an artifact that is an SVG graphic."
   },
+  "chatArtifactPreview": "Preview",
+  "@chatArtifactPreview": {
+    "description": "Tab that renders an artifact live in the sandboxed preview."
+  },
+  "chatArtifactPreviewAndSource": "Preview and source",
+  "@chatArtifactPreviewAndSource": {
+    "description": "Accessible name of the control that switches an artifact between its source and a live preview."
+  },
+  "chatArtifactPreviewFailed": "Couldn't load the preview",
+  "@chatArtifactPreviewFailed": {
+    "description": "Banner shown in place of a preview that failed to load; the source is shown again."
+  },
+  "chatArtifactPreviewLinkBlocked": "Links don't open in a preview",
+  "@chatArtifactPreviewLinkBlocked": {
+    "description": "Banner shown when a link in the preview was refused; its host is the detail."
+  },
+  "chatArtifactPreviewNote": "Written by the model. Some content may not load.",
+  "@chatArtifactPreviewNote": {
+    "description": "Standing note above a live artifact preview."
+  },
+  "chatArtifactPreviewOpenLink": "Open link",
+  "@chatArtifactPreviewOpenLink": {
+    "description": "Button that opens a refused preview link in the system browser."
+  },
+  "chatArtifactPreviewRetry": "Try again",
+  "@chatArtifactPreviewRetry": {
+    "description": "Button that loads the preview again after a failure."
+  },
+  "chatArtifactPreviewUnavailable": "Preview isn't available on this platform",
+  "@chatArtifactPreviewUnavailable": {
+    "description": "Note shown where the platform has no sandboxed web view, in place of the Preview tab."
+  },
+  "chatArtifactPreviewUnsupportedKind": "Only HTML and SVG artifacts can be previewed",
+  "@chatArtifactPreviewUnsupportedKind": {
+    "description": "Note shown for a code artifact, which is never put in a page."
+  },
   "chatArtifactSaveFailed": "Couldn't save the artifact",
   "@chatArtifactSaveFailed": {
     "description": "Message shown when writing an artifact's source to a file failed."
+  },
+  "chatArtifactSource": "Source",
+  "@chatArtifactSource": {
+    "description": "Tab that shows an artifact's text as source."
   },
   "chatArtifactUntitledCode": "Untitled code",
   "@chatArtifactUntitledCode": {
