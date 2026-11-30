@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../files/widgets/safe_path_text.dart' show wellFormedText;
 import '../../../theme/hermes_theme.dart';
 
 /// The chrome every structured result shares: a quiet card that sits under the
@@ -58,8 +59,14 @@ class ChatDataPartFactRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final labelText = Text(label, style: chatDataPartCaption(context));
-    final valueText = Text(value, style: theme.textTheme.bodySmall);
+    final labelText = Text(
+      wellFormedText(label),
+      style: chatDataPartCaption(context),
+    );
+    final valueText = Text(
+      wellFormedText(value),
+      style: theme.textTheme.bodySmall,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: stretch

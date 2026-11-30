@@ -120,6 +120,7 @@ void main() {
         const ChatCardPart(),
         const ChatFactsPart(),
         const ChatTablePart(),
+        const ChatTablePart(rows: [[]]),
         const ChatOptionsPart(),
         const ChatProgressPart(),
         const ChatLinkPart(),

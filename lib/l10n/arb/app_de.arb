@@ -91,7 +91,7 @@
   "chatDataPartStepActive": "Läuft",
   "chatDataPartStepDone": "Erledigt",
   "chatDataPartStepPending": "Noch nicht begonnen",
-  "chatDataPartTableLabel": "Tabelle, {columns} Spalten, {rows} Zeilen",
+  "chatDataPartTableLabel": "{columns, plural, =1{Tabelle, 1 Spalte, {rows, plural, =1{1 Zeile} other{{rows} Zeilen}}} other{Tabelle, {columns} Spalten, {rows, plural, =1{1 Zeile} other{{rows} Zeilen}}}}",
   "chatNewMessageTitle": "Neue Nachricht",
   "chatNoticeStopCommand": "Hermes hat das als Stopp-Befehl verstanden. Es wurde nichts gesendet.",
   "chatNoticeStopCommandElsewhere": "Hermes hat eine Nachricht in einem anderen Chat als Stopp-Befehl verstanden. Es wurde nichts gesendet; der Text steht dort wieder im Nachrichtenfeld.",

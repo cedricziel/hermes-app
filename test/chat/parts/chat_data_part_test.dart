@@ -75,6 +75,15 @@ void main() {
       expect(part.rows, [
         ['build', 'green'],
       ]);
+
+      final zero =
+          ChatDataPart.parse({
+                'type': 'table',
+                'rows': [<Object?>[]],
+              })!
+              as ChatTablePart;
+      expect(zero.isEmpty, isTrue);
+      expect(zero.width, 0);
     });
 
     test('reads options with an id, label and description', () {
@@ -199,6 +208,9 @@ void main() {
         {'type': 'progress', 'percent': '40'},
         {'type': 'progress', 'percent': -1},
         {'type': 'progress', 'percent': 101},
+        {'type': 'progress', 'percent': double.nan},
+        {'type': 'progress', 'percent': double.infinity},
+        {'type': 'progress', 'percent': double.negativeInfinity},
         {'type': 'progress', 'steps': 'nope'},
         {
           'type': 'progress',

@@ -195,7 +195,10 @@ WidgetbookNode chatDataPartsNode() => WidgetbookFolder(
         WidgetbookUseCase(
           name: 'Unanswered',
           builder: (_) => frame(
-            ChatDataPartOptionsView(part: _options, onSend: (label) {}),
+            ChatDataPartOptionsView(
+              part: _options,
+              onSend: (label) async => true,
+            ),
           ),
         ),
         WidgetbookUseCase(
@@ -203,7 +206,7 @@ WidgetbookNode chatDataPartsNode() => WidgetbookFolder(
           builder: (_) => frame(
             ChatDataPartOptionsView(
               part: _options,
-              onSend: (label) {},
+              onSend: (label) async => true,
               initialChoice: 'Dry run first',
             ),
           ),
@@ -223,7 +226,10 @@ WidgetbookNode chatDataPartsNode() => WidgetbookFolder(
         WidgetbookUseCase(
           name: 'Unanswered, small phone at 2x text',
           builder: (_) => _Narrow(
-            ChatDataPartOptionsView(part: _options, onSend: (label) {}),
+            ChatDataPartOptionsView(
+              part: _options,
+              onSend: (label) async => true,
+            ),
           ),
         ),
       ],

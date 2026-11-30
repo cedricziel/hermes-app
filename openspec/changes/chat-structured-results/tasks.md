@@ -56,3 +56,23 @@
       Markdown diff holds only the intended lines.
 - [x] 5.5 Commit with Conventional Commits, stage files by name, push `feat/chat-data-parts`; do not
       open or merge a PR and do not edit `docs/roadmap.md`.
+
+## 6. Review fixes
+
+- [x] 6.1 Sanitise a facts row's label and value with `wellFormedText` and cover a lone surrogate
+  in the widget test.
+- [x] 6.2 Make `chatDataPartTableLabel` a nested ICU plural for columns and rows in English and
+  German, and put `chatDataPartProgressPercent` on `_noPlural`; run `test/l10n`.
+- [x] 6.3 Make the send path report acceptance, record an options receipt only after acceptance,
+  disable the choices while a send is in flight, and pass no send path when the composer cannot
+  send (including App Lock); cover a refused and a pending send.
+- [x] 6.4 Key choice receipts by profile and chat id (`ChatPartReceipts.follow`) so a list re-read
+  keeps them; cover it.
+- [x] 6.5 Give the ingress widget test the live result text and assert the raw `ui` JSON is not
+  painted; prove the suppression entry is needed.
+- [x] 6.6 Re-resolve a slot when its send or open callback changes, so a rebuilt slot cannot keep
+  the old send path; cover it.
+- [x] 6.7 Bound the table to its first 50 rows with Show more, cut a cell to 120 characters and use
+  fixed-width columns; a table with no cell is the empty state. Cover both.
+- [x] 6.8 Reject a non-finite percent; update the design record names and behaviour; pass the
+  conversation window's and quick panel's send path to their parts.

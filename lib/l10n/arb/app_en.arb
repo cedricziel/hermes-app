@@ -342,7 +342,7 @@
   "@chatDataPartStepPending": {
     "description": "Spoken state of a step of a structured progress part that has not begun."
   },
-  "chatDataPartTableLabel": "Table, {columns} columns, {rows} rows",
+  "chatDataPartTableLabel": "{columns, plural, =1{Table, 1 column, {rows, plural, =1{1 row} other{{rows} rows}}} other{Table, {columns} columns, {rows, plural, =1{1 row} other{{rows} rows}}}}",
   "@chatDataPartTableLabel": {
     "description": "Accessible summary of a structured table.",
     "placeholders": {

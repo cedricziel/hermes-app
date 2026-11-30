@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_otel/flutter_otel.dart' show BreadcrumbTrail;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/l10n/generated/app_localizations.dart';
@@ -107,6 +110,22 @@ void main() {
     expect(find.text('4f2a'), findsOneWidget);
   });
 
+  testWidgets('facts paint a lone surrogate', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const ChatDataPartFactsView(
+          part: ChatFactsPart(
+            rows: [ChatDataFact(label: 'L\ud800', value: 'V\udc00')],
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('L\uFFFD'), findsOneWidget);
+    expect(find.text('V\uFFFD'), findsOneWidget);
+  });
+
   testWidgets('table shows its header and rows and scrolls sideways', (
     tester,
   ) async {
@@ -157,6 +176,56 @@ void main() {
     expect(find.text('only one'), findsOneWidget);
   });
 
+  testWidgets('a table paints one page and adds the rest', (tester) async {
+    final rows = [
+      for (var i = 0; i < ChatDataPartTableView.pageSize * 2; i++) ['row $i'],
+    ];
+    await tester.pumpWidget(
+      _host(
+        ChatDataPartTableView(
+          part: ChatTablePart(columns: const ['Name'], rows: rows),
+        ),
+        width: 320,
+      ),
+    );
+
+    expect(find.text('row 49'), findsOneWidget);
+    expect(find.text('row 50'), findsNothing);
+    expect(find.text('Showing 50 of 100 rows'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Show 50 more'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show 50 more'));
+    await tester.pump();
+
+    expect(find.text('row 99'), findsOneWidget);
+  });
+
+  testWidgets('a table cuts a very long cell for display', (tester) async {
+    final long = 'x' * 500;
+    await tester.pumpWidget(
+      _host(
+        ChatDataPartTableView(
+          part: ChatTablePart(
+            columns: const ['Value'],
+            rows: [
+              [long],
+            ],
+          ),
+        ),
+        width: 320,
+      ),
+    );
+
+    final cell = tester.widget<Text>(find.textContaining('xxxx'));
+    expect(cell.data, endsWith('…'));
+    expect(
+      cell.data!.runes.length,
+      lessThanOrEqualTo(ChatDataPartTableView.maxCellChars + 1),
+    );
+    expect(find.text(long), findsNothing);
+  });
+
   group('options', () {
     testWidgets('a tap sends the label once and leaves a receipt', (
       tester,
@@ -172,7 +241,10 @@ void main() {
                 ChatDataOption(id: 'skip', label: 'Skip'),
               ],
             ),
-            onSend: sent.add,
+            onSend: (label) async {
+              sent.add(label);
+              return true;
+            },
           ),
         ),
       );
@@ -188,6 +260,69 @@ void main() {
       expect(find.text('Skip'), findsNothing);
 
       await tester.pump();
+      expect(sent, ['Retry']);
+    });
+
+    testWidgets('a refused send leaves the choices and writes no receipt', (
+      tester,
+    ) async {
+      final sent = <String>[];
+      await tester.pumpWidget(
+        _host(
+          ChatDataPartOptionsView(
+            part: const ChatOptionsPart(
+              prompt: 'Retry the build?',
+              options: [ChatDataOption(id: 'retry', label: 'Retry')],
+            ),
+            onSend: (label) async {
+              sent.add(label);
+              return false;
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+
+      expect(sent, ['Retry']);
+      expect(find.text('Sent'), findsNothing);
+      expect(find.byType(OutlinedButton), findsOneWidget);
+    });
+
+    testWidgets('a send in flight disables the choices', (tester) async {
+      final answer = Completer<bool>();
+      final sent = <String>[];
+      await tester.pumpWidget(
+        _host(
+          ChatDataPartOptionsView(
+            part: const ChatOptionsPart(
+              prompt: 'Retry the build?',
+              options: [
+                ChatDataOption(id: 'retry', label: 'Retry'),
+                ChatDataOption(id: 'skip', label: 'Skip'),
+              ],
+            ),
+            onSend: (label) {
+              sent.add(label);
+              return answer.future;
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+
+      final buttons = tester
+          .widgetList<OutlinedButton>(find.byType(OutlinedButton))
+          .toList();
+      expect(buttons, hasLength(2));
+      expect(buttons.map((button) => button.onPressed).toList(), [null, null]);
+
+      answer.complete(true);
+      await tester.pump();
+      expect(find.text('Sent'), findsOneWidget);
       expect(sent, ['Retry']);
     });
 
@@ -458,7 +593,10 @@ void main() {
             call: part,
             receipts: receipts,
             receiptKey: key,
-            onChoose: sent.add,
+            onChoose: (label) async {
+              sent.add(label);
+              return true;
+            },
           ),
         ),
       );
@@ -473,13 +611,48 @@ void main() {
             call: part,
             receipts: receipts,
             receiptKey: key,
-            onChoose: sent.add,
+            onChoose: (label) async {
+              sent.add(label);
+              return true;
+            },
           ),
         ),
       );
 
       expect(find.text('Sent'), findsOneWidget);
       expect(find.byType(OutlinedButton), findsNothing);
+    });
+
+    testWidgets('a slot rebuilt without a send path no longer sends', (
+      tester,
+    ) async {
+      var sent = 0;
+      final part = call({
+        'ui': {
+          'type': 'options',
+          'prompt': 'Retry?',
+          'options': [
+            {'id': 'retry', 'label': 'Retry'},
+          ],
+        },
+      });
+      await tester.pumpWidget(
+        _host(
+          ChatDataPartSlot(
+            call: part,
+            onChoose: (label) async {
+              sent++;
+              return true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpWidget(_host(ChatDataPartSlot(call: part)));
+
+      expect(find.text('A choice can\'t be sent from here.'), findsOneWidget);
+      await tester.tap(find.text('Retry'), warnIfMissed: false);
+      await tester.pump();
+      expect(sent, 0);
     });
 
     testWidgets('a failed call with a ui object records nothing', (
@@ -511,7 +684,7 @@ void main() {
       summary: '',
       resultData: result,
       status: status,
-      result: result is Map ? '' : 'plain',
+      result: result is Map ? jsonEncode(result) : 'plain',
     );
 
     testWidgets(
@@ -526,7 +699,10 @@ void main() {
                   'ui': {'type': 'card', 'title': 'Build'},
                 }),
               ],
-              onPartChoose: sent.add,
+              onPartChoose: (label) async {
+                sent.add(label);
+                return true;
+              },
             ),
           ),
         );
@@ -537,6 +713,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Result'), findsNothing);
+        expect(find.textContaining('"ui"'), findsNothing);
+        expect(find.textContaining('"type"'), findsNothing);
         expect(find.text('Build'), findsOneWidget);
       },
     );
@@ -601,7 +779,10 @@ void main() {
                 },
               }),
             ],
-            onPartChoose: sent.add,
+            onPartChoose: (label) async {
+              sent.add(label);
+              return true;
+            },
           ),
         ),
       );

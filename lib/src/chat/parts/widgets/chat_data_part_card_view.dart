@@ -45,8 +45,8 @@ class ChatDataPartCardView extends StatelessWidget {
                 children: [
                   for (final fact in part.facts)
                     ChatDataPartFactRow(
-                      label: wellFormedText(fact.label),
-                      value: wellFormedText(fact.value),
+                      label: fact.label,
+                      value: fact.value,
                       stretch: true,
                     ),
                 ],

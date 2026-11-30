@@ -14,6 +14,7 @@ import '../../../l10n/l10n.dart';
 import '../checkpoints/transcript_outcome.dart';
 import '../reactions/reaction_state.dart';
 import '../reactions/reaction_cards.dart';
+import '../parts/chat_data_part.dart' show ChatPartSend;
 import '../parts/chat_part_receipts.dart';
 import '../chat_models.dart'
     show
@@ -133,7 +134,7 @@ Builders buildChatBuilders({
   LinkOpener? openLink,
   ScreenPreviewBuilder? screenPreview,
   ValueChanged<String>? onShowAgentDetails,
-  ValueChanged<String>? onPartChoose,
+  ChatPartSend? onPartChoose,
   ValueChanged<Uri>? onOpenLink,
   ChatPartReceipts? partReceipts,
   Widget? topSliver,
@@ -432,7 +433,7 @@ Widget _buildCustom(
   onAnswerVault,
   ScreenPreviewBuilder? screenPreview,
   ValueChanged<String>? onShowAgentDetails,
-  ValueChanged<String>? onPartChoose,
+  ChatPartSend? onPartChoose,
   ValueChanged<Uri>? onOpenLink,
   ChatPartReceipts? partReceipts,
   ToolCallExpansionStore? toolCallExpansion,

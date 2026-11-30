@@ -4,6 +4,7 @@ import '../../../../l10n/l10n.dart';
 import '../../../files/widgets/safe_path_text.dart' show wellFormedText;
 import '../../../theme/app_icons.dart';
 import '../../../theme/hermes_theme.dart';
+import '../../report_chat_bug.dart';
 import '../chat_data_part.dart';
 import 'chat_data_part_frame.dart';
 
@@ -24,8 +25,9 @@ class ChatDataPartOptionsView extends StatefulWidget {
 
   final ChatOptionsPart part;
 
-  /// Sends the choice as a normal message; null draws the choices disabled.
-  final ValueChanged<String>? onSend;
+  /// Sends the choice as a normal message and reports whether it was
+  /// accepted; null draws the choices disabled.
+  final ChatPartSend? onSend;
 
   /// A label this part already sent, read from the chat's receipts when the
   /// part is rebuilt, or given by the catalog.
@@ -44,6 +46,10 @@ class _ChatDataPartOptionsViewState extends State<ChatDataPartOptionsView> {
   /// is rebuilt, so the choices are never offered twice for one chat.
   String? _chosen;
 
+  /// A choice is on its way to the chat; a second tap is ignored and the
+  /// buttons are off until the answer.
+  var _sending = false;
+
   @override
   void initState() {
     super.initState();
@@ -57,12 +63,25 @@ class _ChatDataPartOptionsViewState extends State<ChatDataPartOptionsView> {
     if (chosen != null && chosen != _chosen) _chosen = chosen;
   }
 
-  void _choose(ChatDataOption option) {
+  Future<void> _choose(ChatDataOption option) async {
     final onSend = widget.onSend;
-    if (onSend == null || _chosen != null) return;
-    setState(() => _chosen = option.label);
-    widget.onChosen?.call(option.label);
-    onSend(option.label);
+    if (onSend == null || _chosen != null || _sending) return;
+    setState(() => _sending = true);
+    var accepted = false;
+    try {
+      accepted = await onSend(option.label);
+    } on Object catch (error, stack) {
+      reportChatBug(error, stack, 'a structured result choice');
+      accepted = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      if (accepted) _chosen = option.label;
+    });
+    // The receipt is a claim that the message was sent, so it is written only
+    // after the chat accepted it.
+    if (accepted) widget.onChosen?.call(option.label);
   }
 
   @override
@@ -98,7 +117,7 @@ class _ChatDataPartOptionsViewState extends State<ChatDataPartOptionsView> {
                   top: part.prompt.isEmpty && option == options.first ? 0 : 8,
                 ),
                 child: OutlinedButton(
-                  onPressed: widget.onSend == null
+                  onPressed: widget.onSend == null || _sending
                       ? null
                       : () => _choose(option),
                   child: Column(

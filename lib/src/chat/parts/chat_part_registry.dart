@@ -64,7 +64,7 @@ class ChatPartRegistry {
 /// send path for a choice; without it the choices read as unavailable.
 /// [onOpenLink] opens a web address; without it a link is inert.
 ChatPartRegistry standardChatPartRegistry({
-  ValueChanged<String>? onSend,
+  ChatPartSend? onSend,
   ValueChanged<Uri>? onOpenLink,
   String? chosenLabel,
   ValueChanged<String>? onChosen,

@@ -340,8 +340,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// rebuilt after scrolling away stays a receipt. Memory only; cleared when
   /// another chat or profile opens.
   final _partReceipts = ChatPartReceipts();
-  String? _receiptsProfile;
-  Object? _receiptsChat;
 
   /// Tells the update question how many replies this chat has running.
   RepliesInProgress? _repliesCount;

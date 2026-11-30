@@ -21,8 +21,9 @@ method to wait for: the payload can arrive today.
   replaces the generic rows-table body; the raw `ui` JSON is never repeated below it.
 - **Unknown or malformed payloads fall back** to today's generic tool card. Nothing throws.
 - **Choice parts are a tap, not an action**: tapping an option sends its label through the normal
-  composer send path once. The part then shows the chosen label read-only and never offers controls
-  again. No send callback (catalog, read-only windows, App Lock) disables the controls and says why.
+  composer send path once, and only an accepted send becomes a read-only receipt; a refused send
+  leaves the choices. No send path (catalog, a composer that cannot send, App Lock) disables the
+  controls and says why.
 - **No network to render**: links only open `http`/`https` addresses with no credentials, following
   `PageLink`; nothing is fetched, previewed or drawn from a remote image.
 - **Observability**: breadcrumb `chat.part.rendered` with `type` and `outcome` only.

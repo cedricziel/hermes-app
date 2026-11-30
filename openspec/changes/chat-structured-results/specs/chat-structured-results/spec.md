@@ -42,6 +42,11 @@ The app SHALL read a `facts` part's `rows`, at most 20 `{label, value}` objects,
 The app SHALL read a `table` part's `columns` (at most 8 strings) and `rows` (at most 100 lists,
 each of at most 8 strings).
 
+#### Scenario: A large table is bounded
+
+- **WHEN** a table holds 100 rows of 2,000-character cells
+- **THEN** it draws 50 rows with a way to show the rest and no cell paints all 2,000 characters
+
 #### Scenario: A table with a header and one row
 
 - **WHEN** a table part names the columns "Name" and "Status" and one row "build" and "green"
@@ -79,9 +84,14 @@ The app SHALL read a `link` part's `url`, `title` and `description`.
 ### Requirement: Strict parsing and caps
 
 The app SHALL reject a part that breaks the contract instead of repairing it: a wrong JSON type, a
-string over 2,000 characters, a list over its cap, a `percent` outside 0–100, a row that is not a
-list of strings, or an unknown `type`. A rejected part SHALL NOT render and SHALL leave the tool
-card as it was.
+string over 2,000 characters, a list over its cap, a non-finite `percent` or one outside 0–100, a
+row that is not a list of strings, or an unknown `type`. A rejected part SHALL NOT render and SHALL
+leave the tool card as it was.
+
+#### Scenario: A non-finite percent is rejected
+
+- **WHEN** a progress part's `percent` is NaN or an infinity
+- **THEN** no part is rendered and the tool result falls back to the generic card
 
 #### Scenario: An over-cap list is rejected
 
@@ -130,13 +140,20 @@ invalid part SHALL end in the generic tool card.
 
 An options part SHALL offer a control per option. A tap SHALL send that option's `label` through the
 chat's normal send path once and SHALL NOT use a bespoke request. Nothing SHALL be sent without a
-tap, and nothing SHALL be resent. After a choice the part SHALL show the chosen label read-only and
-SHALL NOT offer the controls again.
+tap, and nothing SHALL be resent. The part SHALL show the choice read-only only after the chat
+accepted the message; a refused send SHALL leave the choices in place, and while a send is in
+flight a second tap SHALL send nothing. After an accepted choice the part SHALL NOT offer the
+controls again.
 
 #### Scenario: Choosing an option sends its label
 
 - **WHEN** the user taps an option labelled "Retry the build"
 - **THEN** one message with the text "Retry the build" is sent through the chat's send callback
+
+#### Scenario: A refused send leaves the choices
+
+- **WHEN** the chat refuses the option's label (nothing was sent)
+- **THEN** the choices stay and the part shows no receipt
 
 #### Scenario: An answered part is a receipt
 
@@ -145,8 +162,9 @@ SHALL NOT offer the controls again.
 
 ### Requirement: Choices are unavailable where nothing can be sent
 
-Where there is no send callback (the component catalog, a read-only window, with App Lock up), an
-options part SHALL draw its question and options read-only and SHALL say why no choice is offered.
+Where there is no send path (the component catalog, a chat whose composer cannot send, with App
+Lock up), an options part SHALL draw its question and options read-only and SHALL say why no choice
+is offered.
 
 #### Scenario: No send callback disables the choices
 
@@ -175,7 +193,7 @@ A part SHALL live only in the rendered transcript. Its title, body, labels, valu
 SHALL NOT be written to preferences, a log, a span or a breadcrumb and SHALL NOT reach the surface
 snapshot, notifications, the Lock Screen, the watch, Spotlight or App Intents. Nothing SHALL be
 persisted, and a choice receipt SHALL be dropped when another chat or profile opens or the screen
-closes.
+closes; a chat list re-read of the same chat SHALL keep it.
 
 #### Scenario: A re-read reply needs no part storage
 

@@ -300,11 +300,16 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _send(String text) async {
-    if (_queueSending) return;
+  /// Sends a prompt and reports whether the chat accepted it. A structured
+  /// result's choice passes [includeAttachments] false so it never takes the
+  /// composer's draft attachments.
+  Future<bool> _send(String text, {bool includeAttachments = true}) async {
+    if (_queueSending) return false;
     final typed = text.trim();
-    final files = List.of(_attachments);
-    if (typed.isEmpty && files.isEmpty) return;
+    final files = includeAttachments
+        ? List.of(_attachments)
+        : const <SharedFile>[];
+    if (typed.isEmpty && files.isEmpty) return false;
     setState(() => _queueSending = true);
     final target = _chat.selectedThread;
     final profile = _chat.profile;
@@ -313,24 +318,26 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
       accepted = await _chat.submit(typed, files);
     } on Object {
       _showMessage('Could not send this prompt. Your draft was kept.');
-      return;
+      return false;
     } finally {
       if (mounted) setState(() => _queueSending = false);
     }
-    if (!mounted) return;
-    if (!accepted ||
-        profile != _chat.profile ||
-        target != null && target != _chat.selectedThread ||
-        _composerController.text.trim() != typed ||
-        _attachments.length != files.length ||
-        !files.every(_attachments.contains)) {
-      return;
+    if (!mounted || !accepted) return false;
+    if (profile == _chat.profile &&
+        (target == null || target == _chat.selectedThread) &&
+        _composerController.text.trim() == typed &&
+        _attachments.length == files.length &&
+        files.every(_attachments.contains)) {
+      setState(() {
+        _composerController.clear();
+        _attachments.clear();
+      });
     }
-    setState(() {
-      _composerController.clear();
-      _attachments.clear();
-    });
+    return true;
   }
+
+  Future<bool> _sendPartChoice(String label) =>
+      _send(label, includeAttachments: false);
 
   @override
   void dispose() {
@@ -415,6 +422,7 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
         },
         onRemoveAttachment: (file) => setState(() => _attachments.remove(file)),
         onSend: _send,
+        onPartChoose: _queueSending ? null : _sendPartChoice,
         commandRunning: _queueSending,
         latestReply: _latestReply,
         needsYou: _needsYou,

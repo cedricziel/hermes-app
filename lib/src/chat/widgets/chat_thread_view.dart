@@ -31,6 +31,7 @@ import 'chat_composer_builder.dart';
 import 'chat_earlier_messages_failed_row.dart';
 import 'chat_history_state.dart';
 import 'message_actions.dart' show TurnActionStatus;
+import '../parts/chat_data_part.dart' show ChatPartSend;
 import '../parts/chat_part_receipts.dart';
 import '../tool_value_budget.dart';
 import 'link_tool_bodies.dart' show launchPage;
@@ -261,7 +262,7 @@ class ChatThreadView extends StatelessWidget {
 
   /// Sends a choice of a structured result through the chat's normal send
   /// path; null leaves the choices read-only.
-  final ValueChanged<String>? onPartChoose;
+  final ChatPartSend? onPartChoose;
 
   /// Opens a safe web address a structured result named. Null falls back to
   /// the system browser.

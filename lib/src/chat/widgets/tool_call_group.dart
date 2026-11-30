@@ -9,6 +9,7 @@ import '../../theme/platform_chrome.dart';
 import '../../widgets/disclosure_toggled.dart';
 import '../chat_models.dart';
 import '../parts/chat_part_receipts.dart';
+import '../parts/chat_data_part.dart' show ChatPartSend;
 import '../parts/widgets/chat_data_part_slot.dart';
 import '../tool_call_presentation.dart';
 import '../tool_progress.dart';
@@ -78,7 +79,7 @@ class ToolCallGroup extends StatefulWidget {
   final ToolProgressStore? toolProgress;
 
   /// Sends a chosen option as a normal message; null disables the choices.
-  final ValueChanged<String>? onPartChoose;
+  final ChatPartSend? onPartChoose;
 
   /// Opens a safe web address from a part; null leaves links inert.
   final ValueChanged<Uri>? onOpenLink;

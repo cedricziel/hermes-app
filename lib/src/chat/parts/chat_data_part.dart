@@ -1,4 +1,9 @@
+import 'dart:math' as math;
+
 import '../page_link.dart';
+
+/// Sends a chosen option's label as a prompt; true once the chat accepted it.
+typedef ChatPartSend = Future<bool> Function(String label);
 
 /// The most characters any one string of a structured result may hold.
 const int kChatDataPartMaxStringLength = 2000;
@@ -142,7 +147,13 @@ class ChatTablePart extends ChatDataPart {
   @override
   String get type => 'table';
 
-  bool get isEmpty => columns.isEmpty && rows.isEmpty;
+  /// The width the table needs, from its header or its widest row.
+  int get width => math.max(
+    columns.length,
+    rows.fold(0, (widest, row) => math.max(widest, row.length)),
+  );
+
+  bool get isEmpty => width == 0;
 }
 
 /// A question with a bounded list of choices.
@@ -298,7 +309,12 @@ ChatProgressPart _progress(Map<String, Object?> map) {
   final rawPercent = map['percent'];
   num? percent;
   if (rawPercent != null) {
-    if (rawPercent is! num || rawPercent < 0 || rawPercent > 100) _bad();
+    if (rawPercent is! num ||
+        rawPercent.isNaN ||
+        rawPercent < 0 ||
+        rawPercent > 100) {
+      _bad();
+    }
     percent = rawPercent;
   }
   final steps = map['steps'];

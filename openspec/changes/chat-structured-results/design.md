@@ -5,9 +5,9 @@
 See `proposal.md` for the why and `specs/chat-structured-results/spec.md` for the contract. Today a
 tool call is one `ToolCall` in a `kKindToolGroup` custom message; the opened card's body comes from
 `ToolBodyRegistry.standardToolBodyEntries`, whose last entry is `RowsToolBody` (flat rows) and whose
-fallback is the generic input/result sections. `ChatThreadView` already has the chat's
-`onSend` callback (the composer's own path) and the tool group already accepts per-call widgets
-through its `preview` slot pattern.
+fallback is the generic input/result sections. `ChatThreadView` owns the chat's `onSend` callback
+(the composer's own path), and `ToolCallGroup` builds each call's card in `_make`, which is where a
+part joins the run.
 
 ## Goals / Non-Goals
 
@@ -18,7 +18,7 @@ through its `preview` slot pattern.
   fallback is a real state.
 - A part drawn under the call in the assistant transcript, replacing the rows body, with no raw
   `ui` JSON repeated.
-- Choice parts that send through `onSend` and then become a receipt.
+- Choice parts that send through the chat's own send path and become a receipt once it accepts.
 
 **Non-Goals:**
 
@@ -34,9 +34,10 @@ through its `preview` slot pattern.
   (`Map<String, Object?>`, `List`, `String`, `num`), never Dart objects from a widget. Alternative:
   lenient coercion (trimming, truncating, dropping bad rows) — rejected because the spec says a
   broken payload falls back, and silent repair hides a producer's bug.
-- **Caps as constants next to the parser** (`kChatDataPartFactsLimit`, etc.) so a test names the
-  exact boundary. The 2,000-character cap is measured in runes (`characters` is not needed; a strict
-  code-unit count is enough and deterministic).
+- **Caps as constants next to the parser** (`kChatDataPartMaxStringLength`,
+  `kChatDataPartMaxFacts`, `kChatDataPartMaxColumns`, `kChatDataPartMaxRows`,
+  `kChatDataPartMaxOptions`, `kChatDataPartMaxSteps`) so a test names the exact boundary. The
+  2,000-character cap is measured in runes; a percent must be finite.
 - **Link safety via `PageLink`** (`lib/src/chat/page_link.dart`), already used by tool link bodies:
   `PageLink.parse(url).opens` decides whether a part's link is a control, and `copyText`/`host`
   supply the shown text. No new URL rules and no `Image.network`/`NetworkImage` (an existing guard
@@ -44,39 +45,43 @@ through its `preview` slot pattern.
 - **Registry in `lib/src/chat/parts/chat_part_registry.dart`.** `ChatPartEntry(type, builder)` in
   order; `ChatPartRegistry.build(part)` tries entries whose type matches, catches a throw, then
   tries a final `fallback` entry. The standard registry maps each type to a widget and uses
-  `ChatDataPartEmpty` as fallback, e.g. for a `card` with nothing to show. The registry returns a
-  `Widget?`; `null` from every entry is the caller's cue to use the generic card. This mirrors
-  `ToolBodyRegistry` so the two read alike, but is independent: it keys on the part type, not the
-  tool name.
-- **Ingress in the tool-call run.** `ToolCallGroup` gains an optional `partFor` builder and an
-  optional `onPartChoose`/`receipts`. For each card it places the built part in a column directly
-  under `ToolCallCard`, outside the disclosure, so it is visible without opening the card. To stop
+  `ChatDataPartEmptyView` as fallback, e.g. for a `card` with nothing to show or a table with no
+  cell. It returns a `ChatPartRender` (`view`, `fallback`); a null `view` means nothing could be
+  drawn and the generic card stays. This mirrors `ToolBodyRegistry` so the two read alike, but is
+  independent: it keys on the part type, not the tool name.
+- **Ingress in the tool-call run.** `ToolCallGroup` gains `onPartChoose`, `onOpenLink` and
+  `partReceipts` and places a `ChatDataPartSlot` in a column directly under `ToolCallCard`, outside
+  the disclosure, so the part is visible without opening the card. To stop
   the raw JSON reappearing, `standardToolBodyEntries` gains an early entry whose predicate is a
   valid part and whose builder returns an empty body, so the card's details skip
   `RowsToolBody`/generic result while `Raw arguments` stays. Alternative: put the part only inside
   the opened details — rejected because a choice or progress part would be hidden until the reader
   opens a technical card.
-- **Resolution result, not a bare part.** `ChatDataPartIngress.read(ToolCall)` returns
-  `({ChatDataPart? part, String type, ChatDataPartOutcome outcome})`. It returns `part: null` for a
-  missing `ui` (no event), for an error/cancelled call, and for any parse failure (`invalid`,
+- **Resolution result, not a bare part.** `resolveChatDataPart(ToolCall)` returns a
+  `ChatDataPartResolution` (`part`, `type`, `outcome`). It returns `part: null` for a missing `ui`
+  (no event), for an error/cancelled/running call, and for any parse failure (`invalid`,
   `type: unknown` when the type is not one of the six). The widget layer records the breadcrumb.
-- **Telemetry once per call.** A small stateful `ChatDataPartSlot` resolves once per call identity
-  (keyed by `call.id` or a name+status fallback in memory), records `chat.part.rendered` and
-  rebuilds when the call object changes. The crumb carries `type` and `outcome` only. `Breadcrumbs`
-  is read through a `Provider` with the existing `Breadcrumbs.none` fallback, so the catalog and
-  tests need no telemetry.
+- **Telemetry once per call.** A small stateful `ChatDataPartSlot` resolves once per call object
+  identity, the read receipt and the send/open callbacks; it records `chat.part.rendered` when the
+  outcome changes and re-resolves when the parent hands it another call or another callback (so a
+  slot rebuilt without a send path cannot keep the old one). The crumb carries `type` and `outcome`
+  only. `Breadcrumbs` is read through a `Provider` with the existing `Breadcrumbs.none` fallback, so
+  the catalog and tests need no telemetry.
 - **Receipts are plain memory.** `ChatPartReceipts` is a tiny plain store (a `Map<String, String>`
-  of call key to chosen label) plus a `ValueNotifier`-free `Listenable`; `ChatScreen` owns one and
-  passes it through `ChatThreadView`. The options widget shows `receipts.choiceFor(key)`; a tap
-  first records the label, then calls `onSend(label)` exactly once. No store is needed where no
-  send is possible (catalog, conversation windows, the quick panel), so those read as read-only with
-  the localized reason. Alternative: persist the receipt in the tool result (impossible) or in
-  preferences (out of scope; the part is not content that outlives the reply).
+  of call key to chosen label); `ChatScreen` owns one, calls `follow(profile:, chatId:)` on every
+  build (a list re-read with the same id keeps it) and passes it through `ChatThreadView`. A tap
+  awaits the send and records the label only when the chat accepted it; while it waits the choices
+  are disabled. The main screen, conversation windows and the quick panel pass their own send path
+  when their composer can send, so their choices work; the catalog, a chat whose composer is off
+  and App Lock show the localized reason instead. Alternative: persist the receipt in the tool
+  result (impossible) or in preferences (out of scope; the part is not content that outlives the
+  reply).
 - **Widgets are plain models + callbacks**, one file per type under
   `lib/src/chat/parts/widgets/`, built in `widgetbook/chat_data_part_use_cases.dart` first. They use
   the app's theme text roles, `HermesColors`, spacing scale and radius tokens, and no literal
-  English. A table scrolls horizontally inside a bounded box; a long cell cuts with an ellipsis and
-  stays readable in the semantics label. Progress uses a themed bar (no plain
+  English. A table scrolls horizontally with fixed-width columns, draws its first 50 rows and adds
+  the rest on request, and cuts a cell to 120 characters, so untrusted text cannot stall layout;
+  the semantics label keeps the total. Progress uses a themed bar (no plain
   `CircularProgressIndicator`).
 
 ## Risks / Trade-offs

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../telemetry/breadcrumbs.dart';
 import '../../chat_models.dart';
+import '../chat_data_part.dart';
 import '../chat_data_part_ingress.dart';
 import '../chat_part_receipts.dart';
 import '../chat_part_registry.dart';
@@ -26,7 +27,7 @@ class ChatDataPartSlot extends StatefulWidget {
   final ToolCall call;
 
   /// Sends a chosen option as a normal message; null disables the choices.
-  final ValueChanged<String>? onChoose;
+  final ChatPartSend? onChoose;
 
   /// Opens a safe web address from a part; null leaves links inert.
   final ValueChanged<Uri>? onOpenLink;
@@ -47,6 +48,8 @@ class _ChatDataPartSlotState extends State<ChatDataPartSlot> {
   ChatDataPartOutcome? _outcome;
   Object? _resolvedCall;
   String? _resolvedReceipt;
+  ChatPartSend? _resolvedChoose;
+  ValueChanged<Uri>? _resolvedOpen;
   ChatDataPartOutcome? _recordedOutcome;
   var _resolved = false;
 
@@ -67,12 +70,16 @@ class _ChatDataPartSlotState extends State<ChatDataPartSlot> {
     final receipt = widget.receipts?.choiceFor(widget.receiptKey);
     if (_resolved &&
         identical(_resolvedCall, call) &&
-        _resolvedReceipt == receipt) {
+        _resolvedReceipt == receipt &&
+        _resolvedChoose == widget.onChoose &&
+        _resolvedOpen == widget.onOpenLink) {
       return;
     }
     _resolved = true;
     _resolvedCall = call;
     _resolvedReceipt = receipt;
+    _resolvedChoose = widget.onChoose;
+    _resolvedOpen = widget.onOpenLink;
     final resolution = resolveChatDataPart(call);
     _resolution = resolution;
     final part = resolution.part;

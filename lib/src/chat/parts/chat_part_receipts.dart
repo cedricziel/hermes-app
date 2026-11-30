@@ -5,6 +5,9 @@
 /// message scope and the call key, never shown or logged.
 class ChatPartReceipts {
   final _chosen = <String, String>{};
+  String? _profile;
+  String? _chatId;
+  var _following = false;
 
   String? choiceFor(String key) => _chosen[key];
 
@@ -13,4 +16,14 @@ class ChatPartReceipts {
   void clear() => _chosen.clear();
 
   bool get isEmpty => _chosen.isEmpty;
+
+  /// Says which chat the receipts belong to, and forgets them when it is
+  /// another profile or another chat id. A list re-read that rebuilds the
+  /// thread object with the same id keeps them, as the tool-call store does.
+  void follow({required String? profile, required String? chatId}) {
+    if (_following && (profile != _profile || chatId != _chatId)) clear();
+    _following = true;
+    _profile = profile;
+    _chatId = chatId;
+  }
 }
