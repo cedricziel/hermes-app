@@ -8,8 +8,9 @@ extension _Requests on HermesGatewayTransport {
     List<_Incoming> out,
     List<Object?> rows,
     String sid,
-    Set<String> shown,
-  ) {
+    Set<String> shown, {
+    GatewayRpcClient? client,
+  }) {
     for (final row in rows) {
       if (row is! List) continue;
       for (final item in row) {
@@ -18,18 +19,19 @@ extension _Requests on HermesGatewayTransport {
         final method = item['method'];
         if (id is! String || method is! String) continue;
         final params = item['params'];
-        _addRequest(
-          out,
-          GatewayServerRequest(
-            id: id,
-            method: method,
-            sessionId: sid,
-            params: params is Map
-                ? {for (final e in params.entries) e.key.toString(): e.value}
-                : const {},
-          ),
-          shown,
+        final request = GatewayServerRequest(
+          id: id,
+          method: method,
+          sessionId: sid,
+          params: params is Map
+              ? {for (final e in params.entries) e.key.toString(): e.value}
+              : const {},
         );
+        if (desktopBridgeMethods.contains(method)) {
+          if (client != null) _dispatchBridge(client, request);
+          continue;
+        }
+        _addRequest(out, request, shown);
       }
     }
   }

@@ -705,7 +705,9 @@ enum WindowBelowBridge {
         result(read())
       case "visible":
         let window = MainFlutterWindow.shared
-        result(window?.isVisible == true && window?.isMiniaturized == false)
+        result(
+          window?.isVisible == true && window?.isMiniaturized == false
+            && window?.isOnActiveSpace == true)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -715,7 +717,7 @@ enum WindowBelowBridge {
   private static func read() -> [String: Any] {
     let platform = "macos"
     guard let mainWindow = MainFlutterWindow.shared,
-      mainWindow.isVisible, !mainWindow.isMiniaturized
+      mainWindow.isVisible, !mainWindow.isMiniaturized, mainWindow.isOnActiveSpace
     else {
       return ["platform": platform, "error": "The Hermes main window is not on screen."]
     }

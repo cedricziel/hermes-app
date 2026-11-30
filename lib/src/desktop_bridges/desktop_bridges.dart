@@ -126,7 +126,14 @@ class DesktopBridges {
         kDesktopBridgeNotShownMessage,
       );
     }
-    return {'value': jsonEncode(windowReadAnswer(enumeration))};
+    final answer = windowReadAnswer(enumeration);
+    if (answer['error'] == kMainWindowNotOnScreen) {
+      throw const GatewayRpcException(
+        kDesktopBridgeNotShownCode,
+        kDesktopBridgeNotShownMessage,
+      );
+    }
+    return {'value': jsonEncode(answer)};
   }
 
   Future<(Map<String, Object?>, String)> _theme(

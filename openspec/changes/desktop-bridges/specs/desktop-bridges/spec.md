@@ -51,7 +51,7 @@ The system SHALL answer a `window.read` request for the chat it is showing with 
 
 ### Requirement: The main window is the reference
 
-The system SHALL identify the app's main window by its OS window id and use its bounds as the reference. A conversation window or another window of the same process SHALL NOT stand in for it. Every bridge SHALL decline while the main window is not visible. When the main window is hidden, minimized or missing from the on-screen list, `window.read` SHALL answer `{error, platform}` rather than another window's geometry.
+The system SHALL identify the app's main window by its OS window id and use its bounds as the reference. A conversation window or another window of the same process SHALL NOT stand in for it. Every bridge SHALL decline while the main window is not visible. When the main window is hidden, minimized, on another Space or missing from the on-screen list, `window.read` SHALL decline with `4404`; `{error, platform}` is reserved for enumeration failure on a visible host.
 
 #### Scenario: A conversation window sits above the main window
 
@@ -61,7 +61,7 @@ The system SHALL identify the app's main window by its OS window id and use its 
 #### Scenario: The main window is hidden
 
 - **WHEN** the main window is minimized or hidden
-- **THEN** the answer is `{error, platform}` and no other window's geometry is sent
+- **THEN** the answer is the `4404` decline and no other window's geometry is sent
 
 ### Requirement: Window enumeration failure
 
@@ -76,6 +76,15 @@ The system SHALL answer `{error, platform}` when it cannot enumerate windows, an
 
 - **WHEN** the bridge is asked on Windows or Linux
 - **THEN** the answer is `{error, platform}` describing that this build cannot enumerate windows
+
+### Requirement: Resuming a foreign session
+
+When this app resumes a chat another client created, it SHALL leave that chat's stored source as it is and send this app's platform source on the resume, so the live runtime uses the surface that is rendering it. The app SHALL NOT rewrite the stored source.
+
+#### Scenario: A phone chat resumed on a Mac
+
+- **WHEN** a chat created on a phone is opened on macOS
+- **THEN** the stored source stays the phone's, and the resumed runtime uses `desktop`
 
 ### Requirement: Bridge scope and declines
 
@@ -128,7 +137,7 @@ Window metadata, app names and titles SHALL be sent only in the bridge response 
 #### Scenario: Bridge answered
 
 - **WHEN** a window answer is sent
-- **THEN** the span holds `bridge`, `outcome`, `platform` and the server attributes, and the log event and breadcrumb hold only `bridge` and `outcome`; none holds an app name, title, bounds or id
+- **THEN** the span holds `bridge`, `outcome`, `platform` and the server attributes, and the log event and breadcrumb hold `bridge`, `outcome` and the connection's existing `hermes.*` server attributes; none holds an app name, title, bounds or id
 
 ### Requirement: Desktop bridge backend contract
 

@@ -133,6 +133,10 @@ class WindowsUnavailable extends WindowEnumeration {
   return (below, frontmost);
 }
 
+/// The answer when the main window is not on screen: a decline, so another
+/// attached desktop can answer, not a result error.
+const kMainWindowNotOnScreen = 'The Hermes main window is not on screen.';
+
 /// The JSON the `window.read` bridge answers with.
 Map<String, Object?> windowReadAnswer(WindowEnumeration enumeration) {
   switch (enumeration) {
@@ -148,10 +152,7 @@ Map<String, Object?> windowReadAnswer(WindowEnumeration enumeration) {
       final own = windows.where((window) => window.id == selfWindowId);
       final main = own.isEmpty ? null : own.first;
       if (main == null) {
-        return {
-          'error': 'The Hermes main window is not on screen.',
-          'platform': platform,
-        };
+        return {'error': kMainWindowNotOnScreen, 'platform': platform};
       }
       final (below, frontmost) = pickWindowBelow(
         windows: windows,
@@ -184,9 +185,9 @@ class WindowBelowChannel {
     try {
       return await _channel.invokeMethod<bool>('visible') ?? true;
     } on MissingPluginException {
-      return true;
+      return defaultTargetPlatform != TargetPlatform.macOS;
     } on PlatformException {
-      return true;
+      return defaultTargetPlatform != TargetPlatform.macOS;
     }
   }
 

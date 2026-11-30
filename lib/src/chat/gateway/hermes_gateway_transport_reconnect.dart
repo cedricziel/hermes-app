@@ -387,7 +387,7 @@ extension _Reconnect on HermesGatewayTransport {
         final errored = ended.any((incoming) => incoming.$1 is ReplyErrored);
         // After the events: a request binds to the tool call it was raised
         // in, which the replay has to have started first.
-        _openRequests(ended, openRows, runtimeId, shown);
+        _openRequests(ended, openRows, runtimeId, shown, client: client);
         if (onScreen) {
           ended.add((const ThreadNeedsRefetch(), false));
           outcome = 'rest_refetch';
@@ -458,7 +458,7 @@ extension _Reconnect on HermesGatewayTransport {
       injected.addAll(
         _inArrivalOrder(events, frames, runtimeId, shown, client),
       );
-      _openRequests(injected, openRows, runtimeId, shown);
+      _openRequests(injected, openRows, runtimeId, shown, client: client);
     } else {
       // The replay cannot be trusted, so the snapshot replaces the text. Its
       // leading deltas that it already holds are not shown again. With no
@@ -485,7 +485,7 @@ extension _Reconnect on HermesGatewayTransport {
       injected.addAll(
         _parked(after, runtimeId, shown, epoch: epoch, client: client),
       );
-      _openRequests(injected, openRows, runtimeId, shown);
+      _openRequests(injected, openRows, runtimeId, shown, client: client);
     }
     return _Resumed(
       runtimeId: runtimeId,

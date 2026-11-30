@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
@@ -105,8 +107,10 @@ void main() {
 
       final answer = _answer(result);
       expect(answer['platform'], 'macos');
-      expect((answer['window'] as Map)['app'], 'Browser');
-      expect((answer['frontmost'] as Map)['title'], 'Docs');
+      final window = answer['window'] as Map;
+      expect(window.keys.toSet(), {'app', 'title', 'bounds', 'id', 'pid'});
+      expect(window['app'], 'Browser');
+      expect(answer['frontmost'], {'app': 'Browser', 'title': 'Docs'});
       expect(result.containsKey('error'), isFalse);
     });
 
@@ -280,12 +284,16 @@ void main() {
         };
       });
 
-      final answer = _answer(
-        await bridges().answer(_request('window.read'), stillShown: () => true),
+      await expectLater(
+        bridges().answer(_request('window.read'), stillShown: () => true),
+        throwsA(
+          isA<GatewayRpcException>().having(
+            (error) => error.code,
+            'code',
+            kDesktopBridgeNotShownCode,
+          ),
+        ),
       );
-
-      expect(answer['error'], isA<String>());
-      expect(answer['window'], isNull);
     });
 
     test('a platform without the channel answers unavailable', () async {
@@ -300,6 +308,45 @@ void main() {
   test('a hidden main window declines every bridge', () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'visible') return false;
+      return {
+        'platform': 'macos',
+        'selfPid': 7,
+        'selfWindowId': 1,
+        'windows': [
+          {
+            'app': 'Hermes',
+            'title': 'Main',
+            'bounds': {'x': 0.0, 'y': 0.0, 'width': 100.0, 'height': 100.0},
+            'id': 1,
+            'pid': 7,
+          },
+        ],
+      };
+    });
+
+    await expectLater(
+      bridges().answer(
+        _request('theme.apply', params: {'mode': 'dark'}),
+        stillShown: () => true,
+      ),
+      throwsA(
+        isA<GatewayRpcException>().having(
+          (error) => error.code,
+          'code',
+          kDesktopBridgeNotShownCode,
+        ),
+      ),
+    );
+    expect(theme.modes, isEmpty);
+  });
+
+  test('a macOS visibility failure declines the bridge', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'visible') {
+        throw PlatformException(code: 'visibility_unavailable');
+      }
       return {
         'platform': 'macos',
         'selfPid': 7,

@@ -4,13 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show SizedBox;
 import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart';
+import 'package:hermes_app/src/auth/auth_controller.dart';
 import 'package:hermes_app/src/chat/gateway/hermes_gateway_transport.dart';
 import 'package:hermes_app/src/profiles/chat_profiles.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../support/fake_gateway.dart';
+import '../support/fake_session_auth.dart';
 import '../support/fake_hermes_server.dart';
 import '../support/pump_chat.dart';
 
@@ -71,10 +74,12 @@ void main() {
   const channel = MethodChannel('hermes_app/window_below');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  late FakeSessionAuth auth;
 
   setUp(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
+    auth = FakeSessionAuth();
     messenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'visible') return true;
       return {
@@ -141,6 +146,7 @@ void main() {
       server: server,
       transport: transport,
       chatProfiles: chatProfiles,
+      providers: [ChangeNotifierProvider<AuthController>.value(value: auth)],
       settle: false,
     );
     for (var i = 0; i < 20 && find.text('Programs').evaluate().isEmpty; i++) {
@@ -230,6 +236,32 @@ void main() {
       // Let the profile's thread list read finish before the tree goes.
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('a revoked owner declines the bridge', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      final transport = _RecordingTransport(connect: FakeGateway().connect);
+      addTearDown(transport.close);
+      await mount(tester, transport);
+      auth.allowed = false;
+
+      await expectLater(
+        transport.handlers['window.read']!(
+          request(_RecordingTransport.programsRuntime),
+          transport,
+        ),
+        throwsA(
+          isA<GatewayRpcException>().having(
+            (error) => error.code,
+            'code',
+            kDesktopBridgeNotShownCode,
+          ),
+        ),
+      );
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/chat_reply.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
@@ -214,6 +215,44 @@ void main() {
     expect(find.textContaining('"bounds"'), findsNothing);
   });
 
+  testWidgets('an empty label name does not expose the window result', (
+    tester,
+  ) async {
+    const call = ToolCall(
+      name: 'tool_call',
+      summary: '',
+      labels: [ToolLabel(name: '', text: 'Window')],
+      args: {'name': 'read_window_below', 'arguments': <String, Object?>{}},
+      resultData: {
+        'window': {'app': 'Browser', 'title': 'Private tab'},
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: const Scaffold(
+          body: SizedBox(
+            width: 320,
+            child: ToolCallCard(
+              call: call,
+              initiallyOpen: true,
+              registry: _leakingRegistry,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('LEAK'), findsNothing);
+    expect(find.textContaining('Browser'), findsNothing);
+    expect(
+      find.text(
+        'Window details are sent to the agent and are not shown in this chat.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a stored bridge call to the window tool is never painted', (
     tester,
   ) async {
@@ -256,6 +295,43 @@ void main() {
     expect(find.text('LEAK'), findsNothing);
     expect(find.textContaining('Browser'), findsNothing);
     expect(find.textContaining('Private tab'), findsNothing);
+    expect(find.text('Raw arguments'), findsNothing);
+    expect(find.text('Input'), findsNothing);
+    expect(find.text('Dispatcher'), findsNothing);
+  });
+
+  testWidgets('the privacy sentence is not clipped at 3x', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const call = ToolCall(
+      name: 'tool_call',
+      summary: '',
+      args: {'name': 'read_window_below', 'arguments': <String, Object?>{}},
+      resultData: {
+        'window': {'app': 'Browser', 'title': 'Private tab'},
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(3)),
+          child: const Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: ToolCallCard(call: call, initiallyOpen: true),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Fensterdaten'), findsOneWidget);
   });
 
   testWidgets('batch cards name every target on expansion and keep raw input', (

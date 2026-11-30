@@ -6,7 +6,6 @@ import '../../theme/app_icons.dart';
 import '../../bot_mode/widgets/bot_handoff_body.dart';
 import '../../theme/hermes_theme.dart';
 import '../chat_models.dart';
-import '../tool_call_presentation.dart';
 import '../tool_result.dart';
 import '../web_search_result.dart';
 import 'code_tool_bodies.dart';
@@ -40,10 +39,17 @@ const standardToolBodyEntries = <ToolBodyEntry>[
 /// its result is the window metadata. Both shapes must hide it. The card picks
 /// this body before the registry, so a deferred call never falls into the rows
 /// table with the metadata.
-bool isWindowBridge(ToolCall call) =>
-    call.name == 'read_window_below' ||
-    (call.isToolBridge &&
-        call.displayTools.any((tool) => tool.name == 'read_window_below'));
+bool isWindowBridge(ToolCall call) {
+  if (call.name == 'read_window_below') return true;
+  final args = call.args;
+  if (args == null) return false;
+  if (args['name'] == 'read_window_below') return true;
+  final calls = args['calls'];
+  return calls is List &&
+      calls.any(
+        (entry) => entry is Map && entry['name'] == 'read_window_below',
+      );
+}
 
 Widget? _diffBody(ToolCall call) {
   // Live calls carry Hermes' rendered diff; a patch read from history has
@@ -72,12 +78,19 @@ const _mono = TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.4);
 /// The body's frame: a rule above, the card's inner padding, and a height
 /// cap past which it scrolls.
 class ToolBodyFrame extends StatelessWidget {
-  const ToolBodyFrame({super.key, this.label, required this.child});
+  const ToolBodyFrame({
+    super.key,
+    this.label,
+    required this.child,
+    this.maxHeight = 220,
+  });
 
   final String? label;
   final Widget child;
 
-  static const double maxHeight = 220;
+  /// Null lets the body take its natural height, for a short notice that must
+  /// not clip at large text sizes.
+  final double? maxHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -102,10 +115,13 @@ class ToolBodyFrame extends StatelessWidget {
             ),
             const SizedBox(height: 4),
           ],
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: maxHeight),
-            child: SingleChildScrollView(child: child),
-          ),
+          if (maxHeight == null)
+            child
+          else
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxHeight!),
+              child: SingleChildScrollView(child: child),
+            ),
         ],
       ),
     );

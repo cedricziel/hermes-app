@@ -1467,6 +1467,61 @@ void main() {
       answer,
     );
 
+    test(
+      'a pending bridge in the resume snapshot is dispatched once',
+      () async {
+        var calls = 0;
+        final scoped = HermesGatewayTransport(
+          connect: gateway.connect,
+          sleep: (_) async {},
+        );
+        addTearDown(scoped.close);
+        scoped.registerServerRequestHandler('theme.pick', (
+          request,
+          connection,
+        ) async {
+          calls++;
+          return const {'cancelled': true};
+        });
+        gateway.turn = (g, sid) {
+          g.event('message.start', sid);
+        };
+        final done = scoped
+            .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+            .toList();
+        await pumpEventQueue();
+
+        gateway.resumeResult = {
+          'session_id': 'rt-1',
+          'running': true,
+          'open_requests': [
+            {
+              'id': 'srq-p',
+              'method': 'theme.pick',
+              'params': {'session_id': 'rt-1', 'picker': 'mode'},
+            },
+          ],
+        };
+        gateway.openRequests = [
+          {
+            'id': 'srq-p',
+            'method': 'theme.pick',
+            'params': {'session_id': 'rt-1', 'picker': 'mode'},
+          },
+        ];
+        gateway.drop();
+        await pumpEventQueue();
+
+        expect(calls, 1);
+
+        gateway.event('message.complete', 'rt-1', {
+          'text': 'ok',
+          'status': 'complete',
+        });
+        await done;
+      },
+    );
+
     test('a registered window bridge answers for its session', () async {
       transport.registerServerRequestHandler(
         'window.read',

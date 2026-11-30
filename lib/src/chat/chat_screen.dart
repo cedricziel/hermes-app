@@ -1055,7 +1055,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       covered: _appLock?.covered ?? false,
       authorized:
           auth == null ||
-          (auth.ownerGeneration == _bridgeOwner &&
+          (auth.protectedRequestsAllowed &&
+              auth.ownerGeneration == _bridgeOwner &&
               auth.sessionExpiryGeneration == expiry),
     );
   }

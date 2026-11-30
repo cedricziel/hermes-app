@@ -260,11 +260,35 @@ class HermesGatewayTransport
 
   final _requestHandlers = <String, ServerRequestHandler>{};
 
+  /// Bridge request ids already dispatched, across live delivery and the
+  /// reconnect snapshots, so one pending bridge is answered once.
+  final _bridgeRequests = <String>{};
+
   /// The runtime session a thread's turn runs in, when this connection holds
   /// one: a reply in flight, or an owned session. Null otherwise.
   String? runtimeSessionOf(String threadId, {String? profile}) {
     final owner = (profile, threadId);
     return _runtimeOf[owner] ?? _ownedBindings[owner]?.runtimeId;
+  }
+
+  /// Dispatches one window-owned bridge to its handler, once per id. A
+  /// pending bridge replayed by a resume or an event snapshot takes this path
+  /// too, so a reconnect does not lose it.
+  void _dispatchBridge(GatewayRpcClient client, GatewayServerRequest request) {
+    if (!_bridgeRequests.add(request.id)) return;
+    if (_bridgeRequests.length > 256) {
+      _bridgeRequests.remove(_bridgeRequests.first);
+    }
+    final handler = _requestHandlers[request.method];
+    if (handler == null) {
+      client.respondError(
+        request.id,
+        kDesktopBridgeNotShownCode,
+        kDesktopBridgeNotShownMessage,
+      );
+      return;
+    }
+    unawaited(_answerWithHandler(client, request, handler));
   }
 
   /// Has [handler] answer the server requests of [method], which must be one

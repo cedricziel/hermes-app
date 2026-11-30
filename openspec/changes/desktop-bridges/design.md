@@ -91,5 +91,5 @@ The pinned gateway (`openrpc/HERMES_REF`, `a428f534`) declares window-owned brid
 ## Observability
 
 - Span `desktop.bridge` in the handler, attributes `bridge` (the emitted slug: `window.read`, `theme`, `terminal.read`, `preview`, `tour` or `other`), `outcome` (`answered`, `declined`, `unsupported`, `failed`), `platform` (a bounded `macos`, `windows`, `linux`, `ios`, `android` or `other`, from `defaultTargetPlatform`) and the connection's server attributes. It fits because the answer crosses a socket and, for windows, a native call.
-- Log event `desktop.bridge` with `bridge` and `outcome`, for counting which bridges the agent actually uses.
+- Log event `desktop.bridge` with `bridge`, `outcome` and the connection's existing `hermes.*` server attributes (the same as every event on that connection), for counting which bridges the agent actually uses; no window data.
 - Breadcrumb: the app adds none of its own; the connection's `AppEventLogger` is the breadcrumb trail, so the same `desktop.bridge` event lands there with only `bridge` and `outcome`. The user does not take a step here; the agent does. No names, titles, bounds, ids, pids or chat ids in any signal.
