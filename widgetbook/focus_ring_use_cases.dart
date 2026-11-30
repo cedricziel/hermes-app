@@ -539,7 +539,7 @@ List<WidgetbookUseCase> _ownShapeUseCases() => [
   ),
   ...onEachPlatform(
     'Check for updates',
-    (_) => _buttonAt(0, SkillUpdatesSection(onPressed: () {})),
+    (_) => _buttonAt(0, SkillUpdatesSection(onCheck: () {})),
   ),
   WidgetbookUseCase(
     name: 'Hands-free strip End',

@@ -55,6 +55,12 @@ extension _AppShellNavigation on _AppShellState {
       _opened.add(destination);
       if (destination == _Destination.schedules) _ensureSchedules();
     });
+    // The Profiles page and the switcher share one list, read once when the
+    // shell was built; nothing tells it that a profile was made elsewhere.
+    final profiles = _chatProfiles;
+    if (destination == _Destination.profiles && profiles != null) {
+      unawaited(profiles.load());
+    }
     _syncSchedules();
   }
 

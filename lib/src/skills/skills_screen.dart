@@ -8,6 +8,10 @@ import 'package:provider/provider.dart';
 import '../../l10n/l10n.dart';
 import '../api/hermes_repositories.dart';
 import '../app_lock/app_lock_controller.dart';
+import '../auth/auth_controller.dart';
+import '../chat/gateway_connection_transport.dart';
+import '../chat/invalidation/change_invalidation_binding.dart';
+import '../chat/invalidation/change_signal.dart';
 import '../telemetry/breadcrumbs.dart';
 import '../telemetry/telemetry.dart';
 import '../widgets/app_inactive_watcher.dart';
@@ -54,12 +58,17 @@ class SkillsScreen extends StatefulWidget {
     this.chatProfile,
     this.curatorRepository,
     this.curatorConfig,
+    this.changeSource,
   });
 
   final HermesSkillsRepository? repository;
   final HermesSkillsHubRepository? hubRepository;
   final HermesProfilesRepository? profiles;
   final String? chatProfile;
+
+  /// The connection's raw frames; with an [AuthController] in scope the
+  /// screen refetches the catalog when `skills.changed` arrives.
+  final GatewayConnectionTransport? changeSource;
 
   /// The skill curator's routes, for a test; the connection's otherwise. With
   /// neither there is no curator section.
@@ -85,6 +94,7 @@ class _SkillsScreenState extends State<SkillsScreen>
   CuratorConfigReader? _curatorConfig;
   AppLockController? _lock;
   AppInactiveWatcher? _away;
+  ChangeInvalidationBinding? _changes;
 
   @override
   void initState() {
@@ -112,6 +122,50 @@ class _SkillsScreenState extends State<SkillsScreen>
       ..load()
       ..loadProfiles();
     _startCurator(widget.curatorRepository, widget.curatorConfig, repositories);
+    _startChanges();
+  }
+
+  /// `skills.changed` refetches the catalog through the same binding the
+  /// schedules and messaging pages use: one read, current profile only.
+  void _startChanges() {
+    final source = widget.changeSource;
+    final auth = _maybeRead<AuthController>();
+    if (source == null || auth == null) return;
+    final changes = _changes = ChangeInvalidationBinding(
+      source: source,
+      auth: auth,
+      resource: InvalidationResource.skills,
+      profile: () => _controller.profile,
+      events: _events(),
+    );
+    changes.controller
+        .register<({int generation, String profile, List<HermesSkill> skills})>(
+          InvalidationResource.skills,
+          readSnapshot: (scope) async {
+            final generation = _controller.beginInvalidatedRead();
+            final profile = scope.profile!;
+            final skills = await _controller.repository.list(profile: profile);
+            return (generation: generation, profile: profile, skills: skills);
+          },
+          snapshotIsCurrent: (snapshot) =>
+              mounted &&
+              snapshot.generation == _controller.generation &&
+              snapshot.profile == _controller.profile,
+          applySnapshot: (snapshot) => _controller.applyInvalidated(
+            snapshot.skills,
+            generation: snapshot.generation,
+            profile: snapshot.profile,
+          ),
+          onFailure: (_) {
+            if (mounted) _controller.invalidationFailed();
+          },
+        );
+    changes.controller.addListener(_invalidationsChanged);
+    changes.sync(active: true);
+  }
+
+  void _invalidationsChanged() {
+    if (mounted) setState(() {});
   }
 
   T? _maybeRead<T>() {
@@ -234,6 +288,8 @@ class _SkillsScreenState extends State<SkillsScreen>
     _controller.removeListener(_onSkillsChanged);
     _lock?.removeListener(_onLock);
     _away?.dispose();
+    _changes?.controller.removeListener(_invalidationsChanged);
+    _changes?.dispose();
     // Cancelling first closes an open question; then the controller goes.
     _curator?.cancelRun();
     _curator?.dispose();
@@ -270,11 +326,19 @@ class _SkillsScreenState extends State<SkillsScreen>
   }
 
   Future<void> _selectProfile(String name) async {
+    if (name == _controller.profile) return;
     final selected = _controller.selectProfile(name);
     // The old profile's result, polling and question go with the switch.
     if (_curatorRepository != null) _ensureCurator(name);
+    // The update rows belong to the old profile even when Discover was never
+    // opened; a check in flight must not land on the new one.
+    _hub?.clearStale();
     await selected;
     if (_hubLoaded) await _hub?.reset();
+  }
+
+  Future<void> _checkUpdates() async {
+    await _hub?.checkForUpdates();
   }
 
   Future<void> _update() async {
@@ -460,8 +524,16 @@ class _SkillsScreenState extends State<SkillsScreen>
       onToggle: _toggle,
       onClearFilters: _controller.clearFilters,
       onCheckForUpdates: hub != null && _controller.hasHubSkills
+          ? _checkUpdates
+          : null,
+      onUpdateHubSkills: hub != null && _controller.hasHubSkills
           ? _update
           : null,
+      hubUpdates: hub?.updates ?? const [],
+      checkingUpdates: hub?.checkingUpdates ?? false,
+      updatesFailed: hub?.updatesFailed ?? false,
+      updatesChecked: hub?.updatesChecked ?? false,
+      updatesSupported: hub?.updatesSupported ?? true,
       updating: hub?.busy ?? false,
       onWhatsTheDifference: () => showToolsDifferenceSheet(context),
       header: curator == null ? null : CuratorSectionHost(controller: curator),

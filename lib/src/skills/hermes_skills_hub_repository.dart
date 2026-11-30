@@ -3,9 +3,11 @@ import 'package:hermes_api/hermes_api.dart';
 
 import 'hermes_skills_repository.dart';
 import 'hub_scan.dart';
+import 'hub_update.dart';
 import '../telemetry/report_bug.dart';
 
 export 'hub_scan.dart';
+export 'hub_update.dart';
 
 class HubSkill {
   const HubSkill({
@@ -47,6 +49,7 @@ class HubSource {
   final String label;
 }
 
+/// A hub-installed skill whose recorded source has a newer version.
 class HubOverview {
   const HubOverview({
     this.featured = const [],
@@ -272,6 +275,29 @@ class HermesSkillsHubRepository {
       skillsUpdateRequest: SkillsUpdateRequest(profile: profile),
     ),
   );
+
+  /// Hub-installed skills with an upstream update. Slow: the server fetches
+  /// every recorded source, so it is an explicit user action.
+  Future<List<SkillHubUpdate>> updates({String? profile}) async {
+    final response = await _hub(
+      () => _api.listSkillHubUpdatesApiSkillsHubUpdatesGet(profile: profile),
+    );
+    return [
+      for (final row in _rows(response.data, 'updates'))
+        if (row['name'] case final String name when name.isNotEmpty)
+          SkillHubUpdate(
+            name: name,
+            identifier: switch (row['identifier']) {
+              final String value => value,
+              _ => '',
+            },
+            source: switch (row['source']) {
+              final String value => value,
+              _ => '',
+            },
+          ),
+    ];
+  }
 
   /// The state of a job the server started; null when the server does not
   /// know it (any more).

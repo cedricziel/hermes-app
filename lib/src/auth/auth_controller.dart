@@ -238,6 +238,20 @@ class AuthController extends ChangeNotifier {
   int get ownerGeneration => _ownerEpoch;
   int get sessionExpiryGeneration => _sessionExpiryGeneration;
   int _sessionExpiryGeneration = 0;
+
+  /// What work started now is made under, so a late answer can tell that the
+  /// session ended in between even when it recovered into the same owner:
+  /// protected requests close on an expiry and open again on the recovery,
+  /// and the owner generation alone does not change.
+  ({int owner, int expiry}) get sessionStamp =>
+      (owner: ownerGeneration, expiry: sessionExpiryGeneration);
+
+  /// Whether [stamp] is this session still: the same owner, no expiry since it
+  /// was taken, and protected requests allowed now.
+  bool holdsSession(({int owner, int expiry}) stamp) =>
+      ownerGeneration == stamp.owner &&
+      sessionExpiryGeneration == stamp.expiry &&
+      protectedRequestsAllowed;
   String? get errorMessage => _errorMessage;
 
   /// Why the last connect failed, when it failed reaching the server.

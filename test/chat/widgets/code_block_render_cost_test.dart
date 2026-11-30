@@ -44,8 +44,10 @@ Future<({int first, int rest})> _render(
           currentUserId: kUserAuthorId,
           resolveUser: (id) async => User(id: id),
           chatController: controller,
-          builders: buildChatBuilders(onPickPrompt: (_) {})
-              .copyWith(composerBuilder: (_) => const SizedBox.shrink()),
+          builders: buildChatBuilders(
+            onPickPrompt: (_) {},
+            showArtifacts: false,
+          ).copyWith(composerBuilder: (_) => const SizedBox.shrink()),
         ),
       ),
     ),

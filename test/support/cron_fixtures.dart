@@ -15,6 +15,8 @@ Map<String, Object?> cronJobRow({
   List<String> skills = const [],
   String? model,
   String? provider,
+  bool? catchUp,
+  int? graceMinutes,
   String profile = 'work',
 }) => {
   'id': id,
@@ -34,6 +36,8 @@ Map<String, Object?> cronJobRow({
   'skills': skills,
   'model': model,
   'provider': provider,
+  'catch_up': catchUp,
+  'grace_minutes': graceMinutes,
   'repeat': {'times': null, 'completed': 0},
   'profile': profile,
   'profile_name': profile,
@@ -45,6 +49,7 @@ Map<String, Object?> cronRunRow({
   required int startedAt,
   int? endedAt,
   bool active = false,
+  bool schedulerOwned = false,
   String profile = 'work',
 }) => {
   'id': id,
@@ -52,6 +57,7 @@ Map<String, Object?> cronRunRow({
   'started_at': startedAt,
   'ended_at': endedAt,
   'is_active': active,
+  'scheduler_owned': schedulerOwned,
   'profile': profile,
 };
 

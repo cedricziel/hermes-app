@@ -13,6 +13,12 @@ class CronException implements Exception {
 
   bool get isNotFound => status == 404;
 
+  /// The server answered 404 because this job does not exist, not because the
+  /// route does. Hermes answers "Job not found"; a missing route answers
+  /// FastAPI's "Not Found".
+  bool get isJobGone =>
+      isNotFound && message.trim().toLowerCase() == 'job not found';
+
   @override
   String toString() => message;
 }
@@ -169,6 +175,16 @@ class HermesCronRepository {
       profile: profile,
     ),
   );
+
+  /// Stops the job's live run, leaving its schedule as it is. A job with
+  /// nothing in flight answers with `cancelled: false`.
+  Future<RunCancel> cancelRun(String id, {String? profile}) => _guard(() async {
+    final response = await _api.cancelCronJobApiCronJobsJobIdCancelPost(
+      jobId: id,
+      profile: profile,
+    );
+    return RunCancel.fromJson(response.data);
+  });
 
   Future<void> delete(String id, {String? profile}) => _guard(
     () => _api.deleteCronJobApiCronJobsJobIdDelete(jobId: id, profile: profile),
