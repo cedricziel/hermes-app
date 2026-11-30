@@ -49,8 +49,8 @@ as a code block exactly as it does today.
 
 ### Requirement: The artifact card
 
-The card SHALL show a title, the kind (HTML, SVG or code), the language when it is not the kind,
-and its size in lines. The title SHALL come from the document's `<title>`, else its first `<h1>`,
+The card SHALL show a title, the kind (HTML, SVG or code), the language when it adds something the
+kind does not (`htm`, `xhtml` and `xml` add nothing), and its size in lines. The title SHALL come from the document's `<title>`, else its first `<h1>`,
 else a leading filename comment, else a fixed name for the kind. The card SHALL be one control with
 an accessible label, and Copy SHALL copy the fence's original text unchanged.
 
@@ -66,7 +66,7 @@ an accessible label, and Copy SHALL copy the fence's original text unchanged.
 
 #### Scenario: Copy keeps the original text
 
-- **WHEN** the user copies from the card or the viewer
+- **WHEN** the user copies from the viewer
 - **THEN** the text is the fence's original body, with no card chrome and no re-encoding
 
 ### Requirement: The viewer
@@ -94,9 +94,9 @@ SHALL start at that card's version. An artifact with no title SHALL stand alone.
 
 ### Requirement: Nothing is stored
 
-A viewer SHALL exist only while it is open. Closing it, or the chat, profile or server changing,
-SHALL discard it, and the temp file a Save wrote SHALL be deleted as soon as the save or share
-sheet returns. App Lock SHALL cover the viewer like other content. Artifact text, titles, sizes and
+A viewer SHALL exist only while it is open: closing it SHALL discard it, and when the connection
+ends the app's page closer removes it with every other pushed page. The temp file a Save wrote
+SHALL be deleted as soon as the save or share sheet returns. App Lock SHALL cover the viewer like other content. Artifact text, titles, sizes and
 paths SHALL NOT be written to a breadcrumb, log event, span, preference or any other record.
 
 #### Scenario: Closing discards the session

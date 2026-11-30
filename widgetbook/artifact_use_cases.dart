@@ -88,9 +88,14 @@ WidgetbookNode artifactNode() => WidgetbookFolder(
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (var i = 0; i < 3; i++)
-                  ArtifactCard(
-                    artifact: _artifact(),
-                    versions: [for (var j = 0; j < 3; j++) _artifact()],
+                  Builder(
+                    builder: (_) {
+                      final versions = _versions();
+                      return ArtifactCard(
+                        artifact: versions[i],
+                        versions: versions,
+                      );
+                    },
                   ),
               ],
             ),
@@ -131,6 +136,13 @@ WidgetbookNode artifactNode() => WidgetbookFolder(
     ),
   ],
 );
+
+List<Artifact> _versions() => [
+  for (var i = 0; i < 3; i++)
+    _artifact(
+      body: '<!DOCTYPE html><html><body><p>v${i + 1}</p></body></html>',
+    ),
+];
 
 class _CardDemo extends StatelessWidget {
   const _CardDemo();

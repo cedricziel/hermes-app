@@ -7,6 +7,7 @@ import 'package:hermes_app/src/chat/artifacts/artifact_index.dart';
 import 'package:hermes_app/src/chat/widgets/chat_text_message.dart';
 import 'package:hermes_app/src/telemetry/breadcrumbs.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart';
@@ -53,6 +54,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildHermesLightTheme(),
+        builder: (context, child) => AppThemeScopes(child: child!),
         home: Scaffold(
           body: ArtifactCard(artifact: _artifact(), versions: [_artifact()]),
         ),
@@ -82,6 +84,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: buildHermesLightTheme(),
+          builder: (context, child) => AppThemeScopes(child: child!),
           home: Scaffold(
             body: ChatTextMessage(
               message: TextMessage(

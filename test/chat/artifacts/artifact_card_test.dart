@@ -6,6 +6,7 @@ import 'package:hermes_app/src/chat/artifacts/artifact_index.dart';
 import 'package:hermes_app/src/chat/artifacts/artifact_viewer.dart';
 import 'package:hermes_app/src/chat/widgets/chat_text_message.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:hermes_app/src/widgets/hermes_code_block.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,6 +28,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       theme: buildHermesLightTheme(),
+      builder: (context, child) => AppThemeScopes(child: child!),
       home: Scaffold(
         body: Builder(
           builder: (context) => SingleChildScrollView(
@@ -56,6 +58,15 @@ void main() {
     expect(find.byType(HermesCodeBlock), findsNothing);
     expect(find.text('Dashboard'), findsOneWidget);
     expect(find.textContaining('HTML'), findsOneWidget);
+  });
+
+  testWidgets('a synonym language is not repeated next to the kind', (
+    tester,
+  ) async {
+    final html = _page(120);
+    await _pump(tester, '$_fence htm\n$html\n$_fence');
+    expect(find.textContaining('HTML ·'), findsOneWidget);
+    expect(find.textContaining('HTM ·'), findsNothing);
   });
 
   testWidgets('a small fence stays code', (tester) async {
