@@ -78,7 +78,7 @@ artifact is over 1,000 characters by construction. No span: a local render cross
 
 **Invariants.** Privacy: nothing of the artifact or the page reaches a log, breadcrumb, preference
 or the surface snapshot; no token, server address, profile or chat id is ever given to the context.
-App Lock covers the viewer, and locking destroys the host. Dependency rule: one plugin, chosen for
+App Lock covers the viewer, and locking unloads the page and releases the host. Dependency rule: one plugin, chosen for
 the platform the policy must hold on, and the rejected alternative is recorded here. No API call,
 so the API-layering invariant is untouched.
 

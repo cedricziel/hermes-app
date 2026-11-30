@@ -321,7 +321,12 @@ class _ArtifactViewerState extends State<ArtifactViewer>
         action: TextButton(
           onPressed: () => setState(() {
             _previewFailed = false;
-            _startPreview();
+            if (_startPreview()) {
+              artifactTelemetryOf(context).crumbs(
+                'artifact.preview_requested',
+                {'kind': _artifact.kind.name},
+              );
+            }
           }),
           child: Text(l10n.chatArtifactPreviewRetry),
         ),

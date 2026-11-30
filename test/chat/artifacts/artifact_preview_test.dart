@@ -177,6 +177,37 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('a host that cannot be created falls back to Source', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildHermesLightTheme(),
+          builder: (context, child) => AppThemeScopes(child: child!),
+          home: ArtifactViewer(
+            versions: [_artifact()],
+            initialIndex: 0,
+            previewHostFactory: () => throw StateError('no web view'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preview'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Couldn't load the preview"), findsOneWidget);
+      expect(
+        find.text('Written by the model. Some content may not load.'),
+        findsNothing,
+      );
+      expect(find.text('Source'), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('leaving the foreground unloads the page at once', (
     tester,
   ) async {

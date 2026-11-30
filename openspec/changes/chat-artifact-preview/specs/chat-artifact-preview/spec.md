@@ -108,10 +108,10 @@ Closing the viewer, App Lock locking, or the app leaving the foreground SHALL un
 the cookies, cache and local storage it used. A window losing focus is not leaving the foreground. No
 artifact content SHALL be written to a breadcrumb, log event, span, preference or cache.
 
-#### Scenario: Locking covers and destroys the preview
+#### Scenario: Locking covers and unloads the preview
 
 - **WHEN** App Lock locks while a preview is open
-- **THEN** the preview is covered like other content, its web view is destroyed, and reopening the
+- **THEN** the preview is covered like other content, its page is unloaded and its web view released, and reopening the
   viewer starts on Source
 
 #### Scenario: Closing unloads the page and clears the store

@@ -58,8 +58,8 @@ and revertable.
 - Security and privacy: artifact text is untrusted model output. It reaches only a web view that
   shares no cookie, storage, file access or script bridge with the app and never receives the
   session token, server address, profile or chat id. The page's own Content-Security-Policy can only
-  make the injected one stricter. Nothing is stored: the preview dies with the viewer, and cookies,
-  cache and local storage are cleared on open and close.
+  make the injected one stricter. Nothing is stored: the preview dies with the viewer, and on close, App Lock
+  or backgrounding the page is unloaded and the web view store is cleared.
 - Observability: breadcrumb `artifact.preview_requested` (`kind`); log event
   `artifact.preview.failed` (`reason`: `load_error`, `kind`). Blocked
   sub-resource requests are not reported: the engine enforces the policy and reports nothing, so the

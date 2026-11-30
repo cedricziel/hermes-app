@@ -28,7 +28,7 @@ task starts with a failing test.
       themes at phone and desktop width
 - [x] 3.2 Define the preview host interface and test its state machine against a fake: loading →
       ready, main-frame error → failed, teardown; assert no host is created before the Preview tap.
-      The refused-link bar and Try again are wired but not driven by a test
+      Try again is driven by the failure test; the refused-link bar is wired but not driven
 - [x] 3.3 Implement the real host for Android, iOS and macOS: no bridge, no file access, no
       downloads, `loadHtmlString` with no base URL, `onNavigationRequest` refused with the browser
       offer, and a load timeout that falls back to Source
@@ -39,8 +39,7 @@ task starts with a failing test.
 
 - [x] 4.1 Unload the page and clear cookies, cache and local storage on close, App Lock and leaving
       the foreground; the viewer's dispose and its lock/lifecycle paths are wired, and the clears
-      run only in the real host — no unit test observes them, and the lifecycle path is not driven
-      by a test (the test binding does not deliver the transition to the observer)
+      run only in the real host — no unit test observes them, and a test drives leaving the foreground and asserts the host is disposed
 - [x] 4.2 Record the breadcrumb `artifact.preview_requested` and the log event
       `artifact.preview.failed` with kind and reason only; a test drives a failing fake host and
       asserts both, and that no title or text reaches them
