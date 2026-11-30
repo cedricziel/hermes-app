@@ -94,6 +94,8 @@ class _KanbanBoardSettingsDialogState extends State<KanbanBoardSettingsDialog> {
     // edit is not sent, even when the server keeps whitespace in it.
     final descriptionText = _description.text;
     final folderText = _folder.text;
+    // Kept before the await: the write may outlive the dialog.
+    final onSaved = widget.onSaved;
     setState(() => _saving = true);
     final ok = await runKanbanAction(
       context,
@@ -116,7 +118,7 @@ class _KanbanBoardSettingsDialogState extends State<KanbanBoardSettingsDialog> {
     // The list is refreshed even when the dialog was dismissed while the
     // write was on its way, so a board list that is still on screen does not
     // keep the old values.
-    widget.onSaved?.call();
+    onSaved?.call();
     if (mounted) dismissRoute(context);
   }
 
