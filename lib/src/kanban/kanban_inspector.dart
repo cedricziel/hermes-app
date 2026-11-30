@@ -19,6 +19,18 @@ class KanbanInspector extends ChangeNotifier {
   bool get shown => _shown;
   String? get taskId => _taskId;
 
+  /// Bumped when the open task changed somewhere else, so the panel is rebuilt
+  /// and reloads it.
+  int get revision => _revision;
+  int _revision = 0;
+
+  /// Asks the open task's panel to reload after a write that did not go
+  /// through it, such as the card's context menu.
+  void reload() {
+    _revision++;
+    notifyListeners();
+  }
+
   Future<void> load() async {
     final shown = await readSaved(
       () => _prefs.getBool(kanbanInspectorShownKey),

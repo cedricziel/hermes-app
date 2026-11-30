@@ -10,7 +10,7 @@ import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/kanban_screen.dart';
 import 'package:hermes_app/src/kanban/kanban_workers_screen.dart';
-import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_dialog.dart';
+import 'package:hermes_app/src/kanban/kanban_orchestration_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_log_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_worker_log.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
@@ -58,6 +58,26 @@ FakeHermesServer kanbanServer({bool empty = false}) => FakeHermesServer()
   ..on('GET', '$_root/board', kanbanBoardBody(empty ? [] : _tasks))
   ..on('GET', '$_root/assignees', {
     'assignees': ['coder', 'writer', 'reviewer'],
+  })
+  ..on('GET', '$_root/profiles', {
+    'profiles': [
+      {
+        'name': 'coder',
+        'description': 'Writes the patch and runs the tests.',
+        'description_auto': false,
+      },
+      {
+        'name': 'writer',
+        'description': 'Writes release notes and documentation.',
+        'description_auto': true,
+      },
+      {'name': 'reviewer', 'description': '', 'description_auto': false},
+    ],
+  })
+  ..on('GET', '$_root/projects', {
+    'projects': [
+      {'id': 'p_hermes', 'name': 'Hermes', 'slug': 'hermes'},
+    ],
   })
   ..on('GET', '$_root/model-options', {
     'providers': [
@@ -122,6 +142,8 @@ FakeHermesServer kanbanServer({bool empty = false}) => FakeHermesServer()
     'auto_decompose': false,
     'auto_promote_children': true,
     'active_profile': 'default',
+    'resolved_orchestrator_profile': 'lead',
+    'resolved_default_assignee': 'default',
   })
   ..on('PUT', '$_root/orchestration', {
     'orchestrator_profile': 'lead',

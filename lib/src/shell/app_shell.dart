@@ -30,8 +30,8 @@ import '../chat/gateway/hermes_gateway_transport.dart';
 
 import '../chat/chat_open_requests.dart';
 import '../command_palette/destination_palette_source.dart';
-import '../command_palette/palette_models.dart';
 import '../command_palette/palette_command_source.dart';
+import '../command_palette/palette_models.dart';
 import '../command_palette/palette_sources.dart';
 import '../command_palette/show_command_palette.dart';
 import '../chat/chat_screen.dart';
