@@ -8,7 +8,7 @@ Stops the dashboard-change prompt from promising to clear local queued messages,
 
 ### Requirement: Explicit dashboard connection choice
 
-The app SHALL treat two dashboard addresses as the same only after canonicalizing scheme, host, default ports and trailing slashes, keeping the base path. With no dashboard configured or a different target, the unlocked app SHALL show the address and offer Connect or Cancel before contacting it, and say that changing dashboards ends the current chat and leaves its queued prompts behind. Connect SHALL run the existing setup and sign-in, keeping the accepted target; Cancel SHALL change nothing.
+Two dashboard addresses are the same only after canonicalizing scheme, host, default ports and trailing slashes. With no dashboard configured or a different target, the unlocked app SHALL show the address and offer Connect or Cancel, and say that changing dashboards ends the current chat and leaves its queued prompts behind. Connect SHALL run the existing setup and sign-in with the address prefilled and keep that target; Cancel SHALL change nothing; a development override SHALL not be replaced.
 
 #### Scenario: Same dashboard with a trailing slash
 

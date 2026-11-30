@@ -4,6 +4,8 @@
 
 Makes the gateway's admission FIFO the only prompt queue of a chat: a send becomes an admission, the queue above the composer is the session's pending admissions, and the app keeps no local queue, no dispatch loop and no pause.
 
+The retained scenario "A local queue or conversation is created during reconciliation" keeps its current title although the words name the queue this change deletes: a MODIFIED requirement replaces the whole block, and `openspec validate` refuses a block that renames a scenario the current spec has. Its body is the authority; the title is renamed with the requirement the next time this capability is rewritten.
+
 ## ADDED Requirements
 
 ### Requirement: Server-held prompt queue
