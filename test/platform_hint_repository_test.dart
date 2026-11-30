@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hermes_app/src/platform_hint/platform_hint_repository.dart';
@@ -92,5 +93,48 @@ void main() {
         },
       },
     });
+  });
+
+  test('the default key follows a desktop platform', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final desktop = PlatformHintRepository(
+      server.client().raw,
+      text: 'current text',
+      earlierTexts: const ['old text'],
+    );
+    config('work', {
+      'platform_hints': {
+        'desktop': {'replace': 'current text'},
+      },
+    });
+    expect(await desktop.state('work'), PlatformHintState.current);
+
+    server.on('PUT', '/api/config', {'ok': true});
+    await desktop.write('work');
+
+    expect(jsonBody(server.requestsTo('PUT', '/api/config').single), {
+      'config': {
+        'platform_hints': {
+          'desktop': {'replace': 'current text'},
+        },
+      },
+    });
+  });
+
+  test('a desktop entry written by someone else is left alone', () async {
+    final desktop = PlatformHintRepository(
+      server.client().raw,
+      text: 'current text',
+      earlierTexts: const ['old text'],
+      key: 'desktop',
+    );
+    config('work', {
+      'platform_hints': {
+        'desktop': {'replace': 'my own words'},
+      },
+    });
+
+    expect(await desktop.state('work'), PlatformHintState.foreign);
   });
 }

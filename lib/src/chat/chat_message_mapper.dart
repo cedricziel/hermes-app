@@ -201,21 +201,7 @@ List<Message> chatMessageToFlyer(
         text: m.role == ChatRole.user
             ? media.text
             : insertTableBlankLines(media.text),
-        metadata: _withRegenerated(m, switch (m.status) {
-          MessageStatus.error when m.loss != null && m.error == null => {
-            kMetaLoss: m.loss!.name,
-          },
-          MessageStatus.error when m.error != null => {kMetaError: m.error},
-          MessageStatus.error => {
-            kMetaFailure: switch (m.failure ?? ReplyFailure.generic) {
-              ReplyFailure.generic when m.serverMayRun => kFailureMayStillRun,
-              final failure => failure.name,
-            },
-          },
-          MessageStatus.streaming => {kMetaStreaming: true},
-          _ when m.stopped => {kMetaStopped: true},
-          _ => null,
-        }),
+        metadata: _textMetadata(m),
       ),
     for (final (i, attachment) in media.attachments.indexed)
       attachmentMessage('${m.id}-media-$i', attachment),
@@ -264,6 +250,28 @@ List<Message> chatMessageToFlyer(
     );
   }
   return messages;
+}
+
+/// The metadata of [m]'s text message, or null when neither the prompt mark
+/// nor the status marks add anything (a plain reply or command line).
+Map<String, dynamic>? _textMetadata(ChatMessage m) {
+  final meta = _withRegenerated(m, switch (m.status) {
+    MessageStatus.error when m.loss != null && m.error == null => {
+      kMetaLoss: m.loss!.name,
+    },
+    MessageStatus.error when m.error != null => {kMetaError: m.error},
+    MessageStatus.error => {
+      kMetaFailure: switch (m.failure ?? ReplyFailure.generic) {
+        ReplyFailure.generic when m.serverMayRun => kFailureMayStillRun,
+        final failure => failure.name,
+      },
+    },
+    MessageStatus.streaming => {kMetaStreaming: true},
+    _ when m.stopped => {kMetaStopped: true},
+    _ => null,
+  });
+  if (!m.isPrompt) return meta;
+  return {...?meta, kMetaPrompt: true};
 }
 
 /// [meta] with the regenerated mark of [m], if it has one and did not fail: a

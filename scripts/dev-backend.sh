@@ -13,8 +13,9 @@
 # HERMES_HOME, pid, port, log) lives in this checkout's .dart_tool/hermes-dev/
 # and the OS picks the port. State survives `stop`, so restarts are quick;
 # delete the directory to start clean. Set HERMES_DEV_PORT to force a port,
-# and HERMES_DEV_STATE_DIR to keep the state somewhere else (scripts/verify.sh
-# puts it in a temporary directory outside the working tree).
+# HERMES_DEV_HOST to bind another address (scripts/verify.sh uses a second
+# loopback address), and HERMES_DEV_STATE_DIR to keep the state somewhere else
+# (scripts/verify.sh puts it in a temporary directory outside the worktree).
 #
 # --launch-profile NAME makes NAME the profile the dashboard was launched with,
 # which GET /api/profiles/active reports as `current`. NAME is created in the
@@ -72,7 +73,7 @@ ours() {
   [[ -n "$pid" && "$(listening_pid "$port")" == "$pid" ]]
 }
 
-base_url() { echo "http://127.0.0.1:$(cat "$PORT_FILE")"; }
+base_url() { echo "http://${HERMES_DEV_HOST:-127.0.0.1}:$(cat "$PORT_FILE")"; }
 
 reported_home() {
   curl -fsS -m 5 "$(base_url)/api/status" |
@@ -315,6 +316,7 @@ cmd_start() {
   nohup env -u HERMES_DATA_DIR_SUFFIX -u SUDO_USER \
     HOME="$run_home" HERMES_HOME="$HOME_DIR" \
     hermes ${launch_args[@]+"${launch_args[@]}"} dashboard --isolated --no-open \
+    --host "${HERMES_DEV_HOST:-127.0.0.1}" \
     --port "${HERMES_DEV_PORT:-0}" >>"$LOG_FILE" 2>&1 &
   local launcher=$!
 

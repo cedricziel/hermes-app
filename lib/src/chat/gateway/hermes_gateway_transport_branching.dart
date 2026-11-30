@@ -98,7 +98,7 @@ extension _Branching on HermesGatewayTransport {
       return await _call(client, 'session.resume', {
         'session_id': threadId,
         'profile': ?owner.$1,
-        'source': gatewaySessionSource,
+        'source': gatewaySessionSourceFor(),
       });
     } on GatewayRpcException catch (error) {
       if (isFinalResumeRefusal(error)) {

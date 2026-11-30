@@ -44,6 +44,7 @@ class MainFlutterWindow: NSWindow {
     QueueStorageDirectory.install(messenger: flutterViewController.engine.binaryMessenger)
 
     Self.registerClipboard(messenger: flutterViewController.engine.binaryMessenger)
+    WindowBelowBridge.install(messenger: flutterViewController.engine.binaryMessenger)
     NotificationCategories.install(messenger: flutterViewController.engine.binaryMessenger)
     QuickPanelShortcut.register(
       with: flutterViewController.registrar(forPlugin: "QuickPanelShortcut"))
@@ -689,5 +690,85 @@ private enum QueueStorageDirectory {
             message: "Protected queue directory unavailable", details: nil))
         }
       }
+  }
+}
+
+/// `window.read`: the on-screen windows front to back, for the agent's
+/// `read_window_below` tool. Metadata only; titles are passed through only
+/// when Screen Recording is already granted, and the grant is never requested.
+enum WindowBelowBridge {
+  static let channelName = "hermes_app/window_below"
+
+  static func install(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "read":
+        result(read())
+      case "visible":
+        let window = MainFlutterWindow.shared
+        result(
+          window?.isVisible == true && window?.isMiniaturized == false
+            && window?.isOnActiveSpace == true)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private static func read() -> [String: Any] {
+    let platform = "macos"
+    guard let mainWindow = MainFlutterWindow.shared,
+      mainWindow.isVisible, !mainWindow.isMiniaturized, mainWindow.isOnActiveSpace
+    else {
+      return [
+        "platform": platform,
+        "error": "The Hermes main window is not on screen.",
+        "code": "main_window_not_on_screen",
+      ]
+    }
+    guard
+      let listed = CGWindowListCopyWindowInfo(
+        [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID
+      ) as? [[String: Any]]
+    else {
+      return ["platform": platform, "error": "Could not enumerate windows."]
+    }
+
+    let canReadTitles = CGPreflightScreenCaptureAccess()
+    var rows: [[String: Any]] = []
+    for window in listed {
+      guard
+        let layer = window[kCGWindowLayer as String] as? Int, layer == 0,
+        let pid = window[kCGWindowOwnerPID as String] as? Int,
+        let id = window[kCGWindowNumber as String] as? Int,
+        let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+        let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+        rect.width > 0, rect.height > 0
+      else { continue }
+      rows.append([
+        "app": window[kCGWindowOwnerName as String] as? String ?? "",
+        "title": canReadTitles ? (window[kCGWindowName as String] as? String ?? "") : "",
+        "bounds": [
+          "x": rect.origin.x,
+          "y": rect.origin.y,
+          "width": rect.width,
+          "height": rect.height,
+        ],
+        "id": id,
+        "pid": pid,
+      ])
+    }
+
+    var answer: [String: Any] = [
+      "platform": platform,
+      "selfPid": Int(ProcessInfo.processInfo.processIdentifier),
+      "selfWindowId": mainWindow.windowNumber,
+      "windows": rows,
+    ]
+    if !canReadTitles {
+      answer["note"] = "Window titles need Screen Recording permission."
+    }
+    return answer
   }
 }

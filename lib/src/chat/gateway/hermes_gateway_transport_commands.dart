@@ -42,7 +42,7 @@ extension _Commands on HermesGatewayTransport {
     final session = threadId == null
         ? await _call(client, 'session.create', {
             'profile': ?profile,
-            'source': gatewaySessionSource,
+            'source': gatewaySessionSourceFor(),
           })
         : null;
     final runtimeId = threadId == null
@@ -108,7 +108,7 @@ extension _Commands on HermesGatewayTransport {
     final session = await _call(client, 'session.resume', {
       'session_id': storedId,
       'profile': ?profile,
-      'source': gatewaySessionSource,
+      'source': gatewaySessionSourceFor(),
     });
     return session['session_id'] as String;
   }

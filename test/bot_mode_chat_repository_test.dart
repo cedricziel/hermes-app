@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/bot_mode/bot_mode_chat_repository.dart';
 import 'package:hermes_app/src/bot_mode/bot_mode_roster_repository.dart';
@@ -105,6 +106,29 @@ void main() {
         'title': 'Bot Chat',
       });
       expect(calls.any((c) => c.$1 == 'prompt.submit'), isFalse);
+    },
+  );
+
+  test(
+    'a desktop platform creates the Bot Chat on the desktop surface',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      reply = (method, _) async => switch (method) {
+        'session.list' => {'sessions': []},
+        'session.create' => {
+          'session_id': 'runtime',
+          'stored_session_id': 'root',
+        },
+        _ => {'title': 'Bot Chat', 'pending': false},
+      };
+
+      await repository.open(bot);
+
+      expect(
+        calls.firstWhere((c) => c.$1 == 'session.create').$2['source'],
+        'desktop',
+      );
     },
   );
 

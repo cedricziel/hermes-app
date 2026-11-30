@@ -148,19 +148,17 @@ const legacy = {
 /// refuses them at once while nobody registered.
 const registeredRequests = <String, String>{
   'display.install.sudo': 'Bot Screen install, the sudo password',
+  'window.read': 'the OS window behind the app, for read_window_below',
+  'theme.apply': 'light/dark/system from set_theme',
+  'theme.pick': 'refused: this app has no picker card',
+  'terminal.read': 'refused: this app has no in-app terminal',
+  'preview.read': 'refused: this app has no in-app browser preview',
+  'preview.act': 'refused: this app has no in-app browser preview',
+  'tour': 'refused: this app has no guided tour',
 };
 
 /// The server requests the transport refuses at once.
-const refusedRequests = <String, String>{
-  'preview.act': 'desktop preview pane',
-  'preview.read': 'desktop preview pane',
-  'setup_beat': 'desktop onboarding',
-  'terminal.read': 'desktop terminal',
-  'theme.apply': 'desktop theme',
-  'theme.pick': 'desktop theme',
-  'tour': 'desktop guided tour',
-  'window.read': 'desktop window bridge',
-};
+const refusedRequests = <String, String>{'setup_beat': 'desktop onboarding'};
 
 /// A payload the mapper shows, for frames it drops when the payload is empty.
 const samples = <String, Map<String, Object?>>{

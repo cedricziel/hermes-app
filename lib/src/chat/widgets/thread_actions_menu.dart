@@ -25,11 +25,21 @@ enum ThreadAction {
   changeFolder,
   copyTranscript,
   exportJson,
+  branches,
   branch,
   rename,
   pin,
   archive,
   delete,
+}
+
+/// "Branches" in a thread's menu: opens the sheet of the chats the loaded list
+/// proves belong to this chat's branch family. Offered only when the family
+/// has at least one other chat.
+class BranchFamilyOffer {
+  const BranchFamilyOffer({required this.onSelected});
+
+  final VoidCallback onSelected;
 }
 
 /// "Change Folder…" in a thread's menu: offered while the server can move a
@@ -62,6 +72,7 @@ List<PopupMenuEntry<ThreadAction>> macThreadMenuItems(
   bool canOpenInNewWindow = false,
   bool canonical = false,
   bool canBranch = false,
+  BranchFamilyOffer? branches,
   ChangeFolderOffer? changeFolder,
   ExportJsonOffer? exportJson,
 }) => [
@@ -101,6 +112,11 @@ List<PopupMenuEntry<ThreadAction>> macThreadMenuItems(
       enabled: exportJson.enabled,
       child: Text(l10n.macosMenuExportChat),
     ),
+  if (branches != null)
+    AdaptiveMenuItem(
+      value: ThreadAction.branches,
+      child: Text(l10n.chatWidgetsBranchesMenu),
+    ),
   if (manageable && canBranch && !canonical)
     AdaptiveMenuItem(
       value: ThreadAction.branch,
@@ -139,6 +155,7 @@ class ThreadActionsButton extends StatefulWidget {
     this.onShowFiles,
     this.changeFolder,
     this.exportJson,
+    this.branches,
   });
 
   final ChatThread thread;
@@ -149,6 +166,10 @@ class ThreadActionsButton extends StatefulWidget {
 
   /// "Change Folder…" in the Mac menu; null leaves it out.
   final ChangeFolderOffer? changeFolder;
+
+  /// "Branches" in the menu; null leaves it out (the loaded list proves no
+  /// family).
+  final BranchFamilyOffer? branches;
 
   /// Opens the chat's Files page; the menu has no Files item without it.
   final VoidCallback? onShowFiles;
@@ -180,6 +201,8 @@ class ThreadActionsButtonState extends State<ThreadActionsButton> {
       ? Future(() => widget.onShowFiles?.call())
       : action == ThreadAction.changeFolder
       ? Future(() => widget.changeFolder?.onSelected())
+      : action == ThreadAction.branches
+      ? Future(() => widget.branches?.onSelected())
       : runThreadAction(
           context,
           action,
@@ -221,6 +244,7 @@ class ThreadActionsButtonState extends State<ThreadActionsButton> {
             canBranch: (housekeeping?.canBranch ?? false) && _thread.remote,
             changeFolder: widget.changeFolder,
             exportJson: widget.exportJson,
+            branches: widget.branches,
           )
         else ...[
           if (widget.onShowFiles != null)
@@ -238,6 +262,11 @@ class ThreadActionsButtonState extends State<ThreadActionsButton> {
                 value: ThreadAction.exportJson,
                 enabled: offer.enabled,
                 child: Text(context.l10n.chatWidgetsThreadMenuExportJson),
+              ),
+            if (widget.branches != null)
+              PopupMenuItem(
+                value: ThreadAction.branches,
+                child: Text(context.l10n.chatWidgetsBranchesMenu),
               ),
             if (housekeeping != null) const PopupMenuDivider(),
           ],
@@ -287,7 +316,9 @@ Future<void> runThreadAction(
   ExportJsonOffer? exportJson,
 }) async {
   switch ((action, housekeeping)) {
-    case (ThreadAction.showFiles, _) || (ThreadAction.changeFolder, _):
+    case (ThreadAction.showFiles, _) ||
+        (ThreadAction.changeFolder, _) ||
+        (ThreadAction.branches, _):
       break;
     case (ThreadAction.openInNewWindow, _):
       onOpenInNewWindow?.call(thread);

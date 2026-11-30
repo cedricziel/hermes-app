@@ -8,8 +8,37 @@ extension _Requests on HermesGatewayTransport {
     List<_Incoming> out,
     List<Object?> rows,
     String sid,
-    Set<String> shown,
+    Set<String> shown, {
+    GatewayRpcClient? client,
+  }) {
+    for (final request in _pendingRequests(rows, sid)) {
+      if (desktopBridgeMethods.contains(request.method)) {
+        if (client != null) _dispatchBridge(client, request);
+        continue;
+      }
+      _addRequest(out, request, shown);
+    }
+  }
+
+  /// Dispatches the bridges of [rows] and leaves every other kind of request
+  /// alone: an approval is delivered by the reply's own replay, never added
+  /// to a list the caller does not own.
+  void _dispatchPendingBridges(
+    List<Object?> rows,
+    String sid,
+    GatewayRpcClient client,
   ) {
+    for (final request in _pendingRequests(rows, sid)) {
+      if (desktopBridgeMethods.contains(request.method)) {
+        _dispatchBridge(client, request);
+      }
+    }
+  }
+
+  Iterable<GatewayServerRequest> _pendingRequests(
+    List<Object?> rows,
+    String sid,
+  ) sync* {
     for (final row in rows) {
       if (row is! List) continue;
       for (final item in row) {
@@ -18,17 +47,13 @@ extension _Requests on HermesGatewayTransport {
         final method = item['method'];
         if (id is! String || method is! String) continue;
         final params = item['params'];
-        _addRequest(
-          out,
-          GatewayServerRequest(
-            id: id,
-            method: method,
-            sessionId: sid,
-            params: params is Map
-                ? {for (final e in params.entries) e.key.toString(): e.value}
-                : const {},
-          ),
-          shown,
+        yield GatewayServerRequest(
+          id: id,
+          method: method,
+          sessionId: sid,
+          params: params is Map
+              ? {for (final e in params.entries) e.key.toString(): e.value}
+              : const {},
         );
       }
     }

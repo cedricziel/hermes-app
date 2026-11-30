@@ -44,11 +44,27 @@ void main() {
 
   test('other unhandled requests are left alone while no reply of their '
       'session is running', () async {
-    gateway.serverRequest('srq-2', 'terminal.read', '');
+    gateway.serverRequest('srq-2', 'setup_beat', '');
     await pumpEventQueue();
 
     expect(gateway.responses, isEmpty);
   });
+
+  test(
+    'a window-owned bridge with no handler is declined as not shown',
+    () async {
+      gateway.serverRequest('srq-3', 'terminal.read', '');
+      await pumpEventQueue();
+
+      expect(gateway.responses, [
+        {
+          'jsonrpc': '2.0',
+          'id': 'srq-3',
+          'error': {'code': 4404, 'message': 'No window here shows this chat'},
+        },
+      ]);
+    },
+  );
 
   test('a call can say which connection carried it', () async {
     final (result, connection) = await transport

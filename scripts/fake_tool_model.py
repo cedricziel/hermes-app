@@ -7,7 +7,9 @@ todo list, a patch of $SANDBOX/backup.timer, a command that exits 3, and a
 chmod Hermes holds for approval, then a closing answer. A prompt containing
 "slow" runs `sleep 60` instead, for stopping a reply mid-call, and a prompt
 containing "computer" makes one `computer_use` screenshot call, which puts the
-Bot screen card in the Activity panel (see the verify-bot-screen skill).
+Bot screen card in the Activity panel (see the verify-bot-screen skill), and a
+prompt containing "window" calls `read_window_below` (the app must be the
+macOS build, see the verify-in-app skill).
 
     python3 scripts/fake_tool_model.py [port]   # default 18555
 
@@ -51,6 +53,11 @@ COMPUTER = [
     ("I looked at the screen.", []),
 ]
 
+WINDOW = [
+    ("", [call("read_window_below", {})]),
+    ("I read the window below.", []),
+]
+
 SLOW = [
     ("", [call("terminal", {"command": "sleep 60; echo late"})]),
     ("Finished waiting.", []),
@@ -63,7 +70,15 @@ def pick(messages):
     if isinstance(last, list):
         last = " ".join(p.get("text", "") for p in last if isinstance(p, dict))
     text = str(last).lower()
-    script = SLOW if "slow" in text else COMPUTER if "computer" in text else MAIN
+    script = (
+        SLOW
+        if "slow" in text
+        else WINDOW
+        if "window" in text
+        else COMPUTER
+        if "computer" in text
+        else MAIN
+    )
     # Count tool-calling turns since the last user message.
     tail = messages[max(i for i, m in enumerate(messages) if m.get("role") == "user"):] if users else messages
     step = sum(1 for m in tail if m.get("role") == "assistant" and m.get("tool_calls"))
