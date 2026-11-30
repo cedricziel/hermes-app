@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/api/hermes_repositories.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
+import 'package:hermes_app/src/command_palette/palette_sources.dart';
 
 import 'package:hermes_app/src/profiles/chat_profiles.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
@@ -35,7 +36,10 @@ void main() {
     profiles = ChatProfiles(HermesProfilesRepository(server.client().raw));
   });
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    PaletteSources? paletteSources,
+  }) async {
     addTearDown(profiles.dispose);
     tester.view
       ..physicalSize = const Size(1200, 800)
@@ -53,7 +57,10 @@ void main() {
         ],
         child: MaterialApp(
           theme: buildHermesLightTheme(platform: TargetPlatform.macOS),
-          home: MacProfilesPage(profiles: profiles),
+          home: PaletteSourceScope(
+            sources: paletteSources ?? PaletteSources(),
+            child: MacProfilesPage(profiles: profiles),
+          ),
         ),
       ),
     );
@@ -65,6 +72,21 @@ void main() {
     await tester.runAsync(profiles.load);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a settled failed listing is a loaded palette source', (
+    tester,
+  ) async {
+    final sources = PaletteSources();
+    addTearDown(sources.dispose);
+    server.on('GET', '/api/profiles', {'detail': 'x'}, status: 500);
+    await pumpPage(tester, paletteSources: sources);
+    await readProfiles(tester);
+
+    final source = sources.sources.single;
+    expect(source.loaded, isTrue);
+    expect(source.notLoadedHint(), isEmpty);
+    expect(source.search('x'), isEmpty);
+  });
 
   testWidgets('a failed refresh keeps the rows and offers Retry', (
     tester,
