@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_otel/flutter_otel.dart' show BreadcrumbTrail;
 import 'package:hermes_app/src/chat/chat_controller.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart'
@@ -6,6 +9,7 @@ import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart'
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
 import 'package:hermes_app/src/chat/widgets/message_actions.dart';
 import 'package:hermes_app/src/notifications/attention_notifier.dart';
+import 'package:hermes_app/src/telemetry/breadcrumbs.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -50,12 +54,35 @@ void main() {
     FakeChatTransport? withTransport,
     List<Map<String, Object?>>? rows,
     List<String>? reports,
+    List<String>? drafts,
+    BreadcrumbTrail? trail,
   }) async {
     server = FakeHermesServer()
       ..on(
         'GET',
         '/api/sessions',
-        sessionListBody([sessionRow(id: 's1', title: 'Plan')]),
+        sessionListBody([
+          sessionRow(id: 's1', title: 'Plan'),
+          sessionRow(id: 's2', title: 'Other'),
+        ]),
+      )
+      ..on(
+        'GET',
+        '/api/sessions/s2/messages',
+        messageListBody('s2', [
+          messageRow(
+            id: 21,
+            role: 'user',
+            content: 'Other prompt',
+            timestamp: 1780000021,
+          ),
+          messageRow(
+            id: 22,
+            role: 'assistant',
+            content: 'Other answer',
+            timestamp: 1780000022,
+          ),
+        ]),
       )
       ..on(
         'GET',
@@ -128,6 +155,8 @@ void main() {
       attention: attention,
       report: reports?.add ?? (_) {},
       onPrefill: (text) => prefilled = text,
+      onDraft: drafts?.add,
+      breadcrumbs: trail == null ? Breadcrumbs.none : Breadcrumbs.of(trail),
       reconnectRetry: const Duration(hours: 1),
     );
     addTearDown(() {
@@ -320,5 +349,113 @@ void main() {
     await chat.refreshActive();
 
     expect(chat.promptEditPlan(thread, target.id), isNull);
+  });
+
+  test('a server that removes nothing is a refusal, not a success', () async {
+    await openChat();
+    transport.undoRemoved = 0;
+    final target = prompts().first;
+    final before = thread.messages.length;
+
+    await chat.editPrompt(thread, target.id);
+    await pumpEventQueue();
+
+    expect(transport.undos, hasLength(1));
+    expect(prefilled, isNull);
+    expect(thread.messages, hasLength(before));
+    expect(
+      chat.turnActionStatus(thread).problem?.kind,
+      TurnProblemKind.rejected,
+    );
+  });
+
+  test('a chat switched mid-edit keeps the text for that chat, not the new '
+      'one', () async {
+    final drafts = <String>[];
+    await openChat(drafts: drafts);
+    transport.undoGate = Completer<void>();
+    final target = prompts().first;
+    final edit = chat.editPrompt(thread, target.id);
+    await pumpEventQueue();
+
+    chat.select('s2');
+    await pumpEventQueue();
+    transport.undoGate!.complete();
+    await edit;
+    await pumpEventQueue();
+
+    expect(prefilled, isNull);
+    expect(drafts, isEmpty);
+
+    chat.select('s1');
+    await pumpEventQueue();
+    expect(drafts, contains('First prompt'));
+  });
+
+  test('a turn of another client that starts mid-loop stops the edit as '
+      'busy', () async {
+    await openChat();
+    transport.undoGate = Completer<void>();
+    final target = prompts().first;
+    final edit = chat.editPrompt(thread, target.id);
+    await pumpEventQueue();
+
+    transport.active['s1'] = 'working';
+    await chat.refreshActive();
+    transport.undoGate!.complete();
+    await edit;
+    await pumpEventQueue();
+
+    expect(transport.undos, hasLength(1));
+    expect(prefilled, isNull);
+    expect(chat.turnActionStatus(thread).problem?.kind, TurnProblemKind.busy);
+  });
+
+  test('a confirmed plan that no longer matches refuses instead of cutting '
+      'more', () async {
+    await openChat();
+    final target = prompts().first;
+    final plan = chat.promptEditPlan(thread, target.id)!;
+    thread.messages.add(
+      ChatMessage(
+        id: 'late-prompt',
+        role: ChatRole.user,
+        content: 'A turn added after the confirmation',
+        createdAt: DateTime(2026, 11, 30),
+      ),
+    );
+    expect(
+      chat.promptEditPlan(thread, target.id)!.droppedTurns,
+      plan.droppedTurns + 1,
+    );
+
+    await chat.editPrompt(thread, target.id, confirmed: plan);
+    await pumpEventQueue();
+
+    expect(transport.undos, isEmpty);
+    expect(prefilled, isNull);
+    expect(
+      chat.turnActionStatus(thread).problem?.kind,
+      TurnProblemKind.rejected,
+    );
+  });
+
+  test('the edit breadcrumb carries an outcome and a bucket only', () async {
+    final trail = BreadcrumbTrail();
+    await openChat(trail: trail);
+    final target = prompts().first;
+
+    await chat.editPrompt(thread, target.id);
+    await pumpEventQueue();
+
+    final crumb = trail.recent.firstWhere(
+      (crumb) => crumb.name == 'chat.prompt.edit',
+    );
+    expect(crumb.attributes.keys, unorderedEquals(['outcome', 'dropped']));
+    expect(crumb.attributes['outcome'], 'prefilled');
+    expect(crumb.attributes['dropped'], isNot(contains('prompt')));
+    expect(crumb.attributes.toString(), isNot(contains('First prompt')));
+    expect(crumb.attributes.toString(), isNot(contains('s1')));
+    expect(crumb.attributes.toString(), isNot(contains('default')));
   });
 }

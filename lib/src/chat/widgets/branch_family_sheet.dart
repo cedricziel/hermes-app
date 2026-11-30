@@ -56,7 +56,11 @@ class BranchFamilySheet extends StatelessWidget {
                         row.title,
                         _kindLabel(l10n, row.kind),
                       ),
+                hint: row.current
+                    ? null
+                    : l10n.chatWidgetsBranchFamilyOpen(row.title),
                 button: !row.current,
+                onTap: row.current ? null : () => onOpen(row),
                 excludeSemantics: true,
                 child: FocusRing(
                   child: ListTile(

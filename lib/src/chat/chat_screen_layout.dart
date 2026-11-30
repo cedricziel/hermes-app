@@ -4,6 +4,7 @@ part of 'chat_screen.dart';
 extension _ChatScreenLayout on _ChatScreenState {
   Widget _buildScreen(BuildContext context) {
     final chat = _chat;
+    final branchFamilies = chat.branchFamilies();
     final shellMenu = ShellMenu.button(context);
     final shellBar = buildChatAppBar(
       context,
@@ -99,7 +100,8 @@ extension _ChatScreenLayout on _ChatScreenState {
           navigation: navigation,
           changeFolderFor: _changeFolderOffer,
           exportJsonFor: _exportJsonOffer,
-          branchFamilyFor: _branchFamilyOffer,
+          branchFamilyFor: (thread) =>
+              _branchFamilyOffer(thread, branchFamilies[thread.id]),
           onOpenInNewWindow: _windows == null
               ? null
               : (thread) => unawaited(_openInWindow(thread)),
@@ -204,7 +206,7 @@ extension _ChatScreenLayout on _ChatScreenState {
             branchable: true,
             onEditPrompt: selected == null
                 ? null
-                : (id) => _editPromptAt(selected, id),
+                : (id, plan) => _editPromptAt(selected, id, plan),
             workingDirectoryRow: BoundWorkingDirectoryRow(chat: chat),
             branchNotice: selected == null
                 ? null
@@ -264,7 +266,10 @@ extension _ChatScreenLayout on _ChatScreenState {
                     callButton: _callButton,
                     onShowFiles: showFiles,
                     exportJson: _exportJsonOffer(selected),
-                    branches: _branchFamilyOffer(selected),
+                    branches: _branchFamilyOffer(
+                      selected,
+                      branchFamilies[selected?.id],
+                    ),
                     folderLine: folderLine,
                     activityOpen: _activityOpen,
                     activityWaiting: _needsYou.count,
@@ -347,7 +352,10 @@ extension _ChatScreenLayout on _ChatScreenState {
                         onShowFiles: showFiles,
                         changeFolder: _changeFolderOffer(selected),
                         exportJson: _exportJsonOffer(selected),
-                        branches: _branchFamilyOffer(selected),
+                        branches: _branchFamilyOffer(
+                          selected,
+                          branchFamilies[selected.id],
+                        ),
                       ),
                     if (selected != null)
                       ActivityButton(
@@ -542,24 +550,32 @@ extension _ChatScreenLayout on _ChatScreenState {
   }
 
   /// Takes the prompt [messageId] of [thread] back, asking first when turns
-  /// after it would be dropped.
-  Future<void> _editPromptAt(ChatThread thread, String messageId) async {
-    final plan = _chat.promptEditPlan(thread, messageId);
-    if (plan == null) return;
+  /// after it would be dropped. The confirmed plan goes with the request, so
+  /// a chat that changed meanwhile is refused rather than cut further.
+  Future<void> _editPromptAt(
+    ChatThread thread,
+    String messageId,
+    PromptEditPlan plan,
+  ) async {
     if (plan.dropsTurns && !await confirmPromptEdit(context, plan)) return;
     if (!mounted) return;
-    await _chat.editPrompt(thread, messageId);
+    await _chat.editPrompt(thread, messageId, confirmed: plan);
   }
 
   /// "Branches" for [thread]'s menus, or null when the loaded list proves no
-  /// family. The family is read again when the entry is chosen, since a list
-  /// read may have changed it meanwhile.
-  BranchFamilyOffer? _branchFamilyOffer(ChatThread? thread) {
-    if (thread == null || _chat.branchFamilyOf(thread) == null) return null;
+  /// family. [known] is the family built for this rebuild; the entry re-reads
+  /// it when chosen, since a list read may have changed it meanwhile.
+  BranchFamilyOffer? _branchFamilyOffer(
+    ChatThread? thread, [
+    BranchFamily? known,
+  ]) {
+    if (thread == null) return null;
+    final family = known ?? _chat.branchFamilyOf(thread);
+    if (family == null) return null;
     return BranchFamilyOffer(
       onSelected: () {
-        final family = _chat.branchFamilyOf(thread);
-        if (family != null) unawaited(_showBranchFamily(family));
+        final fresh = _chat.branchFamilyOf(thread);
+        if (fresh != null) unawaited(_showBranchFamily(fresh));
       },
     );
   }

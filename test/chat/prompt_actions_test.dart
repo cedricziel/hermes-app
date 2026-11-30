@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/chat_branch_family.dart';
 import 'package:hermes_app/src/chat/widgets/branch_family_sheet.dart';
@@ -101,6 +102,11 @@ void main() {
       expect(find.text('Try the other approach'), findsOneWidget);
       expect(find.text('Nightly backup to the NAS'), findsOneWidget);
       expect(find.text('Branch, Current chat'), findsOneWidget);
+      final row = tester.getSemantics(
+        find.bySemanticsLabel('Nightly backup to the NAS, Branch'),
+      );
+      expect(row.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(row.getSemanticsData().hint, 'Open Nightly backup to the NAS');
 
       await tester.tap(find.text('Nightly backup to the NAS'));
       expect(opened?.id, 'b2');

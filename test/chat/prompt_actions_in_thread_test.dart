@@ -1,6 +1,7 @@
 import 'package:flutter_chat_core/flutter_chat_core.dart'
     show InMemoryChatController;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/chat/chat_branch_family.dart';
 import 'package:hermes_app/src/chat/chat_message_mapper.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/media/media_store.dart';
@@ -81,18 +82,90 @@ void main() {
           onPickStarter: (_) {},
           latestReplyId: latest,
           onEdit: () {},
-          onEditPrompt: (id) => edited = id,
+          promptEditPlan: (id) => PromptEditPlan(
+            text: id == 'u1' ? 'First prompt' : 'Second prompt',
+            droppedTurns: id == 'u1' ? 1 : 0,
+          ),
+          onEditPrompt: (id, plan) => edited = id,
           welcome: false,
         ),
       ),
       platform: TargetPlatform.iOS,
     );
 
-    // Two user prompts, each with its own Edit, and the latest reply's bar
-    // still offers the last prompt's Edit.
-    expect(find.bySemanticsLabel('Edit prompt'), findsNWidgets(3));
+    // Only the earlier prompt has a bubble Edit; the last prompt is edited
+    // from the latest reply's bar, so there is no second identical button.
+    expect(find.bySemanticsLabel('Edit prompt'), findsNWidgets(2));
 
     await tester.tap(find.bySemanticsLabel('Edit prompt').first);
     expect(edited, 'u1');
+  });
+
+  testWidgets('a prompt the controller cannot take back draws no Edit', (
+    tester,
+  ) async {
+    final messages = [
+      ChatMessage(
+        id: 'u1',
+        role: ChatRole.user,
+        content: 'First prompt',
+        createdAt: DateTime(2026, 11, 20),
+      ),
+      ChatMessage(
+        id: 'a1',
+        role: ChatRole.assistant,
+        content: 'First answer',
+        createdAt: DateTime(2026, 11, 20),
+      ),
+    ];
+    final thread = ChatThread(
+      id: 's1',
+      title: 'Plan',
+      updatedAt: DateTime(2026, 11, 20),
+      remote: true,
+      messages: messages,
+    );
+    final controller = InMemoryChatController(
+      messages: [
+        for (final message in messages) ...chatMessageToFlyer(message),
+      ],
+    );
+    final text = TextEditingController();
+    final focus = FocusNode();
+    final latest = ValueNotifier<String?>('a1');
+    addTearDown(() {
+      controller.dispose();
+      text.dispose();
+      focus.dispose();
+      latest.dispose();
+    });
+
+    await pumpOnPlatform(
+      tester,
+      Provider<MediaStore?>.value(
+        value: null,
+        child: ChatThreadView(
+          thread: thread,
+          chatController: controller,
+          composerController: text,
+          composerFocus: focus,
+          attachments: const [],
+          attachmentSource: FakeAttachmentSource(),
+          onAddAttachments: (_) {},
+          onRemoveAttachment: (_) {},
+          onSend: (_) {},
+          onPickStarter: (_) {},
+          latestReplyId: latest,
+          onEdit: () {},
+          promptEditPlan: (_) => null,
+          onEditPrompt: (_, _) {},
+          welcome: false,
+        ),
+      ),
+      platform: TargetPlatform.iOS,
+    );
+
+    // Only the reply bar's Edit remains; the prompt offers none.
+    expect(find.bySemanticsLabel('Edit prompt'), findsOneWidget);
   });
 }

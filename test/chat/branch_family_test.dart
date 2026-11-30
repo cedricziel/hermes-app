@@ -129,6 +129,22 @@ void main() {
     expect(family.rows.map((row) => row.id), ['p1', 'b1']);
   });
 
+  test('branchFamilies builds each family once from the loaded list', () async {
+    await openList([
+      sessionRow(id: 'p1', title: 'Original'),
+      branchRow('b1', 'p1'),
+      branchRow('b2', 'p1'),
+      sessionRow(id: 'plain', title: 'Plain'),
+    ]);
+
+    final families = chat.branchFamilies();
+
+    expect(families.keys, unorderedEquals(['p1', 'b1', 'b2']));
+    for (final id in ['p1', 'b1', 'b2']) {
+      expect(families[id]!.rows.map((row) => row.id), ['p1', 'b1', 'b2']);
+    }
+  });
+
   test('the menu offers Branches only when a family is passed', () {
     final l10n = lookupAppLocalizations(const Locale('en'));
     final without = macThreadMenuItems(l10n, pinned: false, manageable: true);

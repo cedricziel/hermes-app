@@ -2225,16 +2225,28 @@ class ChatController extends ChangeNotifier with SafeNotifier {
       _ChatControllerCommands(this)._promptEditPlanImpl(thread, messageId);
 
   /// Takes back every turn after the prompt with the flyer id [messageId],
-  /// one `session.undo` at a time, and puts that prompt's text in the
-  /// composer. Nothing is sent and its files are not put back. A refusal at
-  /// any step stops there and is reported as the turn problem it is.
-  Future<void> editPrompt(ChatThread thread, String messageId) =>
-      _ChatControllerCommands(this)._editPromptImpl(thread, messageId);
+  /// one `session.undo` at a time, then that prompt's own turn, and puts its
+  /// text in the composer (or keeps it for that chat). Nothing is sent and its
+  /// files are not put back. [confirmed] is the plan the user agreed to; when
+  /// the chat changed since, nothing is undone. A refusal at any step stops
+  /// there and is reported as the turn problem it is.
+  Future<void> editPrompt(
+    ChatThread thread,
+    String messageId, {
+    PromptEditPlan? confirmed,
+  }) =>
+      _ChatControllerCommands(this)
+          ._editPromptImpl(thread, messageId, confirmed: confirmed);
 
   /// The branch family the loaded session rows prove for [thread], or null
   /// when neither its parent nor a loaded child is known.
   BranchFamily? branchFamilyOf(ChatThread thread) =>
       _ChatControllerCommands(this)._branchFamilyOfImpl(thread);
+
+  /// Every loaded chat's branch family, built once from the loaded list so a
+  /// sidebar or menu pass does not scan the whole list per row.
+  Map<String, BranchFamily> branchFamilies() =>
+      _ChatControllerCommands(this)._branchFamiliesImpl();
 
   /// Whether [thread] can be copied into a new chat now.
   bool canBranch(ChatThread thread) =>

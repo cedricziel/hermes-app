@@ -14,6 +14,7 @@ import 'activity/bound_needs_you_dock.dart';
 import 'activity/needs_you_queue.dart';
 import 'attachments/attachment_source.dart';
 import 'chat_controller.dart';
+import 'chat_branch_family.dart';
 import 'widgets/queued_prompts.dart';
 import 'chat_models.dart';
 import 'slash_command.dart';
@@ -157,7 +158,7 @@ ChatThreadView boundChatThreadView({
   bool showSources = true,
   bool editable = false,
   bool branchable = false,
-  ValueChanged<String>? onEditPrompt,
+  void Function(String messageId, PromptEditPlan plan)? onEditPrompt,
   String? greetingName,
   Object? Function()? sendTarget,
   List<SlashCommand> slashCommands = const [],
@@ -266,6 +267,9 @@ ChatThreadView boundChatThreadView({
         ? null
         : () => chat.editLastPrompt(t),
     onEditPrompt: !editable ? null : onEditPrompt,
+    promptEditPlan: !editable || t == null
+        ? null
+        : (id) => chat.promptEditPlan(t, id),
     onBranch: !branchable || t == null || !chat.canBranch(t)
         ? null
         : (id) => unawaited(chat.branch(t, fromMessageId: id)),
