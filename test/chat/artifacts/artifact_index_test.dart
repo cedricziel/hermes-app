@@ -65,6 +65,30 @@ void main() {
       );
     });
 
+    test('60 lines of a document is an artifact under the document floor', () {
+      final body =
+          '<!DOCTYPE html><html><body>\n'
+          '${List.filled(58, '<p>x</p>').join('\n')}\n</body></html>';
+      expect(body.length, lessThan(kArtifactMinDocumentChars));
+      final sixty = _fence('html', body);
+      final fiftyNine = _fence(
+        'html',
+        '<!DOCTYPE html><html><body>\n'
+            '${List.filled(57, '<p>x</p>').join('\n')}\n</body></html>',
+      );
+      expect(
+        ArtifactIndex.scan(sixty)
+            .artifactFor(scanFencedBlocks(sixty).single.body)
+            ?.kind,
+        ArtifactKind.html,
+      );
+      expect(
+        ArtifactIndex.scan(fiftyNine)
+            .artifactFor(scanFencedBlocks(fiftyNine).single.body),
+        isNull,
+      );
+    });
+
     test('4,000 characters of code is an artifact even in few lines', () {
       final body = List.filled(40, 'x' * 100).join('\n');
       final markdown = _fence('txt', body);

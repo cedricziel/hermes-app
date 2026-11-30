@@ -33,9 +33,9 @@ One PR, `feat(chat): artifact cards and viewer`. Every behaviour task starts wit
       fence becomes a card, a small fence stays code, a reply without an artifact is unchanged, a
       user message is unchanged, a mismatch falls back to code, and a card is not syntax-coloured
       and is not charged against the highlight budget
-- [x] 2.3 Give the card one accessible control (title, kind, size, open hint), keep Copy on the
-      original fence body, and assert in a semantics test that the label carries no more than those
-      facts
+- [x] 2.3 Give the card one accessible control (title, kind, size, open hint) and assert in a
+      semantics test that the label carries no more than those facts and that the node can be
+      activated; Copy lives in the viewer
 
 ## 3. Viewer
 
