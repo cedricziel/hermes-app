@@ -261,6 +261,13 @@ class ChatController extends ChangeNotifier with SafeNotifier {
         recentStore: SharedPreferencesAsync(),
         canWork: () => active,
       );
+      // The palette searches on its own: sharing the sidebar's object would
+      // put the palette's query in the sidebar's field and replace its rows.
+      paletteSearch = ThreadSearch(
+        (query) => repository.searchThreads(query, profile: _profile),
+        searchAll: profiles == null ? null : _searchAllProfiles,
+        canWork: () => active,
+      );
     }
     queueChanges?.addListener(_queueIdentityChanged);
     _activeActivity = activity?.value ?? true;
@@ -270,6 +277,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     appLock?.addListener(_actionsLockChanged);
     _listenOwnedSessions();
     search?.setActivity(_activeActivity);
+    paletteSearch?.setActivity(_activeActivity);
     housekeeping?.setActivity(_activeActivity);
     if (!_activeActivity) return;
     // Whatever an earlier run left is old news now that the app is in front.
@@ -297,6 +305,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     _listenOwnedSessions();
     housekeeping?.setActivity(true);
     search?.setActivity(true);
+    paletteSearch?.setActivity(true);
     if (!_currentActivity(epoch)) return;
     unawaited(
       Future<void>.microtask(() {
@@ -310,6 +319,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     _ChatControllerSubagents(this)._clearSubagents();
     _stopHandBacks.clear();
     search?.setActivity(false);
+    paletteSearch?.setActivity(false);
     housekeeping?.setActivity(false);
     _loadGeneration++;
     _forgetQuietModelRead();
@@ -885,6 +895,10 @@ class ChatController extends ChangeNotifier with SafeNotifier {
 
   /// The sidebar's session search; null without a repository.
   ThreadSearch? search;
+
+  /// The command palette's session search; null without a repository. Its own
+  /// object, with no saved searches, so the sidebar's stays as it was.
+  ThreadSearch? paletteSearch;
 
   late List<ChatThread> _threads;
   List<ChatThread> get threads => _threads;
@@ -1670,9 +1684,9 @@ class ChatController extends ChangeNotifier with SafeNotifier {
   }
 
   /// Opens a chat the search found, on the profile it was found in.
-  void openSearchHit(ThreadSearchHit hit) {
+  void openSearchHit(ThreadSearchHit hit, {bool remember = true}) {
     if (!active) return;
-    search?.remember(search!.query);
+    if (remember && search != null) search!.remember(search!.query);
     open(
       NotificationTarget(threadId: hit.id, profile: hit.profile ?? _profile),
       fetchMissing: true,
@@ -1785,6 +1799,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     _stopFollowing();
     _cancelSettleWaits();
     search?.dispose();
+    paletteSearch?.dispose();
     _emptyController.dispose();
     for (final controller in _chatControllers.values) {
       controller.dispose();

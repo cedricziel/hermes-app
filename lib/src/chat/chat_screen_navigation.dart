@@ -42,9 +42,9 @@ extension _ChatScreenNavigation on _ChatScreenState {
     });
   }
 
-  void _openHit(ThreadSearchHit hit) {
+  void _openHit(ThreadSearchHit hit, {bool remember = true}) {
     _showDetail();
-    _chat.openSearchHit(hit);
+    _chat.openSearchHit(hit, remember: remember);
     _closeDrawerIfNarrow();
   }
 

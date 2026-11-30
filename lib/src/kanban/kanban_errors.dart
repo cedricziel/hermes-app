@@ -136,6 +136,7 @@ Future<String?> askKanbanText(
   String? initial,
   String? confirm,
   bool multiline = false,
+  bool trim = true,
 }) => showAppDialog<String>(
   context: context,
   // A stray click on macOS must not throw away typed text; Esc and Cancel close.
@@ -148,6 +149,7 @@ Future<String?> askKanbanText(
     initial: initial,
     confirm: confirm,
     multiline: multiline,
+    trim: trim,
   ),
 );
 

@@ -6,6 +6,7 @@ import 'package:hermes_app/src/kanban/widgets/kanban_board_toolbar.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_bulk_bar.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_card.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_card_drag.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_card_menu.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_drop_strip.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_inspector_layout.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_list_rows.dart';
@@ -22,6 +23,28 @@ import 'platform_theme.dart';
 
 WidgetbookUseCase _card(String name, Widget card) =>
     WidgetbookUseCase(name: name, builder: (_) => frame(card, maxWidth: 320));
+
+Widget _cardMenu(
+  KanbanTask task, {
+  bool selecting = false,
+  bool initiallyOpen = true,
+}) => KanbanCardMenu(
+  task: task,
+  selecting: selecting,
+  initiallyOpen: initiallyOpen,
+  onAction: (_) {},
+  child: KanbanCard(task: task),
+);
+
+WidgetbookUseCase _cardMenuState(
+  String name,
+  KanbanTask task, {
+  bool selecting = false,
+}) => WidgetbookUseCase(
+  name: '$name (Mac)',
+  builder: (_) =>
+      _mac(frame(_cardMenu(task, selecting: selecting), maxWidth: 320)),
+);
 
 Widget _scaled(double scale, Widget child) => Builder(
   builder: (context) => MediaQuery(
@@ -213,6 +236,30 @@ WidgetbookNode kanbanNode() => WidgetbookFolder(
             ),
           ),
         ),
+      ],
+    ),
+    WidgetbookComponent(
+      name: 'KanbanCardMenu',
+      useCases: [
+        ...onEachPlatform(
+          'Todo card',
+          (_) => frame(_cardMenu(plainTask), maxWidth: 320),
+        ),
+        _cardMenuState(
+          'Done card',
+          const KanbanTask(id: 't_done', title: 'Ship 0.1.82', status: 'done'),
+        ),
+        _cardMenuState(
+          'Blocked card',
+          const KanbanTask(
+            id: 't_blocked',
+            title: 'Rotate staging certificates',
+            status: 'blocked',
+            assignee: 'coder',
+            priority: 1,
+          ),
+        ),
+        _cardMenuState('Selecting', plainTask, selecting: true),
       ],
     ),
     WidgetbookComponent(
@@ -437,6 +484,7 @@ Widget _boardRows({required bool removable}) => GroupedSection(
         board: board,
         current: board.slug == 'default',
         onOpen: () {},
+        onSettings: () {},
         onRename: () {},
         onExport: () {},
         removable: removable,

@@ -14,6 +14,7 @@ import '../chat/queue_storage/queue_broker.dart';
 import '../chat/tool_image_loader.dart';
 import '../chat/queue_storage/queue_record.dart';
 import '../chat/chat_models.dart';
+import '../chat/parts/chat_part_receipts.dart';
 import '../chat/chat_thread_bindings.dart';
 import '../chat/chat_transport.dart';
 import '../chat/gateway/gateway_connection.dart';
@@ -95,6 +96,10 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
   final _composerFocus = FocusNode();
   final _attachments = <SharedFile>[];
   final _latestReply = LatestReply();
+
+  /// What the user chose from this panel's structured results. Memory only;
+  /// cleared when the panel shows another chat.
+  final _partReceipts = ChatPartReceipts();
   bool _queueSending = false;
   final _compactKey = GlobalKey();
   final _subscriptions = <StreamSubscription<void>>[];
@@ -294,13 +299,22 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _send(String text) async {
+  /// Sends a prompt and reports whether the chat accepted it. A structured
+  /// result's choice passes [includeAttachments] false so it never takes the
+  /// composer's draft attachments.
+  Future<bool> _send(
+    String text, {
+    bool includeAttachments = true,
+    bool clearDraft = true,
+  }) async {
     if (_queueSending || _loading || !_loaded || !_chat.modelSendAllowed) {
-      return;
+      return false;
     }
     final typed = text.trim();
-    final files = List.of(_attachments);
-    if (typed.isEmpty && files.isEmpty) return;
+    final files = includeAttachments
+        ? List.of(_attachments)
+        : const <SharedFile>[];
+    if (typed.isEmpty && files.isEmpty) return false;
     setState(() => _queueSending = true);
     final target = _chat.selectedThread;
     final profile = _chat.profile;
@@ -309,24 +323,30 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
       accepted = await _chat.submit(typed, files);
     } on Object {
       _showMessage('Could not send this prompt. Your draft was kept.');
-      return;
+      return false;
     } finally {
       if (mounted) setState(() => _queueSending = false);
     }
-    if (!mounted) return;
-    if (!accepted ||
-        profile != _chat.profile ||
-        target != null && target != _chat.selectedThread ||
-        _composerController.text.trim() != typed ||
-        _attachments.length != files.length ||
-        !files.every(_attachments.contains)) {
-      return;
-    }
+    if (!mounted || !accepted) return false;
+    // A part choice is a send too: it keeps the panel's resume window alive.
     _session.touch(_chat.profile);
-    setState(() {
-      _composerController.clear();
-      _attachments.clear();
-    });
+    if (clearDraft &&
+        profile == _chat.profile &&
+        (target == null || target == _chat.selectedThread) &&
+        _composerController.text.trim() == typed &&
+        _attachments.length == files.length &&
+        files.every(_attachments.contains)) {
+      setState(() {
+        _composerController.clear();
+        _attachments.clear();
+      });
+    }
+    return true;
+  }
+
+  Future<bool> _sendPartChoice(String label) {
+    if (label.trimLeft().startsWith('/')) return Future.value(false);
+    return _send(label, includeAttachments: false, clearDraft: false);
   }
 
   void _addAttachments(List<SharedFile> files) {
@@ -449,6 +469,7 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
     _fit();
     final saved = _savedThread;
     final open = saved == null ? null : () => unawaited(_openInHermes());
+    _partReceipts.follow(profile: chat.profile, chatId: chat.selectedId);
     final Widget content;
     if (thread != null && _expanded) {
       content = QuickPanelView(
@@ -466,6 +487,11 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
           onRemoveAttachment: (file) =>
               setState(() => _attachments.remove(file)),
           onSend: _send,
+          onPartChoose:
+              _queueSending || _loading || !_loaded || !_chat.modelSendAllowed
+              ? null
+              : _sendPartChoice,
+          partReceipts: _partReceipts,
           commandRunning: _queueSending || _loading || !_loaded,
           latestReply: _latestReply,
           welcome: false,

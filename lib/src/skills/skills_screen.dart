@@ -29,6 +29,8 @@ import '../widgets/settings_scaffold.dart';
 import '../widgets/settings_search_field.dart';
 import '../widgets/state_message.dart';
 import 'discover_tab.dart';
+import '../command_palette/content_palette_source.dart';
+import '../command_palette/palette_sources.dart';
 import 'hermes_skills_hub_repository.dart';
 import 'hermes_skills_repository.dart';
 import 'hub_skill_screen.dart';
@@ -38,6 +40,7 @@ import 'skill_job.dart';
 import 'skill_job_sheet.dart';
 import 'skills_controller.dart';
 import 'skills_hub_controller.dart';
+import 'skills_palette_source.dart';
 import 'widgets/installed_skills_list.dart';
 import '../widgets/grouped_list.dart';
 import '../widgets/route_dismissal.dart';
@@ -85,6 +88,21 @@ class _SkillsScreenState extends State<SkillsScreen>
   SkillsHubController? _hub;
   late final TabController _tabs;
   bool _hubLoaded = false;
+
+  ContentPaletteSource? _paletteSourceValue;
+
+  ContentPaletteSource
+  get _paletteSource => _paletteSourceValue ??= skillsPaletteSource(
+    // Everything the screen holds, not only what its search or filter shows.
+    skills: () => _controller.allSkills,
+    loaded: () => _controller.status != SkillsStatus.loading,
+    changes: _controller,
+    open: _open,
+    loadingHint: _paletteLoadingHint,
+  );
+
+  String _paletteLoadingHint() =>
+      mounted ? context.l10n.commandPaletteContentLoading : '';
 
   /// The skill curator of the profile shown, created with the first profile
   /// this screen knows. It belongs to this State alone: the home shell builds
@@ -379,45 +397,48 @@ class _SkillsScreenState extends State<SkillsScreen>
         final onDiscover = hub != null && _tabs.index == 1;
         final ready = _controller.status == SkillsStatus.ready;
         final l10n = context.l10n;
-        return SettingsScaffold(
-          title: l10n.skillsScreenTitle,
-          subtitle: _subtitle(context),
-          subtitleMenu: _profileMenu(),
-          actions: [
-            if (ready && !onDiscover)
-              SettingsBarAction(
-                key: const Key('skills-new'),
-                label: l10n.skillsScreenNewSkill,
-                icon: AppIcons.add,
-                onPressed: _create,
-              ),
-          ],
-          tabs: hub == null
-              ? null
-              : [l10n.skillsScreenTabInstalled, l10n.skillsScreenTabDiscover],
-          tabController: _tabs,
-          search: onDiscover
-              ? _hubSearch(hub, l10n)
-              : ready && _controller.hasSkills
-              ? _skillsSearch(l10n)
-              : null,
-          body: hub == null
-              ? _body()
-              : Column(
-                  children: [
-                    if (hub.busy) _JobBar(hub: hub),
-                    Expanded(
-                      child: TabBarView(
-                        controller: _tabs,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: [
-                          _body(),
-                          DiscoverTab(hub: hub, onOpen: _openHub),
-                        ],
-                      ),
-                    ),
-                  ],
+        return ProvidesPaletteSource(
+          source: _paletteSource,
+          child: SettingsScaffold(
+            title: l10n.skillsScreenTitle,
+            subtitle: _subtitle(context),
+            subtitleMenu: _profileMenu(),
+            actions: [
+              if (ready && !onDiscover)
+                SettingsBarAction(
+                  key: const Key('skills-new'),
+                  label: l10n.skillsScreenNewSkill,
+                  icon: AppIcons.add,
+                  onPressed: _create,
                 ),
+            ],
+            tabs: hub == null
+                ? null
+                : [l10n.skillsScreenTabInstalled, l10n.skillsScreenTabDiscover],
+            tabController: _tabs,
+            search: onDiscover
+                ? _hubSearch(hub, l10n)
+                : ready && _controller.hasSkills
+                ? _skillsSearch(l10n)
+                : null,
+            body: hub == null
+                ? _body()
+                : Column(
+                    children: [
+                      if (hub.busy) _JobBar(hub: hub),
+                      Expanded(
+                        child: TabBarView(
+                          controller: _tabs,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            _body(),
+                            DiscoverTab(hub: hub, onOpen: _openHub),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
         );
       },
     );

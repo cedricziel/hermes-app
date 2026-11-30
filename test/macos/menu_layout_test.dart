@@ -37,7 +37,14 @@ void main() {
         'Sign Out…',
       ],
       'File': ['New Chat ⌘N'],
-      'View': ['Reload ⌘R', '-', 'Back ⌘[', 'Enclosing Folder'],
+      'View': [
+        'Reload ⌘R',
+        '-',
+        'Back ⌘[',
+        'Enclosing Folder',
+        '-',
+        'Command Palette… ⌘K',
+      ],
       'Chat': [
         'Find… ⌘F',
         '-',

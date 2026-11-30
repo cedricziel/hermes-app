@@ -19,7 +19,10 @@ const _markdown = {'md', 'markdown'};
 const _images = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'};
 
 /// The extensions of Hermes' language map. HTML and SVG are here on purpose:
-/// they are shown as source text and never rendered.
+/// they are shown as source text and never rendered. The one place model-written
+/// HTML is rendered is the chat's artifact preview
+/// (`lib/src/chat/artifacts/artifact_preview_policy.dart`), behind its own
+/// sandbox; a file from the server is never opened that way.
 const _code = {
   'py',
   'js',

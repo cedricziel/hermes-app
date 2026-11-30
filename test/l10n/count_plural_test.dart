@@ -157,6 +157,7 @@ const _noPlural = <String, _Reason>{
   'chatContextBarLabel': _Reason('a percentage'),
   'chatContextBarLabelEstimated': _Reason('a percentage'),
   'chatContextPercent': _Reason('a percentage'),
+  'chatDataPartProgressPercent': _Reason('a percentage'),
   'chatWidgetsToolProgressPercent': _Reason('a percentage'),
   'chatSubagentsNoteCounter': _Reason('a limit "3 / 10", no word'),
   'chatWidgetsCodeCutShortLines': _Reason('line numbers, no noun after them'),
