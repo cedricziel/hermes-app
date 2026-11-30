@@ -40,6 +40,8 @@ One PR, `feat(server-care): show subscription allowances in the usage view`.
 
 - [x] 4.9 Seventh review: the agreement branch is pinned — an acknowledging read clears the position, so a later plain read that reports a reversal wins (red with the clear removed). The write's 20 s deadline and the "server can't change the setting" line have tests like the read's and the other four outcomes'.
 
+- [x] 4.10 Eighth review: the chat-profile follow, the pull and the whole-page Try again are pinned (each red when its call site loses the second read). Every `load`/`setProfile` in `usage_page.dart` is now either `_refresh` or deliberate, with a named test in the PR's Proof.
+
 ## Not verified
 
 The gateway payloads were verified against the pinned OpenRPC contract and the Hermes source at `a428f53`, not against a live usage-window account: no paid plan was read. The switch's confirmation and the whole page were checked in workflow tests with a fake socket, not against a real gateway; the German copy is a draft for the owner.

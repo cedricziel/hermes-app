@@ -11,6 +11,7 @@ import 'package:hermes_app/src/server_care/server_care_controller.dart';
 import 'package:hermes_app/src/server_care/server_care_repository.dart';
 import 'package:hermes_app/src/server_care/usage_controller.dart';
 import 'package:hermes_app/src/server_care/usage_page.dart';
+import 'package:hermes_app/src/widgets/grouped_list.dart';
 import 'package:hermes_app/src/widgets/loading_skeleton.dart';
 import 'package:hermes_app/src/server_care/widgets/usage_chart.dart';
 import 'package:hermes_app/src/server_care/widgets/usage_day_list.dart';
@@ -539,6 +540,61 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Not now'), findsOneWidget);
+  });
+
+  testWidgets('a chat profile change follows on the allowances', (
+    tester,
+  ) async {
+    final gateway = FakeGatewayRequester(
+      (method, _) =>
+          method == 'billing.state' ? allowanceState() : {'ok': true},
+    );
+    await pump(tester, gateway: gateway);
+    await tester.tap(keepGoingSwitch());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(keepGoingSwitch()).value, isTrue);
+
+    care.profileChanged('work');
+    await tester.pumpAndSettle();
+    expect(gateway.callsTo('billing.state').last.$2, {'profile': 'work'});
+    expect(reads().last, {'days': 30, 'profile': 'work'});
+    expect(tester.widget<Switch>(keepGoingSwitch()).value, isFalse);
+  });
+
+  testWidgets('a pull reads the chart and the allowances', (tester) async {
+    final gateway = FakeGatewayRequester((_, _) => allowanceState());
+    await pump(tester, gateway: gateway);
+    expect(gateway.callsTo('billing.state'), hasLength(1));
+
+    await tester.fling(
+      find.byType(GroupedListView),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(gateway.callsTo('billing.state'), hasLength(2));
+  });
+
+  testWidgets("the page's Try again reads the allowances too", (tester) async {
+    server.onRequest(
+      'GET',
+      '/api/analytics/usage',
+      (_) => throw TimeoutException('x'),
+    );
+    final gateway = FakeGatewayRequester((_, _) => allowanceState());
+    await pump(tester, gateway: gateway);
+    expect(find.text("Can't reach Hermes"), findsOneWidget);
+    final before = gateway.callsTo('billing.state').length;
+
+    server.on('GET', '/api/analytics/usage', usage30(today: DateTime.now()));
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(gateway.callsTo('billing.state'), hasLength(before + 1));
   });
 
   testWidgets('the allowances follow the page profile', (tester) async {
