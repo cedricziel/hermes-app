@@ -132,8 +132,9 @@ is not an object SHALL be a generic one-line entry. It SHALL NOT crash or hide t
 
 The app SHALL show at most 20 content items, at most 2 MB of text or HTML in one item, at most 5 MB
 of encoded image and at most 200 KB of JSON. An item the parse refuses — past the item cap, a text
-or HTML over 2 MB, a JSON over 200 KB, an image over 5 MB encoded, or a missing or invalid field —
-SHALL be omitted, and a localized plural note SHALL count how many were not shown.
+or HTML over 2 MB, a JSON over 200 KB, or an image over 5 MB encoded — SHALL be omitted, and a
+localized plural note SHALL count how many were not shown. Any other malformed item SHALL draw a
+generic one-line entry and SHALL NOT be counted.
 
 #### Scenario: Twenty-one items
 

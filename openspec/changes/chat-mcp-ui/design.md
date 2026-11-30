@@ -43,15 +43,19 @@ existing header-only image size check.
   the generic body. Alternative: accept any `content` array — rejected, it would swallow unrelated
   results.
 - **Caps beside the parser**: `kMcpMaxContentItems` (20), `kMcpMaxTextLength` (2 MB of UTF-16 code
-  units), `kMcpMaxImageBytes` (5 MB decoded), `kMcpMaxJsonLength` (200 KB) and
-  `kMcpMaxImagePixels` (25 million). An over-cap or unusable item is not repaired or truncated: it
-  is dropped and counted, and the view draws a plural note. Alternative: truncate a long text —
-  rejected, a truncated document is a wrong document, and the omission note is honest.
+  units), `kMcpMaxJsonLength` (200 KB) and `kMcpMaxImageBytes` (5 MB encoded, the only image refusal
+  the parse makes). An item over one of them is not repaired or truncated: it is dropped and
+  counted, and the view draws a plural note. Alternative: truncate a long text — rejected, a
+  truncated document is a wrong document, and the omission note is honest. An item malformed in
+  another way (a text without its text, a resource without its object, an entry that is not an
+  object, JSON that does not decode) is not dropped: it draws the generic one-line entry.
 - **Base64, once, in the view.** A data string is rejected on its encoded length before any decode
   (a 5 MB image cannot be encoded in more than about 6.7 MB). The model keeps only that base64 text,
   which the tool result already holds; the mounted image widget calls `decodeMcpImage` (whitespace
-  stripped, `base64Decode` in a `try`, the 5 MB and 25 MP checks through `claimedPixels`) while it
-  is on screen and drops the bytes and their frames when the card closes. A collapsed card
+  stripped, `base64Decode` in a `try`, then the view's own refusals: `kMcpMaxImageBytes` 5 MB
+  decoded and `kMcpMaxImagePixels` 25 million through `claimedPixels`, plus a missing header) while
+  it is on screen and drops the bytes and their frames when the card closes. An image it refuses
+  draws the one-line couldn't-load note and is not counted as omitted. A collapsed card
   therefore decodes nothing, and up to 20 images cannot keep 100 MB alive for the life of a chat.
   Opening the card does decode every image it shows, so a result with 20 images has a bounded peak
   of about 100 MB while the card is open, not the at-rest figure; closing it drops them again.

@@ -58,8 +58,9 @@
   `image/*` resource is an inline tile from its `blob`, `application/json` goes through
   `ToolValuePanel`'s JSON body (one nested deeper than `kToolJsonTreeMaxDepth` is one generic line,
   refused with `jsonNestingDepth` before `jsonDecode`, which overflows the stack on it), a `ui://`
-  resource with no body is a copy-only card saying it cannot be loaded here, and an unknown type,
-  MIME type or entry is one generic line. A MIME-less label and a card address use only
+  resource with no body is a copy-only card saying it cannot be loaded here, and a missing field,
+  an unknown type, an unknown MIME type or an entry that is not an object is one generic line. A
+  MIME-less label and a card address use only
   `PageLink`'s safe text (a web one keeps host and path without its credentials; another scheme
   loses them; one `PageLink` cannot read shows nothing), so no credential is shown or copied.
   Caps (`kMcpMax*`): 20 items drawn, 2 MB of text or HTML, 5 MB of encoded image (5 MB decoded

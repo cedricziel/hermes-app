@@ -75,3 +75,12 @@
       couldn't-load note and is not counted (spec, chat.md, design).
 - [x] 8.2 The design names the body entry without a predicate and gives the mount-time decode
       figure beside the at-rest one.
+
+## 9. Fourth review fixes
+
+- [x] 9.1 The caps rule counts only the parse's own refusals; any other malformed item draws the
+      generic line and is not counted.
+- [x] 9.2 The design names 5 MB encoded as the parse's image cap and leaves the decoded-byte and
+      pixel refusals to the mounted view.
+- [x] 9.3 A 30 MP header is covered end to end (parse keeps it, the view notes it, nothing is
+      counted), and the failed-image note excludes its child's semantics like the tile.
