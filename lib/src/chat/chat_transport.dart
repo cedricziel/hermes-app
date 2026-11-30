@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import '../models/model_provider_option.dart';
 import '../workspaces/workspace_models.dart';
 import 'chat_models.dart';
+import 'prompt_admission.dart';
 import 'chat_warning_state.dart';
 import 'chat_session_state.dart';
 import 'slash_command.dart';
@@ -200,6 +201,16 @@ final class PromptAcknowledged extends ChatEvent {
   final int userRowId;
   final String? runtimeId;
   final Object? connection;
+}
+
+/// The gateway's receipt for the prompt the latest [ChatTransport.send] wrote:
+/// its admission in the session's FIFO, when the answer carried one. The app
+/// reads the queue from the session snapshot; this is the receipt of its own
+/// send, which is the only admission it can match by `input_id`.
+final class PromptAdmissionReceived extends ChatEvent {
+  const PromptAdmissionReceived(this.admission);
+
+  final PromptAdmission admission;
 }
 
 final class PromptAccepted extends ChatEvent {
@@ -865,6 +876,12 @@ abstract interface class ChatTransport {
   /// [queued] asks Hermes to queue this message behind a turn still running
   /// in the thread, rather than let it redirect that turn.
   ///
+  /// [submissionId] names this attempt and [inputId] names the prompt, across
+  /// attempts: the gateway keys the admission on them, and a snapshot's
+  /// `pending` rows carry the `inputId` back, so a lost answer can be matched
+  /// without reading the text. Both are generated here when the caller has
+  /// none, which is every send that does not retry the same prompt.
+  ///
   /// [workspace] is the folder picked for a new chat. It is sent only when
   /// [threadId] is null; a resumed thread keeps the folder it has.
   ///
@@ -890,6 +907,8 @@ abstract interface class ChatTransport {
     List<OutgoingAttachment> attachments = const [],
     ModelChoice? model,
     bool queued = false,
+    String? submissionId,
+    String? inputId,
     WorkspaceChoice? workspace,
     void Function()? onSubmitting,
     bool voiceTurn = false,

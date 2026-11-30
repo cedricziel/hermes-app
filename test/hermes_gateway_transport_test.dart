@@ -143,6 +143,15 @@ void main() {
     expect(gateway.methods, isNot(contains('prompt.submit')));
   });
 
+  /// The `prompt.submit` parameters as the tests that predate the admission
+  /// ids compare them; the generated ids have their own tests.
+  Map<String, Object?> submitParams() =>
+      Map<String, Object?>.of(
+          gateway.requestOf('prompt.submit')['params'] as Map<String, Object?>,
+        )
+        ..remove('submission_id')
+        ..remove('input_id');
+
   Future<List<ChatEvent>> reply({
     String? threadId,
     String? profile,
@@ -230,6 +239,75 @@ void main() {
     expect(submits[1]['queued'], isTrue);
   });
 
+  test('prompt.submit names the attempt and the prompt', () async {
+    gateway.turn = plainReply;
+
+    await reply(text: 'first');
+    await reply(threadId: 'stored-1', text: 'second');
+
+    final submits = [
+      for (final r in gateway.requests)
+        if (r['method'] == 'prompt.submit') r['params'] as Map<String, Object?>,
+    ];
+    expect(submits, hasLength(2));
+    for (final params in submits) {
+      expect(params['submission_id'], isA<String>());
+      expect(params['input_id'], isA<String>());
+      expect(params['submission_id'], isNotEmpty);
+      expect(params['input_id'], isNotEmpty);
+    }
+    expect(submits[0]['submission_id'], isNot(submits[1]['submission_id']));
+    expect(submits[0]['input_id'], isNot(submits[1]['input_id']));
+  });
+
+  test('a resend keeps the prompt identity it was given', () async {
+    gateway.turn = plainReply;
+
+    await transport
+        .send(text: 'again', submissionId: 'sub-1', inputId: 'input-1')
+        .toList();
+
+    final params =
+        gateway.requestOf('prompt.submit')['params'] as Map<String, Object?>;
+    expect(params['submission_id'], 'sub-1');
+    expect(params['input_id'], 'input-1');
+  });
+
+  test('the admission the gateway reports is passed on', () async {
+    gateway.turn = plainReply;
+    gateway.submitStatus = 'queued';
+    gateway.submitAdmission = {
+      'admission_id': 'adm-1',
+      'sequence': 3,
+      'input_id': 'input-1',
+      'execution_generation': 5,
+      'outcome': null,
+    };
+
+    final events = await transport
+        .send(text: 'queued', queued: true, inputId: 'input-1')
+        .toList();
+
+    final admission = events.whereType<PromptAdmissionReceived>().single;
+    expect(admission.admission.admissionId, 'adm-1');
+    expect(admission.admission.sequence, 3);
+    expect(admission.admission.isQueued, isTrue);
+    expect(admission.admission.inputId, 'input-1');
+    expect(admission.admission.executionGeneration, 5);
+    expect(
+      events.indexOf(admission),
+      lessThan(events.indexWhere((e) => e is ReplyStarted)),
+    );
+  });
+
+  test('an answer without an admission reports none', () async {
+    gateway.turn = plainReply;
+
+    final events = await reply(text: 'plain');
+
+    expect(events.whereType<PromptAdmissionReceived>(), isEmpty);
+  });
+
   test(
     'a new thread sends create, then submit on the runtime session',
     () async {
@@ -241,10 +319,7 @@ void main() {
         gateway.methods.where((method) => method != 'session.control.read'),
         ['client.capabilities', 'session.create', 'prompt.submit'],
       );
-      expect(gateway.requestOf('prompt.submit')['params'], {
-        'session_id': 'rt-1',
-        'text': 'hi',
-      });
+      expect(submitParams(), {'session_id': 'rt-1', 'text': 'hi'});
     },
   );
 
@@ -263,10 +338,7 @@ void main() {
         'session_id': 'stored-2',
         'source': 'hermes_app',
       });
-      expect(gateway.requestOf('prompt.submit')['params'], {
-        'session_id': 'rt-2',
-        'text': 'again',
-      });
+      expect(submitParams(), {'session_id': 'rt-2', 'text': 'again'});
       expect(events.whereType<ThreadBound>(), isEmpty);
       expect(events.last, isA<ReplyCompleted>());
     },
@@ -532,10 +604,7 @@ void main() {
       'profile': 'work',
       'source': 'hermes_app',
     });
-    expect(gateway.requestOf('prompt.submit')['params'], {
-      'session_id': 'rt-1',
-      'text': 'hi',
-    });
+    expect(submitParams(), {'session_id': 'rt-1', 'text': 'hi'});
   });
 
   test('a stored thread is resumed in the given profile', () async {
@@ -2131,10 +2200,7 @@ void main() {
         'content_base64': base64Encode([1, 2, 3]),
         'filename': 'photo.png',
       });
-      expect(gateway.requestOf('prompt.submit')['params'], {
-        'session_id': 'rt-1',
-        'text': 'what is this?',
-      });
+      expect(submitParams(), {'session_id': 'rt-1', 'text': 'what is this?'});
     });
 
     test('an image sent without text submits no text', () async {
@@ -2142,10 +2208,7 @@ void main() {
 
       await reply(text: '', attachments: [photo]);
 
-      expect(gateway.requestOf('prompt.submit')['params'], {
-        'session_id': 'rt-1',
-        'text': '',
-      });
+      expect(submitParams(), {'session_id': 'rt-1', 'text': ''});
     });
 
     test('a file is attached as a data URL and its reference sent', () async {
@@ -2167,7 +2230,7 @@ void main() {
         'name': 'report.pdf',
         'data_url': 'data:application/pdf;base64,${base64Encode([4, 5, 6, 7])}',
       });
-      expect(gateway.requestOf('prompt.submit')['params'], {
+      expect(submitParams(), {
         'session_id': 'rt-1',
         'text': '@file:attachments/report.pdf',
       });
@@ -2194,7 +2257,7 @@ void main() {
 
       await reply(text: 'summarise', attachments: [photo, report]);
 
-      expect(gateway.requestOf('prompt.submit')['params'], {
+      expect(submitParams(), {
         'session_id': 'rt-1',
         'text': 'summarise\n@file:attachments/report.pdf',
       });
@@ -2239,7 +2302,7 @@ void main() {
             'prompt.submit',
           ],
         );
-        expect(gateway.requestOf('prompt.submit')['params'], {
+        expect(submitParams(), {
           'session_id': 'rt-1',
           'text': 'see\n@file:attachments/photo.heic',
         });

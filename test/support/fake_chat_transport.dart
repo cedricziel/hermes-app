@@ -101,6 +101,8 @@ class FakeChatTransport
     List<OutgoingAttachment> attachments = const [],
     ModelChoice? model,
     bool queued = false,
+    String? submissionId,
+    String? inputId,
     WorkspaceChoice? workspace,
     void Function()? onSubmitting,
     bool voiceTurn = false,
@@ -114,6 +116,8 @@ class FakeChatTransport
       attachments: attachments,
       model: model,
       queued: queued,
+      submissionId: submissionId,
+      inputId: inputId,
       workspace: workspace,
       onSubmitting: onSubmitting,
       voiceTurn: voiceTurn,
@@ -436,6 +440,8 @@ class FakeSend {
     this.attachments = const [],
     this.model,
     this.queued = false,
+    this.submissionId,
+    this.inputId,
     this.workspace,
     this.onSubmitting,
     this.voiceTurn = false,
@@ -451,6 +457,10 @@ class FakeSend {
 
   /// Whether the send asked to queue behind a running turn.
   final bool queued;
+
+  /// The ids the send named its admission with, when it named any.
+  final String? submissionId;
+  final String? inputId;
 
   /// The folder picked for a new chat, when the send carried one.
   final WorkspaceChoice? workspace;

@@ -740,7 +740,8 @@ extension _ChatControllerStreaming on ChatController {
       case ReplyStarted() ||
           UnsolicitedEvent() ||
           PromptAcknowledged() ||
-          PromptAccepted():
+          PromptAccepted() ||
+          PromptAdmissionReceived():
       case ConnectorOperationReceived() ||
           BillingVerificationReceived() ||
           MessageReactionsUpdated() ||

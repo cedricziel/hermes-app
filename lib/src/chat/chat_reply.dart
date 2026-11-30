@@ -292,6 +292,7 @@ void applyReplyEvent(ChatMessage reply, ChatEvent event) {
         PromptFolded() ||
         PromptAcknowledged() ||
         PromptAccepted() ||
+        PromptAdmissionReceived() ||
         UnsolicitedEvent() ||
         ToolProgressUpdated() ||
         ThreadNeedsRefetch():

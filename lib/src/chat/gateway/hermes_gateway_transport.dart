@@ -8,6 +8,7 @@ import 'package:dart_otel_instrumentation_messaging/dart_otel_instrumentation_me
 import 'package:flutter_otel/flutter_otel.dart'
     show AppEventLogger, noopAppEventLogger;
 import 'package:stream_channel/stream_channel.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../api/session_source.dart';
 import '../../models/model_provider_option.dart';
@@ -18,6 +19,7 @@ import '../checkpoints/checkpoint_models.dart';
 import '../checkpoints/checkpoints_transport.dart';
 import '../context/context_models.dart';
 import '../chat_transport.dart';
+import '../prompt_admission.dart';
 import '../chat_session_state.dart';
 import '../owned_session_transport.dart';
 import '../gateway_connection_transport.dart';
@@ -459,6 +461,8 @@ class HermesGatewayTransport
     List<OutgoingAttachment> attachments = const [],
     ModelChoice? model,
     bool queued = false,
+    String? submissionId,
+    String? inputId,
     WorkspaceChoice? workspace,
     void Function()? onSubmitting,
     bool voiceTurn = false,
@@ -471,6 +475,8 @@ class HermesGatewayTransport
     attachments: attachments,
     model: model,
     queued: queued,
+    submissionId: submissionId,
+    inputId: inputId,
     workspace: workspace,
     onSubmitting: onSubmitting,
     voiceTurn: voiceTurn,

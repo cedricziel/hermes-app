@@ -348,6 +348,8 @@ class _Delegate
     List<OutgoingAttachment> attachments = const [],
     ModelChoice? model,
     bool queued = false,
+    String? submissionId,
+    String? inputId,
     WorkspaceChoice? workspace,
     void Function()? onSubmitting,
     bool voiceTurn = false,

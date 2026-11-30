@@ -9,6 +9,8 @@ extension _Sending on HermesGatewayTransport {
     List<OutgoingAttachment> attachments = const [],
     ModelChoice? model,
     bool queued = false,
+    String? submissionId,
+    String? inputId,
     WorkspaceChoice? workspace,
     Future<void> Function()? beforeSubmit,
     Future<void> Function()? onNotSubmitted,
@@ -29,6 +31,8 @@ extension _Sending on HermesGatewayTransport {
         attachments: attachments,
         model: model,
         queued: queued,
+        submissionId: submissionId,
+        inputId: inputId,
         workspace: workspace,
         stopped: stopped,
         step: step,
@@ -148,6 +152,8 @@ extension _Sending on HermesGatewayTransport {
     List<OutgoingAttachment> attachments = const [],
     ModelChoice? model,
     bool queued = false,
+    String? submissionId,
+    String? inputId,
     WorkspaceChoice? workspace,
     required CancelFlag stopped,
     required _SendStep step,
@@ -163,6 +169,11 @@ extension _Sending on HermesGatewayTransport {
       'profile': ?profile,
       'source': gatewaySessionSource,
     };
+    // One attempt, one prompt: the gateway keys the admission on these, and
+    // a snapshot's `pending` rows carry `input_id` back. Nothing about them is
+    // stored or logged.
+    final submission = submissionId ?? const Uuid().v4();
+    final input = inputId ?? const Uuid().v4();
     // Nothing is submitted until the prompt is, so a socket that will not
     // open, or a session call it never answers, is tried again on a new one.
     // Hermes stores a session only on its first prompt: a create that did
@@ -459,6 +470,8 @@ extension _Sending on HermesGatewayTransport {
                 text,
                 ...references,
               ].where((s) => s.isNotEmpty).join('\n'),
+              'submission_id': submission,
+              'input_id': input,
               // A voice turn is never queued: Hermes answers it as it sees fit.
               if (queued && !voiceTurn) 'queued': true,
               if (voiceTurn) 'voice_turn': true,
@@ -486,6 +499,12 @@ extension _Sending on HermesGatewayTransport {
       }
       step.name = 'reply';
       _promptAccepted = true;
+      // The admission the gateway made of this prompt, when it answered with
+      // one: what the queue controls need, and what a lost answer is matched
+      // against in the next snapshot.
+      if (PromptAdmission.fromJson(submit) case final admission?) {
+        yield PromptAdmissionReceived(admission);
+      }
       // What the session sent before it answered. A turn of Hermes' own in it
       // ends before the prompt's reply starts.
       final earlier = watch.stopRecording();

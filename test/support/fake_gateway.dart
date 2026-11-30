@@ -102,6 +102,13 @@ class FakeGateway {
   /// The `status` the `prompt.submit` answer carries.
   String submitStatus = 'streaming';
 
+  /// Fields the `prompt.submit` answer carries beside its status, such as a
+  /// canonical `admission_id`, `sequence` and `input_id`.
+  Map<String, Object?> submitAdmission = const {};
+
+  /// The parameters of the latest `prompt.submit`.
+  Map<String, Object?> lastSubmitParams = const {};
+
   /// Whether `session.info {running: false}` follows each turn, as the
   /// gateway sends it once a turn has settled.
   bool emitSessionInfo = false;
@@ -603,10 +610,11 @@ class FakeGateway {
           },
         });
       case 'prompt.submit':
+        lastSubmitParams = params;
         beforeSubmitAnswer?.call(this);
         _send({
           'id': id,
-          'result': {'status': submitStatus},
+          'result': {'status': submitStatus, ...submitAdmission},
         });
         lastSessionId = params['session_id'] as String;
         turn(this, lastSessionId);
