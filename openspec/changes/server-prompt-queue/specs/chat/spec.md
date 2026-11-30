@@ -49,7 +49,7 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 #### Scenario: Refused
 
 - **WHEN** the gateway answers `prompt.submit` with a JSON-RPC error other than the parameter-shape refusal
-- **THEN** nothing reaches the server, the prompt stays in the transcript with a failed reply, and a generic refusal is reported
+- **THEN** no admission is created, the prompt stays in the transcript with a failed reply, and a generic refusal is reported
 
 #### Scenario: Lost answer
 
@@ -61,7 +61,7 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 #### Scenario: Gateway refuses the canonical parameters
 
 - **WHEN** a gateway validates the legacy parameter set and answers `prompt.submit` with an error for `submission_id`
-- **THEN** nothing reaches the server, the prompt is shown as a failed reply, and the app says this server does not offer prompt admissions
+- **THEN** no admission is created, the prompt is shown as a failed reply, and the app says this server does not offer prompt admissions
 
 #### Scenario: Offline
 
