@@ -45,6 +45,7 @@ List<SingleChildWidget> appLockProviders(Telemetry telemetry) => [
       auth: context.read<AuthController>(),
       lock: context.read<AppLockController>(),
       factory: () => DurableDraftStore.open(events: telemetry.events()),
+      events: telemetry.events(),
     )..start(),
   ),
 ];

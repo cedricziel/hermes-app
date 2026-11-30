@@ -19,7 +19,7 @@ One PR, `feat(chat): keep composer drafts across launches`. Every behaviour task
 ## 3. Screen
 
 - [x] 3.1 Add `chat_screen_drafts.dart`: a composer listener that ignores programmatic sets, schedules the autosave, clears on empty text, flushes on owner change, `paused` and `hidden`, restores once per owner without overwriting typed text and never sends; a widget test proves round-trip across two screen instances, per-chat isolation and no overwrite — `test/chat/draft_composer_test.dart`
-- [x] 3.2 Clear the stored draft on an accepted send, on chat delete (through `ThreadHousekeeping.prepareDelete` and a new `ChatController.draftDelete`), and on sign-out/server change after in-flight writes; session expiry keeps it; the adoption branch deletes the old id's row — widget tests in the same file
+- [x] 3.2 Clear the stored draft on an accepted send, on chat delete (through `ThreadHousekeeping.prepareDelete` and a new `ChatController.draftDelete`), and on sign-out/server change after in-flight writes; session expiry keeps it; the adoption branch deletes the old id's row — widget tests in the same file (a deleted chat's row is gone; a new chat's words move from its local id to the session id)
 - [x] 3.3 Prove App Lock reads nothing and a 320 pt / 2x layout is unchanged — widget test in the same file
 
 ## 4. Checks and docs

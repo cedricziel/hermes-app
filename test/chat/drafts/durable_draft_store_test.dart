@@ -124,20 +124,34 @@ void main() {
     expect(events.named('chat.draft.storage_failed'), isNotEmpty);
   });
 
-  test('an invalid key is refused instead of guessing', () async {
+  test('an invalid key reads as no draft instead of guessing', () async {
     await store().write(scope, 'mine');
     final account = keys.values.keys.single;
     keys.values[account] = [1, 2, 3];
-    await expectLater(
-      store().read(scope),
-      throwsA(
-        isA<DraftStorageException>().having(
-          (e) => e.reason,
-          'reason',
-          'invalid_key',
-        ),
-      ),
+    expect(await store().read(scope), isNull);
+    expect(
+      events.named('chat.draft.storage_failed').map((e) => e['reason']),
+      contains('invalid_key'),
     );
+    await store().write(scope, 'made again');
+    expect(await store().read(scope), 'made again');
+  });
+
+  test('a lost key starts the account over with a fresh key', () async {
+    await store().write(scope, 'before the key was lost');
+    await store().write(otherChat, 'also unreadable');
+    keys.values.clear();
+    expect(await store().read(scope), isNull);
+    await store().write(scope, 'after');
+    expect(await store().read(scope), 'after');
+    expect(await store().read(otherChat), isNull);
+    expect(keys.values, hasLength(1));
+    final rows = (await directory.list(recursive: true).toList())
+        .whereType<File>()
+        .where((file) => file.path.endsWith('draft.rec'))
+        .toList();
+    expect(rows, hasLength(1));
+    expect(await store().read(scope), 'after');
   });
 
   test('20,000 characters store and 20,001 do not', () async {

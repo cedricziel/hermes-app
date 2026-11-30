@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_otel/flutter_otel.dart';
 
 import '../queue_storage/queue_directory.dart';
+import '../report_chat_bug.dart';
 import 'draft_keys.dart';
 import 'draft_scope.dart';
 import 'draft_store.dart';
@@ -116,8 +117,12 @@ class DurableDraftStore implements DraftStore {
         final value = await body();
         _quiet(() => span?.setAttribute('outcome', 'completed'));
         return value;
-      } on Object catch (error) {
+      } on Object catch (error, stack) {
+        // The one place a storage failure is recorded: the event carries the
+        // reason, and a programming error also reaches the crash reporter.
+        // Callers above never report the same failure again.
         _failure(operation, error: error);
+        reportChatBug(error, stack, 'a chat draft store');
         _quiet(() => span?.setAttribute('outcome', 'failed'));
         rethrow;
       } finally {
@@ -165,22 +170,35 @@ class DurableDraftStore implements DraftStore {
       throw const DraftStorageException('cleanup_pending');
     }
     final raw = await keys.read(_account(scope));
-    if (raw != null) {
-      if (raw.length != 32) throw const DraftStorageException('invalid_key');
-      return SecretKey(raw);
+    if (raw != null && raw.length == 32) return SecretKey(raw);
+    if (!create) {
+      throw DraftStorageException(
+        raw == null ? 'key_unavailable' : 'invalid_key',
+      );
     }
+    // A write with no key for its account: the key was lost (a keychain
+    // reset) or unreadable, so the rows sealed with it can never be read
+    // again. They go, and a fresh key starts the account over.
     final account = _accountDir(scope);
-    final hasPayload =
-        await account.exists() &&
-        await account
-            .list(recursive: true, followLinks: false)
-            .any((entry) => entry is File && entry.path.endsWith(_row));
-    if (!create || hasPayload) {
-      throw const DraftStorageException('key_unavailable');
-    }
+    if (await account.exists()) await _dropUnreadableRows(account);
     final key = await _cipher.newSecretKey();
     await keys.write(_account(scope), await key.extractBytes());
     return key;
+  }
+
+  /// Deletes every row of [account], whose key is gone. A failure is recorded
+  /// and never blocks the write that runs with the fresh key.
+  Future<void> _dropUnreadableRows(Directory account) async {
+    try {
+      await for (final entry in account.list(
+        recursive: true,
+        followLinks: false,
+      )) {
+        if (entry is File && entry.path.endsWith(_row)) await entry.delete();
+      }
+    } on Object catch (error) {
+      _failure('cleanup', error: error);
+    }
   }
 
   Future<void> _atomic(File file, List<int> bytes) async {
@@ -206,7 +224,15 @@ class DurableDraftStore implements DraftStore {
 
   Future<String?> _read(DraftScope scope) async {
     if (!await _rowFile(scope).exists()) return null;
-    final key = await _key(scope);
+    final SecretKey key;
+    try {
+      key = await _key(scope);
+    } on DraftStorageException catch (error) {
+      // Without its key the row cannot be opened: that is no draft, not a
+      // broken screen. A later write makes a fresh key and replaces it.
+      _failure('load', error: error);
+      return null;
+    }
     try {
       final value = jsonDecode(
         utf8.decode(await _unseal(scope, key)),

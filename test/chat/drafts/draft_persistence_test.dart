@@ -1,22 +1,42 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart' show FlutterError, FlutterErrorDetails;
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/app_lock/app_lock_controller.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart'
     show HermesConnectionState;
+import 'package:hermes_app/src/chat/drafts/draft_keys.dart';
 import 'package:hermes_app/src/chat/drafts/draft_persistence.dart';
 import 'package:hermes_app/src/chat/drafts/draft_scope.dart';
+import 'package:hermes_app/src/chat/drafts/draft_store.dart';
+import 'package:hermes_app/src/chat/drafts/durable_draft_store.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../support/fake_device_authenticator.dart';
+import '../../support/fake_draft_keys.dart';
 import '../../support/fake_draft_store.dart';
 import '../../support/fake_session_auth.dart';
+import '../../support/recorded_events.dart';
 
 class _ThrowingStore extends FakeDraftStore {
   @override
   Future<String?> read(DraftScope scope) async => throw StateError('broken');
+}
+
+/// Secure storage that cannot answer, as a broken keychain does.
+class _BrokenKeys implements DraftKeys {
+  @override
+  Future<List<int>?> read(String account) async => throw ArgumentError('gone');
+
+  @override
+  Future<void> write(String account, List<int> key) async =>
+      throw ArgumentError('gone');
+
+  @override
+  Future<void> delete(String account) async => throw ArgumentError('gone');
 }
 
 void main() {
@@ -185,6 +205,110 @@ void main() {
     expect(persistence.visible, false);
     await persistence.write(scope, 'typed before the lock');
     expect(store.values[scope], 'typed before the lock');
+  });
+
+  group('a failure is reported once, from the layer that knows it', () {
+    late Directory directory;
+    late RecordedEvents events;
+    late List<FlutterErrorDetails> reported;
+    void Function(FlutterErrorDetails)? previousOnError;
+
+    setUp(() async {
+      directory = await Directory.systemTemp.createTemp('draft-report-test-');
+      events = RecordedEvents();
+      reported = [];
+      previousOnError = FlutterError.onError;
+    });
+
+    tearDown(() async {
+      FlutterError.onError = previousOnError;
+      await DurableDraftStore.settle(Directory('${directory.path}/drafts'))
+          .catchError((Object _) {});
+      if (directory.existsSync()) await directory.delete(recursive: true);
+    });
+
+    DraftPersistence persistent({
+      required DraftKeys keys,
+      Future<DraftStore> Function()? factory,
+    }) {
+      final p = DraftPersistence(
+        auth: auth,
+        lock: lock,
+        events: events.call,
+        factory:
+            factory ??
+            () async => DurableDraftStore(
+              directory: Directory('${directory.path}/drafts'),
+              keys: keys,
+              events: events.call,
+            ),
+      );
+      addTearDown(p.dispose);
+      return p;
+    }
+
+    test(
+      'a store refusal is one event with its reason, no crash report',
+      () async {
+        await lock.load();
+        final p = persistent(keys: FakeDraftKeys());
+        final scope = p.scopeFor('stored', 'work')!;
+        await expectLater(
+          p.write(scope, 'a' * (kMaxDraftCharacters + 1)),
+          throwsA(isA<DraftStorageException>()),
+        );
+        expect(events.named('chat.draft.storage_failed'), [
+          {
+            'operation': 'write',
+            'reason': 'text_too_long',
+            'error.type': 'DraftStorageException',
+          },
+        ]);
+        expect(reported, isEmpty);
+      },
+    );
+
+    test('a programming error is one event and one report', () async {
+      await lock.load();
+      final p = persistent(keys: _BrokenKeys());
+      final scope = p.scopeFor('stored', 'work')!;
+      final previous = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = previous);
+      await expectLater(p.write(scope, 'mine'), throwsA(isA<ArgumentError>()));
+      expect(reported, hasLength(1));
+      expect(events.named('chat.draft.storage_failed'), hasLength(1));
+      expect(
+        events.named('chat.draft.storage_failed').single['reason'],
+        'unavailable',
+      );
+    });
+
+    test('a store that cannot be opened is one event and one report', () async {
+      await lock.load();
+      final p = persistent(
+        keys: FakeDraftKeys(),
+        factory: () async => throw ArgumentError('no directory'),
+      );
+      final previous = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = previous);
+      final scope = DraftScope(
+        serverKey: p.auth.baseUrl!,
+        accountKey: 'account',
+        profile: 'work',
+        conversationId: 'stored',
+      );
+      expect(await p.read(scope), isNull);
+      expect(reported, hasLength(1));
+      expect(events.named('chat.draft.storage_failed'), [
+        {
+          'operation': 'load',
+          'reason': 'unavailable',
+          'error.type': 'ArgumentError',
+        },
+      ]);
+    });
   });
 
   test('a store that cannot be opened answers no draft', () async {

@@ -14,8 +14,8 @@ class FakeDraftStore implements DraftStore {
   /// Runs before a write answers, so a test can hold it open.
   Future<void> Function(String text)? holdWrite;
 
-  /// Runs before a read answers, so a test can hold it open.
-  Future<void> Function()? holdRead;
+  /// Runs before a read answers, so a test can hold one scope's read open.
+  Future<void> Function(DraftScope scope)? holdRead;
 
   /// Thrown by the next write when set.
   Object? failWrite;
@@ -23,7 +23,7 @@ class FakeDraftStore implements DraftStore {
   @override
   Future<String?> read(DraftScope scope) async {
     calls.add('read');
-    await holdRead?.call();
+    await holdRead?.call(scope);
     return values[scope];
   }
 

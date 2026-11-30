@@ -5,7 +5,6 @@ import 'package:hermes_app/src/chat/drafts/draft_scope.dart';
 import 'package:hermes_app/src/chat/drafts/draft_store.dart';
 
 import '../../support/fake_draft_store.dart';
-import '../../support/recorded_events.dart';
 
 const scope = DraftScope(
   serverKey: 'https://hermes.test',
@@ -25,17 +24,14 @@ const debounce = Duration(milliseconds: 20);
 
 void main() {
   late FakeDraftStore store;
-  late RecordedEvents events;
   late DraftAutosave autosave;
 
   setUp(() {
     store = FakeDraftStore();
-    events = RecordedEvents();
     autosave = DraftAutosave(
       write: store.write,
       forget: store.delete,
       debounce: debounce,
-      events: events.call,
     );
   });
 
@@ -113,19 +109,12 @@ void main() {
     expect(store.values[scope], 'fits');
   });
 
-  test('a failed write is reported and does not throw', () async {
+  test('a failed write does not throw and is not reported twice', () async {
     store.failWrite = StateError('disk gone');
     autosave.changed(scope, 'typed');
     await expectLater(waitOutDebounce(), completes);
     await autosave.settle();
     expect(store.values, isEmpty);
-    expect(events.named('chat.draft.storage_failed'), [
-      {
-        'operation': 'write',
-        'reason': 'unavailable',
-        'error.type': 'StateError',
-      },
-    ]);
     // A later change still saves, so the composer is not blocked.
     store.failWrite = null;
     autosave.changed(scope, 'typed again');
@@ -167,18 +156,22 @@ void main() {
     expect(store.values[otherChat], 'theirs');
   });
 
-  test('a programming error reaches the crash reporter', () async {
-    store.failWrite = ArgumentError('bug');
-    final reported = <FlutterErrorDetails>[];
-    final previous = FlutterError.onError;
-    FlutterError.onError = reported.add;
-    try {
-      autosave.changed(scope, 'typed');
-      await waitOutDebounce();
-      await autosave.settle();
-    } finally {
-      FlutterError.onError = previous;
-    }
-    expect(reported, isNotEmpty);
-  });
+  test(
+    'the autosave reports nothing itself, so a failure counts once',
+    () async {
+      store.failWrite = ArgumentError('bug');
+      final reported = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      try {
+        autosave.changed(scope, 'typed');
+        await waitOutDebounce();
+        await autosave.settle();
+      } finally {
+        FlutterError.onError = previous;
+      }
+      expect(store.values, isEmpty);
+      expect(reported, isEmpty);
+    },
+  );
 }

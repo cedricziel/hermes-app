@@ -1,17 +1,17 @@
 import 'dart:async';
 
-import 'package:flutter_otel/flutter_otel.dart'
-    show AppEventLogger, noopAppEventLogger;
-
-import '../report_chat_bug.dart';
 import 'draft_scope.dart';
 import 'draft_store.dart';
 
 /// Waits out typing before the screen stores a draft, and never lets a clear
 /// run ahead of a save: every write and delete goes through one chain.
 ///
-/// The composer is never blocked: a failed write is recorded and thrown no
-/// further, so the text stays in the field and the next change tries again.
+/// The composer is never blocked: a failed write is swallowed here, so the
+/// text stays in the field and the next change tries again. The failure is
+/// not reported from here: the store records it with the reason it knows (or
+/// `DraftPersistence` records a store that could not be opened), and a second
+/// report would only double the count.
+///
 /// Where a write lands, and whether the scope still belongs to the session,
 /// is the persistence object's decision, not this one's.
 class DraftAutosave {
@@ -19,13 +19,11 @@ class DraftAutosave {
     required this.write,
     required this.forget,
     this.debounce = const Duration(milliseconds: 400),
-    this.events = noopAppEventLogger,
   });
 
   final Future<void> Function(DraftScope scope, String text) write;
   final Future<void> Function(DraftScope scope) forget;
   final Duration debounce;
-  final AppEventLogger events;
 
   Timer? _timer;
   DraftScope? _pendingScope;
@@ -37,7 +35,8 @@ class DraftAutosave {
 
   /// The composer's text for [scope] changed. Empty text forgets the draft;
   /// text longer than a draft may hold is not stored, and the last draft that
-  /// fit stays.
+  /// fit stays. The length is measured once the debounce runs, not on every
+  /// keystroke.
   void changed(DraftScope? scope, String text) {
     if (_closed || scope == null) return;
     if (_pendingScope == scope && _pendingText == text) return;
@@ -46,7 +45,6 @@ class DraftAutosave {
       unawaited(clear(scope));
       return;
     }
-    if (!draftFits(text)) return;
     _pendingScope = scope;
     _pendingText = text;
     _timer?.cancel();
@@ -89,7 +87,7 @@ class DraftAutosave {
       _lastScope = null;
       _lastText = null;
     }
-    return _enqueue('delete', scope);
+    return _enqueue(scope);
   }
 
   /// Completes when everything queued so far has finished. Tests use it.
@@ -103,12 +101,13 @@ class DraftAutosave {
     _pendingScope = null;
     _pendingText = null;
     if (scope == null || text == null) return;
+    if (!draftFits(text)) return;
     _lastScope = scope;
     _lastText = text;
-    unawaited(_enqueue('write', scope, text));
+    unawaited(_enqueue(scope, text));
   }
 
-  Future<void> _enqueue(String operation, DraftScope scope, [String? text]) {
+  Future<void> _enqueue(DraftScope scope, [String? text]) {
     final done = _chain.then((_) async {
       try {
         if (text == null) {
@@ -116,17 +115,9 @@ class DraftAutosave {
         } else {
           await write(scope, text);
         }
-      } on Object catch (error, stack) {
-        reportChatBug(error, stack, 'saving a chat draft');
-        try {
-          events('chat.draft.storage_failed', {
-            'operation': operation,
-            'reason': 'unavailable',
-            'error.type': error.runtimeType.toString(),
-          });
-        } on Object {
-          // Optional telemetry must never affect saving.
-        }
+      } on Object {
+        // The store (or the persistence, for a store that cannot open)
+        // recorded the failure with its reason; the composer keeps its text.
       }
     });
     _chain = done;

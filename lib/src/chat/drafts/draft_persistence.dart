@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_otel/flutter_otel.dart'
+    show AppEventLogger, noopAppEventLogger;
 
 import '../../app_lock/app_lock_controller.dart';
 import '../../auth/auth_controller.dart';
@@ -22,10 +24,12 @@ class DraftPersistence extends ChangeNotifier {
     required this.auth,
     required this.lock,
     Future<DraftStore> Function()? factory,
+    this.events = noopAppEventLogger,
   }) : _factory = factory ?? DurableDraftStore.open;
 
   final AuthController auth;
   final AppLockController lock;
+  final AppEventLogger events;
   final Future<DraftStore> Function() _factory;
   Future<DraftStore>? _opened;
   StreamSubscription<void>? _signedOut;
@@ -80,9 +84,10 @@ class DraftPersistence extends ChangeNotifier {
   Future<String?> read(DraftScope? scope) async {
     if (scope == null || !allowed) return null;
     try {
-      return await (await open()).read(scope);
-    } on Object catch (error, stack) {
-      reportChatBug(error, stack, 'a chat draft read');
+      return await (await _openFor('load')).read(scope);
+    } on Object {
+      // The store recorded the failure; a read that cannot answer is simply
+      // no draft, never a broken composer.
       return null;
     }
   }
@@ -97,12 +102,9 @@ class DraftPersistence extends ChangeNotifier {
     if (scope == null) return Future.value();
     return _run(() async {
       if (!_sameSession(scope)) return;
-      try {
-        await (await open()).write(scope, text);
-      } on Object catch (error, stack) {
-        reportChatBug(error, stack, 'a chat draft write');
-        rethrow;
-      }
+      // The store records a failure of its own write; this promise rejects
+      // only so the autosave stops there, and it never reports it again.
+      await (await _openFor('write')).write(scope, text);
     });
   }
 
@@ -112,11 +114,31 @@ class DraftPersistence extends ChangeNotifier {
     if (scope == null) return Future.value();
     return _run(() async {
       try {
-        await (await open()).delete(scope);
-      } on Object catch (error, stack) {
-        reportChatBug(error, stack, 'a chat draft delete');
+        await (await _openFor('delete')).delete(scope);
+      } on Object {
+        // The store recorded it; callers may fire a delete and forget it.
       }
     });
+  }
+
+  /// Opens the store, or reports why it could not be opened and rethrows.
+  /// This is the one failure the store cannot record itself.
+  Future<DraftStore> _openFor(String operation) async {
+    try {
+      return await open();
+    } on Object catch (error, stack) {
+      reportChatBug(error, stack, 'a chat draft store');
+      try {
+        events('chat.draft.storage_failed', {
+          'operation': operation,
+          'reason': 'unavailable',
+          'error.type': error.runtimeType.toString(),
+        });
+      } on Object {
+        // Optional telemetry must never affect saving.
+      }
+      rethrow;
+    }
   }
 
   bool _sameSession(DraftScope scope) {
@@ -175,7 +197,7 @@ class DraftPersistence extends ChangeNotifier {
       try {
         while (_cleanup.isNotEmpty) {
           final (identity, serverRemoved) = _cleanup.first;
-          final store = await open();
+          final store = await _openFor('cleanup');
           if (serverRemoved) {
             await store.deleteServer(identity.serverKey);
           } else {

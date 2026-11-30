@@ -644,11 +644,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _draftPersistence = drafts;
     _draftAutosave = drafts == null
         ? null
-        : DraftAutosave(
-            write: drafts.write,
-            forget: drafts.delete,
-            events: repositories?.telemetry.events ?? noopAppEventLogger,
-          );
+        : DraftAutosave(write: drafts.write, forget: drafts.delete);
     final breadcrumbs = _maybeRead<Breadcrumbs>() ?? Breadcrumbs.none;
     _initPromptLibrary(auth, repositories?.telemetry.events);
     // Only the main window reads folders: the repository needs the gateway

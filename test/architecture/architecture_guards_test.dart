@@ -1626,8 +1626,23 @@ const _chatCatchAllSwallows = <String, ExactAllow>{
   ),
   'lib/src/chat/drafts/draft_autosave.dart#DraftAutosave._enqueue': ExactAllow(
     1,
-    'optional telemetry must never affect saving',
+    'the store records the failure it knows; the composer keeps its text',
   ),
+  'lib/src/chat/drafts/draft_persistence.dart#DraftPersistence.read':
+      ExactAllow(
+        1,
+        'the store records a failed read; a draft that cannot be read is none',
+      ),
+  'lib/src/chat/drafts/draft_persistence.dart#DraftPersistence.delete':
+      ExactAllow(
+        1,
+        'the store records a failed delete; callers may fire one and forget it',
+      ),
+  'lib/src/chat/drafts/draft_persistence.dart#DraftPersistence._openFor':
+      ExactAllow(
+        1,
+        'optional telemetry must never affect saving; the error is reported just above',
+      ),
   'lib/src/chat/drafts/draft_persistence.dart#DraftPersistence._clean':
       ExactAllow(
         1,
