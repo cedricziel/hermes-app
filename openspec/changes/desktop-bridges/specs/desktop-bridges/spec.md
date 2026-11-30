@@ -130,6 +130,15 @@ The system SHALL answer `terminal.read`, `preview.read`, `preview.act` and `tour
 - **THEN** the response is JSON-RPC error `-32601` and no onboarding card is drawn
 - **AND** a `setup_beat` for a session this app is not replying in is left for the client that is
 
+### Requirement: Replayed bridge answers
+
+When the backend replays a bridge after a reconnect, the app SHALL release a cached answer only after re-checking that this window still shows the chat and is authorized. It SHALL NOT enumerate again to do so.
+
+#### Scenario: A replayed window answer
+
+- **WHEN** the backend replays a bridge this window already answered
+- **THEN** a current answer is released only if the chat is still shown and authorized; otherwise the replay is declined with `4404`
+
 ### Requirement: Desktop bridge privacy
 
 Window metadata, app names and titles SHALL be sent only in the bridge response for the requesting session. The app SHALL NOT write them to preferences, logs, spans, breadcrumbs or crash reports, nor show them in its UI: the `read_window_below` card SHALL show a fixed sentence instead of its input or result, live and from history. The backend may echo and store the result with the conversation, outside the app's state. The app SHALL NOT keep a window history.

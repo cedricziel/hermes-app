@@ -71,14 +71,23 @@ extension _AgentWork on HermesGatewayTransport {
   /// A resume that gets no answer abandons the call and keeps the socket.
   Future<(GatewayRpcClient, String)> _attachForAgent(_ThreadOwner owner) async {
     final client = await _client();
-    final session = await client.requestWithin('session.resume', {
-      'session_id': owner.$2,
-      'profile': ?owner.$1,
-      'source': gatewaySessionSourceFor(),
-    }, timeout: requestTimeout);
-    final id = session['session_id'];
-    if (id is! String || id.isEmpty) throw StateError('No runtime session');
-    if (_connected() == client) _establishOwned(owner, client, id);
-    return (client, id);
+    _holdBridges(client);
+    try {
+      final session = await client.requestWithin('session.resume', {
+        'session_id': owner.$2,
+        'profile': ?owner.$1,
+        'source': gatewaySessionSourceFor(),
+      }, timeout: requestTimeout);
+      final id = session['session_id'];
+      if (id is! String || id.isEmpty) throw StateError('No runtime session');
+      if (_connected() == client) {
+        _establishOwned(owner, client, id);
+        // A bridge this session left pending belongs to the resumed runtime.
+        _dispatchPendingBridges([session['open_requests']], id, client);
+      }
+      return (client, id);
+    } finally {
+      _releaseBridges(client);
+    }
   }
 }

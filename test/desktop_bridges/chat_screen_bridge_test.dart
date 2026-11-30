@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -47,10 +49,15 @@ class _RecordingTransport extends HermesGatewayTransport {
   @override
   void Function() registerServerRequestHandler(
     String method,
-    ServerRequestHandler handler,
-  ) {
+    ServerRequestHandler handler, {
+    ServerRequestStillApplies? stillApplies,
+  }) {
     handlers[method] = handler;
-    final release = super.registerServerRequestHandler(method, handler);
+    final release = super.registerServerRequestHandler(
+      method,
+      handler,
+      stillApplies: stillApplies,
+    );
     return () {
       released++;
       release();
@@ -110,12 +117,13 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
   });
 
-  GatewayServerRequest request(String session) => GatewayServerRequest(
-    id: 'srq-1',
-    method: 'window.read',
-    sessionId: session,
-    params: const {},
-  );
+  GatewayServerRequest request(String session, {String id = 'srq-1'}) =>
+      GatewayServerRequest(
+        id: id,
+        method: 'window.read',
+        sessionId: session,
+        params: const {},
+      );
 
   Future<void> mount(
     WidgetTester tester,
@@ -262,6 +270,97 @@ void main() {
           ),
         ),
       );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('a rotated owner declines the bridge while requests stay on', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      final transport = _RecordingTransport(connect: FakeGateway().connect);
+      addTearDown(transport.close);
+      await mount(tester, transport);
+      auth.generation++;
+      expect(auth.protectedRequestsAllowed, isTrue);
+
+      await expectLater(
+        transport.handlers['window.read']!(
+          request(_RecordingTransport.programsRuntime),
+          transport,
+        ),
+        throwsA(
+          isA<GatewayRpcException>().having(
+            (error) => error.code,
+            'code',
+            kDesktopBridgeNotShownCode,
+          ),
+        ),
+      );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('an expiry during enumeration declines, recovery answers next', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      final transport = _RecordingTransport(connect: FakeGateway().connect);
+      addTearDown(transport.close);
+      await mount(tester, transport);
+
+      final gate = Completer<void>();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'visible') return true;
+        await gate.future;
+        return {
+          'platform': 'macos',
+          'selfPid': 7,
+          'selfWindowId': 1,
+          'windows': [
+            {
+              'app': 'Hermes',
+              'title': 'Hermes',
+              'bounds': {'x': 0.0, 'y': 0.0, 'width': 100.0, 'height': 100.0},
+              'id': 1,
+              'pid': 7,
+            },
+          ],
+        };
+      });
+
+      final answer = transport.handlers['window.read']!(
+        request(_RecordingTransport.programsRuntime),
+        transport,
+      );
+      final declined = expectLater(
+        answer,
+        throwsA(
+          isA<GatewayRpcException>().having(
+            (error) => error.code,
+            'code',
+            kDesktopBridgeNotShownCode,
+          ),
+        ),
+      );
+      auth.expire();
+      auth.recover();
+      gate.complete();
+      await declined;
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await openThread(tester, 'Programs', settle: false);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final next = await transport.handlers['window.read']!(
+        request(_RecordingTransport.programsRuntime, id: 'srq-2'),
+        transport,
+      );
+      expect(next['value'], isA<String>());
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

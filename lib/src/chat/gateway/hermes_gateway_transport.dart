@@ -82,6 +82,11 @@ typedef ServerRequestHandler = Future<Map<String, Object?>> Function(
   Object connection,
 );
 
+/// Whether a cached bridge answer may still be released. A replay on a new
+/// socket asks this before it resends window metadata: the chat, the surface
+/// and the authorization may have changed while the answer was held.
+typedef ServerRequestStillApplies = bool Function(GatewayServerRequest request);
+
 /// What `image.attach_bytes` answers for a file that is not an image type it
 /// knows.
 const _unsupportedImage = 4016;
@@ -259,16 +264,31 @@ class HermesGatewayTransport
   final _replying = <String, int>{};
 
   final _requestHandlers = <String, ServerRequestHandler>{};
+  final _requestValidators = <String, ServerRequestStillApplies>{};
 
-  /// Answers a bridge handler produced, by request id. A replay on a new
-  /// socket resends the answer without running the handler again.
-  final _bridgeResults = <String, Map<String, Object?>>{};
-  final _bridgeErrors = <String, GatewayRpcException>{};
+  /// Bridge answers by request id, in arrival order. A replay on a new socket
+  /// resends the answer without running the handler again, once its method's
+  /// validator agrees (window metadata always needs one).
+  final _bridgeAnswers =
+      <
+        String,
+        ({
+          String sessionId,
+          Map<String, Object?>? result,
+          GatewayRpcException? error,
+        })
+      >{};
 
   /// The bridge handler running now, by id, and the socket a replay arrived
   /// on while it ran. The handler runs once; its answer goes to both.
   final _bridgePending = <String, GatewayRpcClient>{};
   final _bridgeWaiters = <String, GatewayRpcClient>{};
+
+  /// A socket between attaching to a session and binding its runtime, and the
+  /// bridges that arrived meanwhile. They are dispatched once the resume
+  /// answer names the runtime, so the handler sees the session it holds.
+  final _awaitingResume = <GatewayRpcClient>{};
+  final _heldBridges = <GatewayRpcClient, List<GatewayServerRequest>>{};
 
   /// The runtime session a thread's turn runs in, when this connection holds
   /// one: a reply in flight, or an owned session. Null otherwise.
@@ -277,19 +297,40 @@ class HermesGatewayTransport
     return _runtimeOf[owner] ?? _ownedBindings[owner]?.runtimeId;
   }
 
+  /// Holds bridges of [client] until the session it is resuming is bound.
+  void _holdBridges(GatewayRpcClient client) => _awaitingResume.add(client);
+
+  /// Dispatches the bridges held while [client] attached, in arrival order.
+  void _releaseBridges(GatewayRpcClient client) {
+    _awaitingResume.remove(client);
+    final held = _heldBridges.remove(client);
+    if (held == null) return;
+    for (final request in held) {
+      _dispatchBridge(client, request);
+    }
+  }
+
   /// Dispatches one window-owned bridge to its handler, once per id. A
   /// pending bridge replayed by a resume or an event snapshot takes this path
   /// too, so a reconnect does not lose it.
   void _dispatchBridge(GatewayRpcClient client, GatewayServerRequest request) {
-    final id = request.id;
-    final answer = _bridgeResults[id];
-    if (answer != null) {
-      client.respond(id, answer);
+    if (_awaitingResume.contains(client)) {
+      (_heldBridges[client] ??= <GatewayServerRequest>[]).add(request);
       return;
     }
-    final error = _bridgeErrors[id];
-    if (error != null) {
-      client.respondError(id, error.code, error.message);
+    final id = request.id;
+    final cached = _bridgeAnswers[id];
+    if (cached != null) {
+      if (!_mayReleaseBridge(request, cached)) {
+        _bridgeAnswers.remove(id);
+        client.respondError(
+          id,
+          kDesktopBridgeNotShownCode,
+          kDesktopBridgeNotShownMessage,
+        );
+        return;
+      }
+      _sendBridgeAnswer(client, id, cached);
       return;
     }
     if (_bridgePending.containsKey(id)) {
@@ -303,9 +344,13 @@ class HermesGatewayTransport
         kDesktopBridgeNotShownCode,
         kDesktopBridgeNotShownMessage,
       );
-      _bridgeErrors[id] = declined;
+      _bridgeAnswers[id] = (
+        sessionId: request.sessionId,
+        result: null,
+        error: declined,
+      );
       _bridgePending.remove(id);
-      _trimBridgeCaches();
+      _trimBridgeAnswers();
       client.respondError(id, declined.code, declined.message);
       return;
     }
@@ -314,16 +359,18 @@ class HermesGatewayTransport
       GatewayRpcException? failure;
       try {
         result = await handler(request, client);
-        _bridgeResults[id] = result;
       } on GatewayRpcException catch (exception) {
         failure = exception;
-        _bridgeErrors[id] = exception;
       } on Object catch (exception, stack) {
         reportChatBug(exception, stack, 'a server request handler');
         failure = const GatewayRpcException(-32603, 'Internal error');
-        _bridgeErrors[id] = failure;
       } finally {
-        _trimBridgeCaches();
+        _bridgeAnswers[id] = (
+          sessionId: request.sessionId,
+          result: result,
+          error: failure,
+        );
+        _trimBridgeAnswers();
         if (identical(_bridgePending[id], client)) _bridgePending.remove(id);
         final waiter = _bridgeWaiters.remove(id);
         try {
@@ -341,12 +388,48 @@ class HermesGatewayTransport
     }());
   }
 
-  void _trimBridgeCaches() {
-    if (_bridgeResults.length <= 256) return;
-    final drop = _bridgeResults.keys.take(_bridgeResults.length - 256).toList();
-    for (final id in drop) {
-      _bridgeResults.remove(id);
-      _bridgeErrors.remove(id);
+  /// Window metadata is never released from the cache without a current
+  /// validator: the chat may have gone off screen or the app may have locked.
+  /// The other bridges are resent as they were; a validator that answers
+  /// false stops them too.
+  bool _mayReleaseBridge(
+    GatewayServerRequest request,
+    ({
+      String sessionId,
+      Map<String, Object?>? result,
+      GatewayRpcException? error,
+    })
+    cached,
+  ) {
+    final validate = _requestValidators[request.method];
+    if (validate == null) return request.method != 'window.read';
+    return validate(request);
+  }
+
+  void _sendBridgeAnswer(
+    GatewayRpcClient client,
+    String id,
+    ({
+      String sessionId,
+      Map<String, Object?>? result,
+      GatewayRpcException? error,
+    })
+    cached,
+  ) {
+    try {
+      if (cached.result case final result?) {
+        client.respond(id, result);
+      } else if (cached.error case final error?) {
+        client.respondError(id, error.code, error.message);
+      }
+    } on StateError {
+      // The socket went away; the cached answer is resent on a replay.
+    }
+  }
+
+  void _trimBridgeAnswers() {
+    while (_bridgeAnswers.length > 256) {
+      _bridgeAnswers.remove(_bridgeAnswers.keys.first);
     }
   }
 
@@ -355,15 +438,22 @@ class HermesGatewayTransport
   /// replaces this one. The returned function removes this registration only.
   void Function() registerServerRequestHandler(
     String method,
-    ServerRequestHandler handler,
-  ) {
+    ServerRequestHandler handler, {
+    ServerRequestStillApplies? stillApplies,
+  }) {
     if (!registrableServerRequests.contains(method)) {
       throw ArgumentError.value(method, 'method', 'cannot be registered');
     }
     _requestHandlers[method] = handler;
+    if (stillApplies == null) {
+      _requestValidators.remove(method);
+    } else {
+      _requestValidators[method] = stillApplies;
+    }
     return () {
       if (identical(_requestHandlers[method], handler)) {
         _requestHandlers.remove(method);
+        _requestValidators.remove(method);
       }
     };
   }

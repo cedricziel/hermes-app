@@ -216,6 +216,36 @@ void main() {
     expect(find.textContaining('"bounds"'), findsNothing);
   });
 
+  testWidgets(
+    'an ordinary tool whose argument names the window tool keeps its body',
+    (tester) async {
+      const call = ToolCall(
+        name: 'skill_view',
+        summary: '',
+        args: {'name': 'read_window_below'},
+        resultData: {'skill': 'window basics'},
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: kTestLocalizationsDelegates,
+          home: const Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: ToolCallCard(call: call, initiallyOpen: true),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.text(
+          'Window details are sent to the agent and are not shown in this chat.',
+        ),
+        findsNothing,
+      );
+    },
+  );
+
   testWidgets('a gateway label alone still hides the window result', (
     tester,
   ) async {

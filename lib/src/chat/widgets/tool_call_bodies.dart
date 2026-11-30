@@ -36,12 +36,15 @@ const standardToolBodyEntries = <ToolBodyEntry>[
   ToolBodyEntry(fallback: true, build: RowsToolBody.of),
 ];
 
-/// A deferred `tool_call` keeps the window tool's name in its arguments, and
-/// its result is the window metadata. Both shapes must hide it. The card picks
-/// this body before the registry, so a deferred call never falls into the rows
-/// table with the metadata.
+/// A deferred `tool_call` keeps the window tool's name in its arguments or
+/// its labels, and its result is the window metadata. Both shapes must hide
+/// it. The card picks this body before the registry, so a deferred call never
+/// falls into the rows table with the metadata. Only the wrapper counts: an
+/// ordinary tool whose own argument happens to be called `read_window_below`
+/// keeps its result.
 bool isWindowBridge(ToolCall call) {
   if (call.name == 'read_window_below') return true;
+  if (call.name != 'tool_call') return false;
   if (call.displayTools.any((tool) => tool.name == 'read_window_below')) {
     return true;
   }

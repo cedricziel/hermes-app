@@ -189,6 +189,7 @@ extension _Sending on HermesGatewayTransport {
         // listening.
         before = _ledger.snapshot();
         tap = _Tap(client);
+        _holdBridges(client);
         try {
           usageResumeToken = threadId == null
               ? null
@@ -213,12 +214,14 @@ extension _Sending on HermesGatewayTransport {
                 });
         } on GatewayRpcException catch (error) {
           tap.close();
+          _releaseBridges(client);
           if (error.code == kGatewayProfileUnavailable) {
             throw const ProfileUnavailableException();
           }
           rethrow;
         } on Object {
           tap.close();
+          _releaseBridges(client);
           rethrow;
         }
         break;
@@ -268,14 +271,10 @@ extension _Sending on HermesGatewayTransport {
       }
       _beginReply(runtimeId, owner);
       // A pending bridge in the resume snapshot belongs to this session: the
-      // runtime is bound now, so the window can answer it.
-      _openRequests(
-        const [],
-        [session['open_requests']],
-        runtimeId,
-        <String>{},
-        client: client,
-      );
+      // runtime is bound now, so the window can answer it. The rest of the
+      // snapshot (an approval, say) is delivered by the replay, not here.
+      _dispatchPendingBridges([session['open_requests']], runtimeId, client);
+      _releaseBridges(client);
       watch = _watch(
         client,
         runtimeId,

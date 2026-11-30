@@ -1001,7 +1001,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
     final releases = [
       for (final method in desktopBridgeMethods)
-        transport.registerServerRequestHandler(method, _answerDesktopBridge),
+        transport.registerServerRequestHandler(
+          method,
+          _answerDesktopBridge,
+          stillApplies: (request) =>
+              mounted &&
+              _showsSession(
+                request.sessionId,
+                expiry: _avatarAuth?.sessionExpiryGeneration,
+              ),
+        ),
     ];
     _releaseDesktopBridges = () {
       for (final release in releases) {

@@ -66,6 +66,8 @@ The write re-reads the key first and skips an entry that is current or foreign, 
 
 The handler captures the shown state, awaits the native enumeration, then asks the same predicate again before it sends anything: still mounted, the same connection, still the selected runtime, still in front, unlocked and on the visible detail page. A change in that window is a `4404` decline, never a late answer with window metadata. `theme.apply` rechecks before it writes.
 
+A reconnect replays a bridge the backend still holds open. The answer is kept per request id, but a window answer is released only through the current handler's `stillApplies` predicate, which runs the same shown check without enumerating again; a declined predicate turns the replay into `4404` instead of resending metadata. A live bridge that arrives while a resume is in flight waits for the resume answer to bind the runtime, so the handler sees the session it holds rather than the previous one.
+
 ## The tool card
 
 `read_window_below`'s result is a tool result like any other: Hermes echoes it in `tool.complete` and stores it with the transcript, and the generic card would paint the app names, titles and bounds. `ToolCallCard` chooses a `WindowToolBody` before the body registry when the call is `read_window_below` or a deferred `tool_call` whose inner name is `read_window_below` (the pinned backend's deferred desktop tools keep that outer name and the inner name in the arguments). The body is a fixed sentence and no data, for the live call and for a call read from history; the card's raw-arguments disclosure stays empty because the tool takes no arguments. A test builds the card from both `result` text and `resultData` and finds neither.

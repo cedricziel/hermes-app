@@ -107,13 +107,15 @@ extension _OwnedSessions on HermesGatewayTransport {
 
   /// Makes a resumed runtime the one this thread is answering from before
   /// its pending bridges are dispatched: a bridge handler reads
-  /// `runtimeSessionOf`, which prefers the reply in flight.
+  /// `runtimeSessionOf`, which prefers the reply in flight. An idle pickup
+  /// binds the session but must not claim a reply.
   void _bindOwnedRuntime(
     _ThreadOwner owner,
     GatewayRpcClient client,
-    String runtimeId,
-  ) {
-    _runtimeOf[owner] = runtimeId;
+    String runtimeId, {
+    required bool replyInFlight,
+  }) {
+    if (replyInFlight) _runtimeOf[owner] = runtimeId;
     _establishOwned(owner, client, runtimeId);
   }
 

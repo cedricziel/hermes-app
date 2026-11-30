@@ -249,10 +249,19 @@ need() {
 # Sets BACKEND_URL.
 start_backend() {
   local name="$1" gated="$2" state="$RUN_DIR/$1"
-  local profile_args=()
+  local profile_args=() host="" port=""
   if [[ -n "${3:-}" ]]; then
     profile_args=(--launch-profile "$3")
     [[ -n "${4:-}" ]] && profile_args+=(--sticky-profile "$4")
+  fi
+  if [[ "$gated" == 1 ]]; then
+    # Hermes engages its auth gate on a loopback bind only for a public URL
+    # whose host it does not count as loopback. 127.0.0.2 is still loopback to
+    # the kernel and to the app, so the gate engages while the origin the app
+    # and the verification browser use stays this listener's own, with no
+    # off-origin redirect and no name to resolve.
+    host="127.0.0.2"
+    port="$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.2", 0)); print(s.getsockname()[1]); s.close()')"
   fi
   mkdir -p "$state/home" "$state/userhome"
   {
@@ -267,11 +276,9 @@ model:
 EOF
     fi
     if [[ "$gated" == 1 ]]; then
-      # A non-loopback public URL engages the password gate on a loopback bind;
-      # nothing ever resolves or serves this name.
       cat <<EOF
 dashboard:
-  public_url: "http://hermes-verify.invalid"
+  public_url: "http://$host:$port"
 EOF
     fi
   } >"$state/home/config.yaml"
@@ -282,6 +289,7 @@ EOF
     unset HERMES_HOME
     export HOME="$state/userhome" HERMES_DEV_STATE_DIR="$state"
     export PATH="$HERMES_DIR/.venv/bin:$PATH" HERMES_WEB_DIST="$HERMES_DIR/hermes_cli/web_dist"
+    if [[ -n "$host" ]]; then export HERMES_DEV_HOST="$host" HERMES_DEV_PORT="$port"; fi
     if [[ "$gated" == 1 ]]; then
       export HERMES_DASHBOARD_BASIC_AUTH_USERNAME="$VERIFY_USER"
       export HERMES_DASHBOARD_BASIC_AUTH_PASSWORD="$VERIFY_PASSWORD"
@@ -294,7 +302,7 @@ EOF
   }
   BACKENDS+=("$state")
   local url pid
-  url="$(HERMES_DEV_STATE_DIR="$state" "$ROOT_DIR/scripts/dev-backend.sh" url)"
+  url="$(HERMES_DEV_HOST="${host:-127.0.0.1}" HERMES_DEV_STATE_DIR="$state" "$ROOT_DIR/scripts/dev-backend.sh" url)"
   pid="$(cat "$state/pid")"
   record_sid "$pid"
   # The process must be ours, on our home, not the real ~/.hermes, and hold
