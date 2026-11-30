@@ -3017,6 +3017,37 @@ void main() {
       expect(check.report, isNull);
     });
   });
+
+  group('command palette', () {
+    testWidgets('lists the destinations the server offers and selects one', (
+      tester,
+    ) async {
+      kanbanPlugin(on: true);
+      final registry = MacCommandRegistry();
+      addTearDown(registry.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        commands: registry,
+      );
+      expect(registry.handlerFor(MacCommand.commandPalette), isNotNull);
+
+      registry.invoke(MacCommand.commandPalette);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('command-palette-field')),
+        'kanban',
+      );
+      await tester.pump();
+      expect(find.text('Kanban'), findsWidgets);
+
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await tester.pumpAndSettle();
+      expect(find.text('the board'), findsOneWidget);
+      expect(find.byKey(const Key('command-palette-field')), findsNothing);
+    });
+  });
 }
 
 class _ShellAuth extends AuthController {

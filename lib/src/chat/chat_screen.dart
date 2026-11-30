@@ -130,6 +130,8 @@ import 'attachments/attachment_source.dart';
 import 'attachments/plugin_attachment_source.dart';
 import '../telemetry/report_bug.dart';
 import 'bound_branch_notice.dart';
+import '../command_palette/chat_palette_source.dart';
+import '../command_palette/palette_sources.dart';
 import 'chat_controller.dart';
 import 'queue_storage/queue_persistence.dart';
 import 'chat_models.dart';
@@ -327,6 +329,10 @@ class ChatScreen extends StatefulWidget {
 /// Owns resources and lifecycle; private parts group feature behavior and layout.
 class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   late final ChatController _chat;
+
+  /// The palette's chat rows, registered while this screen is mounted. Made
+  /// once: it holds the palette's own search.
+  ChatPaletteSource? _paletteChatSource;
 
   /// The tool calls the reader opened in the open chat. Held here, above the
   /// list, so a row scrolled away and back or a list mounted anew keeps them;
@@ -1116,11 +1122,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => MacCommandScope(
-    commands: _menuCommands(
-      ios: platformChromeOf(context) == PlatformChrome.ios,
-      files: filesShown(context),
-    ),
-    child: _buildScreen(context),
-  );
+  Widget build(BuildContext context) {
+    final source = _paletteSource();
+    final screen = _buildScreen(context);
+    return MacCommandScope(
+      commands: _menuCommands(
+        ios: platformChromeOf(context) == PlatformChrome.ios,
+        files: filesShown(context),
+      ),
+      child: source == null
+          ? screen
+          : ProvidesPaletteSource(source: source, child: screen),
+    );
+  }
+
+  ChatPaletteSource? _paletteSource() {
+    final search = _chat.paletteSearch;
+    if (search == null) return null;
+    return _paletteChatSource ??= ChatPaletteSource(
+      threadSearch: search,
+      open: _openHit,
+    );
+  }
 }

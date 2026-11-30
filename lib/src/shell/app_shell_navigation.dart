@@ -1,6 +1,33 @@
 part of 'app_shell.dart';
 
 extension _AppShellNavigation on _AppShellState {
+  /// The destinations the sidebar offers on this server, in its order.
+  List<_Destination> _offeredDestinations(BuildContext context) {
+    final mac = platformChromeOf(context) == PlatformChrome.macos;
+    return [
+      _Destination.chat,
+      if (_bots) _Destination.bots,
+      if (_kanban) _Destination.kanban,
+      if (_schedules) _Destination.schedules,
+      if (mac && _chatProfiles != null) _Destination.profiles,
+      if (mac && _serverCare != null && _careSupported) _Destination.server,
+    ];
+  }
+
+  /// The palette's destination rows: the same list the sidebar shows, each
+  /// selecting through the sidebar's own callback.
+  List<PaletteResult> _paletteDestinations() {
+    if (!mounted) return const [];
+    return [
+      for (final destination in _offeredDestinations(context))
+        PaletteResult(
+          kind: PaletteKind.destination,
+          label: _AppShellState._labels[destination]!.label,
+          onRun: () => _selectByUser(destination),
+        ),
+    ];
+  }
+
   /// Opens the command palette over the shell, or closes the one already open
   /// when the menu item or the chord runs again.
   void _togglePalette() {

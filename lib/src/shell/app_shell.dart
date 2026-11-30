@@ -28,6 +28,8 @@ import '../chat/gateway/gateway_connection.dart';
 import '../chat/gateway/hermes_gateway_transport.dart';
 
 import '../chat/chat_open_requests.dart';
+import '../command_palette/destination_palette_source.dart';
+import '../command_palette/palette_models.dart';
 import '../command_palette/palette_command_source.dart';
 import '../command_palette/palette_sources.dart';
 import '../command_palette/show_command_palette.dart';
@@ -131,6 +133,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   final _openRequests = ChatOpenRequests();
   final _paletteSources = PaletteSources();
   CommandPaletteHandle? _palette;
+  late final DestinationPaletteSource _destinationSource =
+      DestinationPaletteSource(items: _paletteDestinations);
   HermesPluginsRepository? _plugins;
   HermesCronRepository? _cron;
   HermesProfilesRepository? _profiles;
@@ -245,6 +249,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     _breadcrumbs = _maybeRead<Breadcrumbs>() ?? Breadcrumbs.none;
+    _paletteSources.register(_destinationSource);
     final repositories = HermesRepositories.maybeOf(context);
     _plugins = widget.plugins ?? repositories?.plugins;
     _cron = widget.cron ?? repositories?.cron;
@@ -782,14 +787,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         chatProfiles: _chatProfiles,
       ),
     );
-    final destinations = [
-      _Destination.chat,
-      if (_bots) _Destination.bots,
-      if (_kanban) _Destination.kanban,
-      if (_schedules) _Destination.schedules,
-      if (mac && _chatProfiles != null) _Destination.profiles,
-      if (mac && _serverCare != null && _careSupported) _Destination.server,
-    ];
+    final destinations = _offeredDestinations(context);
     if (destinations.length == 1) return chat();
 
     return LayoutBuilder(
