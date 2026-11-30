@@ -60,7 +60,7 @@ fence, and a reply without one is untouched.
 - Security and privacy: an artifact's text is untrusted model output. It is displayed as text only,
   never executed or fetched, and it is never written to a span, log event, breadcrumb, preference
   or cache. Save writes a temp file in the app cache through the existing `FileExport`/`share_plus`
-  path and deletes it when the viewer closes.
+  path and deletes it as soon as the sheet returns.
 - Observability: breadcrumbs `artifact.opened` (`kind`) and `artifact.source_opened` (`kind`); log
   events `artifact.copied` (`kind`) and `artifact.saved` (`kind`, `how`: `save` | `share`). No
   titles, sizes, text, paths, ids, server or profile. No span: nothing here crosses a boundary.

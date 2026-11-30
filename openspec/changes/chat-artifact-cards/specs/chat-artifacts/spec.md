@@ -52,7 +52,7 @@ as a code block exactly as it does today.
 The card SHALL show a title, the kind (HTML, SVG or code), the language when it adds something the
 kind does not (`htm`, `xhtml` and `xml` add nothing), and its size in lines. The title SHALL come from the document's `<title>`, else its first `<h1>`,
 else a leading filename comment, else a fixed name for the kind. The card SHALL be one control with
-an accessible label, and Copy SHALL copy the fence's original text unchanged.
+an accessible label.
 
 #### Scenario: A title comes from the page
 
@@ -71,8 +71,9 @@ an accessible label, and Copy SHALL copy the fence's original text unchanged.
 
 ### Requirement: The viewer
 
-Opening a card SHALL show a full-screen viewer with the artifact's source, Copy, Save, and Share
-where the platform has a system share sheet (iOS and Android), and a close control. The source SHALL be available for every artifact and every platform. Artifacts of
+Opening a card SHALL show a full-screen viewer with the artifact's source, Copy (which copies the
+fence's original text unchanged), Save, and Share where the platform has a system share sheet (iOS
+and Android), and a close control. The source SHALL be available for every artifact and every platform. Artifacts of
 one reply with the same kind and a non-empty equal title SHALL be versions of one artifact: the
 viewer SHALL step between them in document order and say which version is shown, and opening a card
 SHALL start at that card's version. An artifact with no title SHALL stand alone.
