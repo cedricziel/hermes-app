@@ -111,17 +111,19 @@ class _ArtifactViewerState extends State<ArtifactViewer>
     _blockedLink = null;
   }
 
-  void _startPreview() {
-    if (_host != null) return;
+  bool _startPreview() {
+    if (_host != null) return true;
     try {
       _host = (widget.previewHostFactory ?? WebViewArtifactPreviewHost.new)();
     } on Object catch (error, stack) {
       reportChatBug(error, stack, 'artifact.preview.create');
       _host = null;
+      _preview = false;
       _previewFailed = true;
-      return;
+      return false;
     }
     _preview = true;
+    return true;
   }
 
   @override
@@ -248,12 +250,15 @@ class _ArtifactViewerState extends State<ArtifactViewer>
         onChanged: (preview) {
           if (preview == _preview) return;
           setState(() {
-            _preview = preview;
+            if (!preview) {
+              _stopPreview();
+              return;
+            }
             _previewFailed = false;
             _blockedLink = null;
-          });
-          if (preview) {
             _startPreview();
+          });
+          if (preview && _preview) {
             artifactTelemetryOf(context).crumbs('artifact.preview_requested', {
               'kind': _artifact.kind.name,
             });
@@ -316,7 +321,7 @@ class _ArtifactViewerState extends State<ArtifactViewer>
         action: TextButton(
           onPressed: () => setState(() {
             _previewFailed = false;
-            _preview = true;
+            _startPreview();
           }),
           child: Text(l10n.chatArtifactPreviewRetry),
         ),

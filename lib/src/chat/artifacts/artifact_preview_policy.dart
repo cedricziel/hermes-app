@@ -51,7 +51,13 @@ int? doctypeEndOfDocumentStart(String body) {
   var i = body.startsWith('\uFEFF') ? 1 : 0;
   while (i < body.length) {
     final unit = body.codeUnitAt(i);
-    if (unit == 0x20 || unit == 0x09 || unit == 0x0A || unit == 0x0D) {
+    if (unit == 0x20 ||
+        unit == 0x09 ||
+        unit == 0x0A ||
+        unit == 0x0D ||
+        unit == 0x0B ||
+        unit == 0x0C ||
+        unit == 0xA0) {
       i++;
       continue;
     }

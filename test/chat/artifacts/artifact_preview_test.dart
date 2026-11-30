@@ -116,7 +116,7 @@ void main() {
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    final host = _FakeHost(finish: false);
+    final hosts = <_FakeHost>[];
     final events = <String, Map<String, Object>>{};
     final trail = BreadcrumbTrail(capacity: 10);
     await tester.pumpWidget(
@@ -134,7 +134,11 @@ void main() {
           home: ArtifactViewer(
             versions: [_artifact()],
             initialIndex: 0,
-            previewHostFactory: () => host,
+            previewHostFactory: () {
+              final host = _FakeHost(finish: false);
+              hosts.add(host);
+              return host;
+            },
           ),
         ),
       ),
@@ -142,9 +146,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Preview'));
     await tester.pumpAndSettle();
-    expect(host.document, isNotNull);
+    expect(hosts, hasLength(1));
+    expect(hosts.single.document, isNotNull);
 
-    host.onFailed!();
+    hosts.single.onFailed!();
     await tester.pumpAndSettle();
 
     expect(events['artifact.preview.failed'], {
@@ -152,6 +157,12 @@ void main() {
       'kind': 'html',
     });
     expect(find.text("Couldn't load the preview"), findsOneWidget);
+
+    // Try again asks for a fresh host and shows it.
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(hosts, hasLength(2));
+    expect(hosts.last.document, isNotNull);
     expect(
       trail.recent.map((c) => c.name),
       contains('artifact.preview_requested'),
@@ -197,6 +208,36 @@ void main() {
       expect(find.text('Preview'), findsOneWidget);
     } finally {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('switching back to Source unloads the page', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final host = _FakeHost();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildHermesLightTheme(),
+          builder: (context, child) => AppThemeScopes(child: child!),
+          home: ArtifactViewer(
+            versions: [_artifact()],
+            initialIndex: 0,
+            previewHostFactory: () => host,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preview'));
+      await tester.pumpAndSettle();
+      expect(host.disposed, isFalse);
+
+      await tester.tap(find.text('Source'));
+      await tester.pumpAndSettle();
+
+      expect(host.disposed, isTrue);
+      expect(find.byKey(const Key('fake-webview')), findsNothing);
+    } finally {
       debugDefaultTargetPlatformOverride = null;
     }
   });

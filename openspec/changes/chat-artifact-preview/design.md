@@ -64,11 +64,12 @@ released with the widget in the same frame. A retry or a lifecycle restart can t
 previous teardown's clears with a freshly loaded page — they only clear the app's web view store, so
 the direction of that race is harmless.
 
-**A host interface keeps the tests off the engine.** `ArtifactPreviewHost` owns create/load/destroy
-and reports ready, blocked-navigation and failed; the real host is a thin `webview_flutter` wrapper,
-and the state machine (loading → ready | failed | unsupported, retry, teardown) is tested against a
-fake. The real wrapper is proven by `verify-in-app`, not by unit tests, which cannot run a web
-engine.
+**A host interface keeps the tests off the engine.** The viewer creates the host and owns its
+lifetime — it disposes it on close, App Lock, leaving the foreground, a switch back to Source, a
+failure and Try again — while `ArtifactPreview` only loads the document and reports ready and
+failed. That split is what lets the unload happen inside the lifecycle observer, where no frame will
+run. The real host is a thin `webview_flutter` wrapper; loading, failure, retry and teardown are
+tested against a fake, and the wrapper itself is proven by `verify-in-app`.
 
 **Telemetry.** Breadcrumb `artifact.preview_requested` (`kind`) at the tap; log event
 `artifact.preview.failed` (`reason` `load_error`, `kind`) from the host's failure path. A refused
