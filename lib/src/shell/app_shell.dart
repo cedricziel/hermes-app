@@ -30,6 +30,7 @@ import '../chat/gateway/hermes_gateway_transport.dart';
 
 import '../chat/chat_open_requests.dart';
 import '../chat/chat_screen.dart';
+import '../chat/chat_transport.dart' show GatewayRequester;
 import '../chat/reasoning_settings.dart';
 import '../deep_links/deep_link_listener.dart';
 import '../deep_links/deep_link_target.dart';
@@ -708,6 +709,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         updateRun != null &&
         serverCheck != null;
     final providers = <SingleChildWidget>[
+      // The Usage page reads the account's allowances over the shell's own
+      // socket; a pushed page gets it carried by the Server screen.
+      if (_gateway != null) Provider<GatewayRequester?>.value(value: _gateway),
       if (hasCare) ...[
         ChangeNotifierProvider<ServerCareController>.value(value: care),
         ChangeNotifierProvider<GatewayRestart>.value(value: gatewayRun),
