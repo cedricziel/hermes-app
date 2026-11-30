@@ -21,6 +21,7 @@ class PlatformHintPrompt extends StatelessWidget {
     required this.onLater,
     required this.onNever,
     this.keyName = 'hermes_app',
+    this.initiallyExpanded = false,
     this.update = false,
     this.busy = false,
     this.failed = const [],
@@ -35,6 +36,9 @@ class PlatformHintPrompt extends StatelessWidget {
 
   /// The `platform_hints` key the note is stored under.
   final String keyName;
+
+  /// Whether the note starts open; the catalog uses it to show the disclosure.
+  final bool initiallyExpanded;
 
   /// The profiles ticked to receive it.
   final Set<String> selected;
@@ -121,6 +125,7 @@ class PlatformHintPrompt extends StatelessWidget {
           const SizedBox(height: 8),
           DisclosureTile(
             title: const Text('Show the note'),
+            initiallyExpanded: initiallyExpanded,
             dense: true,
             tilePadding: EdgeInsets.zero,
             childrenPadding: EdgeInsets.zero,

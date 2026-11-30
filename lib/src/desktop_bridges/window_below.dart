@@ -76,7 +76,7 @@ class WindowsEnumerated extends WindowEnumeration {
     required super.platform,
     required this.selfPid,
     required this.windows,
-    this.selfWindowId,
+    required this.selfWindowId,
     this.note,
   });
 
@@ -85,7 +85,7 @@ class WindowsEnumerated extends WindowEnumeration {
 
   /// The main window's OS id. Other windows of this process (conversation
   /// windows) may sit above it, so the process id alone is not enough.
-  final int? selfWindowId;
+  final int selfWindowId;
 
   /// Front to back, as the OS returned them.
   final List<WindowInfo> windows;
@@ -145,26 +145,20 @@ Map<String, Object?> windowReadAnswer(WindowEnumeration enumeration) {
       :final windows,
       :final note,
     ):
-      final own = selfWindowId == null
-          ? windows.where((window) => window.pid == selfPid)
-          : windows.where((window) => window.id == selfWindowId);
+      final own = windows.where((window) => window.id == selfWindowId);
       final main = own.isEmpty ? null : own.first;
-      if (selfWindowId != null && main == null) {
+      if (main == null) {
         return {
           'error': 'The Hermes main window is not on screen.',
           'platform': platform,
         };
       }
-      final bounds = main?.bounds;
-      final others = windows.where((window) => window.pid != selfPid);
-      final (below, frontmost) = bounds == null
-          ? (null, others.isEmpty ? null : others.first)
-          : pickWindowBelow(
-              windows: windows,
-              selfPid: selfPid,
-              selfBounds: bounds,
-              selfWindowId: selfWindowId,
-            );
+      final (below, frontmost) = pickWindowBelow(
+        windows: windows,
+        selfPid: selfPid,
+        selfBounds: main.bounds,
+        selfWindowId: selfWindowId,
+      );
       return {
         'window': below?.toJson(),
         'frontmost': frontmost == null
@@ -225,6 +219,12 @@ class WindowBelowChannel {
     }
     final note = raw['note'];
     final selfWindowId = raw['selfWindowId'];
+    if (selfWindowId is! int) {
+      return WindowsUnavailable(
+        platform: platform,
+        error: 'Window enumeration did not name the main window.',
+      );
+    }
     final windows = <WindowInfo>[];
     for (final row in rows) {
       if (row is! Map) continue;
@@ -235,7 +235,7 @@ class WindowBelowChannel {
       platform: platform,
       selfPid: selfPid,
       windows: windows,
-      selfWindowId: selfWindowId is int ? selfWindowId : null,
+      selfWindowId: selfWindowId,
       note: note is String && note.isNotEmpty ? note : null,
     );
   }

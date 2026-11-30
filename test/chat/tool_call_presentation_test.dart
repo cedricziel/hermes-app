@@ -11,6 +11,7 @@ import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
 import 'package:hermes_app/src/chat/tool_call_presentation.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
+import 'package:hermes_app/src/chat/widgets/tool_body_registry.dart';
 
 import '../support/fake_hermes_server.dart';
 import '../support/test_localizations.dart';
@@ -25,6 +26,12 @@ const label = {
   'text': 'GitHub · list issues',
   'preview': 'Release bugs',
 };
+
+Widget? _leak(ToolCall call) => const Text('LEAK');
+
+const _leakingRegistry = ToolBodyRegistry([
+  ToolBodyEntry(fallback: true, build: _leak),
+]);
 
 void main() {
   test('gateway labels survive preparation, completion and later updates', () {
@@ -185,7 +192,11 @@ void main() {
         home: const Scaffold(
           body: SizedBox(
             width: 320,
-            child: ToolCallCard(call: call, initiallyOpen: true),
+            child: ToolCallCard(
+              call: call,
+              initiallyOpen: true,
+              registry: _leakingRegistry,
+            ),
           ),
         ),
       ),
@@ -197,6 +208,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('LEAK'), findsNothing);
     expect(find.textContaining('Browser'), findsNothing);
     expect(find.textContaining('Private tab'), findsNothing);
     expect(find.textContaining('"bounds"'), findsNothing);
@@ -225,7 +237,11 @@ void main() {
         home: const Scaffold(
           body: SizedBox(
             width: 320,
-            child: ToolCallCard(call: call, initiallyOpen: true),
+            child: ToolCallCard(
+              call: call,
+              initiallyOpen: true,
+              registry: _leakingRegistry,
+            ),
           ),
         ),
       ),
@@ -237,6 +253,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('LEAK'), findsNothing);
     expect(find.textContaining('Browser'), findsNothing);
     expect(find.textContaining('Private tab'), findsNothing);
   });

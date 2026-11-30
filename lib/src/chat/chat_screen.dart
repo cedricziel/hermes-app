@@ -360,6 +360,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ProfileAvatarRepository? _avatars;
   AuthController? _avatarAuth;
   int? _avatarOwner;
+  int? _avatarExpiry;
   List<HermesProfile> _recipients = const [];
   bool _profilesUnsupported = false;
   bool _recipientsLoading = false;
@@ -573,6 +574,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     _avatarAuth = auth;
     _avatarOwner = auth?.ownerGeneration;
+    _avatarExpiry = auth?.sessionExpiryGeneration;
     auth?.addListener(_checkAvatarOwner);
     if (_profiles != null) unawaited(_loadRecipients());
     if (auth?.verifiedOwner != null) {
@@ -1049,6 +1051,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           !_chat.threadsFailed &&
           _chat.selectedThread != null,
       covered: _appLock?.covered ?? false,
+      authorized:
+          _avatarAuth == null ||
+          (_avatarAuth!.ownerGeneration == _avatarOwner &&
+              _avatarAuth!.sessionExpiryGeneration == _avatarExpiry),
     );
   }
 

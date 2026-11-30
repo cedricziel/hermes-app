@@ -233,6 +233,31 @@ void main() {
       },
     );
 
+    test('a missing main-window id answers unavailable', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        return {
+          'platform': 'macos',
+          'selfPid': 7,
+          'windows': [
+            {
+              'app': 'Hermes',
+              'title': 'Main',
+              'bounds': {'x': 0.0, 'y': 0.0, 'width': 100.0, 'height': 100.0},
+              'id': 1,
+              'pid': 7,
+            },
+          ],
+        };
+      });
+
+      final answer = _answer(
+        await bridges().answer(_request('window.read'), stillShown: () => true),
+      );
+
+      expect(answer['error'], isA<String>());
+      expect(answer['window'], isNull);
+    });
+
     test('a main window missing from the list answers unavailable', () async {
       messenger.setMockMethodCallHandler(channel, (call) async {
         return {
@@ -363,6 +388,7 @@ void main() {
       bool detailVisible = true,
       bool detailReady = true,
       bool covered = false,
+      bool authorized = true,
     }) => showsDesktopBridgeSession(
       requestSession: request,
       runtimeSession: runtime,
@@ -372,6 +398,7 @@ void main() {
       detailVisible: detailVisible,
       detailReady: detailReady,
       covered: covered,
+      authorized: authorized,
     );
 
     test('answers only the chat on screen, in front and unlocked', () {
@@ -384,6 +411,7 @@ void main() {
       expect(shown(detailVisible: false), isFalse);
       expect(shown(detailReady: false), isFalse);
       expect(shown(covered: true), isFalse);
+      expect(shown(authorized: false), isFalse);
     });
   });
 
@@ -392,19 +420,22 @@ void main() {
     final bridges = DesktopBridges(
       theme: theme,
       windows: WindowBelowChannel(channel: channel),
-      telemetry: ConnectionTelemetry(tracer: tracer),
+      telemetry: ConnectionTelemetry(
+        tracer: tracer,
+        serverAttributes: const {'hermes.server.version': '1.2.3'},
+      ),
     );
 
     await bridges.answer(_request('window.read'), stillShown: () => true);
 
     final span = tracer.spans.single;
     expect(span.name, 'desktop.bridge');
-    expect(span.attributes['bridge'], 'window.read');
-    expect(span.attributes['outcome'], 'answered');
-    expect(
-      span.attributes['platform'],
-      isIn(['macos', 'windows', 'linux', 'ios', 'android', 'other']),
-    );
+    expect(span.attributes, {
+      'hermes.server.version': '1.2.3',
+      'bridge': 'window.read',
+      'platform': 'android',
+      'outcome': 'answered',
+    });
   });
 
   test('the log event carries only a bridge slug and an outcome', () async {

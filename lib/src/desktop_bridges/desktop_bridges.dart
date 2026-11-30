@@ -21,6 +21,7 @@ bool showsDesktopBridgeSession({
   required bool detailVisible,
   required bool detailReady,
   required bool covered,
+  required bool authorized,
 }) =>
     runtimeSession != null &&
     requestSession == runtimeSession &&
@@ -29,7 +30,8 @@ bool showsDesktopBridgeSession({
     routeVisible &&
     detailVisible &&
     detailReady &&
-    !covered;
+    !covered &&
+    authorized;
 
 /// Answers the desktop bridges for the chat this window shows, and declines
 /// the rest. Hermes only sends these to a session whose platform is `desktop`.

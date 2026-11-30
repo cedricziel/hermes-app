@@ -315,7 +315,16 @@ void main() {
   Future<void> send(WidgetTester tester, String text) async {
     await tester.enterText(composerField, text);
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.arrow_upward));
+    final send = find.byIcon(Icons.arrow_upward);
+    // A snackbar or a failure banner may still cover the button; wait until a
+    // tap at its centre reaches the button itself.
+    for (var i = 0; i < 100; i++) {
+      final target = tester.renderObject(send);
+      final hit = tester.hitTestOnBinding(tester.getCenter(send));
+      if (hit.path.any((entry) => entry.target == target)) break;
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(send);
     await runFrames(tester);
   }
 

@@ -48,7 +48,7 @@ or `{platform, window: null, frontmost: null}` when nothing else is on screen, o
 
 `theme.apply` params are `{accent?, mode?, layout?}`. Only `mode` in `light|dark|system` is applied. An `accent` or `layout` present, or a mode outside the three, answers `{value: jsonEncode({"success": false, "error": "..."})}` and changes nothing. A valid mode answers `{value: jsonEncode({"success": true, "mode": "<mode>"})}` after `ThemeController.setMode` returns.
 
-The other bridges answer `{value: jsonEncode({"success": false, "error": "<what this app lacks>"})}` for a shown chat: terminal, in-app browser preview, tour and theme picker. `setup_beat` remains an unhandled method and is refused with `-32601`; the app never runs Hermes' desktop onboarding chat.
+The other bridges answer `{value: jsonEncode({"success": false, "error": "<what this app lacks>"})}` for a shown chat: terminal, in-app browser preview and tour. `theme.pick` answers `{cancelled: true}` (above). `setup_beat` remains an unhandled method and is refused with `-32601`; the app never runs Hermes' desktop onboarding chat.
 
 ## The platform hint
 
@@ -92,4 +92,4 @@ The pinned gateway (`openrpc/HERMES_REF`, `a428f534`) declares window-owned brid
 
 - Span `desktop.bridge` in the handler, attributes `bridge` (`window.read`, `theme.apply`, `terminal.read`, `preview.read`, `preview.act`, `theme.pick`), `outcome` (`answered`, `declined`, `unsupported`, `failed`) and `platform` (a bounded `macos`, `windows`, `linux`, `ios`, `android` or `other`, from `defaultTargetPlatform`). It fits because the answer crosses a socket and, for windows, a native call.
 - Log event `desktop.bridge` with `bridge` and `outcome`, for counting which bridges the agent actually uses.
-- No breadcrumb: the user does not take a step here; the agent does. No names, titles, bounds, ids, pids or chat ids in any signal.
+- Breadcrumb: the app adds none of its own; the connection's `AppEventLogger` is the breadcrumb trail, so the same `desktop.bridge` event lands there with only `bridge` and `outcome`. The user does not take a step here; the agent does. No names, titles, bounds, ids, pids or chat ids in any signal.
