@@ -1954,6 +1954,11 @@ void main() {
         stamp: () => expiry,
         stillApplies: (_, stamp) => stamp == expiry,
       );
+      gateway.resumeResult = {
+        'session_id': 'rt-1',
+        'session_key': 'stored-1',
+        'running': true,
+      };
       gateway.turn = (g, sid) {
         g.serverRequest('srq-stamp', 'window.read', sid);
         g.event('message.start', sid);
@@ -1964,29 +1969,23 @@ void main() {
       await pumpEventQueue();
       expect(calls, 1);
 
-      // The session expired and recovered under the same owner while the
-      // answer was held: requests are allowed again, but not under the
-      // expiry the metadata was read with.
+      // The same expiry releases the cached answer without running the
+      // handler again.
+      gateway.serverRequest('srq-stamp', 'window.read', 'rt-1');
+      await pumpEventQueue();
+      expect(calls, 1);
+      expect(
+        gateway.responses.where(
+          (response) =>
+              response['id'] == 'srq-stamp' && response.containsKey('result'),
+        ),
+        isNotEmpty,
+      );
+
+      // The session expired and recovered under the same owner: requests are
+      // allowed again, but not under the expiry the metadata was read with.
       expiry = 1;
-      gateway.resumeResult = {
-        'session_id': 'rt-1',
-        'running': true,
-        'open_requests': [
-          {
-            'id': 'srq-stamp',
-            'method': 'window.read',
-            'params': {'session_id': 'rt-1'},
-          },
-        ],
-      };
-      gateway.openRequests = [
-        {
-          'id': 'srq-stamp',
-          'method': 'window.read',
-          'params': {'session_id': 'rt-1'},
-        },
-      ];
-      gateway.drop();
+      gateway.serverRequest('srq-stamp', 'window.read', 'rt-1');
       await pumpEventQueue();
 
       expect(calls, 1);
