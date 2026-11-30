@@ -1,4 +1,5 @@
 import 'artifact_use_cases.dart';
+import 'conversation_find_use_cases.dart';
 import 'files_use_cases.dart';
 import 'markdown_use_cases.dart';
 import 'desktop_menu_bar_use_cases.dart';
@@ -217,6 +218,7 @@ final List<WidgetbookNode> directories = [
   chatBranchNode(),
   chatRendererNode(),
   chatThreadNode(),
+  conversationFindNode(),
   quickLookNode(),
   voiceNode(),
   macSidebarNode(),

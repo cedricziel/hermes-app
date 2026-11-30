@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/macos/mac_commands.dart';
+import 'package:hermes_app/src/macos/menu_layout.dart';
 import 'package:hermes_app/src/navigation/desktop_menu_models.dart';
 import 'package:hermes_app/src/navigation/widgets/desktop_menu_bar.dart';
 import 'package:hermes_app/src/navigation/widgets/desktop_menu_bar_section.dart';
@@ -42,6 +43,7 @@ const _chat = {
   MacCommand.toggleSidebar: MacCommandHandler(_nothing),
   MacCommand.showFiles: MacCommandHandler(_nothing),
   MacCommand.find: MacCommandHandler(_nothing),
+  MacCommand.findInConversation: MacCommandHandler(_nothing),
   MacCommand.pinThread: MacCommandHandler(_nothing),
   MacCommand.renameThread: MacCommandHandler(_nothing),
   MacCommand.copyTranscript: MacCommandHandler(_nothing),
@@ -49,11 +51,18 @@ const _chat = {
   MacCommand.archiveThread: MacCommandHandler(_nothing),
 };
 
+/// The menu of [menuLayout] that [id] names, as [desktopMenus] labels it.
+int? _menuIndex(BuildContext context, List<DesktopMenuModel> menus, String id) {
+  final label = menuLayout.firstWhere((s) => s.id == id).label(context.l10n);
+  final index = menus.indexWhere((menu) => menu.label == label);
+  return index < 0 ? null : index;
+}
+
 Widget _window(
   BuildContext context,
   TargetPlatform platform,
   Map<MacCommand, MacCommandHandler> commands, {
-  int? open,
+  String? open,
 }) => Theme(
   data: platformTheme(context, platform),
   child: Builder(
@@ -64,9 +73,16 @@ Widget _window(
         width: 960,
         Column(
           children: [
-            DesktopMenuBar(
-              menus: _menus(context, commands),
-              initiallyOpen: open,
+            Builder(
+              builder: (context) {
+                final menus = _menus(context, commands);
+                return DesktopMenuBar(
+                  menus: menus,
+                  initiallyOpen: open == null
+                      ? null
+                      : _menuIndex(context, menus, open),
+                );
+              },
             ),
             const Expanded(child: Center(child: Text('Chat'))),
           ],
@@ -94,13 +110,19 @@ WidgetbookNode desktopMenuBarNode() => WidgetbookFolder(
           builder: (context) =>
               _window(context, TargetPlatform.linux, {..._app, ..._chat}),
         ),
-        for (final (index, name) in ['File', 'View', 'Chat', 'Help'].indexed)
+        for (final (id, name) in [
+          ('file', 'File'),
+          ('edit', 'Edit'),
+          ('view', 'View'),
+          ('chat', 'Chat'),
+          ('help', 'Help'),
+        ])
           WidgetbookUseCase(
             name: '$name open',
             builder: (context) => _window(context, TargetPlatform.windows, {
               ..._app,
               ..._chat,
-            }, open: index),
+            }, open: id),
           ),
         WidgetbookUseCase(
           name: 'Bar alone (framed)',
@@ -117,12 +139,12 @@ WidgetbookNode desktopMenuBarNode() => WidgetbookFolder(
         WidgetbookUseCase(
           name: 'Chat open, no chat on screen (disabled items)',
           builder: (context) =>
-              _window(context, TargetPlatform.linux, _app, open: 2),
+              _window(context, TargetPlatform.linux, _app, open: 'chat'),
         ),
         WidgetbookUseCase(
           name: 'View open, nothing offered (all disabled)',
           builder: (context) =>
-              _window(context, TargetPlatform.linux, const {}, open: 1),
+              _window(context, TargetPlatform.linux, const {}, open: 'view'),
         ),
       ],
     ),

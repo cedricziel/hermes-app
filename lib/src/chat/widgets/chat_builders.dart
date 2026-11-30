@@ -36,6 +36,7 @@ import 'attachment_views.dart';
 import 'clarify_card.dart';
 import 'day_separator.dart';
 import 'following_chat_list.dart';
+import 'transcript_jump.dart';
 import 'message_actions.dart';
 import 'message_time.dart';
 import 'prompt_actions.dart';
@@ -154,6 +155,7 @@ Builders buildChatBuilders({
   Widget? topSliver,
   ToolCallExpansionStore? toolCallExpansion,
   ToolProgressStore? toolProgress,
+  TranscriptJump? jumps,
 }) {
   final onLinkTap = markdownLinkHandler(open: openLink);
   return Builders(
@@ -161,6 +163,7 @@ Builders buildChatBuilders({
       itemBuilder: itemBuilder,
       onEndReached: onLoadOlder,
       topSliver: topSliver,
+      jumps: jumps,
     ),
     scrollToBottomBuilder: (context, animation, onPressed) =>
         ScrollToLatestButton(animation: animation, onPressed: onPressed),

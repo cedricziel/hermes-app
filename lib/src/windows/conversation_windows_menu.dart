@@ -50,7 +50,11 @@ class ConversationWindowsMenu extends StatelessWidget {
     return MacCommandScope(
       priority: 3,
       commands: windows.quickPanelKey
-          ? {MacCommand.commandPalette: const MacCommandHandler(null)}
+          ? {
+              MacCommand.commandPalette: const MacCommandHandler(null),
+              // The quick panel offers no Find either.
+              MacCommand.findInConversation: const MacCommandHandler(null),
+            }
           : const {},
       child: MacCommandScope(
         priority: 2,
@@ -103,6 +107,10 @@ class ConversationWindowsMenu extends StatelessWidget {
                 MacCommand.openParentChat: const MacCommandHandler(null),
                 // A conversation window starts no palette.
                 MacCommand.commandPalette: const MacCommandHandler(null),
+                // The window finds in its own loaded messages.
+                MacCommand.findInConversation: MacCommandHandler(
+                  windows.toggleKeyWindowFind,
+                ),
                 MacCommand.toggleInspector: MacCommandHandler(
                   windows.toggleKeyWindowInspector,
                   title: context.l10n.chatActivityInspectorShow,

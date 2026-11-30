@@ -428,6 +428,19 @@
   "chatContextTokensThousand": "{count}k",
   "chatContextTranscriptCompressed": "Unterhaltung komprimiert · {before} → {after, plural, =1{1 Nachricht} other{{after} Nachrichten}}",
 
+  "@@x-area-chat/find": "",
+  "chatFindAuthorAssistant": "Hermes",
+  "chatFindAuthorYou": "Du",
+  "chatFindClose": "Suche schließen",
+  "chatFindCount": "{count, plural, =1{1 Treffer} other{{count} Treffer}}",
+  "chatFindEmpty": "Keine Treffer in dieser Unterhaltung.",
+  "chatFindField": "Diese Unterhaltung durchsuchen",
+  "chatFindHistoryNotLoaded": "Die Nachrichten dieser Unterhaltung sind noch nicht geladen, es gibt also noch nichts zu durchsuchen.",
+  "chatFindNext": "Nächster Treffer",
+  "chatFindOlderNotLoaded": "Nur die hier geladenen Nachrichten werden durchsucht. Ältere Nachrichten sind nicht geladen.",
+  "chatFindOpen": "In der Unterhaltung suchen",
+  "chatFindPrevious": "Vorheriger Treffer",
+
   "@@x-area-chat/gateway": "",
 
   "@@x-area-chat/invalidation": "",
@@ -1157,6 +1170,7 @@
   "macosMenuExportChat": "Chat als JSON exportieren …",
   "macosMenuFile": "Ablage",
   "macosMenuFind": "Suchen …",
+  "macosMenuFindInConversation": "In der Unterhaltung suchen …",
   "macosMenuForward": "Vorwärts",
   "macosMenuHelp": "Hilfe",
   "macosMenuHermesHelp": "Hermes-Hilfe",

@@ -214,6 +214,14 @@ List<PlatformMenuItem> macMenus(
   PlatformMenuItemGroup group(List<PlatformMenuItem> members) =>
       PlatformMenuItemGroup(members: members);
 
+  /// The groups of [id] in [menuLayout], for a menu [macMenus] builds around
+  /// items of its own.
+  List<PlatformMenuItemGroup> groupsOf(String id) => [
+    for (final entries
+        in menuLayout.firstWhere((s) => s.id == id).groupsOn(MenuPlatform.mac))
+      group([for (final entry in entries) entryItem(entry)]),
+  ];
+
   PlatformMenu section(
     String id, {
     List<PlatformMenuItemGroup> after = const [],
@@ -221,11 +229,7 @@ List<PlatformMenuItem> macMenus(
     final section = menuLayout.firstWhere((s) => s.id == id);
     return PlatformMenu(
       label: section.label(l10n),
-      menus: [
-        for (final entries in section.groupsOn(MenuPlatform.mac))
-          group([for (final entry in entries) entryItem(entry)]),
-        ...after,
-      ],
+      menus: [...groupsOf(id), ...after],
     );
   }
 
@@ -288,6 +292,9 @@ List<PlatformMenuItem> macMenus(
             run: () => _invokeOnFocus(const SelectAllTextIntent(cause)),
           ),
         ]),
+        // Find in Conversation, below the system's text items; it is offered
+        // by the chat in front, not by the focused field.
+        ...groupsOf('edit'),
       ],
     ),
     section(

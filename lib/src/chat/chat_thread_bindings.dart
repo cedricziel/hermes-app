@@ -25,6 +25,7 @@ import 'parts/chat_data_part.dart' show ChatPartSend;
 import 'parts/chat_part_receipts.dart';
 import 'tool_value_budget.dart' show ToolValueBudget;
 import 'widgets/tool_call_expansion.dart';
+import 'widgets/transcript_jump.dart';
 
 /// The current chat model, its discovery state, and recovery actions.
 Widget composerModelPill(ChatController chat, {VoidCallback? onSetupModel}) =>
@@ -171,6 +172,8 @@ ChatThreadView boundChatThreadView({
   VoidCallback? onCheckProviders,
   ValueChanged<StarterPrompt>? onPickStarter,
   Widget? header,
+  Widget? findBar,
+  TranscriptJump? jumps,
   Widget? recipientChip,
   VoidCallback? onSetupModel,
   BotScreenController? screen,
@@ -251,6 +254,8 @@ ChatThreadView boundChatThreadView({
     onPickStarter: onPickStarter ?? (_) {},
     greetingName: greetingName,
     header: header,
+    findBar: findBar,
+    jumps: jumps,
     latestReplyId: latestReply.id,
     turnActionStatus: latestReply.status,
     welcome: welcome,

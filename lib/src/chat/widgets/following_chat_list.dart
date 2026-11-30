@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/widgets.dart';
-import 'package:flutter_chat_core/flutter_chat_core.dart' show ChatItem;
+import 'package:flutter_chat_core/flutter_chat_core.dart'
+    show ChatController, ChatItem, ScrollToMessageMixin;
 import 'package:flutter_chat_ui/flutter_chat_ui.dart'
     show ChatAnimatedList, InitialScrollToEndMode;
+import 'package:provider/provider.dart';
 
 import 'blank_list_watchdog.dart';
+import 'transcript_jump.dart';
 import '../../voice/voice_playback_scope.dart';
 import '../../widgets/disclosure_toggled.dart';
 
@@ -51,6 +54,7 @@ class FollowingChatList extends StatefulWidget {
     required this.itemBuilder,
     this.onEndReached,
     this.topSliver,
+    this.jumps,
   });
 
   /// A sliver above the first message, scrolling with the list.
@@ -58,11 +62,22 @@ class FollowingChatList extends StatefulWidget {
   final ChatItem itemBuilder;
   final Future<void> Function()? onEndReached;
 
+  /// Brings one message into view when Find in Conversation picks it.
+  final TranscriptJump? jumps;
+
   @override
   State<FollowingChatList> createState() => _FollowingChatListState();
 }
 
-class _FollowingChatListState extends State<FollowingChatList> {
+/// What a test asks the list that a reader cannot see.
+@visibleForTesting
+abstract interface class FollowingChatListHooks {
+  /// Whether the list is still following the bottom.
+  bool get followingForTest;
+}
+
+class _FollowingChatListState extends State<FollowingChatList>
+    implements FollowingChatListHooks {
   /// How far above the bottom still counts as being there.
   static const _slack = 24.0;
 
@@ -91,10 +106,47 @@ class _FollowingChatListState extends State<FollowingChatList> {
   Timer? _toggledTimer;
 
   @override
+  void initState() {
+    super.initState();
+    widget.jumps?.addListener(_jump);
+  }
+
+  @override
+  void didUpdateWidget(FollowingChatList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.jumps != widget.jumps) {
+      oldWidget.jumps?.removeListener(_jump);
+      widget.jumps?.addListener(_jump);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.jumps?.removeListener(_jump);
     _toggledTimer?.cancel();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// Brings the message Find in Conversation picked into view. The reader
+  /// asked for that message, so following stops, as after a scroll up.
+  void _jump() {
+    final id = widget.jumps?.messageId;
+    if (id == null) return;
+    _following = false;
+    _watchdog.disarm();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (context.read<ChatController>() case final ScrollToMessageMixin list) {
+        unawaited(
+          list.scrollToMessage(
+            id,
+            alignment: 0.1,
+            duration: const Duration(milliseconds: 200),
+          ),
+        );
+      }
+    });
   }
 
   ChatItem get _countingItemBuilder =>
@@ -235,6 +287,9 @@ class _FollowingChatListState extends State<FollowingChatList> {
   /// Remounts the list as the watchdog does, for tests of what survives it.
   @visibleForTesting
   void recoverForTest() => _recover();
+
+  @override
+  bool get followingForTest => _following;
 
   void _recover() {
     if (!mounted) return;

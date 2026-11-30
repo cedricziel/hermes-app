@@ -52,6 +52,36 @@ extension _ChatScreenNavigation on _ChatScreenState {
   /// the chat.
   void _focusSidebarSearch() => _searchFocus.requestFocus();
 
+  /// Opens Find in Conversation over the open chat, or closes it. A second
+  /// call closes it, as the menu item and the header action do.
+  void _toggleFind() {
+    if (_chat.selectedThread == null) return;
+    if (!_findOpen) {
+      _composerHadFocusBeforeFind = _composerFocus.hasFocus;
+      _findOwner = (_chat.profile, _chat.selectedId);
+    }
+    _rebuild(() => _findOpen = !_findOpen);
+    if (!_findOpen) _restoreComposerFocusAfterFind();
+  }
+
+  void _closeFind() {
+    if (!_findOpen) return;
+    _rebuild(() => _findOpen = false);
+    _restoreComposerFocusAfterFind();
+  }
+
+  /// Gives the caret back to the composer when Find took it from there; a
+  /// reader who was not typing keeps the transcript's focus.
+  void _restoreComposerFocusAfterFind() {
+    final had = _composerHadFocusBeforeFind;
+    _composerHadFocusBeforeFind = false;
+    if (had && _composerFocus.canRequestFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _findOpen == false) _composerFocus.requestFocus();
+      });
+    }
+  }
+
   /// Opens the Activity panel: the inspector beside or over a wide chat, a
   /// sheet on a phone. A second call closes the inspector.
   void _toggleActivity({String source = 'button'}) {
@@ -152,6 +182,10 @@ extension _ChatScreenNavigation on _ChatScreenState {
         : null;
     return {
       MacCommand.newChat: MacCommandHandler(_startThread),
+      // Find in this chat's loaded messages; ⌘F keeps the cross-chat search.
+      MacCommand.findInConversation: MacCommandHandler(
+        thread == null ? null : _toggleFind,
+      ),
       MacCommand.openInNewWindow: MacCommandHandler(
         _windows != null && thread != null && thread.remote
             ? () => unawaited(_openInWindow(thread))

@@ -49,7 +49,7 @@ class DesktopMenuModel {
 /// bar, so an item for it in the bar would be a loop.
 const _notInTheBar = {MacCommand.focusMenuBar};
 
-/// The menus of the desktop menu bar: File, View, Chat and Help, from the
+/// The menus of the desktop menu bar: File, Edit, View, Chat and Help, from the
 /// Windows and Linux side of [menuLayout], each item enabled while
 /// [registry] has a handler for its command.
 ///
@@ -102,6 +102,10 @@ List<DesktopMenuModel> desktopMenus(
         ...groupsOf('hermes', without: moved),
         [one(MacCommand.signOut)],
       ],
+    ),
+    DesktopMenuModel(
+      label: section('edit').label(l10n),
+      groups: groupsOf('edit'),
     ),
     DesktopMenuModel(
       label: section('view').label(l10n),

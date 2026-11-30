@@ -188,6 +188,8 @@ import 'parts/chat_part_receipts.dart';
 import 'widgets/tool_call_expansion.dart';
 import '../kanban/widgets/task_panel/kanban_task_sheet.dart';
 import '../widgets/inspector_layout.dart';
+import 'find/widgets/conversation_find_panel.dart';
+import 'widgets/transcript_jump.dart';
 
 part 'chat_screen_windows.dart';
 part 'chat_screen_external_openings.dart';
@@ -491,6 +493,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// Whether the Activity inspector is open; it stays open across chats.
   bool _activityOpen = false;
+
+  /// Whether Find in Conversation is open over the chat.
+  bool _findOpen = false;
+
+  /// Whether the composer held the focus when Find opened, so closing it
+  /// gives the caret back where the reader left it.
+  bool _composerHadFocusBeforeFind = false;
+  final _findJump = TranscriptJump();
+
+  /// The profile and chat Find was opened on; another chat closes it.
+  (String?, String?) _findOwner = (null, null);
 
   /// The agent whose detail the Activity panel shows; cleared when the chat
   /// or the profile changes and when the panel closes.
@@ -914,6 +927,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (draft != null) _drafts[owner] = draft;
       if (files != null) _draftFiles[owner] = files;
     }
+    if (_findOpen && _findOwner != owner) {
+      _findOpen = false;
+      _findOwner = (null, null);
+      _composerHadFocusBeforeFind = false;
+    }
     if (_composerOwner != owner) {
       unawaited(_voiceRecording?.cancel());
       final adoptedSessionId =
@@ -1218,6 +1236,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _composerController.dispose();
     _composerFocus.dispose();
     _latestReply.dispose();
+    _findJump.dispose();
     _searchFocus.dispose();
     _promptLibraryAuth?.removeListener(_onPromptLibraryScope);
     unawaited(_promptLibrarySignedOut?.cancel());

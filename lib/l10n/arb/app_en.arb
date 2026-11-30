@@ -2093,6 +2093,57 @@
     }
   },
 
+  "@@x-area-chat/find": "",
+  "chatFindAuthorAssistant": "Hermes",
+  "@chatFindAuthorAssistant": {
+    "description": "Author of a message Find in Conversation lists: the assistant's reply."
+  },
+  "chatFindAuthorYou": "You",
+  "@chatFindAuthorYou": {
+    "description": "Author of a message Find in Conversation lists: the user's own prompt."
+  },
+  "chatFindClose": "Close find",
+  "@chatFindClose": {
+    "description": "Button of the Find in Conversation bar that dismisses it; also its tooltip."
+  },
+  "chatFindCount": "{count, plural, =1{1 match} other{{count} matches}}",
+  "@chatFindCount": {
+    "description": "How many messages the open conversation's Find in Conversation search matches.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatFindEmpty": "No matches in this conversation.",
+  "@chatFindEmpty": {
+    "description": "Shown under the Find in Conversation field when the query matches none of the loaded messages."
+  },
+  "chatFindField": "Search this conversation",
+  "@chatFindField": {
+    "description": "Placeholder of the Find in Conversation query field."
+  },
+  "chatFindHistoryNotLoaded": "This chat's messages aren't loaded yet, so there is nothing to search.",
+  "@chatFindHistoryNotLoaded": {
+    "description": "Shown in Find in Conversation when the open chat's own messages are still loading or failed to load, in place of the no-matches sentence."
+  },
+  "chatFindNext": "Next match",
+  "@chatFindNext": {
+    "description": "Button of the Find in Conversation bar that moves to the next matching message; also its tooltip."
+  },
+  "chatFindOlderNotLoaded": "Only the messages loaded here are searched. Older messages aren’t loaded.",
+  "@chatFindOlderNotLoaded": {
+    "description": "Note in the Find in Conversation bar when the chat holds older messages that are not loaded; find cannot reach them."
+  },
+  "chatFindOpen": "Find in conversation",
+  "@chatFindOpen": {
+    "description": "Label of the phone chat header's action that opens Find in the open conversation."
+  },
+  "chatFindPrevious": "Previous match",
+  "@chatFindPrevious": {
+    "description": "Button of the Find in Conversation bar that moves to the previous matching message; also its tooltip."
+  },
+
   "@@x-area-chat/gateway": "",
 
   "@@x-area-chat/invalidation": "",
@@ -5704,6 +5755,10 @@
   "macosMenuFind": "Find…",
   "@macosMenuFind": {
     "description": "Chat menu: focuses the chat search field."
+  },
+  "macosMenuFindInConversation": "Find in Conversation…",
+  "@macosMenuFindInConversation": {
+    "description": "Edit menu: opens Find over the open chat's loaded messages. Title case, keep it short."
   },
   "macosMenuForward": "Forward",
   "@macosMenuForward": {

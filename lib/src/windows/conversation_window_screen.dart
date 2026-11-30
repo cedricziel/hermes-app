@@ -34,7 +34,10 @@ import '../widgets/inspector_layout.dart';
 import 'conversation_window_args.dart';
 import '../chat/tool_value_budget.dart';
 import '../chat/widgets/tool_call_expansion.dart';
-import 'conversation_windows.dart' show kInspectorWindowCommand;
+import '../chat/widgets/transcript_jump.dart';
+import '../chat/find/widgets/conversation_find_panel.dart';
+import 'conversation_windows.dart'
+    show kFindWindowCommand, kInspectorWindowCommand;
 import 'desktop_conversation_windows.dart';
 import 'widgets/conversation_window_toolbar.dart';
 
@@ -113,6 +116,13 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
   /// Whether the Activity inspector is open.
   bool _activityOpen = false;
 
+  /// Whether Find in Conversation is open over this window's chat.
+  bool _findOpen = false;
+  final _findJump = TranscriptJump();
+
+  /// Whether the composer held the focus when Find opened.
+  bool _composerHadFocusBeforeFind = false;
+
   /// The agent whose detail the window's Activity panel shows. A window holds
   /// no session, so the detail only describes the agent: nothing is read from
   /// the session and nothing can be stopped or sent from here.
@@ -121,6 +131,29 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
   void _toggleActivity() {
     setState(() => _activityOpen = !_activityOpen);
     if (!_activityOpen) _agentSelection.clear();
+  }
+
+  void _toggleFind() {
+    if (!_findOpen) _composerHadFocusBeforeFind = _composerFocus.hasFocus;
+    setState(() => _findOpen = !_findOpen);
+    if (!_findOpen) _restoreComposerFocusAfterFind();
+  }
+
+  void _closeFind() {
+    if (!_findOpen) return;
+    setState(() => _findOpen = false);
+    _restoreComposerFocusAfterFind();
+  }
+
+  /// Gives the caret back to the composer when Find took it from there.
+  void _restoreComposerFocusAfterFind() {
+    final had = _composerHadFocusBeforeFind;
+    _composerHadFocusBeforeFind = false;
+    if (had && _composerFocus.canRequestFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_findOpen) _composerFocus.requestFocus();
+      });
+    }
   }
 
   void _showAgentDetails(String agentId) {
@@ -272,6 +305,10 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
       if (mounted && _thread != null) _toggleActivity();
       return;
     }
+    if (command == kFindWindowCommand) {
+      if (mounted && _thread != null) _toggleFind();
+      return;
+    }
     final action = ThreadAction.values.asNameMap()[command];
     final thread = _thread;
     if (action == null || thread == null || !mounted) return;
@@ -371,6 +408,7 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
     _composerController.dispose();
     _composerFocus.dispose();
     _latestReply.dispose();
+    _findJump.dispose();
     super.dispose();
   }
 
@@ -442,6 +480,16 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
         commandRunning: _queueSending,
         latestReply: _latestReply,
         needsYou: _needsYou,
+        jumps: _findJump,
+        findBar: _findOpen
+            ? ConversationFindPanel(
+                messages: thread.messages,
+                olderMessagesNotLoaded: chat.hasOlder(thread.id),
+                historyNotLoaded: chat.historyStatusOf(thread) != null,
+                onJump: _findJump.to,
+                onClose: _closeFind,
+              )
+            : null,
       );
     } else if (_opened) {
       // Gone (deleted or archived); the window is closing.

@@ -239,6 +239,7 @@ The default (outside, 8) is the account footer's, so it needs nothing. The other
 | --------------------------------------------- | ----------------- | ----------------------------------------------------------------- |
 | New chat                                      | Cmd+N             | Ctrl+N                                                            |
 | Find in chat                                  | Cmd+F             | Ctrl+F                                                            |
+| Find in Conversation                          | Opt+Cmd+F         | F3                                                                |
 | Settings                                      | Cmd+,             | Ctrl+,                                                            |
 | Back                                          | Cmd+[             | Alt+Left                                                          |
 | Forward                                       | Cmd+]             | Alt+Right                                                         |
