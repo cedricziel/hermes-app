@@ -91,14 +91,15 @@ class _SkillsScreenState extends State<SkillsScreen>
 
   ContentPaletteSource? _paletteSourceValue;
 
-  ContentPaletteSource get _paletteSource =>
-      _paletteSourceValue ??= skillsPaletteSource(
-        skills: () => [for (final group in _controller.groups) ...group.skills],
-        loaded: () => _controller.status != SkillsStatus.loading,
-        changes: _controller,
-        open: _open,
-        loadingHint: _paletteLoadingHint,
-      );
+  ContentPaletteSource
+  get _paletteSource => _paletteSourceValue ??= skillsPaletteSource(
+    // Everything the screen holds, not only what its search or filter shows.
+    skills: () => _controller.allSkills,
+    loaded: () => _controller.status != SkillsStatus.loading,
+    changes: _controller,
+    open: _open,
+    loadingHint: _paletteLoadingHint,
+  );
 
   String _paletteLoadingHint() =>
       mounted ? context.l10n.commandPaletteContentLoading : '';

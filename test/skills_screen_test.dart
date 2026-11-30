@@ -8,6 +8,7 @@ import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
 import 'package:hermes_app/src/skills/hermes_skills_hub_repository.dart';
 import 'package:hermes_app/src/skills/hermes_skills_repository.dart';
 import 'package:hermes_app/src/skills/skill_detail_screen.dart';
+import 'package:hermes_app/src/skills/skills_controller.dart';
 import 'package:hermes_app/src/skills/skills_screen.dart';
 import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:hermes_app/src/widgets/adaptive_popup_menu_button.dart';
@@ -1004,5 +1005,29 @@ void main() {
       isSemantics(label: 'Redo', tooltip: '', isButton: true),
     );
     handle.dispose();
+  });
+
+  testWidgets('a search narrows the groups but not what the palette lists', (
+    tester,
+  ) async {
+    final controller = SkillsController(
+      repository: HermesSkillsRepository(server.client().raw),
+      chatProfile: null,
+    );
+    addTearDown(controller.dispose);
+    await tester.runAsync(controller.load);
+    final all = controller.allSkills.length;
+    expect(all, greaterThan(1));
+
+    controller.setQuery('compose');
+
+    expect(controller.allSkills, hasLength(all));
+    expect(
+      controller.groups.fold<int>(
+        0,
+        (count, group) => count + group.skills.length,
+      ),
+      lessThan(all),
+    );
   });
 }
