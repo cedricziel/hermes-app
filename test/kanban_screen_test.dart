@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/widgets/adaptive_dialog.dart';
 import 'package:hermes_app/src/widgets/grouped_dialog.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
+import 'package:hermes_app/src/command_palette/palette_sources.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/kanban_screen.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_card.dart';
@@ -36,6 +37,7 @@ void main() {
     required Size size,
     double windowControlsInset = 0,
     TargetPlatform? platform,
+    PaletteSources? paletteSources,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -51,13 +53,16 @@ void main() {
                   : windowControlsInset + 56,
             ),
           ),
-          home: ShellMenu(
-            onOpen: () {},
-            leadingInset: windowControlsInset,
-            child: KanbanScreen(
-              repository: KanbanRepository(server.client()),
-              connect: ({required since, board}) async =>
-                  StreamChannelController<String>().foreign,
+          home: PaletteSourceScope(
+            sources: paletteSources ?? PaletteSources(),
+            child: ShellMenu(
+              onOpen: () {},
+              leadingInset: windowControlsInset,
+              child: KanbanScreen(
+                repository: KanbanRepository(server.client()),
+                connect: ({required since, board}) async =>
+                    StreamChannelController<String>().foreign,
+              ),
             ),
           ),
         ),
@@ -82,6 +87,24 @@ void main() {
       kanbanTaskRow(id: 't_todo', title: 'Write docs', status: 'todo'),
     ]),
   );
+
+  testWidgets('a failed board read is a settled palette source', (
+    tester,
+  ) async {
+    final sources = PaletteSources();
+    addTearDown(sources.dispose);
+    server.on('GET', '/api/plugins/kanban/board', {'detail': 'x'}, status: 500);
+    await pumpBoard(
+      tester,
+      size: const Size(1200, 900),
+      paletteSources: sources,
+    );
+
+    final source = sources.sources.single;
+    expect(source.loaded, isTrue);
+    expect(source.notLoadedHint(), isEmpty);
+    expect(source.search('x'), isEmpty);
+  });
 
   /// Starts selection mode from the card's menu, which a long press opens.
   Future<void> selectCard(WidgetTester tester, String title) async {

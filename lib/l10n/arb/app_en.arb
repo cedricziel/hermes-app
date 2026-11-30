@@ -3406,6 +3406,10 @@
     "description": "Body of an opened read_window_below tool card. The card never shows the window titles, app names or bounds the bridge sent."
   },
   "@@x-area-command_palette": "",
+  "commandPaletteContentLoading": "Still loading…",
+  "@commandPaletteContentLoading": {
+    "description": "One line in the command palette while a screen's cards, schedules, skills or profiles are still loading."
+  },
   "commandPaletteCount": "{count, plural, =1{1 result} other{{count} results}}",
   "@commandPaletteCount": {
     "description": "How many rows the command palette shows; a polite live region.",
