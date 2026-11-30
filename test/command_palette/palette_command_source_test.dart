@@ -16,6 +16,9 @@ MacCommandRegistry _registry({
       disabledReason: 'Select a chat first',
     ),
     MacCommand.commandPalette: MacCommandHandler(_nothing),
+    // Offered, so the desktop assertion below tests platform filtering and
+    // not a command no scope registered.
+    MacCommand.toggleInspector: MacCommandHandler(_nothing),
   },
 }) {
   final registry = MacCommandRegistry();
