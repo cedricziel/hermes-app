@@ -10,6 +10,7 @@ import open_file_mac
 import pasteboard
 import shared_preferences_foundation
 import url_launcher_macos
+import webview_flutter_wkwebview
 import UserNotifications
 
 class MainFlutterWindow: NSWindow {
@@ -331,6 +332,7 @@ final class ConversationWindow: NSObject {
     SharedPreferencesPlugin.register(
       with: registry.registrar(forPlugin: "SharedPreferencesPlugin"))
     UrlLauncherPlugin.register(with: registry.registrar(forPlugin: "UrlLauncherPlugin"))
+    WebViewFlutterPlugin.register(with: registry.registrar(forPlugin: "WebViewFlutterPlugin"))
   }
 
   private init(window: NSWindow, controller: FlutterViewController) {

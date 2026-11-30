@@ -210,10 +210,13 @@ class KanbanBoardInfo {
   const KanbanBoardInfo({
     required this.slug,
     required this.name,
+    this.description = '',
     this.total = 0,
     this.isCurrent = false,
     this.defaultWorkspaceKind = kanbanDefaultWorkspaceKind,
     this.defaultWorkdir,
+    this.projectId = '',
+    this.projectName = '',
   });
 
   factory KanbanBoardInfo.fromJson(Map<String, dynamic> json) {
@@ -222,17 +225,23 @@ class KanbanBoardInfo {
     return KanbanBoardInfo(
       slug: slug,
       name: _text(json['name']) ?? slug,
+      description: json['description'] as String? ?? '',
       total: _int(json['total']),
       isCurrent: json['is_current'] == true,
       defaultWorkspaceKind: kanbanWorkspaceKinds.contains(kind)
           ? kind!
           : kanbanDefaultWorkspaceKind,
       defaultWorkdir: _text(json['default_workdir']),
+      projectId: json['project_id'] as String? ?? '',
+      projectName: json['project_name'] as String? ?? '',
     );
   }
 
   final String slug;
   final String name;
+
+  /// What the board is for, from the board's metadata.
+  final String description;
 
   /// Live (non-archived) tasks.
   final int total;
@@ -245,6 +254,26 @@ class KanbanBoardInfo {
   /// The board's folder, when it has one; a task's path field uses it as its
   /// hint.
   final String? defaultWorkdir;
+
+  /// The project new tasks inherit; empty when the board is not scoped.
+  final String projectId;
+
+  /// The project's name, when the plugin could resolve it.
+  final String projectName;
+}
+
+/// A Hermes project a board can be scoped to, from
+/// `GET /api/plugins/kanban/projects`.
+class KanbanProject {
+  const KanbanProject({required this.id, required this.name});
+
+  factory KanbanProject.fromJson(Map<String, dynamic> json) => KanbanProject(
+    id: json['id'] as String? ?? '',
+    name: _text(json['name']) ?? json['slug'] as String? ?? '',
+  );
+
+  final String id;
+  final String name;
 }
 
 /// The workspace kind a task starts with when the plugin names none.
@@ -528,6 +557,8 @@ class KanbanOrchestration {
     this.autoDecompose = true,
     this.autoPromoteChildren = true,
     this.activeProfile = 'default',
+    this.resolvedOrchestratorProfile = '',
+    this.resolvedDefaultAssignee = '',
   });
 
   factory KanbanOrchestration.fromJson(Map<String, dynamic> json) =>
@@ -537,6 +568,10 @@ class KanbanOrchestration {
         autoDecompose: json['auto_decompose'] != false,
         autoPromoteChildren: json['auto_promote_children'] != false,
         activeProfile: json['active_profile'] as String? ?? 'default',
+        resolvedOrchestratorProfile:
+            json['resolved_orchestrator_profile'] as String? ?? '',
+        resolvedDefaultAssignee:
+            json['resolved_default_assignee'] as String? ?? '',
       );
 
   /// Empty means "use the active profile".
@@ -545,6 +580,45 @@ class KanbanOrchestration {
   final bool autoDecompose;
   final bool autoPromoteChildren;
   final String activeProfile;
+
+  /// The profile the server really uses: the configured one when it exists,
+  /// the active profile otherwise. Empty when the plugin did not say.
+  final String resolvedOrchestratorProfile;
+  final String resolvedDefaultAssignee;
+
+  /// The profile an orchestrator picker should show when configured to
+  /// inherit, or the saved name whose profile no longer resolves to itself.
+  bool get orchestratorResolvesElsewhere =>
+      orchestratorProfile.isNotEmpty &&
+      resolvedOrchestratorProfile.isNotEmpty &&
+      resolvedOrchestratorProfile != orchestratorProfile;
+
+  bool get assigneeResolvesElsewhere =>
+      defaultAssignee.isNotEmpty &&
+      resolvedDefaultAssignee.isNotEmpty &&
+      resolvedDefaultAssignee != defaultAssignee;
+}
+
+/// One profile in the plugin's roster and what it is for.
+class KanbanProfile {
+  const KanbanProfile({
+    required this.name,
+    this.description = '',
+    this.descriptionAuto = false,
+  });
+
+  factory KanbanProfile.fromJson(Map<String, dynamic> json) => KanbanProfile(
+    name: json['name'] as String? ?? '',
+    description: json['description'] as String? ?? '',
+    descriptionAuto: json['description_auto'] == true,
+  );
+
+  final String name;
+  final String description;
+
+  /// True when the server generated the description; the app shows it as
+  /// worth a review.
+  final bool descriptionAuto;
 }
 
 /// A rough size for a task, from the plugin's language-model helper. Not a
