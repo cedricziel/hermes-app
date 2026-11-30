@@ -27,7 +27,6 @@ class PromptLibraryEditor extends StatefulWidget {
     this.busy = false,
     required this.onSave,
     this.onDelete,
-    this.onCancel,
   });
 
   final String initialTitle;
@@ -45,10 +44,6 @@ class PromptLibraryEditor extends StatefulWidget {
 
   /// Null hides the Delete row (a prompt that is not saved yet).
   final VoidCallback? onDelete;
-
-  /// Closes the editor without saving; the Mac dialog has no bar Cancel, so
-  /// it draws one at the foot.
-  final VoidCallback? onCancel;
 
   @override
   State<PromptLibraryEditor> createState() => _PromptLibraryEditorState();
@@ -146,24 +141,4 @@ class _PromptLibraryEditorState extends State<PromptLibraryEditor> {
       ),
     );
   }
-}
-
-/// Draws the Mac dialog's Cancel under the editor, since the Mac bar has no
-/// Cancel of its own for a pushed page.
-class PromptLibraryMacCancel extends StatelessWidget {
-  const PromptLibraryMacCancel({super.key, required this.onCancel});
-
-  final VoidCallback onCancel;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-    child: Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: TextButton(
-        onPressed: onCancel,
-        child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-      ),
-    ),
-  );
 }

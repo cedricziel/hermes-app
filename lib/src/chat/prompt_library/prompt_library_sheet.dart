@@ -325,7 +325,6 @@ class _EditorPageState extends State<_EditorPage> {
       busy: _busy,
       onSave: (title, body) => unawaited(_save(title, body)),
       onDelete: prompt == null ? null : () => unawaited(_delete()),
-      onCancel: widget.onClose,
     );
   }
 }
