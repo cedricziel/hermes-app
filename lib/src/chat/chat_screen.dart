@@ -170,6 +170,7 @@ import 'widgets/thread_actions_menu.dart';
 import 'widgets/thread_sidebar.dart';
 import 'widgets/new_chat_fab.dart';
 import 'tool_value_budget.dart';
+import 'parts/chat_part_receipts.dart';
 import 'widgets/tool_call_expansion.dart';
 import '../kanban/widgets/task_panel/kanban_task_sheet.dart';
 import '../widgets/inspector_layout.dart';
@@ -341,6 +342,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final _toolCallExpansion = ToolCallExpansionStore();
   final _toolValueBudget = ToolValueBudget();
 
+  /// What the user chose from the open chat's structured results, so a row
+  /// rebuilt after scrolling away stays a receipt. Memory only; cleared when
+  /// another chat or profile opens.
+  final _partReceipts = ChatPartReceipts();
+
   /// Tells the update question how many replies this chat has running.
   RepliesInProgress? _repliesCount;
   int _runningReplies() => _chat.threads
@@ -401,6 +407,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ({GatewayRequester requests, GatewayConnectionTransport events})?
   _screenGateway;
   AppLockController? _screenLock;
+
+  /// App Lock, for the choices of a structured result: a covered screen has no
+  /// send path, so the part reads as unavailable until it lifts.
+  AppLockController? _appLock;
   StreamSubscription<bool>? _windowlessChanges;
   bool _windowless = false;
   SessionActivity? _sessionActivity;
@@ -519,7 +529,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _callSettings = _maybeRead<PortableCallSettings>()
       ?..addListener(_callSettingsChanged);
     final liveActivities = _maybeRead<LiveActivities?>();
-    final appLock = _maybeRead<AppLockController>();
+    final appLock = _maybeRead<AppLockController>()
+      ?..addListener(_appLockChanged);
+    _appLock = appLock;
     final auth = _maybeRead<AuthController>();
     _attention = AttentionNotifier(
       service: _maybeRead<NotificationService>(),
@@ -1034,6 +1046,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _agentSelection.dispose();
     _disposeBotScreen();
     _windowlessChanges?.cancel();
+    _appLock?.removeListener(_appLockChanged);
     _listChanges?.controller.removeListener(_invalidationsChanged);
     _listChanges?.dispose();
     _menuBar?.disconnect(_chat);
@@ -1115,6 +1128,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   // State updates stay on the State instance, including those requested by parts.
   void _rebuild(VoidCallback update) => setState(update);
+
+  void _appLockChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _refreshReadAloud() =>
       unawaited(_ChatScreenReadAloud(this)._refreshReadAloud());
   void _followReadAloudProfile() {

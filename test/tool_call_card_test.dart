@@ -739,9 +739,26 @@ void main() {
             last.build(rowsCall(flatRows, name: 'list_things')),
             isA<RowsToolBody>(),
           );
+          // The structured-result entry is the one unnamed entry with a
+          // predicate: it claims a call whose result carries a `ui` part and
+          // declines every other call, so the table still gets the rest.
+          final unnamed = standardToolBodyEntries
+              .take(standardToolBodyEntries.length - 1)
+              .where((entry) => entry.names.isEmpty && entry.matches != null)
+              .toList();
+          expect(unnamed, hasLength(1));
+          final partCall = rowsCall({
+            'ui': {'type': 'card', 'title': 'Build'},
+          }, name: 'plugin_render');
+          expect(unnamed.single.matches!(partCall), isTrue);
+          expect(
+            unnamed.single.matches!(rowsCall(flatRows, name: 'list_things')),
+            isFalse,
+          );
           for (final other in standardToolBodyEntries.take(
             standardToolBodyEntries.length - 1,
           )) {
+            if (identical(other, unnamed.single)) continue;
             expect(other.names.isNotEmpty || other.matches == null, isTrue);
           }
         },

@@ -349,6 +349,55 @@
   "@chatComposerHoldRestoring": {
     "description": "Line above the message box while files are restored from a checkpoint; Send is off until it finishes, typing is not."
   },
+  "chatDataPartEmpty": "Nothing to show",
+  "@chatDataPartEmpty": {
+    "description": "Shown under a tool call whose structured result is valid but holds nothing to draw."
+  },
+  "chatDataPartOptionUnavailable": "This choice can't be sent as a message.",
+  "@chatDataPartOptionUnavailable": {
+    "description": "Caption under a structured result's option whose label cannot be sent as a chat message, such as one that reads as a slash command."
+  },
+  "chatDataPartOptionsSent": "Sent",
+  "@chatDataPartOptionsSent": {
+    "description": "Read-only line beside the label of the choice the user already sent from a structured result."
+  },
+  "chatDataPartOptionsUnavailable": "A choice can't be sent from here.",
+  "@chatDataPartOptionsUnavailable": {
+    "description": "Line under a structured result's choices where the app cannot send a message, such as the component catalog or a read-only window."
+  },
+  "chatDataPartProgressPercent": "{percent}%",
+  "@chatDataPartProgressPercent": {
+    "description": "Percentage beside a structured progress bar.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "chatDataPartStepActive": "In progress",
+  "@chatDataPartStepActive": {
+    "description": "Spoken state of the step a structured progress part is working on."
+  },
+  "chatDataPartStepDone": "Done",
+  "@chatDataPartStepDone": {
+    "description": "Spoken state of a finished step of a structured progress part."
+  },
+  "chatDataPartStepPending": "Not started",
+  "@chatDataPartStepPending": {
+    "description": "Spoken state of a step of a structured progress part that has not begun."
+  },
+  "chatDataPartTableLabel": "{columns, plural, =1{Table, 1 column, {rows, plural, =1{1 row} other{{rows} rows}}} other{Table, {columns} columns, {rows, plural, =1{1 row} other{{rows} rows}}}}",
+  "@chatDataPartTableLabel": {
+    "description": "Accessible summary of a structured table.",
+    "placeholders": {
+      "columns": {
+        "type": "int"
+      },
+      "rows": {
+        "type": "int"
+      }
+    }
+  },
   "chatNewMessageTitle": "New message",
   "@chatNewMessageTitle": {
     "description": "Title in the phone chat bar of a chat that has no title yet."
