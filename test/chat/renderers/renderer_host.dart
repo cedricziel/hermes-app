@@ -1,5 +1,6 @@
 import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_localizations.dart';
@@ -22,6 +23,7 @@ Widget rendererHost(
     locale: locale,
     localizationsDelegates: kTestLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    builder: (_, child) => AppThemeScopes(child: child!),
     home: MediaQuery(
       data: MediaQueryData(
         size: Size(width, 800),
