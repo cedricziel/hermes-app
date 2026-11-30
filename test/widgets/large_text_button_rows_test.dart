@@ -36,8 +36,8 @@ Widget _slack() => MessagingPlatformRow(
 final _macUpdates = _Case(
   'Check for Updates on a Mac',
   TargetPlatform.macOS,
-  () => SkillUpdatesSection(onPressed: () {}),
-  (_) => 'Hub skills',
+  () => SkillUpdatesSection(onCheck: () {}),
+  (l10n) => l10n.skillsUpdatesHubTitle,
   (l10n) => l10n.skillsCheckForUpdatesMac,
 );
 final _macSetUp = _Case(

@@ -256,6 +256,7 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
       ProfileSection.skills => SkillsScreen(
         repository: repositories.skills,
         chatProfile: name,
+        changeSource: widget.changeSource,
       ),
       ProfileSection.messaging => MessagingScreen(
         repository: repositories.messaging.forProfile(name),
