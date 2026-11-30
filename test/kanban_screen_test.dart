@@ -83,7 +83,7 @@ void main() {
     ]),
   );
 
-  /// Starts selection mode from the card's menu, as a long press does.
+  /// Starts selection mode from the card's menu, which a long press opens.
   Future<void> selectCard(WidgetTester tester, String title) async {
     await tester.longPress(find.text(title));
     await tester.pumpAndSettle();
@@ -387,7 +387,7 @@ void main() {
     );
   });
 
-  testWidgets('a card menu write reloads the open Mac inspector', (
+  testWidgets('a card menu write reloads or closes the open Mac inspector', (
     tester,
   ) async {
     serveTasks();
@@ -399,7 +399,12 @@ void main() {
           kanbanTaskRow(id: 't_todo', title: 'Write docs', status: 'todo'),
         ),
       )
-      ..on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+      ..on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true})
+      ..on('POST', '/api/plugins/kanban/tasks/bulk', {
+        'results': [
+          {'id': 't_todo', 'ok': true},
+        ],
+      });
     await pumpBoard(
       tester,
       size: const Size(1400, 900),
@@ -428,6 +433,27 @@ void main() {
       server.requestsTo('GET', '/api/plugins/kanban/tasks/t_todo'),
       hasLength(2),
     );
+
+    await tester.tap(card, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move to…').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+
+    expect(
+      server.requestsTo('GET', '/api/plugins/kanban/tasks/t_todo'),
+      hasLength(3),
+    );
+
+    await tester.tap(card, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archive').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppDialogAction, 'Archive'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No task selected'), findsOneWidget);
   });
 
   testWidgets(

@@ -552,6 +552,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
   /// the Mac inspector when it shows the same task.
   Future<void> _write(KanbanTask task, Future<void> Function() action) async {
     if (!await runKanbanAction(context, action)) return;
+    if (!mounted) return;
     if (_inspector.taskId == task.id) _inspector.reload();
     unawaited(_controller.refresh());
   }
@@ -718,6 +719,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
       context,
       () => _controller.moveTask(task, status, reason: reason, result: result),
     );
+    if (!mounted) return;
     if (ok && _inspector.taskId == task.id) _inspector.reload();
     unawaited(_controller.refresh());
   }

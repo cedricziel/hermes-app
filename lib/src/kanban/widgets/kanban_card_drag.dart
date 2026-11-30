@@ -70,7 +70,9 @@ class KanbanDraggableCard extends StatelessWidget {
   }
 }
 
-/// On a phone a long press selects, so the card is dragged by this handle.
+/// A phone's long press opens the card's menu, so the card is dragged by this
+/// handle; it also shows on a wide touch board, where the long press is the
+/// menu's too.
 class KanbanDragHandle extends StatelessWidget {
   const KanbanDragHandle({
     super.key,
