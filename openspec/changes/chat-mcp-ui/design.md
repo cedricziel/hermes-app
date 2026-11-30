@@ -47,12 +47,24 @@ existing header-only image size check.
   `kMcpMaxImagePixels` (25 million). An over-cap or unusable item is not repaired or truncated: it
   is dropped and counted, and the view draws a plural note. Alternative: truncate a long text —
   rejected, a truncated document is a wrong document, and the omission note is honest.
-- **Base64, once.** A data string is rejected on its encoded length before any decode (a 5 MB
-  image cannot be encoded in more than about 6.7 MB), whitespace is stripped, `base64Decode` runs
-  in a `try`, and `claimedPixels` rejects a payload whose header is not a bitmap with a size or
-  claims more than the pixel cap. The decoded bytes are kept on the model, so a rebuild does not
-  decode again, and a parse is cached per `ToolCall` in an `Expando` so a card rebuild does not
-  decode at all.
+- **Base64, once, in the view.** A data string is rejected on its encoded length before any decode
+  (a 5 MB image cannot be encoded in more than about 6.7 MB). The model keeps only that base64 text,
+  which the tool result already holds; the mounted image widget calls `decodeMcpImage` (whitespace
+  stripped, `base64Decode` in a `try`, the 5 MB and 25 MP checks through `claimedPixels`) while it
+  is on screen and drops the bytes and their frames when the card closes. A collapsed card
+  therefore decodes nothing, and up to 20 images cannot keep 100 MB alive for the life of a chat.
+  The parse itself is still cached per `ToolCall` in an `Expando`, so opening a card again does not
+  re-read the result.
+- **JSON is bounded before it is decoded.** `jsonNestingDepth` (already used by the JSON tree)
+  refuses a resource nested deeper than `kToolJsonTreeMaxDepth`, because `jsonDecode` overflows the
+  stack — a `StackOverflowError`, not a `FormatException` — on the tens of thousands of nested
+  arrays a 200 KB payload can hold. The decode and pretty-print also catch `StackOverflowError` as
+  a belt. The result is the generic one-line entry, stored like any other parse, so a rebuild does
+  not repeat it.
+- **Addresses go through `PageLink`.** A resource's MIME-less label and a `ui://` card's address
+  are read with `PageLink.parse`: a web address with credentials shows (and copies) its host only,
+  and an address of another scheme loses its `userInfo`, so a hostile `https://user:secret@host/x`
+  never reaches the "Unsupported content" line or the copy button.
 - **One body entry.** `ToolBodyEntry(matches: _hasMcpContent, build: McpContentView.of)` sits after
   the structured part entry and before the rows fallback. Named views above keep their own result.
   This is the same placement rule the structured part already uses, so a tool with a body of its
@@ -70,13 +82,15 @@ existing header-only image size check.
 - **No fetch, no leak.** Nothing in the ingress or the views uses an HTTP client or an address
   opener. The URI and titles are drawn through `wellFormedText`/`safePathText`. The only signal is
   the breadcrumb `chat.mcp.rendered` with `items`, `omitted` and `error` counts, read through
-  `Breadcrumbs` with `Breadcrumbs.none` fallback, recorded once per result when the view first
-  resolves it.
+  `Breadcrumbs` with `Breadcrumbs.none` fallback, recorded once per result: an `Expando` marks the
+  result object the cached parse handed out, so a card the list remounts does not count it again.
 
 ## Risks / Trade-offs
 
 - A 2 MB text is accepted but drawn by a scrolling text block; a very large text still costs
-  layout. The 2 MB cap is the guard, and the card is opened on purpose.
+  layout (about 5 s for one 2 MB item at 320 pt with 2x text, measured). The 2 MB per-item cap is
+  the memory guard, the card is opened on purpose, and several such items in one result add up;
+  a smaller display budget is a follow-up rather than a silent truncation now.
 - Only bitmap formats whose header states a size (PNG, GIF, JPEG, WebP) render as tiles; an SVG or
   other `image/*` payload is omitted. An SVG preview would need a second sandbox use; it can follow
   when one is asked for.

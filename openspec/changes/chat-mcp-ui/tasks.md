@@ -44,3 +44,16 @@
       Markdown diff holds only the intended lines.
 - [x] 5.5 Commit with Conventional Commits, stage files by name, push `feat/chat-mcp-ui`; do not
       open or merge a PR and do not edit `docs/roadmap.md`.
+
+## 6. Review fixes
+
+- [x] 6.1 Bound JSON nesting with `jsonNestingDepth` before `jsonDecode` and catch
+      `StackOverflowError`; the failed parse stays cached, so a rebuild does not repeat it.
+- [x] 6.2 Keep an image's base64 in the model and decode it only while the card is mounted, dropping
+      the bytes and their frames on dispose.
+- [x] 6.3 Read a MIME-less resource label and a `ui://` card address through `PageLink`, so
+      credentials are never shown or copied.
+- [x] 6.4 Cover the 25 MP pixel cap, the 5 MB decoded cap and the pre-decode encoded cap with tests
+      that each bite.
+- [x] 6.5 Record `chat.mcp.rendered` once per result, not once per mount.
+- [x] 6.6 Record the unbounded text layout cost as a known limit in the design and chat.md.

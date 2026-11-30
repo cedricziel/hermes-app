@@ -40,19 +40,30 @@ Markdown or HTML, and a lone surrogate SHALL be drawn as the replacement charact
 
 ### Requirement: Image content
 
-An `image` content item SHALL be shown as an image tile decoded from its base64 `data` in memory,
-within 5 MB of decoded bytes and the app's image pixel cap. It SHALL NOT be fetched and its data
-SHALL NOT be written anywhere. A malformed, oversized or non-image payload SHALL be omitted.
+An `image` content item SHALL keep its base64 `data` unresolved; only the mounted card SHALL decode
+it, in memory, within 5 MB of decoded bytes and the app's image pixel cap. An item whose encoded
+form is over the cap SHALL be omitted; one whose base64 or header cannot be read SHALL draw the
+tile's failure state. It SHALL NOT be fetched, and its bytes SHALL be dropped when the card closes.
 
 #### Scenario: A small image renders
 
-- **WHEN** an image item holds a base64 PNG of 1 × 1 pixels
+- **WHEN** an image item holds a base64 PNG of 1 × 1 pixels and its card opens
 - **THEN** a tile with that picture is drawn with no request
 
-#### Scenario: Malformed base64 is omitted
+#### Scenario: Malformed base64 is a failed tile
 
 - **WHEN** an image item's `data` is not base64
-- **THEN** no tile is drawn, the item counts as omitted and no error is reported
+- **THEN** a failed tile is drawn, nothing throws and no request is made
+
+#### Scenario: A collapsed card decodes nothing
+
+- **WHEN** a result with an image is parsed while its card is closed
+- **THEN** no image bytes are decoded and the parsed model holds no picture
+
+#### Scenario: An image over the pixel cap is refused
+
+- **WHEN** an image header claims 30 megapixels
+- **THEN** no picture is drawn
 
 ### Requirement: HTML resource is an app card
 
@@ -82,15 +93,29 @@ the existing JSON text and tree body, within 200 KB.
 - **WHEN** an `application/json` resource's text is not JSON
 - **THEN** a generic one-line entry names it and nothing throws
 
+#### Scenario: Deeply nested JSON is refused before decoding
+
+- **WHEN** an `application/json` resource nests 40,000 arrays
+- **THEN** a generic one-line entry names it, at once, and nothing throws
+
 ### Requirement: An unavailable ui resource
 
 A `resource` item whose `uri` starts with `ui://` and that carries no `text` or `blob` SHALL be a
 copy-only card naming the URI and saying it cannot be loaded here. The URI SHALL NOT be fetched.
+An address SHALL be read through `PageLink`'s rules: a user name or password is never shown or
+copied.
 
 #### Scenario: A ui resource is never fetched
 
 - **WHEN** a resource names `ui://checkout/cart`
 - **THEN** the card shows that address, Copy copies it and no request is made
+
+#### Scenario: Credentials are never shown
+
+- **WHEN** a resource names `ui://user:secret@checkout/cart` or an unsupported MIME type names
+  `https://user:secret@example.com/report`
+- **THEN** no label, card or copy text holds `user` or `secret`, and the address still names its
+  host and path
 
 ### Requirement: Unknown content is one line
 
@@ -158,8 +183,9 @@ Lock Screen, the watch or Spotlight. App Lock SHALL hide a preview as it already
 
 ### Requirement: Observability
 
-The app SHALL record the breadcrumb `chat.mcp.rendered` once per drawn result with `items`,
-`omitted` and `error` only, and no span. No content, URI or title SHALL be recorded.
+The app SHALL record the breadcrumb `chat.mcp.rendered` once per result, however often its card is
+remounted, with `items`, `omitted` and `error` only, and no span. No content, URI or title SHALL be
+recorded.
 
 #### Scenario: A drawn result is counted
 
