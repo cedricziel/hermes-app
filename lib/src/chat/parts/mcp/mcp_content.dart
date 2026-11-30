@@ -211,9 +211,14 @@ McpContentItem? _textItem(Map<String, Object?> map) {
 
 McpContentItem? _imageItem(Map<String, Object?> map) {
   final mime = _mimeHead(map['mimeType']);
-  if (mime.isNotEmpty && !mime.startsWith('image/')) return null;
+  if (mime.isNotEmpty && !mime.startsWith('image/')) {
+    return McpUnsupportedItem(label: _shorten(mime));
+  }
   final data = map['data'];
-  if (data is! String || !_withinEncodedImageCap(data)) return null;
+  if (data is! String) {
+    return McpUnsupportedItem(label: mime.isEmpty ? 'image' : _shorten(mime));
+  }
+  if (!_withinEncodedImageCap(data)) return null;
   return McpImageItem(data: data, mimeType: mime);
 }
 
@@ -230,8 +235,16 @@ McpContentItem? _resourceItem(Map<String, Object?> item) {
     return McpResourceItem(uri: uri, mimeType: mime);
   }
   if (mime == 'text/html') {
-    final html = hasText ? text : _textOfBlob(blob);
-    if (html == null || html.length > kMcpMaxTextLength) return null;
+    final String? html;
+    if (hasText) {
+      if (text.length > kMcpMaxTextLength) return null;
+      html = text;
+    } else {
+      final decoded = _textOfBlob(blob);
+      if (decoded.overCap) return null;
+      html = decoded.text;
+    }
+    if (html == null) return const McpUnsupportedItem(label: 'text/html');
     return McpAppItem(
       html: html,
       title: _resourceTitle(resource),
@@ -241,12 +254,23 @@ McpContentItem? _resourceItem(Map<String, Object?> item) {
   }
   if (mime.startsWith('image/')) {
     final data = hasBlob ? blob : text;
-    if (data is! String || !_withinEncodedImageCap(data)) return null;
+    if (data is! String) return McpUnsupportedItem(label: _shorten(mime));
+    if (!_withinEncodedImageCap(data)) return null;
     return McpImageItem(data: data, mimeType: mime);
   }
   if (mime == 'application/json') {
-    final raw = hasText ? text : _textOfBlob(blob);
-    if (raw == null || raw.length > kMcpMaxJsonLength) return null;
+    final String? raw;
+    if (hasText) {
+      raw = text;
+    } else {
+      final decoded = _textOfBlob(blob);
+      if (decoded.overCap) return null;
+      raw = decoded.text;
+    }
+    if (raw == null) {
+      return const McpUnsupportedItem(label: 'application/json');
+    }
+    if (raw.length > kMcpMaxJsonLength) return null;
     return _jsonItem(raw);
   }
   // A text resource of another type has no view: one generic line names it.
@@ -335,16 +359,23 @@ String mcpAddressText(String address) {
   return link.host.isEmpty ? link.path : text;
 }
 
-String? _textOfBlob(Object? blob) {
-  if (blob is! String) return null;
+/// A resource's text from its base64 `blob`, and whether a cap refused it
+/// rather than there being nothing readable (which draws the generic line).
+({String? text, bool overCap}) _textOfBlob(Object? blob) {
+  if (blob is! String) return (text: null, overCap: false);
   final cleaned = _withoutWhitespace(blob);
-  if (cleaned.isEmpty || cleaned.length > _maxTextBase64Chars) return null;
+  if (cleaned.isEmpty) return (text: null, overCap: false);
+  if (cleaned.length > _maxTextBase64Chars) {
+    return (text: null, overCap: true);
+  }
   try {
     final bytes = base64Decode(cleaned);
-    if (bytes.length > kMcpMaxTextLength) return null;
-    return utf8.decode(bytes, allowMalformed: true);
+    if (bytes.length > kMcpMaxTextLength) {
+      return (text: null, overCap: true);
+    }
+    return (text: utf8.decode(bytes, allowMalformed: true), overCap: false);
   } on FormatException {
-    return null;
+    return (text: null, overCap: false);
   }
 }
 

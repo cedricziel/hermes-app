@@ -148,15 +148,30 @@ void main() {
       expect(decodeMcpImage('not base64 !!!'), isNull);
     });
 
-    test('omits a non-image MIME type', () {
-      for (final json in <Map<String, Object?>>[
-        mcpCallResult([mcpImage(mcpOnePixelPngBase64, mimeType: 'audio/mpeg')]),
-        mcpCallResult([mcpImage(mcpOnePixelPngBase64, mimeType: 'text/html')]),
-      ]) {
-        final result = parseMcpContent(json);
-        expect(result!.items, isEmpty, reason: '$json');
-        expect(result.omitted, 1, reason: '$json');
+    test('an image with a non-image MIME type is one generic line', () {
+      for (final mime in ['audio/mpeg', 'text/html']) {
+        final result = parseMcpContent(
+          mcpCallResult([mcpImage(mcpOnePixelPngBase64, mimeType: mime)]),
+        );
+
+        final item = result!.items.single;
+        expect(item, isA<McpUnsupportedItem>(), reason: mime);
+        expect((item as McpUnsupportedItem).label, mime, reason: mime);
+        expect(result.omitted, 0, reason: mime);
       }
+    });
+
+    test('an image with no data is one generic line', () {
+      final result = parseMcpContent(
+        mcpCallResult([
+          {'type': 'image', 'mimeType': 'image/png'},
+        ]),
+      );
+
+      final item = result!.items.single;
+      expect(item, isA<McpUnsupportedItem>());
+      expect((item as McpUnsupportedItem).label, 'image/png');
+      expect(result.omitted, 0);
     });
 
     test('omits an image whose encoded form is over the cap', () {
@@ -302,6 +317,51 @@ void main() {
       final item = result!.items.single;
       expect(item, isA<McpUnsupportedItem>());
       expect((item as McpUnsupportedItem).label, 'application/json');
+    });
+
+    test('a text/html resource with no body is one generic line', () {
+      final result = parseMcpContent(
+        mcpCallResult([mcpResource(mimeType: 'text/html')]),
+      );
+
+      expect((result!.items.single as McpUnsupportedItem).label, 'text/html');
+      expect(result.omitted, 0);
+    });
+
+    test('an image resource with no body is one generic line', () {
+      final result = parseMcpContent(
+        mcpCallResult([mcpResource(mimeType: 'image/png')]),
+      );
+
+      expect((result!.items.single as McpUnsupportedItem).label, 'image/png');
+      expect(result.omitted, 0);
+    });
+
+    test('a JSON resource with no body is one generic line', () {
+      final result = parseMcpContent(
+        mcpCallResult([mcpResource(mimeType: 'application/json')]),
+      );
+
+      expect(
+        (result!.items.single as McpUnsupportedItem).label,
+        'application/json',
+      );
+      expect(result.omitted, 0);
+    });
+
+    test('a resource whose blob is not base64 is one generic line', () {
+      for (final mime in ['text/html', 'application/json']) {
+        final result = parseMcpContent(
+          mcpCallResult([mcpResource(mimeType: mime, blob: 'not base64 !!!')]),
+        );
+
+        expect(
+          (result!.items.single as McpUnsupportedItem).label,
+          mime,
+          reason: mime,
+        );
+        expect(result.omitted, 0, reason: mime);
+      }
     });
 
     test('a ui resource without a body is a copy-only card', () {

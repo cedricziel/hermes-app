@@ -313,6 +313,19 @@ void main() {
     expect(find.text('No such cart'), findsOneWidget);
   });
 
+  testWidgets('a resource with no body draws one generic line, not a note', (
+    tester,
+  ) async {
+    final result = parseMcpContent(
+      mcpCallResult([mcpResource(mimeType: 'application/json')]),
+    );
+
+    await tester.pumpWidget(_host(McpContentView(result: result!)));
+
+    expect(find.text('Unsupported content: application/json'), findsOneWidget);
+    expect(find.textContaining('not shown'), findsNothing);
+  });
+
   testWidgets('an unknown item is one line and the rest still draws', (
     tester,
   ) async {
