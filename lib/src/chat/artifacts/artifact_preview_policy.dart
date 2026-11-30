@@ -10,6 +10,7 @@ const kArtifactPreviewNetworks = <String>[
   'https://unpkg.com',
   'https://esm.sh',
   'https://cdnjs.cloudflare.com',
+  'https://cdn.tailwindcss.com',
 ];
 
 /// Everything the preview itself may do, and nothing more: inline script and
@@ -18,7 +19,8 @@ const kArtifactPreviewNetworks = <String>[
 final String kArtifactPreviewCsp =
     "default-src 'none'; "
     "script-src 'unsafe-inline' ${kArtifactPreviewNetworks.join(' ')}; "
-    "style-src 'unsafe-inline' ${kArtifactPreviewNetworks.join(' ')}; "
+    "style-src 'unsafe-inline' https://fonts.googleapis.com "
+    '${kArtifactPreviewNetworks.join(' ')}; '
     "img-src data: blob: ${kArtifactPreviewNetworks.join(' ')}; "
     'font-src data: https://fonts.gstatic.com; '
     'media-src data: blob:; '
@@ -33,32 +35,41 @@ bool supportsArtifactPreview(TargetPlatform? platform) => switch (platform) {
   _ => false,
 };
 
-/// [body] wrapped in the document the preview loads: the policy first in the
-/// head, then the artifact as written. A document with a head keeps it, one
-/// with only `<html>` gains a head, and a fragment or an SVG is wrapped.
+/// Whether this artifact is a document the preview can render. A block of
+/// source is not: putting it in a page would execute any `<script>` in it.
+bool isPreviewableArtifact(ArtifactKind kind) =>
+    kind == ArtifactKind.html || kind == ArtifactKind.svg;
+
+final _doctype = RegExp(r'<!doctype[^>]*>', caseSensitive: false);
+
+/// The head an artifact preview starts with: the policy, a viewport, and the
+/// page's own neutral styling.
+final String _previewHead =
+    '<meta http-equiv="Content-Security-Policy" content="$kArtifactPreviewCsp">'
+    '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    '<style>html,body{margin:0;padding:16px;'
+    'font:16px/1.5 system-ui,-apple-system,sans-serif;'
+    'color:#18181b;background:#ffffff}</style>';
+
+/// [body] as the preview loads it: the policy is the first thing in the
+/// document, never found by searching for the artifact's own `<head>` — a
+/// `<!-- <head> -->` comment or a `title="<head>"` attribute would otherwise
+/// carry it somewhere it is not a policy at all.
+///
+/// An HTML document keeps its own `<!DOCTYPE>` first, so standards mode holds,
+/// and the head goes straight after it; anything else is wrapped.
 String sandboxedArtifactDocument(String body, {required ArtifactKind kind}) {
-  final head =
-      '<meta http-equiv="Content-Security-Policy" content="$kArtifactPreviewCsp">'
-      '<meta name="viewport" content="width=device-width, initial-scale=1">'
-      '<style>html,body{margin:0;padding:16px;'
-      'font:16px/1.5 system-ui,-apple-system,sans-serif;'
-      'color:#18181b;background:#ffffff}</style>';
-  if (kind == ArtifactKind.html) {
-    final lower = body.toLowerCase();
-    final headAt = lower.indexOf('<head');
-    if (headAt >= 0) {
-      final close = body.indexOf('>', headAt);
-      if (close > headAt) {
-        return body.replaceRange(close + 1, close + 1, head);
-      }
-    }
-    final htmlAt = lower.indexOf('<html');
-    if (htmlAt >= 0) {
-      final close = body.indexOf('>', htmlAt);
-      if (close > htmlAt) {
-        return body.replaceRange(close + 1, close + 1, '<head>$head</head>');
-      }
-    }
+  if (kind != ArtifactKind.html) {
+    return '<!DOCTYPE html><html><head>$_previewHead</head>'
+        '<body>$body</body></html>';
   }
-  return '<!DOCTYPE html><html><head>$head</head><body>$body</body></html>';
+  // Only a doctype near the top is the document's own; one quoted deep in the
+  // body is text, and putting the head there would leave the page unpoliced.
+  final doctype = _doctype.firstMatch(
+    body.length > 1024 ? body.substring(0, 1024) : body,
+  );
+  if (doctype != null) {
+    return body.replaceRange(doctype.end, doctype.end, _previewHead);
+  }
+  return '$_previewHead$body';
 }

@@ -24,7 +24,7 @@ sub-resources, issue #2507), so its allowlist would silently not exist on the tw
 matter most. `webview_flutter` is flutter.dev's, updated in July 2026, covers Android, iOS and macOS
 on exactly the engine we need to enforce a CSP, and needs no platform package for this use.
 
-**The policy is a Content-Security-Policy injected into the document.** `default-src 'none'` plus
+**The policy is a Content-Security-Policy that starts the document.** `default-src 'none'` plus
 `script-src 'unsafe-inline'` and `style-src 'unsafe-inline'` with the allowed networks,
 `img-src data: blob:`, `font-src data: https://fonts.gstatic.com`, `media-src data: blob:`,
 `connect-src` limited to those networks, `frame-src 'none'`, `object-src 'none'`,
@@ -35,24 +35,27 @@ stricter, since policies intersect. The `sandbox` directive is ignored in a meta
 rests on the null origin (`loadHtmlString` with no base URL), no bridge, no file access and a store
 that is cleared.
 
-**Injection wraps, it does not patch.** If the text has a `<head>` the meta goes first inside it; if
-it has `<html>` but no head, a head is added; otherwise the text is wrapped in
-`<!DOCTYPE html><html><head>…</head><body>…</body></html>`. SVG is wrapped the same way and inlined,
-so its scripts behave like a page's. The wrapper also sets a neutral background and margins so a
-bare artifact fills the viewer.
+**The policy is prefixed, never located by searching.** The meta, the viewport and the base style
+are put immediately after the artifact's `<!DOCTYPE>` when it has one (so standards mode holds) and
+at the very start otherwise; an HTML document is not otherwise rewritten, and an SVG or a fragment
+is wrapped. Searching the text for `<head>` was rejected: `<!-- <head> -->` and
+`title="<head>"` are ordinary model output, and either would carry the policy inside a comment or
+an attribute, leaving the page with no policy at all and no signal. The tests cover both shapes.
 
-**Navigation is refused, links are offered.** `onNavigationRequest` returns
-`NavigationDecision.prevent` for everything after the initial load; for an `http`/`https` URL the
-viewer shows a bar with "Open in browser" via the existing `url_launcher` use. This also stops meta
-refreshes and script-driven `location` changes.
+**Nothing navigates, not even the first load.** `loadHtmlString` is content, not a navigation, so
+`onNavigationRequest` refuses everything, always; an `http`/`https` destination is handed to the
+viewer, which offers the system browser. An "allow the first navigation" flag was rejected: inline
+script is allowed, so `location.replace(...)` before the page finishes would walk the preview out of
+the sandbox. `data:` and `blob:` are refused too, since a new document would not carry the policy.
 
 **Failures are coarse on purpose.** The engine does not report a blocked sub-resource to Dart, so
 the viewer shows a static "some content may not load" line while a preview is up, and reports only
 `load_error` (main-frame `onWebResourceError`) and `empty`. Adding a JavaScript channel just to
 count violations would hand the page a bridge, which costs more than the signal is worth.
 
-**Platform gate by target platform, not by try/catch.** Android, iOS and macOS are supported;
-Windows and Linux show Source with a note. The gate is a pure function taking the platform, so it is
+**Platform and kind gate, not a try/catch.** Android, iOS and macOS are supported, and only HTML and
+SVG artifacts are previewed — a block of source would be parsed as markup, so its `<script>` would
+run. Windows, Linux and code artifacts show Source with a note naming the reason. The gate is a pure function taking the platform, so it is
 tested without a device, and `debugDefaultTargetPlatformOverride` covers the widget tests.
 
 **A host interface keeps the tests off the engine.** `ArtifactPreviewHost` owns create/load/destroy
@@ -62,8 +65,8 @@ fake. The real wrapper is proven by `verify-in-app`, not by unit tests, which ca
 engine.
 
 **Telemetry.** Breadcrumb `artifact.preview_requested` (`kind`) at the tap; log event
-`artifact.preview.failed` (`reason` `unsupported` | `load_error` | `empty`, `kind`) from the host's
-failure path and the gate. No span: a local render crosses no boundary. No content.
+`artifact.preview.failed` (`reason` `load_error`, `kind`) from the host's failure path. A refused
+sub-resource is not reported: the engine reports nothing for it. No span: a local render crosses no boundary. No content.
 
 **Invariants.** Privacy: nothing of the artifact or the page reaches a log, breadcrumb, preference
 or the surface snapshot; no token, server address, profile or chat id is ever given to the context.
@@ -83,6 +86,10 @@ so the API-layering invariant is untouched.
 - **Web view platform quirks** (Android's `loadData` encoding, WKWebView's null origin handling with
   CSP). → Content is passed as a UTF-8 string with `loadHtmlString`; the three platforms are checked
   by hand in `verify-in-app`, and a load that never reports ready times out to Source.
+- **`webview_flutter` has no destroy call.** → Teardown unloads the page with a blank document
+  (scripts and timers stop) and clears cache, storage and cookies before the widget goes; the
+  platform view is released with it, and the spec says exactly that rather than claiming a
+  destruction the plugin cannot perform.
 - **No Windows preview, again.** → Accepted: `webview_flutter` has no Windows implementation, and
   the alternative that has one cannot enforce the policy where it matters.
 

@@ -1,4 +1,5 @@
 import 'package:hermes_app/src/chat/artifacts/artifact_card.dart';
+import 'package:hermes_app/src/chat/artifacts/artifact_preview_host.dart';
 import 'package:hermes_app/src/chat/artifacts/artifact_index.dart';
 import 'package:hermes_app/src/chat/artifacts/artifact_viewer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,6 @@ Artifact _artifact({
   ArtifactKind kind = ArtifactKind.html,
   String language = 'html',
   String? title = 'Q3 revenue',
-  int ordinal = 0,
   int lineCount = 120,
   String body = _page,
 }) => Artifact(
@@ -27,7 +27,6 @@ Artifact _artifact({
   body: body,
   title: title,
   lineCount: lineCount,
-  ordinal: ordinal,
 );
 
 WidgetbookNode artifactNode() => WidgetbookFolder(
@@ -91,10 +90,8 @@ WidgetbookNode artifactNode() => WidgetbookFolder(
               children: [
                 for (var i = 0; i < 3; i++)
                   ArtifactCard(
-                    artifact: _artifact(ordinal: i),
-                    versions: [
-                      for (var j = 0; j < 3; j++) _artifact(ordinal: j),
-                    ],
+                    artifact: _artifact(),
+                    versions: [for (var j = 0; j < 3; j++) _artifact()],
                   ),
               ],
             ),
@@ -127,8 +124,9 @@ WidgetbookNode artifactNode() => WidgetbookFolder(
         WidgetbookUseCase(
           name: 'Version 2 of 3',
           builder: (_) => ArtifactViewer(
-            versions: [for (var i = 0; i < 3; i++) _artifact(ordinal: i)],
+            versions: [for (var i = 0; i < 3; i++) _artifact()],
             initialIndex: 1,
+            previewHostFactory: _CatalogHost.new,
           ),
         ),
       ],
@@ -142,4 +140,34 @@ class _CardDemo extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       ArtifactCard(artifact: _artifact(), versions: [_artifact()]);
+}
+
+/// A preview host for the catalog: the published catalog runs in a browser,
+/// where the plugin has no implementation, so a real host would throw on the
+/// Preview tap and show nothing. This one reports a page finish at once, and
+/// the failure states are catalog entries of their own.
+class _CatalogHost implements ArtifactPreviewHost {
+  _CatalogHost({this.fails = false});
+
+  final bool fails;
+
+  @override
+  Widget build() => const ColoredBox(color: Color(0xFFF4F4F5));
+
+  @override
+  void load(
+    String document, {
+    required VoidCallback onReady,
+    required VoidCallback onFailed,
+    required ValueChanged<Uri> onExternalLink,
+  }) {
+    if (fails) {
+      onFailed();
+    } else {
+      onReady();
+    }
+  }
+
+  @override
+  void dispose() {}
 }

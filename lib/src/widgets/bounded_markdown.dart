@@ -138,7 +138,6 @@ class _BoundedMarkdownState extends State<BoundedMarkdown> {
   final _budget = CodeHighlightBudget();
   String? _artifactsData;
   ArtifactIndex? _artifactsIndex;
-  int _block = 0;
 
   @override
   void didUpdateWidget(BoundedMarkdown old) {
@@ -155,9 +154,8 @@ class _BoundedMarkdownState extends State<BoundedMarkdown> {
   }
 
   Widget _code(BuildContext context, String name, String code, bool closed) {
-    final ordinal = _block++;
     final index = _artifacts();
-    final artifact = index?.artifactAt(ordinal, code);
+    final artifact = closed ? index?.artifactFor(code) : null;
     if (artifact != null) {
       return ArtifactCard(
         artifact: artifact,
@@ -186,7 +184,6 @@ class _BoundedMarkdownState extends State<BoundedMarkdown> {
   @override
   Widget build(BuildContext context) {
     _budget.begin();
-    _block = 0;
     return GptMarkdown(
       widget.data,
       style: widget.style,

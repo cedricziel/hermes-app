@@ -11,8 +11,7 @@ void main() {
     test('a small HTML fence stays code', () {
       final index = ArtifactIndex.scan(_fence('html', _html(8)));
       expect(
-        index.artifactAt(
-          0,
+        index.artifactFor(
           scanFencedBlocks(_fence('html', _html(8))).single.body,
         ),
         isNull,
@@ -23,7 +22,7 @@ void main() {
       final markdown = _fence('html', _html(120));
       final index = ArtifactIndex.scan(markdown);
       final block = scanFencedBlocks(markdown).single;
-      final artifact = index.artifactAt(0, block.body);
+      final artifact = index.artifactFor(block.body);
       expect(artifact, isNotNull);
       expect(artifact!.kind, ArtifactKind.html);
       expect(artifact.lineCount, 122);
@@ -32,7 +31,7 @@ void main() {
     test('an unlabelled page is HTML', () {
       final markdown = _fence('', _html(120));
       final block = scanFencedBlocks(markdown).single;
-      final artifact = ArtifactIndex.scan(markdown).artifactAt(0, block.body);
+      final artifact = ArtifactIndex.scan(markdown).artifactFor(block.body);
       expect(artifact?.kind, ArtifactKind.html);
     });
 
@@ -43,7 +42,7 @@ void main() {
           '</svg>';
       final markdown = _fence('svg', body);
       final block = scanFencedBlocks(markdown).single;
-      final artifact = ArtifactIndex.scan(markdown).artifactAt(0, block.body);
+      final artifact = ArtifactIndex.scan(markdown).artifactFor(block.body);
       expect(artifact?.kind, ArtifactKind.svg);
     });
 
@@ -55,13 +54,13 @@ void main() {
       );
       expect(
         ArtifactIndex.scan(sixty)
-            .artifactAt(0, scanFencedBlocks(sixty).single.body)
+            .artifactFor(scanFencedBlocks(sixty).single.body)
             ?.kind,
         ArtifactKind.code,
       );
       expect(
         ArtifactIndex.scan(fiftyNine)
-            .artifactAt(0, scanFencedBlocks(fiftyNine).single.body),
+            .artifactFor(scanFencedBlocks(fiftyNine).single.body),
         isNull,
       );
     });
@@ -71,7 +70,7 @@ void main() {
       final markdown = _fence('txt', body);
       expect(
         ArtifactIndex.scan(markdown)
-            .artifactAt(0, scanFencedBlocks(markdown).single.body),
+            .artifactFor(scanFencedBlocks(markdown).single.body),
         isNotNull,
       );
     });
@@ -81,7 +80,7 @@ void main() {
       final markdown = '```dart\n$body\n';
       expect(
         ArtifactIndex.scan(markdown)
-            .artifactAt(0, scanFencedBlocks(markdown).single.body),
+            .artifactFor(scanFencedBlocks(markdown).single.body),
         isNull,
       );
     });
@@ -89,16 +88,13 @@ void main() {
     test('a user message becomes nothing', () {
       final markdown = _fence('html', _html(120));
       final index = ArtifactIndex.scan(markdown, assistant: false);
-      expect(
-        index.artifactAt(0, scanFencedBlocks(markdown).single.body),
-        isNull,
-      );
+      expect(index.artifactFor(scanFencedBlocks(markdown).single.body), isNull);
     });
 
     test('a body that differs from the index is not an artifact', () {
       final markdown = _fence('html', _html(120));
       expect(
-        ArtifactIndex.scan(markdown).artifactAt(0, 'something else'),
+        ArtifactIndex.scan(markdown).artifactFor('something else'),
         isNull,
       );
     });
@@ -113,7 +109,7 @@ void main() {
       );
       final block = scanFencedBlocks(markdown).single;
       expect(
-        ArtifactIndex.scan(markdown).artifactAt(0, block.body)?.title,
+        ArtifactIndex.scan(markdown).artifactFor(block.body)?.title,
         'Q3 & Q4 revenue',
       );
     });
@@ -126,7 +122,7 @@ void main() {
       );
       final block = scanFencedBlocks(markdown).single;
       expect(
-        ArtifactIndex.scan(markdown).artifactAt(0, block.body)?.title,
+        ArtifactIndex.scan(markdown).artifactFor(block.body)?.title,
         'Irrigation plan',
       );
     });
@@ -138,7 +134,7 @@ void main() {
       );
       final block = scanFencedBlocks(markdown).single;
       expect(
-        ArtifactIndex.scan(markdown).artifactAt(0, block.body)?.title,
+        ArtifactIndex.scan(markdown).artifactFor(block.body)?.title,
         'dashboard.dart',
       );
     });
@@ -147,7 +143,7 @@ void main() {
       final markdown = _fence('dart', List.filled(60, 'var a = 1;').join('\n'));
       final block = scanFencedBlocks(markdown).single;
       expect(
-        ArtifactIndex.scan(markdown).artifactAt(0, block.body)?.title,
+        ArtifactIndex.scan(markdown).artifactFor(block.body)?.title,
         isNull,
       );
     });
@@ -168,11 +164,11 @@ void main() {
       ].join('\n\ntext\n\n');
       final index = ArtifactIndex.scan(markdown);
       final blocks = scanFencedBlocks(markdown);
-      final first = index.artifactAt(0, blocks[0].body)!;
+      final first = index.artifactFor(blocks[0].body)!;
       final versions = index.versionsOf(first);
       expect(versions, hasLength(2));
-      expect(versions.first.ordinal, 0);
-      expect(versions.last.ordinal, 2);
+      expect(versions, hasLength(2));
+      expect(versions.first.body, blocks.first.body);
     });
   });
 

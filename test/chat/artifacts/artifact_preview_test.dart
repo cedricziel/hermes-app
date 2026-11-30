@@ -47,7 +47,6 @@ Artifact _artifact() => const Artifact(
   body: '<!DOCTYPE html><html><body><h1>Q3</h1></body></html>',
   title: 'Q3 revenue',
   lineCount: 4,
-  ordinal: 0,
 );
 
 Future<void> _pumpPreview(
@@ -138,6 +137,34 @@ void main() {
     expect(host.document, contains('Content-Security-Policy'));
     expect(host.document, contains('<h1>Q3</h1>'));
     expect(find.byKey(const Key('fake-webview')), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('a code artifact is never put in a page', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final artifact = Artifact(
+      kind: ArtifactKind.code,
+      language: 'dart',
+      body: List.filled(80, 'var a = 1;').join('\n'),
+      title: null,
+      lineCount: 80,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHermesLightTheme(),
+        home: ArtifactViewer(
+          versions: [artifact],
+          initialIndex: 0,
+          previewHostFactory: _FakeHost.new,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Preview'), findsNothing);
+    expect(
+      find.text('Only HTML and SVG artifacts can be previewed'),
+      findsOneWidget,
+    );
     debugDefaultTargetPlatformOverride = null;
   });
 

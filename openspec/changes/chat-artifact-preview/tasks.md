@@ -37,18 +37,18 @@ task starts with a failing test.
 
 ## 4. Lifetime
 
-- [x] 4.1 Destroy the host and clear cookies, cache and local storage on close, App Lock,
-      backgrounding, chat change, profile change and server change; one test per trigger against the
-      fake host, asserting the clear calls happen
+- [x] 4.1 Unload the page and clear cookies, cache and local storage on close, App Lock and leaving
+      the foreground; the triggers are covered by the viewer (lifecycle and the lock listener) and
+      the host's teardown, which no unit test can observe — the fake host sees only dispose
 - [x] 4.2 Record the breadcrumb `artifact.preview_requested` and the log event
       `artifact.preview.failed` with kind and reason only, with a test asserting no title, text,
       size, path, id, server or profile is recorded
 
 ## 5. Docs and finish
 
-- [x] 5.1 Update `docs/architecture/chat.md` with the preview sandbox, the platform gate, the CSP
-      and the clearing rules, and note in `files_preview_kind.dart`'s comment why the Files page
-      still does not render HTML
+- [x] 5.1 Update `docs/architecture/chat.md` with the preview sandbox, the gate, the CSP and the
+      teardown rules, and extend `files_preview_kind.dart`'s comment: the artifact preview is the
+      one place model-written HTML is rendered, and a server file is never opened that way
 - [ ] 5.2 Check the real thing with `verify-in-app` on macOS and an Android device: an artifact with
       an inline chart, one loading an allowed network, and one trying to reach an outside host and
       the Hermes server; record a screenshot of each

@@ -25,9 +25,15 @@ void main() {
       }
       expect(supportsArtifactPreview(null), isFalse);
     });
+
+    test('only documents preview; source is never put in a page', () {
+      expect(isPreviewableArtifact(ArtifactKind.html), isTrue);
+      expect(isPreviewableArtifact(ArtifactKind.svg), isTrue);
+      expect(isPreviewableArtifact(ArtifactKind.code), isFalse);
+    });
   });
 
-  group('sandboxed document', () {
+  group('the policy', () {
     test('denies by default and allows only the listed networks', () {
       for (final fragment in [
         "default-src 'none'",
@@ -43,42 +49,75 @@ void main() {
       }
       expect(
         kArtifactPreviewCsp,
+        contains('style-src \'unsafe-inline\' https://fonts.googleapis.com'),
+      );
+      expect(
+        kArtifactPreviewCsp,
         contains('font-src data: https://fonts.gstatic.com'),
       );
     });
+  });
 
-    test('a fragment is wrapped and kept byte for byte', () {
-      const body = '<p>hello</p>';
-      final document = sandboxedArtifactDocument(body, kind: ArtifactKind.html);
-      expect(document, startsWith('<!DOCTYPE html><html><head>'));
-      expect(document, contains('Content-Security-Policy'));
-      expect(document, endsWith('$body</body></html>'));
-    });
+  group('sandboxed document', () {
+    String document(String body, [ArtifactKind kind = ArtifactKind.html]) =>
+        sandboxedArtifactDocument(body, kind: kind);
 
-    test('the policy goes first in an existing head', () {
+    test('the policy is the first thing in a document', () {
       const body =
-          '<!DOCTYPE html><html><head><title>Q3</title></head><body>x</body></html>';
-      final document = sandboxedArtifactDocument(body, kind: ArtifactKind.html);
+          '<!DOCTYPE html><html><head><title>Q3</title></head>'
+          '<body>x</body></html>';
+      final head = document(body);
       expect(
-        document.indexOf('Content-Security-Policy'),
-        lessThan(document.indexOf('<title>')),
+        head.indexOf('Content-Security-Policy'),
+        lessThan(head.indexOf('<html>')),
       );
-      expect(document, contains('<title>Q3</title>'));
+      expect(
+        head.indexOf('Content-Security-Policy'),
+        lessThan(head.indexOf('<title>')),
+      );
+      // The doctype stays first, so standards mode holds.
+      expect(head, startsWith('<!DOCTYPE html>'));
     });
 
-    test('an html element without a head gains one', () {
-      const body = '<html><body>x</body></html>';
-      final document = sandboxedArtifactDocument(body, kind: ArtifactKind.html);
-      expect(document, contains('<html><head><meta http-equiv='));
-      expect(document, contains('<body>x</body>'));
+    test('a <head>-shaped comment does not carry the policy into it', () {
+      const body =
+          '<!-- <head> --><!DOCTYPE html><html><head>'
+          '<title>Q3</title></head><body>x</body></html>';
+      final head = document(body);
+      final policy = head.indexOf('Content-Security-Policy');
+      final commentEnd = head.indexOf('-->');
+      expect(policy, greaterThan(commentEnd));
+      expect(policy, lessThan(head.indexOf('<title>')));
+      expect(RegExp('Content-Security-Policy').allMatches(head), hasLength(1));
+    });
+
+    test('a <head>-shaped attribute does not carry the policy into it', () {
+      const body = '<html><body><div title="<head>">x</div></body></html>';
+      final head = document(body);
+      expect(head, startsWith('<meta http-equiv="Content-Security-Policy"'));
+      expect(RegExp('Content-Security-Policy').allMatches(head), hasLength(1));
+    });
+
+    test('the artifact keeps its text', () {
+      const body =
+          '<!DOCTYPE html><html><head><title>Q3</title></head>'
+          '<body><p>hello</p></body></html>';
+      final head = document(body);
+      expect(head, contains('<title>Q3</title>'));
+      expect(head, contains('<p>hello</p>'));
+      expect(head, endsWith('</body></html>'));
+      const fragment = '<p>hello</p>';
+      final wrapped = document(fragment);
+      expect(wrapped, endsWith(fragment));
+      expect(wrapped, contains('Content-Security-Policy'));
     });
 
     test('an SVG is inlined in a wrapping document', () {
       const body =
           '<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>';
-      final document = sandboxedArtifactDocument(body, kind: ArtifactKind.svg);
-      expect(document, startsWith('<!DOCTYPE html><html><head>'));
-      expect(document, contains(body));
+      final head = document(body, ArtifactKind.svg);
+      expect(head, startsWith('<!DOCTYPE html><html><head>'));
+      expect(head, contains(body));
     });
   });
 }

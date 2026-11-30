@@ -20,9 +20,7 @@
   },
 
   "@@x-area-agent_messages": "",
-
   "@@x-area-api": "",
-
   "@@x-area-app_lock": "",
   "appLockFooterAndroid": "Hermes asks for your fingerprint, face or screen lock when you open it and when you come back to it.",
   "@appLockFooterAndroid": {
@@ -78,9 +76,7 @@
   },
 
   "@@x-area-auth": "",
-
   "@@x-area-background": "",
-
   "@@x-area-bot_mode": "",
   "botModeCreateModelServerDefault": "Use server default",
   "@botModeCreateModelServerDefault": {
@@ -205,6 +201,21 @@
   "@chatActionStopReading": {
     "description": "Tooltip and accessible name of the button that takes the place of Read aloud while the reply is being fetched or played, and stops it."
   },
+  "chatArtifactCardLabel": "{title}, {kind}, {lines}",
+  "@chatArtifactCardLabel": {
+    "description": "Accessible name of an artifact card: its title, kind and size.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "lines": {
+        "type": "String"
+      }
+    }
+  },
   "chatArtifactCardLines": "{lines, plural, =1{1 line} other{{lines} lines}}",
   "@chatArtifactCardLines": {
     "description": "Size line of an artifact card, counted in lines.",
@@ -234,13 +245,17 @@
   "@chatArtifactPreview": {
     "description": "Tab that renders an artifact live in the sandboxed preview."
   },
+  "chatArtifactPreviewAndSource": "Preview and source",
+  "@chatArtifactPreviewAndSource": {
+    "description": "Accessible name of the control that switches an artifact between its source and a live preview."
+  },
   "chatArtifactPreviewFailed": "Couldn't load the preview",
   "@chatArtifactPreviewFailed": {
-    "description": "Note shown in place of a preview that failed to load; the source is shown instead."
+    "description": "Banner shown in place of a preview that failed to load; the source is shown again."
   },
   "chatArtifactPreviewLinkBlocked": "Links don't open in a preview",
   "@chatArtifactPreviewLinkBlocked": {
-    "description": "Note shown when a link in the preview was refused and can be opened in the browser instead."
+    "description": "Banner shown when a link in the preview was refused; its host is the detail."
   },
   "chatArtifactPreviewNote": "Written by the model. Some content may not load.",
   "@chatArtifactPreviewNote": {
@@ -257,6 +272,10 @@
   "chatArtifactPreviewUnavailable": "Preview isn't available on this platform",
   "@chatArtifactPreviewUnavailable": {
     "description": "Note shown where the platform has no sandboxed web view, in place of the Preview tab."
+  },
+  "chatArtifactPreviewUnsupportedKind": "Only HTML and SVG artifacts can be previewed",
+  "@chatArtifactPreviewUnsupportedKind": {
+    "description": "Note shown for a code artifact, which is never put in a page."
   },
   "chatArtifactSaveFailed": "Couldn't save the artifact",
   "@chatArtifactSaveFailed": {
@@ -1942,11 +1961,8 @@
   },
 
   "@@x-area-chat/gateway": "",
-
   "@@x-area-chat/invalidation": "",
-
   "@@x-area-chat/media": "",
-
   "@@x-area-chat/memory": "",
   "chatMemoryReviewFallback": "Background review",
   "@chatMemoryReviewFallback": {
@@ -1954,13 +1970,9 @@
   },
 
   "@@x-area-chat/queue_storage": "",
-
   "@@x-area-chat/reactions": "",
-
   "@@x-area-chat/session_usage": "",
-
   "@@x-area-chat/side_results": "",
-
   "@@x-area-chat/subagents": "",
   "chatSubagentsActionShowDetails": "Show details",
   "@chatSubagentsActionShowDetails": {
@@ -2354,7 +2366,6 @@
   },
 
   "@@x-area-chat/todo_plan": "",
-
   "@@x-area-chat/widgets": "",
   "chatWidgetsApprovalAnswered": "Answered",
   "@chatWidgetsApprovalAnswered": {
@@ -3319,11 +3330,8 @@
   },
 
   "@@x-area-core": "",
-
   "@@x-area-deep_links": "",
-
   "@@x-area-drag_out": "",
-
   "@@x-area-files": "",
   "filesAboutList": "About this list",
   "@filesAboutList": {
@@ -3804,9 +3812,7 @@
   },
 
   "@@x-area-handoff": "",
-
   "@@x-area-intents": "",
-
   "@@x-area-kanban": "",
   "kanbanArchive": "Archive",
   "@kanbanArchive": {
@@ -3824,6 +3830,10 @@
   "@kanbanBoardManage": {
     "description": "Last item of the board switcher menu; opens the page that lists, creates and renames boards."
   },
+  "kanbanBoardNew": "New board…",
+  "@kanbanBoardNew": {
+    "description": "Menu item of the board switcher that opens the form that names a new board."
+  },
   "kanbanBoardReconnecting": "Reconnecting…",
   "@kanbanBoardReconnecting": {
     "description": "Tooltip of the dot in the Kanban app bar while the board’s event stream is not connected."
@@ -3839,6 +3849,10 @@
       "name": {"type": "String", "example": "Ops"}
     }
   },
+  "kanbanBoardsCheckFailed": "Couldn't check the board names. Try again.",
+  "@kanbanBoardsCheckFailed": {
+    "description": "Shown when the board list cannot be read, so the app cannot tell whether a board name is free; nothing is created."
+  },
   "kanbanBoardsCount": "{count, plural, =1{1 board} other{{count} boards}}",
   "@kanbanBoardsCount": {
     "description": "Subtitle of the boards page: how many boards there are.",
@@ -3849,6 +3863,10 @@
   "kanbanBoardsCreate": "Create",
   "@kanbanBoardsCreate": {
     "description": "Confirm button of the prompt that names a new Kanban board. Also the Create button of the new task form."
+  },
+  "kanbanBoardsCreateUnconfirmed": "Couldn't confirm the board was created. Check the board list before trying again.",
+  "@kanbanBoardsCreateUnconfirmed": {
+    "description": "Shown when a create's answer was lost or a 5xx came back, so the board may exist even though the app cannot tell."
   },
   "kanbanBoardsCurrent": "Current",
   "@kanbanBoardsCurrent": {
@@ -3897,7 +3915,19 @@
   },
   "kanbanBoardsNameInvalid": "Use letters or numbers in the board name.",
   "@kanbanBoardsNameInvalid": {
-    "description": "Snackbar when the typed board name has no letter or number the server could use for its short name."
+    "description": "Error under the field when the typed board name has no letter or number the server could use for its short name."
+  },
+  "kanbanBoardsNamePlaceholder": "Board name",
+  "@kanbanBoardsNamePlaceholder": {
+    "description": "Placeholder of the field that names a new Kanban board."
+  },
+  "kanbanBoardsNameTaken": "A board with this name already exists.",
+  "@kanbanBoardsNameTaken": {
+    "description": "Error under the name field of the new-board form when its short name belongs to an existing board."
+  },
+  "kanbanBoardsNameTooLong": "Use a shorter name: the board's short name can be at most 64 characters.",
+  "@kanbanBoardsNameTooLong": {
+    "description": "Error under the name field of the new-board form when the name derives a slug longer than the plugin accepts (64 characters)."
   },
   "kanbanBoardsNew": "New board",
   "@kanbanBoardsNew": {
@@ -3914,6 +3944,13 @@
   "kanbanBoardsRenameTitle": "Rename board",
   "@kanbanBoardsRenameTitle": {
     "description": "Title of the prompt that renames a Kanban board."
+  },
+  "kanbanBoardsSlug": "slug: {slug}",
+  "@kanbanBoardsSlug": {
+    "description": "Preview under the name field of the new-board form: the short name the plugin will use. {slug} is that name.",
+    "placeholders": {
+      "slug": {"type": "String", "example": "ops-team"}
+    }
   },
   "kanbanBoardsTaskCount": "{count, plural, =1{1 task} other{{count} tasks}}",
   "@kanbanBoardsTaskCount": {
@@ -4840,7 +4877,6 @@
   },
 
   "@@x-area-live_activities": "",
-
   "@@x-area-macos": "",
   "macosCompressConversation": "Compress Conversation…",
   "@macosCompressConversation": {
@@ -5901,7 +5937,6 @@
   },
 
   "@@x-area-network": "",
-
   "@@x-area-notifications": "",
   "notificationsDeniedWarning": "Turn on notifications for Hermes in system settings.",
   "@notificationsDeniedWarning": {
@@ -5917,7 +5952,6 @@
   },
 
   "@@x-area-platform_hint": "",
-
   "@@x-area-plugins": "",
   "pluginsInstall": "Install",
   "@pluginsInstall": {
@@ -7612,7 +7646,6 @@
   },
 
   "@@x-area-quick_actions": "",
-
   "@@x-area-quick_panel": "",
   "quickPanelTitleFallback": "Ask Hermes",
   "@quickPanelTitleFallback": {
@@ -9482,9 +9515,7 @@
   },
 
   "@@x-area-share": "",
-
   "@@x-area-shell": "",
-
   "@@x-area-skills": "",
   "skillsCheckForUpdatesMac": "Check for Updates",
   "@skillsCheckForUpdatesMac": {
@@ -10165,13 +10196,9 @@
   },
 
   "@@x-area-spotlight": "",
-
   "@@x-area-surfaces": "",
-
   "@@x-area-telemetry": "",
-
   "@@x-area-theme": "",
-
   "@@x-area-tools": "",
   "toolsActionCount": "{count, plural, =1{1 action} other{{count} actions}}",
   "@toolsActionCount": {
@@ -11228,7 +11255,6 @@
   },
 
   "@@x-area-update": "",
-
   "@@x-area-voice": "",
   "voiceCallAskHermes": "Ask Hermes for help",
   "@voiceCallAskHermes": {
@@ -11604,7 +11630,6 @@
   },
 
   "@@x-area-watch": "",
-
   "@@x-area-widgets": "",
   "widgetsBack": "Back",
   "@widgetsBack": {
@@ -11666,7 +11691,6 @@
   },
 
   "@@x-area-windows": "",
-
   "@@x-area-workspaces": "",
   "workspacesBrowseBack": "Choose",
   "@workspacesBrowseBack": {

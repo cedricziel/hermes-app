@@ -8,9 +8,7 @@
   "commonRetry": "Erneut versuchen",
 
   "@@x-area-agent_messages": "",
-
   "@@x-area-api": "",
-
   "@@x-area-app_lock": "",
   "appLockFooterAndroid": "Hermes fragt nach deinem Fingerabdruck, Gesicht oder deiner Displaysperre, wenn du die App öffnest und wenn du zu ihr zurückkehrst.",
   "appLockFooterApple": "Hermes fragt nach Face ID, Touch ID oder dem Gerätecode, wenn du die App öffnest und wenn du zu ihr zurückkehrst.",
@@ -27,9 +25,7 @@
   "appLockUnavailableLinux": "Die App-Sperre ist unter Linux nicht verfügbar: Es gibt keine Systemabfrage, mit der Hermes bestätigen könnte, dass du es bist.",
 
   "@@x-area-auth": "",
-
   "@@x-area-background": "",
-
   "@@x-area-bot_mode": "",
   "botModeCreateModelServerDefault": "Server-Standard verwenden",
   "botModeCreateNameFooter": "Der Name ist die dauerhafte Kennung des Profils.",
@@ -64,18 +60,21 @@
   "chatActionRetry": "Erneut versuchen",
   "chatActionRetrying": "Neuer Versuch …",
   "chatActionStopReading": "Vorlesen beenden",
+  "chatArtifactCardLabel": "{title}, {kind}, {lines}",
   "chatArtifactCardLines": "{lines, plural, =1{1 Zeile} other{{lines} Zeilen}}",
   "chatArtifactCardOpen": "Artefakt öffnen",
   "chatArtifactKindCode": "Code",
   "chatArtifactKindHtml": "HTML",
   "chatArtifactKindSvg": "SVG",
   "chatArtifactPreview": "Vorschau",
+  "chatArtifactPreviewAndSource": "Vorschau und Quelltext",
   "chatArtifactPreviewFailed": "Vorschau konnte nicht geladen werden",
   "chatArtifactPreviewLinkBlocked": "Links öffnen sich nicht in der Vorschau",
   "chatArtifactPreviewNote": "Vom Modell geschrieben. Manche Inhalte laden eventuell nicht.",
   "chatArtifactPreviewOpenLink": "Link öffnen",
   "chatArtifactPreviewRetry": "Erneut versuchen",
   "chatArtifactPreviewUnavailable": "Die Vorschau ist auf dieser Plattform nicht verfügbar",
+  "chatArtifactPreviewUnsupportedKind": "Nur HTML- und SVG-Artefakte können angezeigt werden",
   "chatArtifactSaveFailed": "Artefakt konnte nicht gespeichert werden",
   "chatArtifactSource": "Quelltext",
   "chatArtifactUntitledCode": "Unbenannter Code",
@@ -402,22 +401,15 @@
   "chatContextTranscriptCompressed": "Unterhaltung komprimiert · {before} → {after, plural, =1{1 Nachricht} other{{after} Nachrichten}}",
 
   "@@x-area-chat/gateway": "",
-
   "@@x-area-chat/invalidation": "",
-
   "@@x-area-chat/media": "",
-
   "@@x-area-chat/memory": "",
   "chatMemoryReviewFallback": "Hintergrundprüfung",
 
   "@@x-area-chat/queue_storage": "",
-
   "@@x-area-chat/reactions": "",
-
   "@@x-area-chat/session_usage": "",
-
   "@@x-area-chat/side_results": "",
-
   "@@x-area-chat/subagents": "",
   "chatSubagentsActionShowDetails": "Details anzeigen",
   "chatSubagentsActionStopAgent": "Agent stoppen",
@@ -498,7 +490,6 @@
   "chatSubagentsWentWrong": "Was schiefgelaufen ist",
 
   "@@x-area-chat/todo_plan": "",
-
   "@@x-area-chat/widgets": "",
   "chatWidgetsApprovalAnswered": "Beantwortet",
   "chatWidgetsBranchNoticeDeleted": "Der ursprüngliche Chat wurde gelöscht.",
@@ -669,11 +660,8 @@
   "chatWidgetsToolValueViewTree": "Baum",
 
   "@@x-area-core": "",
-
   "@@x-area-deep_links": "",
-
   "@@x-area-drag_out": "",
-
   "@@x-area-files": "",
   "filesAboutList": "Über diese Liste",
   "filesAboutListMessage": "Hermes lässt einige Dateien in dieser Liste weg, zum Beispiel Build-Ordner und config.yaml. „Versteckte Dateien anzeigen“ zeigt Namen, die mit einem Punkt beginnen, aber nicht diese. Um eine davon zu bekommen, bitte den Agenten, sie an eine Antwort anzuhängen.",
@@ -763,19 +751,20 @@
   "filesTypeZip": "ZIP-Archiv",
 
   "@@x-area-handoff": "",
-
   "@@x-area-intents": "",
-
   "@@x-area-kanban": "",
   "kanbanArchive": "Archivieren",
   "kanbanBoardLive": "Live",
   "kanbanBoardLoadFailed": "Das Board konnte nicht geladen werden",
   "kanbanBoardManage": "Boards verwalten…",
+  "kanbanBoardNew": "Neues Board…",
   "kanbanBoardReconnecting": "Verbindung wird wiederhergestellt…",
   "kanbanBoardSwitch": "Board wechseln",
   "kanbanBoardsArchiveTitle": "„{name}“ archivieren?",
+  "kanbanBoardsCheckFailed": "Die Namen der Boards konnten nicht geprüft werden. Versuche es erneut.",
   "kanbanBoardsCount": "{count, plural, =1{1 Board} other{{count} Boards}}",
   "kanbanBoardsCreate": "Erstellen",
+  "kanbanBoardsCreateUnconfirmed": "Ob das Board angelegt wurde, konnte nicht bestätigt werden. Prüfe die Board-Liste, bevor du es erneut versuchst.",
   "kanbanBoardsCurrent": "Aktuell",
   "kanbanBoardsDeleteTitle": "„{name}“ endgültig löschen?",
   "kanbanBoardsExportMenu": "Exportieren…",
@@ -786,10 +775,14 @@
   "kanbanBoardsImportRenamed": "Der Name war schon vergeben, das Board heißt deshalb {board}.",
   "kanbanBoardsNameHint": "Name",
   "kanbanBoardsNameInvalid": "Verwende Buchstaben oder Zahlen im Namen des Boards.",
+  "kanbanBoardsNamePlaceholder": "Board-Name",
+  "kanbanBoardsNameTaken": "Ein Board mit diesem Namen gibt es schon.",
+  "kanbanBoardsNameTooLong": "Verwende einen kürzeren Namen: Der Kurzname des Boards darf höchstens 64 Zeichen lang sein.",
   "kanbanBoardsNew": "Neues Board",
   "kanbanBoardsPreviousTitle": "Kanban",
   "kanbanBoardsRename": "Umbenennen",
   "kanbanBoardsRenameTitle": "Board umbenennen",
+  "kanbanBoardsSlug": "Slug: {slug}",
   "kanbanBoardsTaskCount": "{count, plural, =1{1 Aufgabe} other{{count} Aufgaben}}",
   "kanbanBoardsTitle": "Boards",
   "kanbanBulkActionArchive": "Archivieren",
@@ -985,7 +978,6 @@
   "kanbanWorkspaceWorktree": "Git-Worktree",
 
   "@@x-area-live_activities": "",
-
   "@@x-area-macos": "",
   "macosCompressConversation": "Unterhaltung komprimieren …",
   "macosMenuAbout": "Über Hermes",
@@ -1236,14 +1228,12 @@
   "navigationKeyboardShortcutsTitle": "Tastenkürzel",
 
   "@@x-area-network": "",
-
   "@@x-area-notifications": "",
   "notificationsDeniedWarning": "In den Systemeinstellungen für Hermes aktivieren.",
   "notificationsOpenSettings": "Einstellungen öffnen",
   "notificationsReplyFootnote": "Auf iPhone, iPad und Mac kannst du direkt in der Mitteilung auf eine fertige Antwort antworten. Nicht, solange die App-Sperre aktiv ist.",
 
   "@@x-area-platform_hint": "",
-
   "@@x-area-plugins": "",
   "pluginsInstall": "Installieren",
   "pluginsInstallFailed": "Das Plugin konnte nicht installiert werden",
@@ -1568,7 +1558,6 @@
   "providersTryAgain": "Erneut versuchen",
 
   "@@x-area-quick_actions": "",
-
   "@@x-area-quick_panel": "",
   "quickPanelTitleFallback": "Hermes fragen",
 
@@ -1923,9 +1912,7 @@
   "settingsVoiceCalls": "Sprachanrufe",
 
   "@@x-area-share": "",
-
   "@@x-area-shell": "",
-
   "@@x-area-skills": "",
   "skillsCheckForUpdatesMac": "Nach Updates suchen",
   "skillsCuratorAnnounceFinished": "Kurator-Durchlauf abgeschlossen",
@@ -2066,13 +2053,9 @@
   "skillsTrustTrusted": "Vertrauenswürdig",
 
   "@@x-area-spotlight": "",
-
   "@@x-area-surfaces": "",
-
   "@@x-area-telemetry": "",
-
   "@@x-area-theme": "",
-
   "@@x-area-tools": "",
   "toolsActionCount": "{count, plural, =1{1 Aktion} other{{count} Aktionen}}",
   "toolsAppliedDetail": "Ein Chat, der schon offen ist, behält die Tools, mit denen er gestartet ist.",
@@ -2306,7 +2289,6 @@
   "toolsWriteSaving": "Wird gespeichert …",
 
   "@@x-area-update": "",
-
   "@@x-area-voice": "",
   "voiceCallAskHermes": "Hermes um Hilfe bitten",
   "voiceCallBackToChat": "Zurück zum Chat",
@@ -2403,7 +2385,6 @@
   "voiceStripOn": "Freihändig an",
 
   "@@x-area-watch": "",
-
   "@@x-area-widgets": "",
   "widgetsBack": "Zurück",
   "widgetsCancel": "Abbrechen",
@@ -2420,7 +2401,6 @@
   "widgetsSecretShowShort": "Anzeigen",
 
   "@@x-area-windows": "",
-
   "@@x-area-workspaces": "",
   "workspacesBrowseBack": "Auswahl",
   "workspacesBrowseCouldntOpen": "Dieser Ordner lässt sich nicht öffnen",

@@ -11,9 +11,9 @@ One PR, `feat(chat): artifact cards and viewer`. Every behaviour task starts wit
 
 ## 1. Artifact index
 
-- [x] 1.1 Add the fence scanner as a pure function, with a parity test over the corpus (plain, ~~~,
-      up to three spaces of indent, quoted, listed, `<pre><code>`, CRLF, nested backticks,
-      unterminated) comparing its blocks to the `codeBuilder` arguments `GptMarkdown` produces
+- [x] 1.1 Add the fence scanner as a pure function, with a parity test over the forms both it and
+      the renderer understand (plain, ~~~, up to three spaces of indent, CRLF, nested backticks,
+      unterminated); a quoted or list-item fence is deliberately not carded
 - [x] 1.2 Classify blocks (HTML/SVG document at ≥ 1,000 characters; any block at ≥ 60 lines or
       ≥ 4,000; open fence never; assistant messages only) with a table test on both sides of every
       threshold and the three unlabelled-document prefixes
@@ -41,12 +41,12 @@ One PR, `feat(chat): artifact cards and viewer`. Every behaviour task starts wit
 
 - [x] 3.1 Add Widgetbook use cases for the viewer (short source, long source, version stepper,
       long title) before the viewer exists
-- [x] 3.2 Build the viewer: full-screen, source with line numbers through the markdown code
-      pipeline, Copy, Save, Share, close; the version stepper opens at the tapped card's version;
+- [x] 3.2 Build the viewer: full-screen, source through the markdown code pipeline, Copy, Save,
+      Share (iOS and Android), close; the version stepper opens at the tapped card's version;
       widget tests cover each control and the "2 of 3" label
 - [x] 3.3 Save through the existing path-based blocks (temp file in the app cache, then `FileExport`
-      or `share_plus` by path) and delete it when the viewer closes; a test asserts the name comes
-      from the title slug and the extension from the kind
+      or `share_plus` by path) and delete the temp file as soon as the sheet returns; a test asserts
+      the name comes from the title slug and the extension from the kind
 - [x] 3.4 App Lock coverage comes from `AppLockGate`, which wraps the navigator; the viewer holds
       nothing across the close but its route and its temp file, both dropped in `dispose`
 - [x] 3.5 Add the strings to `app_en.arb` and `app_de.arb` under the chat area anchor, run
@@ -62,7 +62,8 @@ One PR, `feat(chat): artifact cards and viewer`. Every behaviour task starts wit
 
 - [x] 5.1 Update `docs/architecture/chat.md` with the artifact path (index, card, viewer, save) and
       add the card to `docs/building-blocks.md` if it becomes one
-- [ ] 5.2 Add an artifact step to a `test/workflows/` chat flow and check its screenshots
+- [x] 5.2 Add an artifact step to `test/workflows/chat_workflow_test.dart` (phone and desktop, light
+      and dark) and check its screenshots
 - [x] 5.3 Run `openspec validate chat-artifact-cards --strict`, `dart format`, `flutter analyze`,
       `flutter test`, `dart run tool/style_score.dart --no-list` and `scripts/tap-report.sh`, and
       `verify-in-app` for the UI

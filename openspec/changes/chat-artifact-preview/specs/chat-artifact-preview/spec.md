@@ -9,8 +9,9 @@ the Hermes server or any host outside a fixed list, and never without the user a
 
 ### Requirement: Preview is opt-in per artifact
 
-The viewer SHALL offer Preview next to Source where the app ships a controllable web view — iOS,
-Android and macOS — and SHALL NOT load any web content for a card until the user chooses Preview.
+The viewer SHALL offer Preview next to Source only for an HTML or SVG artifact on a platform where
+the app ships a controllable web view — iOS, Android and macOS — and SHALL NOT load any web content
+for a card until the user chooses Preview. A block of source SHALL never be put in a page.
 Showing a card, scrolling past it, or opening the viewer on Source SHALL make no request and start no
 web view. On Windows and Linux the viewer SHALL show Source with a note that this platform cannot
 preview, and no Preview control.
@@ -30,6 +31,12 @@ preview, and no Preview control.
 - **WHEN** the user opens the viewer on Windows or Linux
 - **THEN** Source is shown with a note that preview is unavailable there, and no Preview control is
   offered
+
+#### Scenario: A code artifact is never previewed
+
+- **WHEN** the artifact is a long block of source
+- **THEN** no Preview control is offered, Source is shown with a note that only HTML and SVG can be
+  previewed, and its text never reaches a web view
 
 ### Requirement: The preview is sandboxed
 
@@ -78,26 +85,28 @@ is the only way anything leaves the sandbox.
 - **WHEN** the artifact's script or a meta refresh tries to navigate the page
 - **THEN** the navigation is refused and the preview keeps showing the artifact
 
+#### Scenario: A link-shaped head does not move the policy
+
+- **WHEN** the artifact starts with a comment or an attribute containing `<head`
+- **THEN** the policy is still the first element of the document the preview loads, and appears
+  exactly once
+
 ### Requirement: A failed preview keeps the content
 
-When the artifact cannot be previewed — an unsupported kind or platform, an empty document, or a load
-error in the main frame — the viewer SHALL show Source with a short reason and, where a retry can
-help, a way to try again. The artifact SHALL NOT be lost, hidden or reduced by a failed preview.
+When the artifact cannot be previewed — a platform without the web view, a block of source, or a
+load error in the main frame — the viewer SHALL show Source with a short reason and, where a retry
+can help, a way to try again. The artifact SHALL NOT be lost, hidden or reduced by a failed preview.
 
 #### Scenario: A load failure falls back
 
 - **WHEN** the preview fails to load on a supported platform
 - **THEN** the viewer switches to Source with the reason, and the card stays usable
 
-#### Scenario: An empty artifact says why
-
-- **WHEN** the artifact body is empty
-- **THEN** the viewer shows Source and the reason, and the preview never opens
-
 ### Requirement: A preview lives only with its viewer
 
 Closing the viewer, App Lock locking, the app leaving the foreground, or the chat, profile or server
-changing SHALL destroy the web view and clear the cookies, cache and local storage it used. No
+changing SHALL unload the page — so its scripts and timers stop — release the web view, and clear
+the cookies, cache and local storage it used. A window losing focus is not leaving the foreground. No
 artifact content SHALL be written to a breadcrumb, log event, span, preference or cache.
 
 #### Scenario: Locking covers and destroys the preview
@@ -106,15 +115,16 @@ artifact content SHALL be written to a breadcrumb, log event, span, preference o
 - **THEN** the preview is covered like other content, its web view is destroyed, and reopening the
   viewer starts on Source
 
-#### Scenario: Closing clears the store
+#### Scenario: Closing unloads the page and clears the store
 
 - **WHEN** the viewer closes
-- **THEN** the web view is destroyed and its cookies, cache and local storage are cleared
+- **THEN** the page is unloaded, and its cookies, cache and local storage are cleared
 
 ### Requirement: Preview failures are observable without content
 
 The app SHALL record a breadcrumb when a preview is requested and a log event when a preview fails,
-carrying a kind and a fixed reason only. Neither SHALL carry a title, text, size, path, id, server
+carrying a kind and a fixed reason only (`load_error`); a request the engine refuses is not
+reported, because the engine reports nothing for it, and the tab's standing note covers it. Neither SHALL carry a title, text, size, path, id, server
 address or profile name, and blocked sub-resource requests SHALL NOT be reported as separate events.
 
 #### Scenario: A failure is counted once

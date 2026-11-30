@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../report_chat_bug.dart';
+
 /// Runs one sandboxed document. The viewer owns an instance for as long as the
-/// preview is on screen and throws it away after.
+/// preview is on screen and tears it down after.
 ///
 /// The interface exists so the preview's state machine is tested without a web
 /// engine: the app's own host is a thin wrapper around `webview_flutter`, and
@@ -20,18 +22,20 @@ abstract interface class ArtifactPreviewHost {
     required ValueChanged<Uri> onExternalLink,
   });
 
-  /// Destroys the web view and clears the cookies, cache and local storage it
-  /// used.
+  /// Unloads the page and clears the cookies, cache and local storage it used.
   void dispose();
 }
 
 /// The real host: an engine web view with no bridge, no file access and no
-/// downloads, whose only navigation is refused after the first load.
+/// downloads, which follows nothing after the document it was given.
+///
+/// `webview_flutter` has no destroy call, so teardown unloads the page (which
+/// stops its scripts and timers) before the platform view is dropped and the
+/// store is cleared.
 final class WebViewArtifactPreviewHost implements ArtifactPreviewHost {
   WebViewArtifactPreviewHost();
 
   final _controller = WebViewController();
-  var _loadingInitial = false;
 
   @override
   Widget build() => WebViewWidget(controller: _controller);
@@ -43,17 +47,16 @@ final class WebViewArtifactPreviewHost implements ArtifactPreviewHost {
     required VoidCallback onFailed,
     required ValueChanged<Uri> onExternalLink,
   }) {
-    _loadingInitial = true;
     _controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
-          onPageFinished: (_) {
-            _loadingInitial = false;
-            onReady();
-          },
+          onPageFinished: (_) => onReady(),
           onNavigationRequest: (request) {
-            if (_loadingInitial) return NavigationDecision.navigate;
+            // Never navigate: the document was loaded as content, so anything
+            // that asks to move the page — a meta refresh, a script, a link —
+            // leaves the sandbox and is refused. An http(s) destination is
+            // offered to the browser instead.
             final uri = Uri.tryParse(request.url);
             if (uri != null &&
                 (uri.scheme == 'http' || uri.scheme == 'https')) {
@@ -62,10 +65,7 @@ final class WebViewArtifactPreviewHost implements ArtifactPreviewHost {
             return NavigationDecision.prevent;
           },
           onWebResourceError: (error) {
-            if (error.isForMainFrame ?? true) {
-              _loadingInitial = false;
-              onFailed();
-            }
+            if (error.isForMainFrame ?? false) onFailed();
           },
         ),
       )
@@ -74,8 +74,19 @@ final class WebViewArtifactPreviewHost implements ArtifactPreviewHost {
 
   @override
   void dispose() {
-    _controller.clearCache().ignore();
-    _controller.clearLocalStorage().ignore();
-    WebViewCookieManager().clearCookies().ignore();
+    _teardown().ignore();
+  }
+
+  Future<void> _teardown() async {
+    try {
+      await _controller.loadHtmlString('');
+      await _controller.clearCache();
+      await _controller.clearLocalStorage();
+      await WebViewCookieManager().clearCookies();
+    } on Object catch (error, stack) {
+      // The page is gone with the widget either way; the failure is reported
+      // rather than swallowed.
+      reportChatBug(error, stack, 'artifact.preview.teardown');
+    }
   }
 }
