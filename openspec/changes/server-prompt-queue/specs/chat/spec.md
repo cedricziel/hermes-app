@@ -10,7 +10,7 @@ The retained scenario "A local queue or conversation is created during reconcili
 
 ### Requirement: Server-held prompt queue
 
-The chat's queue SHALL be the session's pending admissions as the gateway reports them: the `pending` rows whose status is `queued`, ordered by `sequence`, read from the session snapshot the app receives for that session. A row that is steering, and an `unknown` one as "Unknown admission after an owner restart" says, are shown above the composer too. The app SHALL NOT keep, restore or dispatch a prompt queue of its own.
+The chat's queue SHALL be the session's pending admissions as the gateway reports them: the `pending` rows whose status is `queued`, ordered by `sequence`, read from the session snapshot the app receives for that session. A steering row, and an `unknown` one as "Unknown admission after an owner restart" says, are shown above the composer too. The composer's hint SHALL read "Queue a message…" while the reply is pending. The app SHALL NOT keep a queue of its own.
 
 #### Scenario: Queue in FIFO order
 
@@ -34,7 +34,7 @@ The chat's queue SHALL be the session's pending admissions as the gateway report
 
 ### Requirement: Sending is an admission
 
-Every send SHALL submit one admission over `prompt.submit` with the canonical parameters: `submission_id` for the attempt, `input_id` for the prompt, and `queued` while the chat's reply is pending. A refused submit SHALL keep the draft and report it through the message its code selects: the parameter-shape refusal is the version mismatch the person can act on, and every other code is a generic refusal. The app SHALL NOT submit the same prompt twice.
+Every send SHALL submit one admission over `prompt.submit` with the canonical parameters: `submission_id` for the attempt, `input_id` for the prompt, and `queued` while the chat's reply is pending. A refused submit SHALL leave the prompt as a failed reply, as a failed send does today, and report it through the message its code selects: the parameter-shape refusal is the version mismatch the person can act on, every other code a generic refusal. The app SHALL NOT submit the same prompt twice.
 
 #### Scenario: Started at once
 
@@ -49,7 +49,7 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 #### Scenario: Refused
 
 - **WHEN** the gateway answers `prompt.submit` with a JSON-RPC error other than the parameter-shape refusal
-- **THEN** nothing is submitted, the composer keeps the text and attachments, and a generic refusal is reported
+- **THEN** nothing reaches the server, the prompt stays in the transcript with a failed reply, and a generic refusal is reported
 
 #### Scenario: Lost answer
 
@@ -61,7 +61,7 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 #### Scenario: Gateway refuses the canonical parameters
 
 - **WHEN** a gateway validates the legacy parameter set and answers `prompt.submit` with an error for `submission_id`
-- **THEN** nothing is submitted, the draft is kept, and the app says this server does not offer prompt admissions
+- **THEN** nothing reaches the server, the prompt is shown as a failed reply, and the app says this server does not offer prompt admissions
 
 #### Scenario: Offline
 
@@ -252,7 +252,7 @@ A prompt store left by an earlier version SHALL NOT be read, restored or submitt
 
 ### Requirement: Sending a message and queueing
 
-When the user sends, the app SHALL submit the message as an admission and SHALL clear the composer; blank text with no attachments SHALL NOT be sent. A send into a chat whose reply is pending SHALL be submitted with `queued` set and SHALL be listed above the composer, not in the transcript, until the gateway starts it. Other chats SHALL NOT be affected.
+When the user sends, the app SHALL submit the message as an admission and SHALL clear the composer; blank text with no attachments SHALL NOT be sent. On a thread that has a pending reply, meaning a reply that is thinking or streaming, including one that waits for the user to answer an approval or clarify request, the message SHALL be submitted with `queued` set and SHALL be listed above the composer, not in the transcript, until the gateway starts it. Other threads SHALL NOT be affected.
 
 #### Scenario: Send shows prompt and placeholder
 
@@ -280,7 +280,7 @@ When the user sends, the app SHALL submit the message as an admission and SHALL 
 
 #### Scenario: Overlapping sends
 
-- **WHEN** the user sends in several chats while an earlier reply in another chat is still streaming
+- **WHEN** the user sends in several threads while an earlier reply in another thread is still streaming
 - **THEN** every reply streams into its own place beside its own prompt
 
 #### Scenario: Queued while the reply streams
@@ -296,21 +296,21 @@ When the user sends, the app SHALL submit the message as an admission and SHALL 
 
 #### Scenario: Allowed after completion
 
-- **WHEN** the reply in a chat has completed
-- **AND WHEN** the user sends again in that chat
+- **WHEN** the reply in a thread has completed
+- **AND WHEN** the user sends again in that thread
 - **THEN** the message is sent
 
 #### Scenario: Allowed after a broken stream
 
-- **WHEN** the reply stream of a chat broke and the reply is marked failed
-- **AND WHEN** the user sends again in that chat with nothing queued
+- **WHEN** the reply stream of a thread broke and the reply is marked failed
+- **AND WHEN** the user sends again in that thread with nothing queued
 - **THEN** the message is sent
 
 #### Scenario: Other thread unaffected
 
-- **WHEN** a chat has a pending reply
-- **AND WHEN** the user switches to another chat and sends
-- **THEN** the message is sent under that other chat
+- **WHEN** a thread has a pending reply
+- **AND WHEN** the user switches to another thread and sends
+- **THEN** the message is sent under that other thread
 
 ### Requirement: Submit outcome
 
@@ -400,7 +400,7 @@ After verified same-account activity resumes, the app SHALL reload server-owned 
 
 #### Scenario: Recover the selected conversation
 
-- **WHEN** activity resumes and the previously selected profile and chat still exist
+- **WHEN** activity resumes and the previously selected profile and thread still exist
 - **THEN** the refreshed transcript is selected on that profile without another prompt submission
 
 #### Scenario: Recover queues outside the first page
