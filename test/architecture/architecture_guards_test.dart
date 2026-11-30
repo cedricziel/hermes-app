@@ -279,7 +279,11 @@ List<Hit> _menuChordHits() => [
     // The page keeps Alt+Up and Alt+Down for Android and iPad keyboards,
     // where no menu command owns them.
     if (file.path != 'lib/src/macos/menu_layout.dart' &&
-        file.path != 'lib/src/chat/checkpoints/pages/file_change_page.dart')
+        file.path != 'lib/src/chat/checkpoints/pages/file_change_page.dart' &&
+        // The palette closes on the chord that opened it: a modal route is
+        // left alone by DesktopCommandShortcuts, so the route binds the chord
+        // the menu declares, and nothing else does.
+        !file.path.startsWith('lib/src/command_palette/'))
       ...menuChordHitsIn(file),
 ];
 
@@ -777,6 +781,11 @@ const _inkWellRingOwnedElsewhere = <String, String>{
       'the building block itself: it wraps the ink well it builds in a '
       'FocusRing in the same build (through a local, which the syntax tree '
       'does not follow), unless the row takes no focus or draws its own mark',
+  'lib/src/command_palette/widgets/palette_overlay.dart#_PaletteOverlayState':
+      'its rows take no focus (canRequestFocus: false): the palette field '
+      'above them owns keyboard focus, the arrow keys move its selection, and '
+      'the selected row is drawn by the overlay; a row is the pointer path '
+      'onto that same selection',
 };
 
 /// How a call reads in the parse tree (nothing is resolved): the type it names

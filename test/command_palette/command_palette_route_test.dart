@@ -1,0 +1,210 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_otel/flutter_otel.dart' show BreadcrumbTrail;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/l10n/l10n.dart';
+import 'package:hermes_app/src/command_palette/palette_models.dart';
+import 'package:hermes_app/src/command_palette/palette_sources.dart';
+import 'package:hermes_app/src/command_palette/show_command_palette.dart';
+import 'package:hermes_app/src/telemetry/breadcrumbs.dart';
+import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../support/test_localizations.dart';
+
+PaletteResult _command(
+  String label, {
+  VoidCallback? onRun,
+  bool enabled = true,
+}) => PaletteResult(
+  kind: PaletteKind.command,
+  label: label,
+  enabled: enabled,
+  onRun: enabled ? (onRun ?? () {}) : null,
+);
+
+void main() {
+  late BuildContext context;
+  late PaletteSources sources;
+
+  setUp(() {
+    sources = PaletteSources();
+  });
+
+  tearDown(() {
+    sources.dispose();
+  });
+
+  Future<void> pump(
+    WidgetTester tester, {
+    TargetPlatform platform = TargetPlatform.macOS,
+    BreadcrumbTrail? trail,
+  }) => tester.pumpWidget(
+    Provider<Breadcrumbs>.value(
+      value: trail == null ? Breadcrumbs.none : Breadcrumbs.of(trail),
+      child: MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: buildHermesLightTheme(platform: platform),
+        home: Builder(
+          builder: (c) {
+            context = c;
+            return const Scaffold(body: SizedBox());
+          },
+        ),
+      ),
+    ),
+  );
+
+  Future<CommandPaletteHandle> open(
+    WidgetTester tester,
+    List<PaletteResult> commands,
+  ) async {
+    final handle = showCommandPalette(
+      context,
+      commands: commands,
+      sources: sources,
+    );
+    await tester.pump();
+    return handle;
+  }
+
+  testWidgets('opens with the field focused and lists the commands', (
+    tester,
+  ) async {
+    await pump(tester);
+    await open(tester, [_command('New Chat'), _command('Rename…')]);
+
+    expect(find.byKey(const Key('command-palette-field')), findsOneWidget);
+    expect(find.text('New Chat'), findsOneWidget);
+    expect(find.text('Rename…'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('command-palette-field')),
+      'ren',
+    );
+    await tester.pump();
+    expect(find.text('New Chat'), findsNothing);
+    expect(find.text('Rename…'), findsOneWidget);
+  });
+
+  testWidgets('the arrow keys move the selection and Enter runs it once', (
+    tester,
+  ) async {
+    var runs = 0;
+    await pump(tester);
+    final handle = await open(tester, [
+      _command('Alpha'),
+      _command('Alpine', onRun: () => runs++),
+      _command('Altitude', onRun: () => runs += 10),
+    ]);
+    await tester.enterText(
+      find.byKey(const Key('command-palette-field')),
+      'al',
+    );
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pumpAndSettle();
+
+    expect(runs, 10);
+    expect(handle.closed, completes);
+    expect(find.byKey(const Key('command-palette-field')), findsNothing);
+  });
+
+  testWidgets('a disabled row is shown and runs nothing', (tester) async {
+    await pump(tester);
+    final handle = await open(tester, [_command('Delete…', enabled: false)]);
+    await tester.enterText(
+      find.byKey(const Key('command-palette-field')),
+      'delete',
+    );
+    await tester.pump();
+    expect(find.text('Delete…'), findsOneWidget);
+
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pump();
+    expect(find.byKey(const Key('command-palette-field')), findsOneWidget);
+
+    handle.close();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Escape closes the palette', (tester) async {
+    await pump(tester);
+    final handle = await open(tester, [_command('New Chat')]);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('command-palette-field')), findsNothing);
+    expect(handle.closed, completes);
+  });
+
+  testWidgets('the opening chord closes it too', (tester) async {
+    await pump(tester, platform: TargetPlatform.linux);
+    await open(tester, [_command('New Chat')]);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('command-palette-field')), findsNothing);
+  });
+
+  testWidgets('a tap outside closes it', (tester) async {
+    await pump(tester);
+    await open(tester, [_command('New Chat')]);
+    await tester.tapAt(const Offset(2, 2));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('command-palette-field')), findsNothing);
+  });
+
+  testWidgets('tapping a row runs it once and closes', (tester) async {
+    var runs = 0;
+    await pump(tester);
+    await open(tester, [_command('Rename…', onRun: () => runs++)]);
+    await tester.tap(find.text('Rename…'));
+    await tester.pumpAndSettle();
+    expect(runs, 1);
+    expect(find.byKey(const Key('command-palette-field')), findsNothing);
+  });
+
+  testWidgets('the footer counts the rows as a live region', (tester) async {
+    await pump(tester);
+    await open(tester, [_command('New Chat'), _command('Rename…')]);
+
+    final count = find.text('2 results');
+    expect(count, findsOneWidget);
+    final semantics = tester.widget<Semantics>(
+      find.ancestor(of: count, matching: find.byType(Semantics)).first,
+    );
+    expect(semantics.properties.liveRegion, isTrue);
+  });
+
+  testWidgets('a run records its kind and a bucket, never its label', (
+    tester,
+  ) async {
+    final trail = BreadcrumbTrail();
+    await pump(tester, trail: trail);
+    await open(tester, [_command('Rename…'), _command('Archive')]);
+    await tester.enterText(
+      find.byKey(const Key('command-palette-field')),
+      'archive',
+    );
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pumpAndSettle();
+
+    final crumbs = [
+      for (final crumb in trail.recent) '${crumb.name} ${crumb.attributes}',
+    ];
+    expect(crumbs, [
+      'palette.opened {}',
+      'palette.run {kind: command, index: 0}',
+    ]);
+    expect(crumbs.join(' '), isNot(contains('Archive')));
+  });
+}

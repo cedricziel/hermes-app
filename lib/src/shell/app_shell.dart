@@ -28,6 +28,9 @@ import '../chat/gateway/gateway_connection.dart';
 import '../chat/gateway/hermes_gateway_transport.dart';
 
 import '../chat/chat_open_requests.dart';
+import '../command_palette/palette_command_source.dart';
+import '../command_palette/palette_sources.dart';
+import '../command_palette/show_command_palette.dart';
 import '../chat/chat_screen.dart';
 import '../deep_links/deep_link_listener.dart';
 import '../deep_links/deep_link_target.dart';
@@ -126,6 +129,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   final _chatKey = GlobalKey();
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _openRequests = ChatOpenRequests();
+  final _paletteSources = PaletteSources();
+  CommandPaletteHandle? _palette;
   HermesPluginsRepository? _plugins;
   HermesCronRepository? _cron;
   HermesProfilesRepository? _profiles;
@@ -592,6 +597,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _sidebar.dispose();
     _schedulesController?.dispose();
     _openRequests.dispose();
+    _palette?.close();
+    _paletteSources.dispose();
     _installs?.dispose();
     _toolInstalls?.dispose();
     _tools?.dispose();
@@ -736,6 +743,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
     return MacCommandScope(
       commands: {
+        MacCommand.commandPalette: MacCommandHandler(_togglePalette),
         MacCommand.settings: MacCommandHandler(
           () => showSettingsDialog(context),
         ),
@@ -748,9 +756,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               : null,
         ),
       },
-      child: mac
-          ? MacSidebarScope(controller: _sidebar, child: provided)
-          : provided,
+      child: PaletteSourceScope(
+        sources: _paletteSources,
+        child: mac
+            ? MacSidebarScope(controller: _sidebar, child: provided)
+            : provided,
+      ),
     );
   }
 

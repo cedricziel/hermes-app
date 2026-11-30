@@ -3205,6 +3205,70 @@
     "description": "Option of the view switch that shows a tool call's JSON as a collapsible tree."
   },
 
+  "@@x-area-command_palette": "",
+  "paletteMenuTitle": "Command Palette…",
+  "@paletteMenuTitle": {
+    "description": "View menu item on macOS and the iPad, and the optional Windows and Linux menu bar, that opens the command palette."
+  },
+  "paletteFieldLabel": "Search commands and content",
+  "@paletteFieldLabel": {
+    "description": "Accessible label of the command palette's text field."
+  },
+  "paletteHint": "Type a command or search",
+  "@paletteHint": {
+    "description": "Placeholder of the command palette's text field."
+  },
+  "paletteGroupCommands": "Commands",
+  "@paletteGroupCommands": {
+    "description": "Heading of the command palette's group of menu commands."
+  },
+  "paletteGroupDestinations": "Destinations",
+  "@paletteGroupDestinations": {
+    "description": "Heading of the command palette's group of sidebar destinations."
+  },
+  "paletteGroupChats": "Chats",
+  "@paletteGroupChats": {
+    "description": "Heading of the command palette's group of chats found by the server's search."
+  },
+  "paletteGroupContent": "Content",
+  "@paletteGroupContent": {
+    "description": "Heading of the command palette's group of board cards, schedules, skills and profiles."
+  },
+  "paletteNoResults": "Nothing matches.",
+  "@paletteNoResults": {
+    "description": "Title shown when the command palette's query matches no row."
+  },
+  "paletteNoResultsHint": "Try a command name, a chat or a card.",
+  "@paletteNoResultsHint": {
+    "description": "Second line under \"Nothing matches.\" in the command palette."
+  },
+  "paletteFooter": "↑↓ to move · Enter to run · Esc to close",
+  "@paletteFooter": {
+    "description": "The keys the command palette's footer lists."
+  },
+  "paletteCount": "{count, plural, =1{1 result} other{{count} results}}",
+  "@paletteCount": {
+    "description": "How many rows the command palette shows; a polite live region.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paletteCut": "Showing the first {shown}",
+  "@paletteCut": {
+    "description": "Says that a command palette group shows only its first rows.",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      }
+    }
+  },
+  "paletteNotAvailable": "Not available here",
+  "@paletteNotAvailable": {
+    "description": "Why a command palette row cannot run when its screen gave no reason."
+  },
+
   "@@x-area-core": "",
 
   "@@x-area-deep_links": "",

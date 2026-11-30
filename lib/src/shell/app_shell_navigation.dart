@@ -1,6 +1,39 @@
 part of 'app_shell.dart';
 
 extension _AppShellNavigation on _AppShellState {
+  /// Opens the command palette over the shell, or closes the one already open
+  /// when the menu item or the chord runs again.
+  void _togglePalette() {
+    final open = _palette;
+    if (open != null) {
+      open.close();
+      return;
+    }
+    if (!mounted) return;
+    if (_maybeRead<AppLockController>()?.covered ?? false) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+    final registry = MacCommandScope.registryOf(context);
+    if (registry == null) return;
+    final l10n = context.l10n;
+    final handle = showCommandPalette(
+      context,
+      commands: paletteCommandResults(
+        registry: registry,
+        l10n: l10n,
+        platform: menuPlatformOf(Theme.of(context).platform),
+        notAvailable: l10n.paletteNotAvailable,
+      ),
+      sources: _paletteSources,
+    );
+    _palette = handle;
+    unawaited(
+      handle.closed.whenComplete(() {
+        if (identical(_palette, handle)) _palette = null;
+      }),
+    );
+  }
+
   /// Puts Chat in front. The chat asks for this when a notification tap or
   /// shared content lands there while another page is on screen. Screens
   /// pushed over that page (a task, board management, a job) are dismissed
