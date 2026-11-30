@@ -162,6 +162,63 @@ void main() {
       final a = layout.nodes.firstWhere((p) => p.node.id == 'A').rect;
       final b = layout.nodes.firstWhere((p) => p.node.id == 'B').rect;
       expect(b.left - a.right, greaterThanOrEqualTo(kMermaidMaxEdgeLabelWidth));
+      final label = layout.labels.single;
+      expect(label.rect.left, greaterThanOrEqualTo(0));
+      expect(label.rect.right, lessThanOrEqualTo(layout.size.width));
+      for (final node in layout.nodes) {
+        expect(label.rect.overlaps(node.rect), isFalse);
+      }
+    });
+
+    test('reserves a long top-down edge label in the layout', () {
+      final diagram = parseMermaid(
+        'flowchart TD\n'
+        'A -->|deploys to production after the review passes| B',
+      )!;
+      final layout = layoutMermaid(
+        diagram,
+        textStyle: _style,
+        edgeLabelStyle: _style,
+        textScaler: TextScaler.linear(2),
+      );
+      final label = layout.labels.single;
+      expect(label.rect.left, greaterThanOrEqualTo(0));
+      expect(label.rect.right, lessThanOrEqualTo(layout.size.width));
+      expect(label.rect.top, greaterThanOrEqualTo(0));
+      expect(label.rect.bottom, lessThanOrEqualTo(layout.size.height));
+      for (final node in layout.nodes) {
+        expect(label.rect.overlaps(node.rect), isFalse);
+      }
+    });
+
+    test('drops a rank-skipping edge label from the canvas', () {
+      final diagram = parseMermaid(
+        'flowchart TD\n'
+        'A --> B\n'
+        'B --> C\n'
+        'A -->|skip this layer| C',
+      )!;
+      final layout = layoutMermaid(
+        diagram,
+        textStyle: _style,
+        textScaler: TextScaler.linear(1),
+      );
+      expect(
+        layout.labels.where((label) => label.text.contains('skip')),
+        isEmpty,
+      );
+    });
+
+    test('reserves the box of a self-loop', () {
+      final diagram = parseMermaid('flowchart TD\nA --> A')!;
+      final layout = layoutMermaid(
+        diagram,
+        textStyle: _style,
+        textScaler: TextScaler.linear(2),
+      );
+      final node = layout.nodes.single.rect;
+      expect(node.right + 28, lessThanOrEqualTo(layout.size.width));
+      expect(node.top - 28, greaterThanOrEqualTo(0));
     });
 
     test('grows with a larger text scale', () {
@@ -282,6 +339,25 @@ void main() {
         isTrue,
       );
       expect(tester.getSize(find.byType(ChatMermaid)).height, lessThan(600));
+    });
+
+    testWidgets('names a skipped edge label in the summary', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        rendererHost(
+          const ChatMermaid(
+            source: 'flowchart TD\nA --> B\nB --> C\nA -->|skip this layer| C',
+          ),
+          width: 320,
+          textScale: 2,
+        ),
+      );
+      try {
+        final label = tester.getSemantics(find.byType(ChatMermaid)).label;
+        expect(label, contains('skip this layer'));
+      } finally {
+        semantics.dispose();
+      }
     });
 
     testWidgets('draws a cycle without failing', (tester) async {

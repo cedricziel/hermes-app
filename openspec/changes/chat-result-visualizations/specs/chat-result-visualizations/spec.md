@@ -146,12 +146,18 @@ and execute nothing.
 
 An edge label SHALL be drawn as plain text at a bounded width, with an ellipsis when it is longer.
 The label's box SHALL be part of the layout, so the gap between layers holds it and it never sits
-under a node.
+under a node. A label on an edge that skips a layer, or on a self-loop, SHALL NOT be drawn; the
+summary SHALL still name it.
 
 #### Scenario: A long label in a left-to-right flow
 
 - **WHEN** an edge label is wider than the gap between its nodes
 - **THEN** it is ellipsised to the bounded width and the layout widens the gap to hold its box
+
+#### Scenario: A label on an edge that skips a layer
+
+- **WHEN** an edge runs from the first to the third layer
+- **THEN** its label is left off the canvas and the summary still names it
 
 ### Requirement: Mermaid fallback
 

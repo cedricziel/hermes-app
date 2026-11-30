@@ -386,6 +386,18 @@ graph LR
           ),
         ),
         WidgetbookUseCase(
+          name: 'Top-down, a long edge label',
+          builder: (_) => frame(
+            const ChatMermaid(
+              source: '''
+flowchart TD
+  A[Start] -->|deploys to production after the review passes| B[Ready]
+''',
+            ),
+            maxWidth: 480,
+          ),
+        ),
+        WidgetbookUseCase(
           name: 'Shapes and a chain',
           builder: (_) => frame(
             const ChatMermaid(

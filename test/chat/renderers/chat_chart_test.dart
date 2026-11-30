@@ -61,6 +61,15 @@ void main() {
       expect(bounds.max, 199);
     });
 
+    test('keeps an axis finite at the top of the double range', () {
+      final bounds = ChatChartBounds.fromSeries(const [
+        ChatChartSeries(label: 'huge', values: [1.7e308, 1.6e308]),
+      ]);
+      expect(bounds.axisMax.isFinite, isTrue);
+      expect(bounds.axisMin.isFinite, isTrue);
+      expect(bounds.yFor(1.7e308, 0, 100).isFinite, isTrue);
+    });
+
     test('handles 200 points', () {
       final bounds = ChatChartBounds.fromSeries([
         ChatChartSeries(
@@ -87,6 +96,28 @@ void main() {
       expect(chatChartTickLabel(1234567890123456789.0), contains('e'));
       expect(chatChartTickLabel(0.00000012), contains('e'));
       expect(chatChartTickLabel(42), '42');
+    });
+
+    test('fits or drops every tick label whole', () {
+      final layout = chatChartTickLayout(
+        width: 320,
+        ticks: const [0, 1.6e18, 2.2e18],
+        style: const TextStyle(fontSize: 12),
+        scaler: TextScaler.linear(3),
+      );
+      final twoTimes = chatChartTickLayout(
+        width: 320,
+        ticks: const [0, 1.6e18, 2.2e18],
+        style: const TextStyle(fontSize: 12),
+        scaler: TextScaler.linear(2),
+      );
+      expect(twoTimes.texts, contains('2e18'));
+      expect(twoTimes.texts, isNot(contains('1.6e18')));
+      for (final painter in layout.labels.whereType<TextPainter>()) {
+        expect(painter.width, lessThanOrEqualTo(layout.budget));
+        expect(painter.didExceedMaxLines, isFalse);
+        expect(painter.text!.toPlainText(), isNot(contains('…')));
+      }
     });
 
     test('keeps a plot beside huge tick labels', () {
@@ -157,6 +188,24 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('draws values near the double limit', (tester) async {
+      for (final kind in ChatChartKind.values) {
+        await tester.pumpWidget(
+          rendererHost(
+            ChatChart(
+              kind: kind,
+              series: const [
+                ChatChartSeries(label: 'Huge', values: [1.7e308, 1.6e308]),
+              ],
+            ),
+            width: 320,
+            textScale: 2,
+          ),
+        );
+        expect(tester.takeException(), isNull, reason: '$kind overflowed');
+      }
     });
 
     testWidgets('draws one point and negative values', (tester) async {

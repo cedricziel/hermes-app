@@ -79,6 +79,16 @@ class MermaidPlacement {
   final int order;
 }
 
+/// A label the layout reserved room for and the painter draws. Edges that
+/// skip a layer, and self-loops, keep their label in the summary only.
+@immutable
+class MermaidEdgeLabel {
+  const MermaidEdgeLabel({required this.text, required this.rect});
+
+  final String text;
+  final Rect rect;
+}
+
 /// A deterministic layout of a parsed diagram.
 @immutable
 class MermaidLayout {
@@ -86,11 +96,13 @@ class MermaidLayout {
     required this.size,
     required this.nodes,
     required this.direction,
+    this.labels = const [],
   });
 
   final Size size;
   final List<MermaidPlacement> nodes;
   final MermaidDirection direction;
+  final List<MermaidEdgeLabel> labels;
 }
 
 final _header = RegExp(
@@ -377,6 +389,12 @@ MermaidLayout layoutMermaid(
   final rankGap = diagram.direction == MermaidDirection.topDown
       ? math.max(gap, labelHeight + 8)
       : math.max(gap, labelWidth + 8);
+  final hasSelfLoop = diagram.edges.any((edge) => edge.from == edge.to);
+  final loopPadding = hasSelfLoop ? 32.0 : 0.0;
+  final xPadding = diagram.direction == MermaidDirection.topDown
+      ? padding + loopPadding + labelWidth / 2
+      : padding + loopPadding;
+  final yPadding = padding + loopPadding;
 
   final placements = <MermaidPlacement>[];
   double totalWidth;
@@ -390,8 +408,8 @@ MermaidLayout layoutMermaid(
     }
     final columnX = _prefixOffsets(columnWidth, gap);
     final rowY = _prefixOffsets(rowHeight, rankGap);
-    totalWidth = _span(columnWidth, gap);
-    totalHeight = _span(rowHeight, rankGap);
+    totalWidth = _span(columnWidth, gap) + xPadding * 2;
+    totalHeight = _span(rowHeight, rankGap) + yPadding * 2;
     for (var i = 0; i < count; i++) {
       final size = sizes[i];
       placements.add(
@@ -400,10 +418,10 @@ MermaidLayout layoutMermaid(
           rank: rank[i],
           order: order[i],
           rect: Rect.fromLTWH(
-            padding +
+            xPadding +
                 columnX[order[i]] +
                 (columnWidth[order[i]] - size.width) / 2,
-            padding + rowY[rank[i]] + (rowHeight[rank[i]] - size.height) / 2,
+            yPadding + rowY[rank[i]] + (rowHeight[rank[i]] - size.height) / 2,
             size.width,
             size.height,
           ),
@@ -419,8 +437,8 @@ MermaidLayout layoutMermaid(
     }
     final rankX = _prefixOffsets(rankWidth, rankGap);
     final rowY = _prefixOffsets(rowHeight, gap);
-    totalWidth = _span(rankWidth, rankGap);
-    totalHeight = _span(rowHeight, gap);
+    totalWidth = _span(rankWidth, rankGap) + xPadding * 2;
+    totalHeight = _span(rowHeight, gap) + yPadding * 2;
     for (var i = 0; i < count; i++) {
       final size = sizes[i];
       placements.add(
@@ -429,8 +447,8 @@ MermaidLayout layoutMermaid(
           rank: rank[i],
           order: order[i],
           rect: Rect.fromLTWH(
-            padding + rankX[rank[i]] + (rankWidth[rank[i]] - size.width) / 2,
-            padding + rowY[order[i]] + (rowHeight[order[i]] - size.height) / 2,
+            xPadding + rankX[rank[i]] + (rankWidth[rank[i]] - size.width) / 2,
+            yPadding + rowY[order[i]] + (rowHeight[order[i]] - size.height) / 2,
             size.width,
             size.height,
           ),
@@ -438,10 +456,53 @@ MermaidLayout layoutMermaid(
       );
     }
   }
+  final byId = {
+    for (final placement in placements) placement.node.id: placement,
+  };
+  final labels = <MermaidEdgeLabel>[];
+  for (final edge in diagram.edges) {
+    if (edge.label.trim().isEmpty) continue;
+    if (edge.from == edge.to) continue;
+    final from = byId[edge.from];
+    final to = byId[edge.to];
+    if (from == null || to == null) continue;
+    if ((from.rank - to.rank).abs() != 1) continue;
+    final text = _measureText(
+      edge.label,
+      labelStyle,
+      textScaler,
+      maxWidth: kMermaidMaxEdgeLabelWidth,
+      maxLines: 1,
+    );
+    final center = diagram.direction == MermaidDirection.topDown
+        ? Offset(
+            (from.rect.center.dx + to.rect.center.dx) / 2,
+            from.rank < to.rank
+                ? (from.rect.bottom + to.rect.top) / 2
+                : (from.rect.top + to.rect.bottom) / 2,
+          )
+        : Offset(
+            from.rank < to.rank
+                ? (from.rect.right + to.rect.left) / 2
+                : (from.rect.left + to.rect.right) / 2,
+            (from.rect.center.dy + to.rect.center.dy) / 2,
+          );
+    labels.add(
+      MermaidEdgeLabel(
+        text: edge.label,
+        rect: Rect.fromCenter(
+          center: center,
+          width: text.width + 12,
+          height: text.height + 4,
+        ),
+      ),
+    );
+  }
   return MermaidLayout(
-    size: Size(totalWidth + padding * 2, totalHeight + padding * 2),
+    size: Size(totalWidth, totalHeight),
     nodes: List.unmodifiable(placements),
     direction: diagram.direction,
+    labels: List.unmodifiable(labels),
   );
 }
 
@@ -690,7 +751,7 @@ class _MermaidPainter extends CustomPainter {
       final to = byId[edge.to];
       if (from == null || to == null) continue;
       if (edge.from == edge.to) {
-        _paintSelfLoop(canvas, from, edge, edgePaint);
+        _paintSelfLoop(canvas, from, edgePaint);
         continue;
       }
       final start = _boundary(from.rect, to.rect.center);
@@ -701,21 +762,16 @@ class _MermaidPainter extends CustomPainter {
         canvas.drawLine(start, end, edgePaint);
       }
       _arrowHead(canvas, end, start, edgeColor);
-      if (edge.label.isNotEmpty) {
-        _edgeLabel(canvas, edge.label, (start + end) / 2);
-      }
     }
     for (final placement in layout.nodes) {
       _node(canvas, placement);
     }
+    for (final label in layout.labels) {
+      _paintLabel(canvas, label);
+    }
   }
 
-  void _paintSelfLoop(
-    Canvas canvas,
-    MermaidPlacement placement,
-    MermaidEdge edge,
-    Paint paint,
-  ) {
+  void _paintSelfLoop(Canvas canvas, MermaidPlacement placement, Paint paint) {
     final rect = placement.rect;
     final path = Path()
       ..moveTo(rect.right, rect.center.dy)
@@ -734,9 +790,6 @@ class _MermaidPainter extends CustomPainter {
       Offset(rect.center.dx + 20, rect.top - 12),
       edgeColor,
     );
-    if (edge.label.isNotEmpty) {
-      _edgeLabel(canvas, edge.label, Offset(rect.right + 12, rect.top - 12));
-    }
   }
 
   void _node(Canvas canvas, MermaidPlacement placement) {
@@ -783,19 +836,15 @@ class _MermaidPainter extends CustomPainter {
     );
   }
 
-  void _edgeLabel(Canvas canvas, String label, Offset center) {
+  void _paintLabel(Canvas canvas, MermaidEdgeLabel label) {
     final text = _measureText(
-      label,
+      label.text,
       edgeLabelStyle,
       scaler,
       maxWidth: kMermaidMaxEdgeLabelWidth,
       maxLines: 1,
     );
-    final rect = Rect.fromCenter(
-      center: center,
-      width: text.width + 12,
-      height: text.height + 4,
-    );
+    final rect = label.rect;
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect, const Radius.circular(6)),
       Paint()..color = labelBackground,

@@ -21,7 +21,8 @@
   - The Mermaid subset is small on purpose; everything else is source in a code block with a
     one-line note. There is no WebView, no JavaScript, no network.
   - The Mermaid summary names its node and edge labels. An edge label is ellipsised to a bounded
-    width and its box is part of the layout, so it never sits under a node. A large diagram
+    width and its box is part of the layout, so it never sits under a node; a label on a
+    layer-skipping edge or a self-loop is summary-only. A large diagram
     scrolls sideways and vertically in a capped panel; no zoom, pan or export.
 - New components: `ChatChart`, `ChatFileTree`, `ChatMermaid` under
   `lib/src/chat/renderers/`. Closest existing pieces: `UsageChart` for painted axes,

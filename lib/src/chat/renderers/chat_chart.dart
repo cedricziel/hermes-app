@@ -72,8 +72,12 @@ class ChatChartBounds {
       axisMax = 1;
     } else {
       final headroom = (axisMax - axisMin) * 0.08;
-      if (axisMin < 0) axisMin -= headroom;
-      if (axisMax > 0) axisMax += headroom;
+      if (axisMin < 0) {
+        axisMin = math.max(axisMin - headroom, -double.maxFinite);
+      }
+      if (axisMax > 0) {
+        axisMax = math.min(axisMax + headroom, double.maxFinite);
+      }
     }
     return ChatChartBounds._(
       hasData: true,
@@ -95,8 +99,19 @@ class ChatChartBounds {
   final double axisMax;
 
   /// Where [value] sits between [top] and [top] + [height].
-  double yFor(double value, double top, double height) =>
-      top + (axisMax - value) / (axisMax - axisMin) * height;
+  double yFor(double value, double top, double height) {
+    final span = axisMax - axisMin;
+    if (span.isFinite && span > 0) {
+      return top + (axisMax - value) / span * height;
+    }
+    // Two values near ±double.maxFinite overflow their own subtraction;
+    // scale them before dividing so the position stays finite.
+    final scale = math.max(axisMax.abs(), axisMin.abs());
+    if (scale == 0 || !scale.isFinite) return top + height / 2;
+    final upper = axisMax / scale;
+    final lower = axisMin / scale;
+    return top + (upper - value / scale) / (upper - lower) * height;
+  }
 }
 
 /// A chart of one or two series, drawn by this app: bars, a line or an area,
@@ -322,11 +337,34 @@ String chatChartTickLabel(double value) {
   return _formatNumber(value);
 }
 
-String _exponentialTick(double value) {
-  final parts = value.toStringAsExponential(1).split('e');
-  final mantissa = parts.first.replaceFirst(RegExp(r'\.0$'), '');
+String _exponentialTick(double value, {int fractionDigits = 1}) {
+  final parts = value.toStringAsExponential(fractionDigits).split('e');
+  final mantissa = fractionDigits == 0
+      ? parts.first
+      : parts.first.replaceFirst(RegExp(r'\.0$'), '');
   final exponent = parts.last.replaceFirst('+', '');
   return '${mantissa}e$exponent';
+}
+
+/// The shortest tick text for [value] that fits [budget] whole, or null when
+/// even the shortest form does not. A tick is never ellipsised or clipped.
+@visibleForTesting
+String? chatChartFittingTick(
+  double value,
+  double budget,
+  TextStyle style,
+  TextScaler scaler,
+) {
+  if (!value.isFinite) return null;
+  final candidates = <String>{
+    chatChartTickLabel(value),
+    _exponentialTick(value, fractionDigits: 0),
+  };
+  for (final candidate in candidates) {
+    final painter = _measure(candidate, style, scaler);
+    if (painter.width <= budget) return candidate;
+  }
+  return null;
 }
 
 /// The x-label indices a chart draws when [room] labels fit. Labels past the
@@ -392,29 +430,43 @@ TextPainter _measure(
   return painter;
 }
 
-/// The value-axis tick labels and the gutter they need, bounded so a huge
-/// number cannot take the whole plot.
+/// The value-axis labels that fit whole and the gutter they need. A value
+/// whose shortest form is wider than the budget gets no label (its gridline
+/// stays), so the axis never paints an ellipsis or a clipped number.
 @visibleForTesting
-({double leftGutter, List<TextPainter> labels}) chatChartTickLayout({
+({
+  double leftGutter,
+  double budget,
+  List<TextPainter?> labels,
+  List<String> texts,
+})
+chatChartTickLayout({
   required double width,
   required List<double> ticks,
   required TextStyle style,
   required TextScaler scaler,
 }) {
-  final tickWidth = math.min(120.0, math.max(48.0, width * 0.28));
-  final labels = [
-    for (final value in ticks)
-      _measure(
-        chatChartTickLabel(value),
-        style,
-        scaler,
-        maxWidth: tickWidth,
-        maxLines: 1,
-      ),
-  ];
-  final leftGutter =
-      labels.fold<double>(0, (most, next) => math.max(most, next.width)) + 8;
-  return (leftGutter: leftGutter, labels: labels);
+  final budget = math.min(140.0, math.max(56.0, width * 0.32));
+  final labels = <TextPainter?>[];
+  final texts = <String>[];
+  var widest = 0.0;
+  for (final value in ticks) {
+    final text = chatChartFittingTick(value, budget, style, scaler);
+    if (text == null) {
+      labels.add(null);
+      continue;
+    }
+    final painter = _measure(text, style, scaler);
+    labels.add(painter);
+    texts.add(text);
+    widest = math.max(widest, painter.width);
+  }
+  return (
+    leftGutter: widest == 0 ? 4 : widest + 8,
+    budget: budget,
+    labels: labels,
+    texts: texts,
+  );
 }
 
 class _ChatChartPainter extends CustomPainter {
@@ -457,7 +509,7 @@ class _ChatChartPainter extends CustomPainter {
     final leftGutter = tickLayout.leftGutter;
     final tickHeight = tickPainters.fold<double>(
       0,
-      (most, next) => math.max(most, next.height),
+      (most, next) => math.max(most, next?.height ?? 0),
     );
     final topGutter = math.max(4.0, tickHeight / 2 + 2);
     final count = series.fold<int>(
@@ -477,11 +529,15 @@ class _ChatChartPainter extends CustomPainter {
             0,
             (most, next) => math.max(most, next.height),
           );
+    final bottomGutter = math.max(
+      samplePainters.isEmpty ? 4.0 : xLabelHeight + 6,
+      tickHeight / 2 + 2,
+    );
     final plot = Rect.fromLTRB(
       leftGutter,
       topGutter,
       size.width,
-      size.height - (samplePainters.isEmpty ? 4 : xLabelHeight + 6),
+      size.height - bottomGutter,
     );
     if (plot.width <= 8 || plot.height <= 8) return;
 
@@ -492,7 +548,9 @@ class _ChatChartPainter extends CustomPainter {
       final y = bounds.yFor(ticks[i], plot.top, plot.height);
       if (i > 0) {
         canvas.drawLine(Offset(plot.left, y), Offset(plot.right, y), grid);
-        final painter = tickPainters[i];
+      }
+      final painter = tickPainters[i];
+      if (painter != null) {
         painter.paint(
           canvas,
           Offset(plot.left - 8 - painter.width, y - painter.height / 2),
