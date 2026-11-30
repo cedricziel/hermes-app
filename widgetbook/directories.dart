@@ -51,6 +51,7 @@ import 'transcript_outcome_line_use_cases.dart';
 import 'reply_interrupted_use_cases.dart';
 import 'reply_reconnecting_use_cases.dart';
 import 'chat_suggestions_use_cases.dart';
+import 'chat_prompt_library_use_cases.dart';
 import 'connection_use_cases.dart';
 import 'thread_grouping_use_cases.dart';
 import 'new_chat_fab_use_cases.dart';
@@ -210,6 +211,7 @@ final List<WidgetbookNode> directories = [
   subagentCardNode(),
   billingVerificationNode(),
   chatSuggestionsNode(),
+  chatPromptLibraryNode(),
   chatBranchNode(),
   chatRendererNode(),
   chatThreadNode(),

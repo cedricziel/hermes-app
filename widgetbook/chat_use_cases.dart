@@ -1538,6 +1538,17 @@ WidgetbookNode chatNode() => WidgetbookFolder(
         ),
         _composer('Replying with a queue', replying: true, queued: _queued),
         _composer('No model pill', pill: false),
+        _composer('With the prompt library action', promptLibrary: true),
+        _composer(
+          'With the prompt library action, dictating',
+          promptLibrary: true,
+          dictation: DictationPhase.recording,
+        ),
+        _composer(
+          'With the prompt library action, recording',
+          promptLibrary: true,
+          recording: VoiceRecordingPhase.recording,
+        ),
         _composer('Dictation, idle', dictation: DictationPhase.idle),
         _composer('Dictation, recording', dictation: DictationPhase.recording),
         _composer(
@@ -1627,6 +1638,7 @@ WidgetbookUseCase _composer(
   bool pill = true,
   List<SlashCommand> slashCommands = const [],
   bool commandRunning = false,
+  bool promptLibrary = false,
   DictationPhase? dictation,
   VoiceRecordingPhase? recording,
   DictationEngine engine = DictationEngine.device,
@@ -1665,6 +1677,7 @@ WidgetbookUseCase _composer(
       pill: pill,
       slashCommands: slashCommands,
       commandRunning: commandRunning,
+      promptLibrary: promptLibrary,
     ),
     maxWidth: 760,
   ),
@@ -1679,6 +1692,7 @@ class _Composer extends StatefulWidget {
     required this.pill,
     required this.slashCommands,
     required this.commandRunning,
+    this.promptLibrary = false,
     this.dictation,
     this.recording,
   });
@@ -1693,6 +1707,7 @@ class _Composer extends StatefulWidget {
   final bool pill;
   final List<SlashCommand> slashCommands;
   final bool commandRunning;
+  final bool promptLibrary;
 
   @override
   State<_Composer> createState() => _ComposerState();
@@ -1712,6 +1727,7 @@ class _ComposerState extends State<_Composer> {
     controller: _text,
     onSend: (_) => _text.clear(),
     onAttach: () {},
+    onOpenPromptLibrary: widget.promptLibrary ? () {} : null,
     attachments: widget.attachments,
     onRemoveAttachment: (_) {},
     replying: widget.replying,

@@ -196,6 +196,9 @@ extension _ChatScreenLayout on _ChatScreenState {
             onAddAttachments: _addAttachments,
             onRemoveAttachment: (file) =>
                 _rebuild(() => _attachments.remove(file)),
+            onOpenPromptLibrary: _promptLibrary == null
+                ? null
+                : _openPromptLibrary,
             onSend: _send,
             slashCommands: _slashCommands,
             commandRunning:

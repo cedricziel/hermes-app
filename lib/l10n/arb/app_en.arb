@@ -2042,6 +2042,195 @@
     "description": "Second line of the Memory & review card when no review has a summary yet."
   },
 
+  "@@x-area-chat/prompt_library": "",
+  "chatPromptLibraryAdd": "New prompt",
+  "@chatPromptLibraryAdd": {
+    "description": "Bar action of the prompt library that opens the editor for a new prompt."
+  },
+  "chatPromptLibraryClearSearch": "Clear search",
+  "@chatPromptLibraryClearSearch": {
+    "description": "Button over an empty result list that empties the prompt library's search field."
+  },
+  "chatPromptLibraryDelete": "Delete",
+  "@chatPromptLibraryDelete": {
+    "description": "Menu item that asks to delete a saved prompt."
+  },
+  "chatPromptLibraryDeleteConfirm": "Delete",
+  "@chatPromptLibraryDeleteConfirm": {
+    "description": "Confirms deleting a saved prompt; the destructive action of the question."
+  },
+  "chatPromptLibraryDeleteFailed": "Couldn't delete this prompt.",
+  "@chatPromptLibraryDeleteFailed": {
+    "description": "Notice when a saved prompt could not be removed from the device."
+  },
+  "chatPromptLibraryDeleteMessage": "“{title}” is removed from this device.",
+  "@chatPromptLibraryDeleteMessage": {
+    "description": "Body of the question that deletes a saved prompt.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Review this diff"
+      }
+    }
+  },
+  "chatPromptLibraryDeleteTitle": "Delete this prompt?",
+  "@chatPromptLibraryDeleteTitle": {
+    "description": "Title of the question that deletes a saved prompt."
+  },
+  "chatPromptLibraryEdit": "Edit",
+  "@chatPromptLibraryEdit": {
+    "description": "Menu item that opens a saved prompt in the editor."
+  },
+  "chatPromptLibraryEditorAdded": "Added {time}",
+  "@chatPromptLibraryEditorAdded": {
+    "description": "Line under the editor's fields naming when the prompt was created.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "3 November"
+      }
+    }
+  },
+  "chatPromptLibraryEditorBodyHint": "The text that goes into the composer",
+  "@chatPromptLibraryEditorBodyHint": {
+    "description": "Placeholder of the editor's field that holds the prompt's text."
+  },
+  "chatPromptLibraryEditorBodyLabel": "Prompt",
+  "@chatPromptLibraryEditorBodyLabel": {
+    "description": "Label of the editor's field that holds the prompt's text."
+  },
+  "chatPromptLibraryEditorDelete": "Delete prompt",
+  "@chatPromptLibraryEditorDelete": {
+    "description": "Destructive row at the bottom of the editor that deletes the prompt."
+  },
+  "chatPromptLibraryEditorEdit": "Edit prompt",
+  "@chatPromptLibraryEditorEdit": {
+    "description": "Title of the editor when it changes an existing prompt."
+  },
+  "chatPromptLibraryEditorNew": "New prompt",
+  "@chatPromptLibraryEditorNew": {
+    "description": "Title of the editor when it creates a prompt."
+  },
+  "chatPromptLibraryEditorSave": "Save",
+  "@chatPromptLibraryEditorSave": {
+    "description": "Bar action of the editor that stores the prompt."
+  },
+  "chatPromptLibraryEditorTitleHint": "A name for this prompt",
+  "@chatPromptLibraryEditorTitleHint": {
+    "description": "Placeholder of the editor's field that holds the prompt's title."
+  },
+  "chatPromptLibraryEditorTitleLabel": "Title",
+  "@chatPromptLibraryEditorTitleLabel": {
+    "description": "Label of the editor's field that holds the prompt's title."
+  },
+  "chatPromptLibraryEditorUpdated": "Updated {time}",
+  "@chatPromptLibraryEditorUpdated": {
+    "description": "Line under the editor's fields naming when the prompt last changed.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "3 November"
+      }
+    }
+  },
+  "chatPromptLibraryEmptyAction": "Add a prompt",
+  "@chatPromptLibraryEmptyAction": {
+    "description": "Button of the empty prompt library that opens the editor for a new prompt."
+  },
+  "chatPromptLibraryEmptyDetail": "Save a prompt from the composer, or add one here.",
+  "@chatPromptLibraryEmptyDetail": {
+    "description": "Second line of the empty prompt library."
+  },
+  "chatPromptLibraryEmptyTitle": "No saved prompts",
+  "@chatPromptLibraryEmptyTitle": {
+    "description": "Title of the empty prompt library."
+  },
+  "chatPromptLibraryErrorBodyEmpty": "The prompt is empty.",
+  "@chatPromptLibraryErrorBodyEmpty": {
+    "description": "Editor error when the prompt's text is blank."
+  },
+  "chatPromptLibraryErrorBodyTooLong": "{limit, plural, =1{The prompt can be at most 1 character.} other{The prompt can be at most {limit} characters.}}",
+  "@chatPromptLibraryErrorBodyTooLong": {
+    "description": "Editor error when the prompt's text is longer than the library allows.",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPromptLibraryErrorFull": "The library is full. Delete a prompt to add another.",
+  "@chatPromptLibraryErrorFull": {
+    "description": "Editor error when the library already holds its maximum number of prompts."
+  },
+  "chatPromptLibraryErrorMissing": "This prompt was deleted. Close the editor to see your library.",
+  "@chatPromptLibraryErrorMissing": {
+    "description": "Editor error when the prompt being edited no longer exists."
+  },
+  "chatPromptLibraryErrorTitleEmpty": "Give the prompt a title.",
+  "@chatPromptLibraryErrorTitleEmpty": {
+    "description": "Editor error when the prompt's title is blank."
+  },
+  "chatPromptLibraryErrorTitleTooLong": "{limit, plural, =1{The title can be at most 1 character.} other{The title can be at most {limit} characters.}}",
+  "@chatPromptLibraryErrorTitleTooLong": {
+    "description": "Editor error when the prompt's title is longer than the library allows.",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPromptLibraryFooter": "Prompts are saved on this device only.",
+  "@chatPromptLibraryFooter": {
+    "description": "Note under the prompt library's list saying where prompts are kept."
+  },
+  "chatPromptLibraryNoMatchDetail": "Try another word.",
+  "@chatPromptLibraryNoMatchDetail": {
+    "description": "Second line of the prompt library when no prompt matches the search."
+  },
+  "chatPromptLibraryNoMatchTitle": "No prompts match",
+  "@chatPromptLibraryNoMatchTitle": {
+    "description": "Title of the prompt library when no prompt matches the search."
+  },
+  "chatPromptLibraryOpen": "Prompt library",
+  "@chatPromptLibraryOpen": {
+    "description": "Accessible name and tooltip of the composer's button that opens the prompt library."
+  },
+  "chatPromptLibraryRowActions": "Actions for {title}",
+  "@chatPromptLibraryRowActions": {
+    "description": "Accessible name of a saved prompt's menu button.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Review this diff"
+      }
+    }
+  },
+  "chatPromptLibrarySaveCurrent": "Save current text",
+  "@chatPromptLibrarySaveCurrent": {
+    "description": "Bar action of the prompt library that saves the composer's current text as a prompt."
+  },
+  "chatPromptLibrarySaveFailed": "Couldn't save this prompt.",
+  "@chatPromptLibrarySaveFailed": {
+    "description": "Editor error when the prompt could not be written to the device."
+  },
+  "chatPromptLibrarySearchHint": "Search prompts",
+  "@chatPromptLibrarySearchHint": {
+    "description": "Placeholder of the prompt library's search field."
+  },
+  "chatPromptLibrarySubtitle": "{count, plural, =0{No saved prompts} =1{1 saved prompt} other{{count} saved prompts}}",
+  "@chatPromptLibrarySubtitle": {
+    "description": "Count under the prompt library's title.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPromptLibraryTitle": "Prompt library",
+  "@chatPromptLibraryTitle": {
+    "description": "Title of the prompt library sheet and of its bar."
+  },
+
   "@@x-area-chat/queue_storage": "",
 
   "@@x-area-chat/reactions": "",

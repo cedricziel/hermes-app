@@ -12,6 +12,7 @@ import 'package:hermes_app/src/chat/chat_screen.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
 import 'package:hermes_app/src/chat/context/compress_entry.dart';
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
+import 'package:hermes_app/src/chat/prompt_library/prompt_library_store.dart';
 import 'package:hermes_app/src/chat/starter_context_loader.dart';
 import 'package:hermes_app/src/chat/widgets/chat_composer.dart';
 import 'package:hermes_app/src/chat/widgets/thread_sidebar.dart';
@@ -84,6 +85,7 @@ Future<void> pumpChatScreen(
   ValueListenable<bool>? visible,
   HermesWorkspacesRepository? workspaces,
   CompressConversationEntry? onCompressConversation,
+  PromptLibraryStore? promptLibrary,
 }) async {
   SharedPreferencesAsyncPlatform.instance =
       InMemorySharedPreferencesAsync.empty();
@@ -140,6 +142,7 @@ Future<void> pumpChatScreen(
           chatProfiles: chatProfiles,
           workspaces: workspaces,
           onCompressConversation: onCompressConversation,
+          promptLibrary: promptLibrary,
         ),
       ),
     ),
