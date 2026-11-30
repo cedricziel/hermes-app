@@ -271,6 +271,52 @@ void main() {
       },
     );
 
+    testWidgets('a finished reply shows how long it took', (tester) async {
+      final dayStart = _dayStart;
+      final start = dayStart.add(const Duration(hours: 10, minutes: 40));
+      await _pumpChat(tester, [
+        Message.text(
+          id: 'a1',
+          authorId: kAssistantAuthorId,
+          text: 'hello',
+          createdAt: start,
+          metadata: {
+            kMetaFinishedAt: start.add(const Duration(minutes: 1, seconds: 5)),
+          },
+        ),
+      ]);
+      expect(find.text('took 1 minute 5 seconds'), findsOneWidget);
+    });
+
+    testWidgets('a reply read from history shows no duration', (tester) async {
+      await _pumpChat(tester, [
+        _text(
+          'a1',
+          kAssistantAuthorId,
+          'hello',
+          _dayStart.add(const Duration(hours: 10, minutes: 41)),
+        ),
+      ]);
+      expect(find.textContaining('took '), findsNothing);
+    });
+
+    testWidgets('a failed reply shows its duration too', (tester) async {
+      final start = _dayStart.add(const Duration(hours: 10, minutes: 40));
+      await _pumpChat(tester, [
+        Message.text(
+          id: 'a1',
+          authorId: kAssistantAuthorId,
+          text: 'hello',
+          createdAt: start,
+          metadata: {
+            kMetaFailure: 'generic',
+            kMetaFinishedAt: start.add(const Duration(seconds: 3)),
+          },
+        ),
+      ]);
+      expect(find.text('took 3 seconds'), findsOneWidget);
+    });
+
     testWidgets('a message without a timestamp shows none', (tester) async {
       await _pumpChat(tester, [
         _text('u1', kUserAuthorId, 'hi', null),
@@ -335,6 +381,7 @@ void main() {
                 child: MessageActions(
                   text: 'A finished reply.',
                   time: DateTime(2026, 11, 30, 10, 40),
+                  duration: const Duration(hours: 1, minutes: 5),
                   stopped: true,
                   onRetry: () {},
                   onEdit: () {},
@@ -347,6 +394,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.byType(ChatMessageTime), findsOneWidget);
+      expect(find.text('took 1 hour 5 minutes'), findsOneWidget);
     });
   });
 }

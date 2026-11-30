@@ -1225,6 +1225,42 @@ WidgetbookNode chatNode() => WidgetbookFolder(
             time: DateTime(2026, 11, 30, 10, 40),
           ),
         ),
+        _tool(
+          'Copy, with its time and duration',
+          MessageActions(
+            text: 'The build finished.',
+            time: DateTime(2026, 11, 30, 10, 40),
+            duration: const Duration(minutes: 1, seconds: 5),
+          ),
+        ),
+        _tool(
+          'Failed reply with its duration',
+          MessageActions(
+            text: 'Timed out',
+            showCopy: false,
+            time: DateTime(2026, 11, 30, 10, 40),
+            duration: const Duration(seconds: 3),
+            onRetry: () {},
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'Time and duration, largest text on a narrow screen',
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: frame(
+              MessageActions(
+                text: 'The build finished.',
+                time: DateTime(2026, 11, 30, 10, 40),
+                duration: const Duration(hours: 1, minutes: 5),
+                onRetry: () {},
+                onEdit: () {},
+                onBranch: () {},
+              ),
+              maxWidth: 320,
+            ),
+          ),
+        ),
         WidgetbookUseCase(
           name: 'Android touch targets',
           builder: (context) => Theme(

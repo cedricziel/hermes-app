@@ -55,6 +55,7 @@ import 'review_summary_note.dart';
 import 'scroll_to_latest_button.dart';
 import 'sources_row.dart';
 import '../../theme/type_scale.dart';
+import 'reply_duration.dart';
 import 'reply_error_note.dart';
 import 'reply_interrupted_note.dart';
 import 'reply_reconnecting_note.dart';
@@ -392,8 +393,9 @@ Widget _buildText(
     enabled: !streaming,
     child: bubble,
   );
-  final time =
-      message.metadata?[kMetaFinishedAt] as DateTime? ?? message.createdAt;
+  final finishedAt = message.metadata?[kMetaFinishedAt] as DateTime?;
+  final time = finishedAt ?? message.createdAt;
+  final duration = replyTook(message.createdAt, finishedAt);
   // A prompt Hermes counts as a turn offers Edit; a command line, a note or a
   // steer does not. The action is shown only when the controller says it can
   // be taken back now, and never on the last prompt: the latest reply's own
@@ -439,6 +441,7 @@ Widget _buildText(
     builder: (readAloud, onReadAloud) => MessageActions(
       text: message.text,
       time: time,
+      duration: duration,
       showCopy: message.text.isNotEmpty,
       stopped: message.metadata?[kMetaStopped] == true,
       regenerated: message.metadata?[kMetaRegenerated] == true,
