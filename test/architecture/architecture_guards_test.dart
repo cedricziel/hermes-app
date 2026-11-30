@@ -255,7 +255,7 @@ List<Hit> _chipShapeHits() => [
 /// those keys without a Cmd, or a `ctrlActivator` call.
 final _chordActivator = RegExp(r'\b(?:SingleActivator|ctrlActivator)\(');
 final _commandKey = RegExp(
-  r'^\s*(?:LogicalKeyboardKey\.)?(?:f1|f5|f8|keyN|keyF|keyR|keyB|keyP|comma)\b',
+  r'^\s*(?:LogicalKeyboardKey\.)?(?:f1|f5|f8|keyN|keyF|keyR|keyB|keyP|keyK|comma)\b',
 );
 
 /// Alt with Left, Right or Up is Back, Forward and Enclosing Folder.
@@ -280,10 +280,10 @@ List<Hit> _menuChordHits() => [
     // where no menu command owns them.
     if (file.path != 'lib/src/macos/menu_layout.dart' &&
         file.path != 'lib/src/chat/checkpoints/pages/file_change_page.dart' &&
-        // The palette closes on the chord that opened it: a modal route is
-        // left alone by DesktopCommandShortcuts, so the route binds the chord
-        // the menu declares, and nothing else does.
-        !file.path.startsWith('lib/src/command_palette/'))
+        // The palette overlay closes on the chord that opened it: a modal
+        // route is left alone by DesktopCommandShortcuts, so the overlay
+        // binds the chord the menu declares, and nothing else does.
+        file.path != 'lib/src/command_palette/widgets/palette_overlay.dart')
       ...menuChordHitsIn(file),
 ];
 

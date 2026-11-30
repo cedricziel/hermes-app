@@ -28,7 +28,8 @@ List<PaletteResult> paletteCommandResults({
             if (offers[entry.command] case final offer?)
               PaletteResult(
                 kind: PaletteKind.command,
-                label: entry.label(l10n),
+                // A screen's title replaces the menu's, as Pin becomes Unpin.
+                label: offer.title ?? entry.label(l10n),
                 chords: _chordsOf(entry, platform, l10n),
                 enabled: offer.enabled,
                 disabledReason: offer.enabled

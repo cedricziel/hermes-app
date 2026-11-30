@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_otel/flutter_otel.dart' show BreadcrumbTrail;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/l10n/l10n.dart';
+import 'package:hermes_app/src/app_lock/app_lock_controller.dart';
+import 'package:hermes_app/src/app_lock/device_authenticator.dart';
 import 'package:hermes_app/src/command_palette/palette_models.dart';
 import 'package:hermes_app/src/command_palette/palette_sources.dart';
 import 'package:hermes_app/src/command_palette/show_command_palette.dart';
@@ -9,6 +11,8 @@ import 'package:hermes_app/src/telemetry/breadcrumbs.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../support/test_localizations.dart';
 
@@ -39,8 +43,9 @@ void main() {
     WidgetTester tester, {
     TargetPlatform platform = TargetPlatform.macOS,
     BreadcrumbTrail? trail,
-  }) => tester.pumpWidget(
-    Provider<Breadcrumbs>.value(
+    AppLockController? lock,
+  }) {
+    final app = Provider<Breadcrumbs>.value(
       value: trail == null ? Breadcrumbs.none : Breadcrumbs.of(trail),
       child: MaterialApp(
         localizationsDelegates: kTestLocalizationsDelegates,
@@ -53,8 +58,16 @@ void main() {
           },
         ),
       ),
-    ),
-  );
+    );
+    return tester.pumpWidget(
+      lock == null
+          ? app
+          : ChangeNotifierProvider<AppLockController>.value(
+              value: lock,
+              child: app,
+            ),
+    );
+  }
 
   Future<CommandPaletteHandle> open(
     WidgetTester tester,
@@ -207,4 +220,51 @@ void main() {
     ]);
     expect(crumbs.join(' '), isNot(contains('Archive')));
   });
+
+  testWidgets('App Lock closes the palette and drops its rows', (tester) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final lock = AppLockController(
+      authenticator: _AvailableAuthenticator(),
+      coverWhenInactive: true,
+    );
+    await tester.runAsync(lock.load);
+    await tester.runAsync(() => lock.setEnabled(true));
+    addTearDown(lock.dispose);
+
+    await pump(tester, lock: lock);
+    await open(tester, [_command('New Chat')]);
+    expect(find.byKey(const Key('command-palette-field')), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('command-palette-field')), findsNothing);
+  });
+
+  testWidgets('a second tap while it closes does not run the row again', (
+    tester,
+  ) async {
+    var runs = 0;
+    await pump(tester);
+    await open(tester, [_command('New Chat', onRun: () => runs++)]);
+
+    await tester.tap(find.text('New Chat'));
+    await tester.pump();
+    // The route is still in its reverse transition; a second tap must not run
+    // the same command again.
+    if (find.text('New Chat').evaluate().isNotEmpty) {
+      await tester.tap(find.text('New Chat'), warnIfMissed: false);
+    }
+    await tester.pumpAndSettle();
+    expect(runs, 1);
+  });
+}
+
+class _AvailableAuthenticator implements DeviceAuthenticator {
+  @override
+  Future<bool?> isAvailable() async => true;
+
+  @override
+  Future<DeviceAuthResult> authenticate(String reason) async =>
+      DeviceAuthResult.confirmed;
 }

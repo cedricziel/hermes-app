@@ -238,6 +238,7 @@ class _CommandPalettePageState extends State<_CommandPalettePage> {
   }
 
   void _run(PaletteResult result) {
+    if (_closing) return;
     final crumbs = _readOrNull<Breadcrumbs>(context) ?? Breadcrumbs.none;
     crumbs('palette.run', {
       'kind': result.kind.name,

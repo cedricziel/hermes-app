@@ -149,6 +149,18 @@ void main() {
     expect(mainCommands, isEmpty);
   });
 
+  testWidgets('the command palette is disabled while a window is key', (
+    tester,
+  ) async {
+    await pump(tester);
+    await windows.open('s1', profile: null, title: 'A');
+    await focus(tester, 'w0');
+
+    expect(registry.handlerFor(MacCommand.commandPalette)?.enabled, isFalse);
+    expect(registry.invoke(MacCommand.commandPalette), isFalse);
+    expect(host.commands, isEmpty);
+  });
+
   testWidgets('Show Files is disabled while a conversation window is key', (
     tester,
   ) async {

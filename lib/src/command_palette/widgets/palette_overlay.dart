@@ -347,7 +347,12 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
     final subtle = context.hermesColors.subtleText;
     final group = _groupOf(widget.view, result);
     final chord = result.chords.firstOrNull?.text;
-    final label = [result.label, ?group, ?chord].join(', ');
+    final label = [
+      result.label,
+      if (!result.enabled) ?result.disabledReason,
+      ?group,
+      ?chord,
+    ].join(', ');
     return Padding(
       key: key,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),

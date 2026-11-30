@@ -107,7 +107,8 @@ Widget _overlay(
   );
 }
 
-PaletteView _view({
+PaletteView _view(
+  BuildContext context, {
   String query = '',
   List<PaletteGroup>? groups,
   int? selected = 0,
@@ -115,7 +116,14 @@ PaletteView _view({
 }) => PaletteView(
   query: query,
   groups:
-      groups ?? [PaletteGroup(label: 'Commands', results: _commands, total: 9)],
+      groups ??
+      [
+        PaletteGroup(
+          label: context.l10n.paletteGroupCommands,
+          results: _commands,
+          total: 9,
+        ),
+      ],
   selected: selected,
   loading: loading,
 );
@@ -125,7 +133,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
   useCases: [
     for (final useCase in onEachPlatform(
       'Just opened',
-      (context) => fill(_overlay(context, _view())),
+      (context) => fill(_overlay(context, _view(context))),
     ))
       useCase,
     for (final useCase in onEachPlatform(
@@ -134,11 +142,16 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
         _overlay(
           context,
           _view(
+            context,
             query: 're',
             groups: [
-              PaletteGroup(label: 'Commands', results: _commands, total: 9),
               PaletteGroup(
-                label: 'Destinations',
+                label: context.l10n.paletteGroupCommands,
+                results: _commands,
+                total: 9,
+              ),
+              PaletteGroup(
+                label: context.l10n.paletteGroupDestinations,
                 results: [
                   _row(PaletteKind.destination, 'Schedules'),
                   _row(PaletteKind.destination, 'Kanban'),
@@ -146,7 +159,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
                 total: 2,
               ),
               PaletteGroup(
-                label: 'Chats',
+                label: context.l10n.paletteGroupChats,
                 results: [
                   PaletteResult(
                     kind: PaletteKind.chat,
@@ -163,7 +176,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
                 total: 1,
               ),
               PaletteGroup(
-                label: 'Content',
+                label: context.l10n.paletteGroupContent,
                 results: [
                   _row(
                     PaletteKind.boardCard,
@@ -190,10 +203,11 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
         _overlay(
           context,
           _view(
+            context,
             query: 'delete',
             groups: [
               PaletteGroup(
-                label: 'Commands',
+                label: context.l10n.paletteGroupCommands,
                 results: [
                   _command(
                     'Delete…',
@@ -214,7 +228,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
       (context) => fill(
         _overlay(
           context,
-          _view(query: 'zzz', groups: const [], selected: null),
+          _view(context, query: 'zzz', groups: const [], selected: null),
         ),
       ),
     ))
@@ -225,10 +239,19 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
         _overlay(
           context,
           _view(
+            context,
             query: 'budget',
             groups: [
-              PaletteGroup(label: 'Commands', results: _commands, total: 9),
-              const PaletteGroup(label: 'Chats', results: [], total: 0),
+              PaletteGroup(
+                label: context.l10n.paletteGroupCommands,
+                results: _commands,
+                total: 9,
+              ),
+              PaletteGroup(
+                label: context.l10n.paletteGroupChats,
+                results: const [],
+                total: 0,
+              ),
             ],
             loading: true,
           ),
@@ -242,13 +265,18 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
         _overlay(
           context,
           _view(
+            context,
             query: 'release',
             groups: [
-              PaletteGroup(label: 'Commands', results: _commands, total: 9),
-              const PaletteGroup(
-                label: 'Content',
-                results: [],
-                hints: ['Open Kanban to search its cards.'],
+              PaletteGroup(
+                label: context.l10n.paletteGroupCommands,
+                results: _commands,
+                total: 9,
+              ),
+              PaletteGroup(
+                label: context.l10n.paletteGroupContent,
+                results: const [],
+                hints: const ['Open Kanban to search its cards.'],
               ),
             ],
           ),
@@ -262,10 +290,11 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
         _overlay(
           context,
           _view(
+            context,
             query: 'a',
             groups: [
               PaletteGroup(
-                label: 'Commands',
+                label: context.l10n.paletteGroupCommands,
                 results: _commands.take(4).toList(),
                 total: 24,
               ),
@@ -277,7 +306,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
       useCase,
     for (final useCase in onEachPlatform(
       'Largest text',
-      (context) => fill(_overlay(context, _view(), textScale: 2)),
+      (context) => fill(_overlay(context, _view(context), textScale: 2)),
     ))
       useCase,
     for (final useCase in onEachPlatform(
@@ -285,7 +314,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
       (context) => fill(
         _overlay(
           context,
-          _view(),
+          _view(context),
           opening: const [
             ShortcutChord(['Ctrl', 'K']),
           ],
