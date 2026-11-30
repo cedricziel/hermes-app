@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
+import 'package:flutter_otel/flutter_otel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
@@ -11,6 +12,7 @@ import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart';
 import 'package:hermes_app/src/desktop_bridges/desktop_bridges.dart';
 import 'package:hermes_app/src/desktop_bridges/window_below.dart';
 import 'package:hermes_app/src/settings/theme_controller.dart';
+import 'package:hermes_app/src/telemetry/suspension_marking_tracer.dart';
 import 'package:hermes_app/src/telemetry/telemetry.dart';
 
 import '../support/recording_tracer.dart';
@@ -155,6 +157,13 @@ void main() {
           'selfPid': 7,
           'selfWindowId': 1,
           'windows': [
+            {
+              'app': 'Hermes',
+              'title': 'Main',
+              'bounds': {'x': 0.0, 'y': 0.0, 'width': 100.0, 'height': 100.0},
+              'id': 1,
+              'pid': 7,
+            },
             {
               'app': 'Browser',
               'title': 'Docs',
@@ -546,6 +555,37 @@ void main() {
     });
   });
 
+  test(
+    'production wiring adds the server attributes to the exported log',
+    () async {
+      final trail = BreadcrumbTrail();
+      final exported = <(String, Map<String, Object?>)>[];
+      final telemetry = buildConnectionTelemetry(
+        logger: _RecordingLogger(exported),
+        tracer: RecordingTracer(),
+        suspensions: AppSuspensions.manual(),
+        breadcrumbs: trail,
+        serverAttributes: const {'hermes.server.version': '1.2.3'},
+      );
+
+      await DesktopBridges(
+        theme: theme,
+        windows: WindowBelowChannel(channel: channel),
+        telemetry: telemetry,
+      ).answer(_request('window.read'), stillShown: () => true);
+
+      expect(trail.recent.single.attributes, {
+        'bridge': 'window.read',
+        'outcome': 'answered',
+      });
+      expect(exported.single.$2, {
+        'hermes.server.version': '1.2.3',
+        'bridge': 'window.read',
+        'outcome': 'answered',
+      });
+    },
+  );
+
   test('the log event carries only a bridge slug and an outcome', () async {
     await bridges().answer(_request('window.read'), stillShown: () => true);
 
@@ -559,4 +599,13 @@ void main() {
       expect(text, isNot(contains('7')));
     }
   });
+}
+
+class _RecordingLogger extends Logger {
+  _RecordingLogger(this.records);
+
+  final List<(String, Map<String, Object?>)> records;
+
+  @override
+  void emit(LogRecord record) => records.add((record.body, record.attributes));
 }

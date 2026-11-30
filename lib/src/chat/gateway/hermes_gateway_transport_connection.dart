@@ -123,16 +123,16 @@ extension _Connection on HermesGatewayTransport {
     client.serverRequests
         .where((request) => !handledServerRequests.contains(request.method))
         .listen((request) {
-          if (_requestHandlers[request.method] case final handler?) {
-            unawaited(_answerWithHandler(client, request, handler));
-            return;
-          }
           if (desktopBridgeMethods.contains(request.method)) {
             // A bridge reaches only the clients attached to its session. The
             // dispatcher answers it once, or declines when no window here
             // shows the chat; the decline lets another attached desktop
             // answer and the backend settles when every client did.
             _dispatchBridge(client, request);
+            return;
+          }
+          if (_requestHandlers[request.method] case final handler?) {
+            unawaited(_answerWithHandler(client, request, handler));
             return;
           }
           _reportUnmapped(request.method, serverRequest: true, on: unmapped);

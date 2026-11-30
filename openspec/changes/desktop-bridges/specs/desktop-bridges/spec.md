@@ -137,7 +137,7 @@ Window metadata, app names and titles SHALL be sent only in the bridge response 
 #### Scenario: Bridge answered
 
 - **WHEN** a window answer is sent
-- **THEN** the span holds `bridge`, `outcome`, `platform` and the server attributes, and the log event and breadcrumb hold `bridge`, `outcome` and the connection's existing `hermes.*` server attributes; none holds an app name, title, bounds or id
+- **THEN** the span holds `bridge`, `outcome`, `platform` and the server attributes, the exported log event holds `bridge`, `outcome` and the connection's existing `hermes.*` server attributes, and the breadcrumb holds `bridge` and `outcome`; none holds an app name, title, bounds or id
 
 ### Requirement: Desktop bridge backend contract
 

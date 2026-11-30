@@ -267,6 +267,15 @@ extension _Sending on HermesGatewayTransport {
         _modelOf[owner] = model;
       }
       _beginReply(runtimeId, owner);
+      // A pending bridge in the resume snapshot belongs to this session: the
+      // runtime is bound now, so the window can answer it.
+      _openRequests(
+        const [],
+        [session['open_requests']],
+        runtimeId,
+        <String>{},
+        client: client,
+      );
       watch = _watch(
         client,
         runtimeId,

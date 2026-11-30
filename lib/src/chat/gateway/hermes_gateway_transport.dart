@@ -260,9 +260,15 @@ class HermesGatewayTransport
 
   final _requestHandlers = <String, ServerRequestHandler>{};
 
-  /// Bridge request ids already dispatched, across live delivery and the
-  /// reconnect snapshots, so one pending bridge is answered once.
-  final _bridgeRequests = <String>{};
+  /// Answers a bridge handler produced, by request id. A replay on a new
+  /// socket resends the answer without running the handler again.
+  final _bridgeResults = <String, Map<String, Object?>>{};
+  final _bridgeErrors = <String, GatewayRpcException>{};
+
+  /// The bridge handler running now, by id, and the socket a replay arrived
+  /// on while it ran. The handler runs once; its answer goes to both.
+  final _bridgePending = <String, GatewayRpcClient>{};
+  final _bridgeWaiters = <String, GatewayRpcClient>{};
 
   /// The runtime session a thread's turn runs in, when this connection holds
   /// one: a reply in flight, or an owned session. Null otherwise.
@@ -275,20 +281,73 @@ class HermesGatewayTransport
   /// pending bridge replayed by a resume or an event snapshot takes this path
   /// too, so a reconnect does not lose it.
   void _dispatchBridge(GatewayRpcClient client, GatewayServerRequest request) {
-    if (!_bridgeRequests.add(request.id)) return;
-    if (_bridgeRequests.length > 256) {
-      _bridgeRequests.remove(_bridgeRequests.first);
+    final id = request.id;
+    final answer = _bridgeResults[id];
+    if (answer != null) {
+      client.respond(id, answer);
+      return;
     }
+    final error = _bridgeErrors[id];
+    if (error != null) {
+      client.respondError(id, error.code, error.message);
+      return;
+    }
+    if (_bridgePending.containsKey(id)) {
+      if (!identical(_bridgePending[id], client)) _bridgeWaiters[id] = client;
+      return;
+    }
+    _bridgePending[id] = client;
     final handler = _requestHandlers[request.method];
     if (handler == null) {
-      client.respondError(
-        request.id,
+      const declined = GatewayRpcException(
         kDesktopBridgeNotShownCode,
         kDesktopBridgeNotShownMessage,
       );
+      _bridgeErrors[id] = declined;
+      _bridgePending.remove(id);
+      _trimBridgeCaches();
+      client.respondError(id, declined.code, declined.message);
       return;
     }
-    unawaited(_answerWithHandler(client, request, handler));
+    unawaited(() async {
+      Map<String, Object?>? result;
+      GatewayRpcException? failure;
+      try {
+        result = await handler(request, client);
+        _bridgeResults[id] = result;
+      } on GatewayRpcException catch (exception) {
+        failure = exception;
+        _bridgeErrors[id] = exception;
+      } on Object catch (exception, stack) {
+        reportChatBug(exception, stack, 'a server request handler');
+        failure = const GatewayRpcException(-32603, 'Internal error');
+        _bridgeErrors[id] = failure;
+      } finally {
+        _trimBridgeCaches();
+        if (identical(_bridgePending[id], client)) _bridgePending.remove(id);
+        final waiter = _bridgeWaiters.remove(id);
+        try {
+          if (result != null) {
+            client.respond(id, result);
+            waiter?.respond(id, result);
+          } else if (failure != null) {
+            client.respondError(id, failure.code, failure.message);
+            waiter?.respondError(id, failure.code, failure.message);
+          }
+        } on Object {
+          // The socket went away; the cached answer is resent on a replay.
+        }
+      }
+    }());
+  }
+
+  void _trimBridgeCaches() {
+    if (_bridgeResults.length <= 256) return;
+    final drop = _bridgeResults.keys.take(_bridgeResults.length - 256).toList();
+    for (final id in drop) {
+      _bridgeResults.remove(id);
+      _bridgeErrors.remove(id);
+    }
   }
 
   /// Has [handler] answer the server requests of [method], which must be one

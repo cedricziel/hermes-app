@@ -6,6 +6,7 @@ import '../../theme/app_icons.dart';
 import '../../bot_mode/widgets/bot_handoff_body.dart';
 import '../../theme/hermes_theme.dart';
 import '../chat_models.dart';
+import '../tool_call_presentation.dart';
 import '../tool_result.dart';
 import '../web_search_result.dart';
 import 'code_tool_bodies.dart';
@@ -41,6 +42,9 @@ const standardToolBodyEntries = <ToolBodyEntry>[
 /// table with the metadata.
 bool isWindowBridge(ToolCall call) {
   if (call.name == 'read_window_below') return true;
+  if (call.displayTools.any((tool) => tool.name == 'read_window_below')) {
+    return true;
+  }
   final args = call.args;
   if (args == null) return false;
   if (args['name'] == 'read_window_below') return true;
@@ -136,8 +140,10 @@ class WindowToolBody extends StatelessWidget {
   static Widget? of(ToolCall call) => const WindowToolBody();
 
   @override
-  Widget build(BuildContext context) =>
-      ToolBodyFrame(child: Text(context.l10n.chatWidgetsWindowDetailsHidden));
+  Widget build(BuildContext context) => ToolBodyFrame(
+    maxHeight: null,
+    child: Text(context.l10n.chatWidgetsWindowDetailsHidden),
+  );
 }
 
 /// A shell command: the command line, what it printed, why Hermes refused or

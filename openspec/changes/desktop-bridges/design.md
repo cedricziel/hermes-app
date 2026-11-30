@@ -56,11 +56,13 @@ A desktop session's agent platform is `desktop`, and `agent.prompt_builder.platf
 
 The offer is unchanged: the repository reads the key, the prompt asks before writing, names the key it will store, and the app writes `{replace: appPlatformHint}`. Declining leaves the entry alone, so the agent keeps the built-in desktop hint; the prompt says what the hint is for, and the user can accept.
 
+The write re-reads the key first and skips an entry that is current or foreign, so a profile edited while the prompt was open is not overwritten with an older decision. The pinned config API has no conditional write or ETag, so an edit that lands between that read and the `PUT` can still be replaced; the window is one request wide and the alternative is a config API change outside this app. The offer does not retry such a race by itself.
+
 `platform_hints.desktop` is profile-wide, not per client. A profile also used in Hermes Desktop or the web dashboard's HTML chat gets this app's text instead of the built-in widget guidance, because all three resolve the same key. That is the accepted tradeoff of this change: the alternative is leaving the model with a hint that promises widgets this app cannot draw. The hint's own text says "graphical chat, Markdown, MEDIA: files, no inline HTML previews or widgets", which is true for this app's chat surface; the Electron app and the web dashboard can draw widgets, so the loss is bounded to that capability and only on a profile shared with them.
 
 ## Window identity and the visibility recheck
 
-`window.read` does not trust the answer it started with. The native bridge names the main window (`selfWindowId`) and refuses when the main window is hidden or minimized, so a conversation window of the same process, which may sit above it, cannot lend its geometry to the main chat. Dart picks the window whose id is `selfWindowId`; when that window is not in the on-screen list the answer is `{error, platform}`.
+`window.read` does not trust the answer it started with. The native bridge names the main window (`selfWindowId`) and answers only while it is visible, not minimized and on the active Space, so a conversation window of the same process, which may sit above it, cannot lend its geometry to the main chat. Dart picks the window whose id is `selfWindowId`; when that window is not on screen the bridge declines with `4404`, exactly like a hidden app. `{error, platform}` is reserved for an enumeration that failed on a visible host.
 
 The handler captures the shown state, awaits the native enumeration, then asks the same predicate again before it sends anything: still mounted, the same connection, still the selected runtime, still in front, unlocked and on the visible detail page. A change in that window is a `4404` decline, never a late answer with window metadata. `theme.apply` rechecks before it writes.
 

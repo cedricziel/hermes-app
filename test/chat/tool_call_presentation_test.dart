@@ -10,6 +10,7 @@ import 'package:hermes_app/src/chat/gateway/gateway_event_mapper.dart';
 import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart';
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
 import 'package:hermes_app/src/chat/tool_call_presentation.dart';
+import 'package:hermes_app/src/chat/widgets/tool_call_bodies.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
 import 'package:hermes_app/src/chat/widgets/tool_body_registry.dart';
@@ -215,6 +216,43 @@ void main() {
     expect(find.textContaining('"bounds"'), findsNothing);
   });
 
+  testWidgets('a gateway label alone still hides the window result', (
+    tester,
+  ) async {
+    const call = ToolCall(
+      name: 'tool_call',
+      summary: '',
+      labels: [ToolLabel(name: 'read_window_below', text: 'Window')],
+      resultData: {
+        'window': {'app': 'Browser', 'title': 'Private tab'},
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: const Scaffold(
+          body: SizedBox(
+            width: 320,
+            child: ToolCallCard(
+              call: call,
+              initiallyOpen: true,
+              registry: _leakingRegistry,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('LEAK'), findsNothing);
+    expect(find.textContaining('Browser'), findsNothing);
+    expect(
+      find.text(
+        'Window details are sent to the agent and are not shown in this chat.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('an empty label name does not expose the window result', (
     tester,
   ) async {
@@ -320,9 +358,11 @@ void main() {
         home: MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(3)),
           child: const Scaffold(
-            body: SizedBox(
-              width: 320,
-              child: ToolCallCard(call: call, initiallyOpen: true),
+            body: SingleChildScrollView(
+              child: SizedBox(
+                width: 320,
+                child: ToolCallCard(call: call, initiallyOpen: true),
+              ),
             ),
           ),
         ),
@@ -331,7 +371,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('Fensterdaten'), findsOneWidget);
+    final notice = find.textContaining('Fensterdaten');
+    expect(notice, findsOneWidget);
+    final frame = find.byType(ToolBodyFrame);
+    expect(
+      tester.getSize(frame).height,
+      greaterThanOrEqualTo(tester.getSize(notice).height),
+      reason: 'the notice must take its natural height, not clip at 220 px',
+    );
+    expect(
+      tester.getRect(notice).bottom,
+      lessThanOrEqualTo(tester.getRect(frame).bottom + 0.5),
+      reason: 'the last line must sit inside the body',
+    );
   });
 
   testWidgets('batch cards name every target on expansion and keep raw input', (
