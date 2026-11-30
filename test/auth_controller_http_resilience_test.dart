@@ -294,4 +294,67 @@ void main() {
       expect(calls, 2);
     },
   );
+
+  test(
+    'description writes each get one auth replay, never a second send',
+    () async {
+      var patches = 0;
+      var describes = 0;
+      server
+        ..onRequest('PATCH', '/api/plugins/kanban/profiles/writer', (_) {
+          patches++;
+          return patches == 1
+              ? (status: 401, body: {'detail': 'unauthorized'})
+              : (status: 200, body: {'ok': true});
+        })
+        ..onRequest(
+          'POST',
+          '/api/plugins/kanban/profiles/writer/describe-auto',
+          (_) {
+            describes++;
+            return describes == 1
+                ? (status: 401, body: {'detail': 'unauthorized'})
+                : (status: 200, body: {'ok': true});
+          },
+        );
+      await controller.bootstrap();
+      final repository = KanbanRepository(controller.api!);
+
+      await repository.saveProfileDescription('writer', 'Notes');
+      expect(await repository.generateProfileDescription('writer'), isNull);
+
+      // One refresh and one replay per refused write; the app adds none.
+      expect(server.requestsTo('POST', '/auth/native/refresh'), hasLength(2));
+      expect(patches, 2);
+      expect(describes, 2);
+      expect(controller.state, HermesConnectionState.ready);
+    },
+  );
+
+  test(
+    'a description write whose auth replay loses its answer is not sent again',
+    () async {
+      var calls = 0;
+      server.onRequest('PATCH', '/api/plugins/kanban/profiles/writer', (
+        request,
+      ) {
+        calls++;
+        if (calls == 1) {
+          return (status: 401, body: {'detail': 'unauthorized'});
+        }
+        throw DioException(
+          requestOptions: request,
+          type: DioExceptionType.connectionError,
+        );
+      });
+      await controller.bootstrap();
+
+      await expectLater(
+        KanbanRepository(controller.api!)
+            .saveProfileDescription('writer', 'Notes'),
+        throwsA(isA<DioException>()),
+      );
+      expect(calls, 2);
+    },
+  );
 }

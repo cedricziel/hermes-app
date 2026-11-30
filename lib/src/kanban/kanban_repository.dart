@@ -305,6 +305,46 @@ class KanbanRepository {
     return KanbanOrchestration.fromJson(_map(response.data));
   });
 
+  /// The profiles the plugin lists, with the descriptions that steer the
+  /// decomposer's routing. A response without the list is not an empty
+  /// roster: the caller can still fall back to the assignee names.
+  Future<List<KanbanProfile>> loadProfileRoster() async {
+    final response = await _api.listProfileRosterApiPluginsKanbanProfilesGet();
+    final rows = _map(response.data)['profiles'];
+    if (rows is! List) {
+      throw const KanbanException('the plugin sent no usable profile list');
+    }
+    return [
+      for (final row in rows)
+        if (row is Map<String, dynamic>) KanbanProfile.fromJson(row),
+    ];
+  }
+
+  /// Saves a profile's description as the user's own text. An empty
+  /// [description] clears it.
+  Future<void> saveProfileDescription(String name, String description) =>
+      _guard(
+        () => _api
+            .updateProfileDescriptionApiPluginsKanbanProfilesProfileNamePatch(
+              profileName: name,
+              describeBody: DescribeBody(description: description),
+            ),
+      );
+
+  /// Asks the plugin to write a description from the profile's skills and
+  /// model. Returns null on success, the plugin's reason when it declined.
+  Future<String?> generateProfileDescription(String name) => _guard(() async {
+    final response = await _api
+        .autoDescribeProfileApiPluginsKanbanProfilesProfileNameDescribeAutoPost(
+          profileName: name,
+          describeAutoBody: DescribeAutoBody(overwrite: true),
+        );
+    final body = _map(response.data);
+    if (body['ok'] == true) return null;
+    final reason = body['reason'];
+    return reason is String ? reason : '';
+  });
+
   /// The end of the worker's log for a task, at most [tail] bytes.
   Future<KanbanTaskLog> loadTaskLog(
     String id, {
@@ -557,16 +597,36 @@ class KanbanRepository {
     }
   }
 
-  Future<void> renameBoard(String slug, {String? name, String? description}) =>
-      _guard(
-        () => _api.renameBoardApiPluginsKanbanBoardsSlugPatch(
-          slug: slug,
-          renameBoardBody: RenameBoardBody(
-            name: name,
-            description: description,
-          ),
-        ),
-      );
+  /// Changes the board's display metadata, folder and project. Null leaves a
+  /// field as it is; an empty string clears it.
+  Future<void> renameBoard(
+    String slug, {
+    String? name,
+    String? description,
+    String? defaultWorkdir,
+    String? projectId,
+  }) => _guard(
+    () => _api.renameBoardApiPluginsKanbanBoardsSlugPatch(
+      slug: slug,
+      renameBoardBody: RenameBoardBody(
+        name: name,
+        description: description,
+        defaultWorkdir: defaultWorkdir,
+        projectId: projectId,
+      ),
+    ),
+  );
+
+  /// The live projects a board can be scoped to.
+  Future<List<KanbanProject>> loadProjects() async {
+    final response = await _api.listKanbanProjectsApiPluginsKanbanProjectsGet();
+    final rows = _map(response.data)['projects'];
+    return [
+      if (rows is List)
+        for (final row in rows)
+          if (row is Map<String, dynamic>) KanbanProject.fromJson(row),
+    ];
+  }
 
   /// Archives a board, or with [hardDelete] removes it for good.
   Future<void> removeBoard(String slug, {bool hardDelete = false}) => _guard(
