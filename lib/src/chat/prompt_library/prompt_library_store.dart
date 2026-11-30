@@ -36,6 +36,11 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
   List<SavedPrompt> _prompts = const [];
   bool _loaded = false;
   bool _touched = false;
+
+  /// Set by [clearStored] and [dispose]: no write may start or land after
+  /// it, so a save in flight at sign-out cannot write the library back after
+  /// it was deleted.
+  bool _deleted = false;
   Future<void> _writes = Future.value();
   var _idSequence = 0;
 
@@ -101,8 +106,8 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
     _prompts = [prompt, ..._prompts];
     notifyListeners();
     if (!await _save()) {
-      _prompts = previous;
-      notifyListeners();
+      _prompts = _deleted ? const [] : previous;
+      if (!_deleted) notifyListeners();
       events('chat.prompt_library.saved', {
         'outcome': PromptSaveResult.notStored.name,
         'created': false,
@@ -154,8 +159,8 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
     ];
     notifyListeners();
     if (!await _save()) {
-      _prompts = previous;
-      notifyListeners();
+      _prompts = _deleted ? const [] : previous;
+      if (!_deleted) notifyListeners();
       events('chat.prompt_library.saved', {
         'outcome': PromptSaveResult.notStored.name,
         'created': false,
@@ -184,8 +189,8 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
     }
     notifyListeners();
     if (!await _save()) {
-      _prompts = previous;
-      notifyListeners();
+      _prompts = _deleted ? const [] : previous;
+      if (!_deleted) notifyListeners();
       events('chat.prompt_library.deleted', {'outcome': 'failed'});
       return false;
     }
@@ -193,9 +198,15 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
     return true;
   }
 
-  /// Deletes this scope's stored prompts (sign-out, server change). The list
-  /// in memory is left alone; the store is dropped with its screen.
-  Future<void> clearStored() => deleteStored(scope, prefs: _prefs);
+  /// Deletes this scope's stored prompts (sign-out, server change): no new
+  /// write starts, a write already in flight is waited for, and only then is
+  /// the key removed, so nothing can write the library back afterwards.
+  Future<void> clearStored() async {
+    _deleted = true;
+    _prompts = const [];
+    await _writes;
+    await deleteStored(scope, prefs: _prefs);
+  }
 
   /// Deletes [scope]'s prompts from the preferences. A failure is reported and
   /// swallowed: sign-out must finish.
@@ -240,13 +251,18 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
   }
 
   Future<bool> _save() {
+    if (_deleted) return Future.value(false);
     final encoded = jsonEncode([
       for (final prompt in _prompts) prompt.toJson(),
     ]);
     final write = _writes.then((_) async {
+      // A clear that landed while this write waited wins: nothing is written.
+      if (_deleted) return false;
       try {
         await _prefs.setString(storageKey, encoded);
-        return true;
+        // A clear that landed during the write has already removed the key,
+        // or is about to; the caller must not report this as stored.
+        return !_deleted;
       } on Object catch (error, stack) {
         // A broken store reaches the crash reporter; the caller rolls back
         // and tells the user nothing was stored.
@@ -257,6 +273,12 @@ class PromptLibraryStore extends ChangeNotifier with SafeNotifier {
     // One write at a time: each save waits for the one before it.
     _writes = write.then((_) {});
     return write;
+  }
+
+  @override
+  void dispose() {
+    _deleted = true;
+    super.dispose();
   }
 
   static List<SavedPrompt> _parse(String? stored) {

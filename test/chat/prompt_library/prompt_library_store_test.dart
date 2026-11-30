@@ -492,6 +492,42 @@ void main() {
       expect(library.prompts.single.title, 'Kept');
     });
 
+    test('clearing during a save leaves nothing stored', () async {
+      final prefs = _GatedWritePrefs();
+      final library = store(prefs: prefs);
+      addTearDown(library.dispose);
+      await library.load();
+
+      final save = library.create(title: 'Late', body: 'Body');
+      await prefs.entered.future;
+      final clear = library.clearStored();
+      prefs.gate.complete();
+
+      expect(await save, PromptSaveResult.notStored);
+      await clear;
+      expect(
+        await SharedPreferencesAsync().getString(library.storageKey),
+        isNull,
+      );
+    });
+
+    test('a save after a clear stores nothing', () async {
+      final library = store();
+      addTearDown(library.dispose);
+      await library.load();
+      await library.create(title: 'One', body: 'a');
+      await library.clearStored();
+
+      expect(
+        await library.create(title: 'Two', body: 'b'),
+        PromptSaveResult.notStored,
+      );
+      expect(
+        await SharedPreferencesAsync().getString(library.storageKey),
+        isNull,
+      );
+    });
+
     test('two quick saves are written one after the other', () async {
       final prefs = _GatedWritePrefs();
       final library = store(prefs: prefs);

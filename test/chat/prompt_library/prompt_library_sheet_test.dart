@@ -18,12 +18,27 @@ import '../../support/fake_device_authenticator.dart';
 import '../../support/recorded_breadcrumbs.dart';
 import '../../support/test_localizations.dart';
 
-/// A preferences store whose writes fail, to prove the editor keeps the text
-/// and says nothing was stored.
+class _WriteSwitch {
+  _WriteSwitch(this.fail);
+
+  bool fail;
+}
+
+/// A preferences store whose writes fail while [fail] is true, to prove the
+/// editor keeps the text, a delete keeps the row, and the app says so.
 class _FailingWritePrefs extends SharedPreferencesAsync {
+  _FailingWritePrefs({bool fail = true}) : _switch = _WriteSwitch(fail);
+
+  final _WriteSwitch _switch;
+
+  bool get fail => _switch.fail;
+  set fail(bool value) => _switch.fail = value;
+
   @override
-  Future<void> setString(String key, String value) async =>
-      throw StateError('preferences unwritable');
+  Future<void> setString(String key, String value) async {
+    if (_switch.fail) throw StateError('preferences unwritable');
+    await super.setString(key, value);
+  }
 }
 
 PromptLibraryScope _scope() => const PromptLibraryScope(
@@ -416,6 +431,63 @@ void main() {
     expect(find.text("Couldn't save this prompt."), findsOneWidget);
     expect(find.text('New prompt'), findsOneWidget);
     expect(store.prompts, isEmpty);
+  });
+
+  testWidgets('a failed delete keeps the row and says so', (tester) async {
+    final prefs = _FailingWritePrefs(fail: false);
+    final store = makeStore(prefs: prefs);
+    addTearDown(store.dispose);
+    await store.load();
+    await store.create(title: 'Kept', body: 'Body');
+    prefs.fail = true;
+    final composer = TextEditingController();
+    addTearDown(composer.dispose);
+    await pumpHost(tester, store: store, composer: composer, inserted: []);
+    await tester.tap(find.text('Open library'));
+    await tester.pumpAndSettle();
+    final id = store.prompts.single.id;
+
+    await tester.tap(find.byKey(ValueKey('prompt-library-row-menu-$id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't delete this prompt."), findsOneWidget);
+    expect(find.text('Kept'), findsOneWidget);
+    expect(store.count, 1);
+  });
+
+  testWidgets('a failed delete in the editor keeps it open', (tester) async {
+    final prefs = _FailingWritePrefs(fail: false);
+    final store = makeStore(prefs: prefs);
+    addTearDown(store.dispose);
+    await store.load();
+    await store.create(title: 'Kept', body: 'Body');
+    prefs.fail = true;
+    final composer = TextEditingController();
+    addTearDown(composer.dispose);
+    await pumpHost(tester, store: store, composer: composer, inserted: []);
+    await tester.tap(find.text('Open library'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(
+        ValueKey('prompt-library-row-menu-${store.prompts.single.id}'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('prompt-library-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't delete this prompt."), findsOneWidget);
+    expect(find.text('Edit prompt'), findsOneWidget);
+    expect(store.count, 1);
   });
 
   testWidgets('opening the library records counts only', (tester) async {

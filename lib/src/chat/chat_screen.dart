@@ -1099,14 +1099,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _composerFocus.dispose();
     _latestReply.dispose();
     _searchFocus.dispose();
-    _promptLibraryAuth?.removeListener(_checkPromptLibraryScope);
+    _promptLibraryAuth?.removeListener(_onPromptLibraryScope);
     unawaited(_promptLibrarySignedOut?.cancel());
-    if (_ownsPromptLibrary) _promptLibrary?.dispose();
+    final promptLibrary = _promptLibrary;
+    final ownedPromptLibrary = _ownsPromptLibrary;
+    _promptLibrary = null;
+    _ownsPromptLibrary = false;
+    if (ownedPromptLibrary) promptLibrary?.dispose();
     super.dispose();
   }
 
   // Keep registered callbacks as instance methods: extension tear-offs do not
   // retain callback identity across addListener/removeListener calls.
+  void _onPromptLibraryScope() =>
+      _ChatScreenComposer(this)._applyPromptLibraryScope();
   void _checkAvatarOwner() => _ChatScreenRecipients(this)._checkAvatarOwner();
   void _onComposerText() => _ChatScreenComposer(this)._onComposerText();
   void _handBackFromRestore(String text) =>

@@ -48,15 +48,19 @@ Future<void> showPromptLibrary(
           isWideLayout(sheet) ||
           MediaQuery.sizeOf(sheet).width > 640;
       final height = MediaQuery.sizeOf(sheet).height;
-      return SizedBox(
-        height: dialog
-            ? (height - 96).clamp(320, 640).toDouble()
-            : height * .94,
-        child: _PromptLibrarySheet(
-          store: store,
-          draft: draft,
-          onInsert: onInsert,
-          lock: lock,
+      // A messenger of its own: a snack bar stays over the sheet instead of
+      // also appearing in the Scaffold behind the modal.
+      return ScaffoldMessenger(
+        child: SizedBox(
+          height: dialog
+              ? (height - 96).clamp(320, 640).toDouble()
+              : height * .94,
+          child: _PromptLibrarySheet(
+            store: store,
+            draft: draft,
+            onInsert: onInsert,
+            lock: lock,
+          ),
         ),
       );
     },
