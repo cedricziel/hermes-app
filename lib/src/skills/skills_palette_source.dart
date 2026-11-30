@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
+
 import '../command_palette/content_palette_source.dart';
 import '../command_palette/palette_models.dart';
 import 'hermes_skills_repository.dart';
-import 'skills_controller.dart';
 
 /// The profile's skills as palette rows, each naming its category.
 List<PaletteResult> skillsPaletteRows(
@@ -19,17 +20,14 @@ List<PaletteResult> skillsPaletteRows(
 
 /// The skills the screen holds, while it is on screen.
 ContentPaletteSource skillsPaletteSource({
-  required SkillsController controller,
+  required List<HermesSkill> Function() skills,
+  required bool Function() loaded,
   required void Function(HermesSkill skill) open,
   required String Function() loadingHint,
+  Listenable? changes,
 }) => ContentPaletteSource(
   id: 'skills',
-  changes: controller,
+  changes: changes,
   loadingHint: loadingHint,
-  loadedRows: () => (
-    loaded: controller.status == SkillsStatus.ready,
-    rows: skillsPaletteRows([
-      for (final group in controller.groups) ...group.skills,
-    ], open),
-  ),
+  loadedRows: () => (loaded: loaded(), rows: skillsPaletteRows(skills(), open)),
 );

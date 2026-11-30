@@ -69,7 +69,9 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
 
   ContentPaletteSource get _paletteSource =>
       _paletteSourceValue ??= profilesPaletteSource(
-        profiles: _profiles,
+        profiles: () => _profiles.profiles,
+        loaded: () => _profiles.loaded,
+        changes: _profiles,
         open: _select,
         loadingHint: _paletteLoadingHint,
       );

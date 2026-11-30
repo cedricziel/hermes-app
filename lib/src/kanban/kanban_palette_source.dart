@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 import '../command_palette/content_palette_source.dart';
 import '../command_palette/palette_models.dart';
-import 'kanban_board_controller.dart';
 import 'kanban_models.dart';
 
 /// The board's tasks as palette rows, each naming its column.
@@ -20,18 +21,19 @@ List<PaletteResult> kanbanPaletteRows(
 
 /// The open board's tasks, while the board is on screen.
 ContentPaletteSource kanbanPaletteSource({
-  required KanbanBoardController controller,
+  required KanbanBoard? Function() board,
   required void Function(KanbanTask task) open,
   required String Function() loadingHint,
+  Listenable? changes,
 }) => ContentPaletteSource(
   id: 'kanban',
-  changes: controller,
+  changes: changes,
   loadingHint: loadingHint,
   loadedRows: () {
-    final board = controller.board;
-    if (board == null) {
+    final value = board();
+    if (value == null) {
       return (loaded: false, rows: const <PaletteResult>[]);
     }
-    return (loaded: true, rows: kanbanPaletteRows(board, open));
+    return (loaded: true, rows: kanbanPaletteRows(value, open));
   },
 );

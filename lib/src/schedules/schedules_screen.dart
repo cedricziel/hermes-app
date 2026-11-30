@@ -56,7 +56,11 @@ class _SchedulesScreenState extends State<SchedulesScreen> {
 
   ContentPaletteSource get _paletteSource =>
       _paletteSourceValue ??= schedulesPaletteSource(
-        controller: _controller,
+        jobs: () => _controller.jobs,
+        loaded: () =>
+            _controller.loaded ||
+            (_controller.error != null && !_controller.loading),
+        changes: _controller,
         open: _openPaletteJob,
         loadingHint: _paletteLoadingHint,
       );

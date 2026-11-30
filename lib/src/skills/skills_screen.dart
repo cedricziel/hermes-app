@@ -84,7 +84,9 @@ class _SkillsScreenState extends State<SkillsScreen>
 
   ContentPaletteSource get _paletteSource =>
       _paletteSourceValue ??= skillsPaletteSource(
-        controller: _controller,
+        skills: () => [for (final group in _controller.groups) ...group.skills],
+        loaded: () => _controller.status != SkillsStatus.loading,
+        changes: _controller,
         open: _open,
         loadingHint: _paletteLoadingHint,
       );

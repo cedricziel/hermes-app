@@ -100,7 +100,8 @@ class _KanbanScreenState extends State<KanbanScreen> {
 
   ContentPaletteSource get _paletteSource =>
       _paletteSourceValue ??= kanbanPaletteSource(
-        controller: _controller,
+        board: () => _controller.board,
+        changes: _controller,
         open: _open,
         loadingHint: _paletteLoadingHint,
       );

@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
+
 import '../command_palette/content_palette_source.dart';
 import '../command_palette/palette_models.dart';
 import 'schedule_models.dart';
-import 'schedules_controller.dart';
 
 /// The profile's schedules as palette rows, each naming when it runs.
 List<PaletteResult> schedulesPaletteRows(
@@ -11,7 +12,7 @@ List<PaletteResult> schedulesPaletteRows(
   for (final job in jobs)
     PaletteResult(
       kind: PaletteKind.schedule,
-      label: job.name,
+      label: job.title,
       detail: job.scheduleWords.isEmpty ? null : job.scheduleWords,
       onRun: () => open(job),
     ),
@@ -19,15 +20,15 @@ List<PaletteResult> schedulesPaletteRows(
 
 /// The schedules the screen holds, while it is on screen.
 ContentPaletteSource schedulesPaletteSource({
-  required SchedulesController controller,
+  required List<CronJob> Function() jobs,
+  required bool Function() loaded,
   required void Function(CronJob job) open,
   required String Function() loadingHint,
+  Listenable? changes,
 }) => ContentPaletteSource(
   id: 'schedules',
-  changes: controller,
+  changes: changes,
   loadingHint: loadingHint,
-  loadedRows: () => (
-    loaded: controller.loaded,
-    rows: schedulesPaletteRows(controller.jobs, open),
-  ),
+  loadedRows: () =>
+      (loaded: loaded(), rows: schedulesPaletteRows(jobs(), open)),
 );

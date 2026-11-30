@@ -1,7 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/command_palette/content_palette_source.dart';
 import 'package:hermes_app/src/command_palette/palette_models.dart';
+import 'package:hermes_app/src/command_palette/palette_sources.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/kanban_palette_source.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
@@ -44,9 +45,16 @@ void main() {
     final rows = schedulesPaletteRows([job], (job) => opened.add(job.id));
     expect(rows.single.kind, PaletteKind.schedule);
     expect(rows.single.label, 'Morning brief');
-    expect(rows.single.detail, isNotEmpty);
+    expect(rows.single.detail, 'Daily 07:00');
     rows.single.onRun!();
     expect(opened, ['j1']);
+  });
+
+  test('a schedule without a name is named by its prompt', () {
+    final rows = schedulesPaletteRows(const [
+      CronJob(id: 'j2', name: '', prompt: 'Check the price of the GPU'),
+    ], (_) {});
+    expect(rows.single.label, 'Check the price of the GPU');
   });
 
   test('skills name their category and open the skill', () {
@@ -105,5 +113,71 @@ void main() {
       loadedRows: () => (loaded: true, rows: const <PaletteResult>[]),
     );
     expect(source.changes, same(changes));
+  });
+
+  testWidgets('a screen source registers while mounted and goes on dispose', (
+    tester,
+  ) async {
+    final sources = PaletteSources();
+    addTearDown(sources.dispose);
+    final source = ContentPaletteSource(
+      id: 'test',
+      loadingHint: () => 'Still loading…',
+      loadedRows: () => (loaded: true, rows: const <PaletteResult>[]),
+    );
+
+    await tester.pumpWidget(
+      PaletteSourceScope(
+        sources: sources,
+        child: ProvidesPaletteSource(source: source, child: const SizedBox()),
+      ),
+    );
+    expect(sources.sources, [source]);
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: PaletteSourceScope(sources: sources, child: const SizedBox()),
+      ),
+    );
+    expect(sources.sources, isEmpty);
+  });
+
+  test('a source that settles without data is loaded, not still loading', () {
+    final kanban = kanbanPaletteSource(
+      board: () => null,
+      open: (_) {},
+      loadingHint: () => 'Still loading…',
+    );
+    expect(kanban.loaded, isFalse);
+    expect(kanban.notLoadedHint(), 'Still loading…');
+
+    var jobsLoaded = false;
+    final schedules = schedulesPaletteSource(
+      jobs: () => const [],
+      loaded: () => jobsLoaded,
+      open: (_) {},
+      loadingHint: () => 'Still loading…',
+    );
+    expect(schedules.loaded, isFalse);
+    jobsLoaded = true;
+    expect(schedules.loaded, isTrue);
+    expect(schedules.notLoadedHint(), isEmpty);
+
+    final skills = skillsPaletteSource(
+      skills: () => const [],
+      loaded: () => true,
+      open: (_) {},
+      loadingHint: () => 'Still loading…',
+    );
+    expect(skills.loaded, isTrue);
+
+    final profiles = profilesPaletteSource(
+      profiles: () => const [],
+      loaded: () => true,
+      open: (_) {},
+      loadingHint: () => 'Still loading…',
+    );
+    expect(profiles.loaded, isTrue);
   });
 }
