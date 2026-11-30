@@ -32,7 +32,7 @@ The chat's queue SHALL be the session's pending admissions as the gateway report
 
 ### Requirement: Sending is an admission
 
-Every send SHALL submit one admission over `prompt.submit` with the canonical parameters: `submission_id` for the attempt, `input_id` for the prompt, and `queued` while the chat's reply is pending. A gateway that refuses them SHALL be reported as a version mismatch the person can act on. A refused submit SHALL keep the draft and report the refusal through the message its code selects. The app SHALL NOT submit the same prompt twice.
+Every send SHALL submit one admission over `prompt.submit` with the canonical parameters: `submission_id` for the attempt, `input_id` for the prompt, and `queued` while the chat's reply is pending. A refused submit SHALL keep the draft and report the refusal through the message its code selects; a code this method does not document — every code, today — SHALL be reported as a version mismatch the person can act on. The app SHALL NOT submit the same prompt twice.
 
 #### Scenario: Started at once
 
@@ -100,7 +100,7 @@ An admission SHALL offer the controls the gateway lists for it in `controls`: Ed
 #### Scenario: A row without controls
 
 - **WHEN** a pending admission's `controls` is null or empty
-- **THEN** the row is listed and offers no control
+- **THEN** the row offers neither Edit… nor Steer now, and Remove follows its own rule
 
 #### Scenario: After a restart
 
@@ -196,7 +196,7 @@ The queue SHALL use the gateway's admission methods over `/api/ws` — `prompt.s
 #### Scenario: Refusal read by code
 
 - **WHEN** a control is refused
-- **THEN** only the JSON-RPC error `code` decides what the app does, and the message is not read or shown
+- **THEN** only the JSON-RPC error `code` decides what the app does, the server's error message is not shown, and the app shows its own localized message for that code
 
 ### Requirement: A local prompt store is not read
 
@@ -285,7 +285,7 @@ When the user sends, the app SHALL submit the message as an admission and SHALL 
 
 ### Requirement: Submit outcome
 
-The app SHALL read the answer to `prompt.submit`. On a legacy status of `queued` or a receipt reading `queued`, the prompt waits above the composer; on `started` its reply waits for the turn's events; on a legacy status of `steered` or `redirected`, or a terminal receipt whose outcome is `steered`, the text was folded into the running turn, so no placeholder stays. An answer that is not an admission SHALL be reported as a version mismatch and SHALL NOT be resubmitted.
+The app SHALL read the answer to `prompt.submit`. On `queued`, from a legacy status or a receipt, the prompt waits above the composer; on `started` its reply waits for the turn's events; on a legacy status of `steered` or `redirected`, or a terminal receipt whose outcome is `steered`, the text was folded into the running turn, so no placeholder stays. An answer with neither an admission nor a legacy status the app knows SHALL be reported as a version mismatch and SHALL NOT be resubmitted.
 
 #### Scenario: Folded into the running turn
 
