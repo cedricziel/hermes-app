@@ -127,3 +127,5 @@ Prompt", "2 gespeicherte Prompts").
 - A failed write keeps the editor open with "Couldn't save this prompt." and
   the text, and nothing is stored; a failed delete shows "Couldn't delete this
   prompt." and keeps the row.
+- A sign-out waits for a save still in flight before it deletes the prompts,
+  so a late write cannot put them back; a session expiry keeps them.

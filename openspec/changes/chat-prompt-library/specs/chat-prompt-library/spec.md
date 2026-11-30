@@ -37,7 +37,12 @@ A saved prompt SHALL have a title, a body, a created time and an updated time. T
 #### Scenario: Signed out
 
 - **WHEN** the user signs out explicitly
-- **THEN** the prompts stored for that server and account are deleted from the device
+- **THEN** the prompts stored for that server and account are deleted from the device, after any save still in flight has settled, and a later save cannot write them back
+
+#### Scenario: The session expires
+
+- **WHEN** the session expires rather than the user signing out
+- **THEN** the prompts stay for the same account, and another account still reads an empty library
 
 ### Requirement: Prompt limits
 

@@ -45,3 +45,12 @@
 - [x] 8.4 Drop the unused `PromptLibraryStore.search`, `promptSaveSucceeded` and `SavedPrompt.preview`; the row model owns the preview.
 - [x] 8.5 A failed write rolls the change back and returns `notStored` (delete returns false); the editor says "Couldn't save this prompt." and the sheet says "Couldn't delete this prompt.", with tests.
 - [x] 8.6 Test every editor refusal through the sheet, the breadcrumb payload (counts only) and the serialized write chain under a gated preferences store.
+
+## 9. Second review round (PR #1460)
+
+- [x] 9.1 Bind the auth listener once as an instance method, remove that same reference, and clear the library fields on dispose; a disposed screen leaves no listener (`chat_screen_prompt_library_test.dart`, plus the app shell and voice-call suites).
+- [x] 9.2 Keep the scoped prompts across a session expiry (the scope listener ignores an expiry-only departure), with a test that reopens the library after a recover; docs already said so.
+- [x] 9.3 `clearStored` marks the store deleted, waits for a write in flight and then removes the key; later saves report `notStored`. Interleaving and after-clear tests.
+- [x] 9.4 Route sign-out through `clearStored` (the public method now has a caller).
+- [x] 9.5 Test a failed delete from the row menu and from the editor: the words appear and the row/editor survive.
+- [x] 9.6 Replace the polling sign-out test with one condition wait on a probed value, and cover the owner-lost path and the sign-out-event path separately.
