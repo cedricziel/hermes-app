@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_otel/flutter_otel.dart' show BreadcrumbTrail;
 import 'package:hermes_app/src/chat/reasoning_settings.dart';
+import 'package:hermes_app/src/telemetry/breadcrumbs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -62,6 +64,29 @@ void main() {
     await loading;
 
     expect(settings.enabled, isTrue);
+  });
+
+  test('notifies listeners and leaves a breadcrumb for each change', () async {
+    final trail = BreadcrumbTrail();
+    final settings = ReasoningSettings(
+      prefs: prefs,
+      breadcrumbs: Breadcrumbs.of(trail),
+    );
+    var notified = 0;
+    settings.addListener(() => notified++);
+
+    await settings.setEnabled(false);
+    await settings.setEnabled(false);
+    await settings.setEnabled(true);
+
+    expect(notified, 2);
+    expect(
+      [for (final c in trail.recent) '${c.name} ${c.attributes}'],
+      [
+        'chat.reasoning.toggled {enabled: false}',
+        'chat.reasoning.toggled {enabled: true}',
+      ],
+    );
   });
 
   test('a send reads the saved choice, even before a load', () async {
