@@ -113,6 +113,26 @@ void main() {
     expect(find.text('Task ID copied'), findsOneWidget);
   });
 
+  testWidgets('the copied task id notice is German', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pumpPanel(tester, locale: const Locale('de'));
+
+    await tester.tap(find.tooltip('ID kopieren'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aufgaben-ID kopiert'), findsOneWidget);
+    expect(find.text('Task-ID kopiert'), findsNothing);
+  });
+
   testWidgets('grouped task editing preserves trimmed title and body', (
     tester,
   ) async {

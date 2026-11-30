@@ -812,7 +812,7 @@
   "kanbanCardDragHint": "Zum Verschieben ziehen",
   "kanbanCardInProgress": "In Arbeit",
   "kanbanCardMenuCopyId": "ID kopieren",
-  "kanbanCardMenuIdCopied": "Task-ID kopiert",
+  "kanbanCardMenuIdCopied": "Aufgaben-ID kopiert",
   "kanbanCardMenuOpen": "Öffnen",
   "kanbanCardMenuSelect": "Auswählen",
   "kanbanCardProgress": "{done} von {total} erledigt",
