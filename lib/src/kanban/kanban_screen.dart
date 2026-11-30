@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:hermes_app/src/widgets/adaptive_popup_menu_button.dart';
 import 'package:hermes_app/src/widgets/state_message.dart';
 
@@ -29,6 +28,7 @@ import '../widgets/named_icon_button.dart';
 import '../widgets/platform_refresh.dart';
 import 'kanban_board_controller.dart';
 import 'kanban_boards_screen.dart';
+import 'kanban_clipboard.dart';
 import 'kanban_create_screen.dart';
 import 'kanban_errors.dart';
 import 'kanban_events_connection.dart';
@@ -488,7 +488,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
     final taskId = _inspector.taskId;
     if (taskId == null) return null;
     return KanbanTaskPanel(
-      key: ValueKey((_controller.boardSlug, taskId)),
+      key: ValueKey((_controller.boardSlug, taskId, _inspector.revision)),
       repository: _repository,
       files: widget.files,
       taskId: taskId,
@@ -548,11 +548,12 @@ class _KanbanScreenState extends State<KanbanScreen> {
     }
   }
 
-  /// Sends a change that went through to the board, which rereads it.
-  Future<void> _write(Future<void> Function() action) async {
-    if (await runKanbanAction(context, action)) {
-      unawaited(_controller.refresh());
-    }
+  /// Sends a change that went through to the board, which rereads it, and to
+  /// the Mac inspector when it shows the same task.
+  Future<void> _write(KanbanTask task, Future<void> Function() action) async {
+    if (!await runKanbanAction(context, action)) return;
+    if (_inspector.taskId == task.id) _inspector.reload();
+    unawaited(_controller.refresh());
   }
 
   Future<void> _confirmThen(
@@ -609,6 +610,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
     );
     if (picked == null || picked == (task.assignee ?? '') || !mounted) return;
     await _write(
+      task,
       () => _repository.updateTask(
         task.id,
         assignee: picked,
@@ -632,6 +634,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
     );
     if (picked == null || picked == task.priority || !mounted) return;
     await _write(
+      task,
       () => _repository.updateTask(
         task.id,
         priority: picked,
@@ -645,6 +648,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
     task: task,
     loadOptions: _repository.loadModelOptions,
     onChoice: (choice) => _write(
+      task,
       () => choice == null
           ? _repository.updateTask(
               task.id,
@@ -659,6 +663,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
             ),
     ),
     onName: (name) => _write(
+      task,
       () => name.isEmpty
           ? _repository.updateTask(
               task.id,
@@ -673,22 +678,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
     ),
   );
 
-  Future<void> _copyId(KanbanTask task) async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await Clipboard.setData(ClipboardData(text: task.id));
-    } on Object {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.kanbanSomethingWentWrong)),
-      );
-      return;
-    }
-    if (!mounted) return;
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.kanbanCardMenuIdCopied)),
-    );
-  }
+  Future<void> _copyId(KanbanTask task) => copyKanbanTaskId(context, task.id);
 
   /// Moves the task, asking for the note Blocked and Done take first.
   Future<void> _moveWithNote(KanbanTask task, String status) async {
@@ -724,10 +714,11 @@ class _KanbanScreenState extends State<KanbanScreen> {
   }) async {
     setState(() => _dragId = null);
     if (task.status == status) return;
-    await runKanbanAction(
+    final ok = await runKanbanAction(
       context,
       () => _controller.moveTask(task, status, reason: reason, result: result),
     );
+    if (ok && _inspector.taskId == task.id) _inspector.reload();
     unawaited(_controller.refresh());
   }
 

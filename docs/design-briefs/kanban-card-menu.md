@@ -26,7 +26,7 @@ copied`) in English and German.
   hands `AdaptivePopupMenuButton` the items. A hidden one-point anchor at the
   card's top left gives the iOS pull-down and the Material menu a place to open
   from; a secondary click opens at the pointer on macOS, Windows, Linux and
-  Android with a mouse.
+  Android with a mouse, and at the card in the iOS pull-down.
 - **A long press opens the menu; it no longer selects.** Selection moves to the
   menu's `Select`, and the board menu keeps `Select tasks`. On a wide board a
   finger now drags by the handle at the card's top right, as the phone list
@@ -46,21 +46,24 @@ copied`) in English and German.
   done task, Block on a blocked one, Select while selecting) are absent rather
   than disabled, because a menu that cannot do them is shorter to read.
 - **Copy ID only copies the id**, never the title or body, and says
-  "Task ID copied".
+  "Task ID copied". The task header carries the same Copy ID button, so the
+  action has a keyboard path through Open.
 
 ## Accessibility
 
 The card's own InkWell keeps its focus ring and Enter/Space path to the task.
 The menu is a pointer-only extra path over that focusable card, so every action
-in it is also reachable by opening the task; the `arch.gesture-detector-without-focus`
-allowlist records that reason. Menu items take the platform's own focus ring
-through `AdaptivePopupMenuButton`.
+in it is also reachable by opening the task, where the panel's own Copy ID
+button and every row take the keyboard, and Select is in the board menu; the
+`arch.gesture-detector-without-focus` allowlist records that reason. Menu items
+take the platform's own focus ring through `AdaptivePopupMenuButton`.
 
 ## Platforms
 
 iOS, Android, macOS, Windows and Linux. No native entitlement, manifest or
-Xcode change. iPad and Android tablets follow the touch path, and a trackpad or
-mouse opens the menu at the pointer.
+Xcode change. iPad and Android tablets follow the touch path; with a trackpad or
+mouse the menu opens at the pointer on the desktop platforms and at the card in
+the iOS pull-down.
 
 ## Design pass
 

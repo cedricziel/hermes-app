@@ -37,7 +37,7 @@ Selection mode SHALL start from the board menu ("Select tasks") or a card's menu
 
 ### Requirement: A card has a context menu
 
-A card SHALL offer a context menu: a secondary click opens it at the pointer, a long press at the card, on every platform. It SHALL offer Open, Select, Move to…, Assign to…, Priority…, Model…, Complete, Block, Archive, Delete and Copy ID. Select SHALL be absent in selection mode.
+A card SHALL offer a context menu: a secondary click opens it (at the pointer on the desktop platforms; at the card in the iOS pull-down), a long press at the card. It SHALL offer Open, Select, Move to…, Assign to…, Priority…, Model…, Complete, Block, Archive, Delete and Copy ID. Select SHALL be absent in selection mode.
 
 #### Scenario: Secondary click on a Mac
 

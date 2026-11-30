@@ -8,12 +8,12 @@
 
 ## Platforms
 
-iOS, Android, macOS, Windows and Linux. No native entitlement, manifest or Xcode change. On iPad and Android tablets the menu follows the touch path; with a trackpad or mouse the secondary click opens it at the pointer.
+iOS, Android, macOS, Windows and Linux. No native entitlement, manifest or Xcode change. On iPad and Android tablets the menu follows the touch path; with a trackpad or mouse, a secondary click opens it at the pointer on the desktop platforms and at the card in the iOS pull-down, which has no pointer menu.
 
 ## Decisions
 
 - **One menu, three shells.** `KanbanCardMenu` wraps the card and hands `AdaptivePopupMenuButton` the items; the platform picks the presentation. A hidden one-point anchor at the card's top left lets the iOS pull-down and the Material menu open at the card, while a secondary click opens at the pointer on macOS, Windows, Linux and Android with a mouse.
-- **The gesture follows the pointer, not the platform.** A secondary click opens the menu at the pointer everywhere. A long press opens it at the card everywhere. On a wide board, a finger now drags by the handle (the same handle the phone list has), so a long press is free for the menu; a mouse or trackpad still drags at once. The handle is shown on iOS and Android at every width and on the phone list on every platform.
+- **The gesture follows the pointer, not the platform.** A secondary click opens the menu at the pointer on macOS, Windows, Linux and Android with a mouse, and at the card in the iOS pull-down. A long press opens it at the card everywhere. On a wide board, a finger now drags by the handle (the same handle the phone list has), so a long press is free for the menu; a mouse or trackpad still drags at once. The handle is shown on iOS and Android at every width and on the phone list on every platform.
 - **Selection moves into the menu.** A long press no longer selects, so the menu's "Select" is the card's way into selection mode; "Select tasks" stays in the board menu. In selection mode the menu stays available and omits Select.
 - **The menu is the panel's actions, not the panel.** Open, Move to…, Assign to…, Priority… and Model… reuse the panel's pickers; Complete and Block ask for the optional result or reason as the panel does; Archive and Delete ask for the same confirmations. The menu does not edit the title or body, or manage comments, parents, attachments or runs.
 - **A long menu is grouped.** Open and Select stand alone; the change rows follow; Complete and Block stand together; Archive and Delete close the group with Delete in the error colour; Copy ID is last.
@@ -22,7 +22,7 @@ iOS, Android, macOS, Windows and Linux. No native entitlement, manifest or Xcode
 ## Observed and tested states
 
 - Menu on a todo card, on a done card (no Complete), on a blocked card (no Block), and in selection mode (no Select).
-- Menu opened with a secondary click (at the pointer), with a long press (at the card), on iOS (pull-down), macOS and Material.
+- Menu opened with a secondary click (at the pointer on the desktop platforms, at the card in the iOS pull-down), with a long press (at the card), on iOS (pull-down), macOS and Material.
 - Complete with and without a result typed, Block with and without a reason, Archive and Delete cancelled and confirmed, Copy ID.
 - The drag handle on a wide iOS or Android board, and the mouse drag that still starts at once.
 

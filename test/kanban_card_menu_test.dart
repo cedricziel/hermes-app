@@ -56,6 +56,34 @@ void main() {
     expect(actions, [KanbanCardAction.complete]);
   });
 
+  testWidgets('a secondary click opens the menu at the pointer', (
+    tester,
+  ) async {
+    await pump(tester, platform: TargetPlatform.macOS);
+    final point = tester.getCenter(find.text('Rotate keys'));
+
+    await tester.tapAt(point, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+
+    final left = tester.getTopLeft(find.text('Open')).dx;
+    expect(left, greaterThanOrEqualTo(point.dx - 2));
+    expect(left, lessThanOrEqualTo(point.dx + 40));
+  });
+
+  testWidgets('a secondary click opens the menu at the pointer on Material', (
+    tester,
+  ) async {
+    await pump(tester, platform: TargetPlatform.android);
+    final point = tester.getCenter(find.text('Rotate keys'));
+
+    await tester.tapAt(point, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+
+    final left = tester.getTopLeft(find.text('Open')).dx;
+    expect(left, greaterThanOrEqualTo(point.dx - 2));
+    expect(left, lessThanOrEqualTo(point.dx + 40));
+  });
+
   testWidgets('a long press opens the menu on a touch platform', (
     tester,
   ) async {

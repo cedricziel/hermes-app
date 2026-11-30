@@ -387,6 +387,172 @@ void main() {
     );
   });
 
+  testWidgets('a card menu write reloads the open Mac inspector', (
+    tester,
+  ) async {
+    serveTasks();
+    server
+      ..on(
+        'GET',
+        '/api/plugins/kanban/tasks/t_todo',
+        kanbanTaskDetailBody(
+          kanbanTaskRow(id: 't_todo', title: 'Write docs', status: 'todo'),
+        ),
+      )
+      ..on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    final card = find.descendant(
+      of: find.byType(KanbanCard),
+      matching: find.text('Write docs'),
+    );
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(
+      server.requestsTo('GET', '/api/plugins/kanban/tasks/t_todo'),
+      hasLength(1),
+    );
+
+    await tester.tap(card, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Priority').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('P1'));
+    await tester.pumpAndSettle();
+
+    expect(
+      server.requestsTo('GET', '/api/plugins/kanban/tasks/t_todo'),
+      hasLength(2),
+    );
+  });
+
+  testWidgets(
+    'a card menu assigns the task, and the current one sends nothing',
+    (tester) async {
+      serveTasks();
+      server.on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+      await pumpBoard(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+      );
+      final card = find.descendant(
+        of: find.byType(KanbanCard),
+        matching: find.text('Write docs'),
+      );
+
+      Future<void> openAssign() async {
+        await tester.tap(card, buttons: kSecondaryButton);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Assign to'));
+        await tester.pumpAndSettle();
+      }
+
+      await openAssign();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(GroupedDialog),
+          matching: find.text('Nobody'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t_todo'),
+        isEmpty,
+      );
+
+      await openAssign();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(GroupedDialog),
+          matching: find.text('coder'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        jsonBody(
+          server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t_todo').single,
+        ),
+        containsPair('assignee', 'coder'),
+      );
+    },
+  );
+
+  testWidgets('a card menu blocks the task with its reason', (tester) async {
+    serveTasks();
+    server.on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(KanbanCard),
+        matching: find.text('Write docs'),
+      ),
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).last, 'Waiting on design');
+    await tester.tap(find.widgetWithText(AppDialogAction, 'Block'));
+    await tester.pumpAndSettle();
+
+    expect(
+      jsonBody(
+        server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t_todo').single,
+      ),
+      allOf(
+        containsPair('status', 'blocked'),
+        containsPair('block_reason', 'Waiting on design'),
+      ),
+    );
+  });
+
+  testWidgets('a card menu archives the task after its confirmation', (
+    tester,
+  ) async {
+    serveTasks();
+    server.on('POST', '/api/plugins/kanban/tasks/bulk', {
+      'results': [
+        {'id': 't_todo', 'ok': true},
+      ],
+    });
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(KanbanCard),
+        matching: find.text('Write docs'),
+      ),
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archive'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppDialogAction, 'Archive'));
+    await tester.pumpAndSettle();
+
+    expect(
+      jsonBody(
+        server.requestsTo('POST', '/api/plugins/kanban/tasks/bulk').single,
+      ),
+      allOf(containsPair('ids', ['t_todo']), containsPair('archive', true)),
+    );
+  });
+
   testWidgets('a card menu asks before deleting, and a cancel sends nothing', (
     tester,
   ) async {

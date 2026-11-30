@@ -6,7 +6,7 @@ A board card opens the task, and that is all it does. Every other action a task 
 
 ## What Changes
 
-- A card gains the platform's context menu. A secondary click opens it under the pointer; a long press opens it at the card.
+- A card gains the platform's context menu. A secondary click opens it at the pointer where the platform has a pointer menu (and at the card in the iOS pull-down); a long press opens it at the card.
 - The menu offers Open, Select, Move to…, Assign to…, Priority…, Model…, Complete, Block, Archive, Delete and Copy ID. Complete and Block ask for the optional result or reason first; Archive and Delete ask for confirmation; Copy ID writes the task's id to the clipboard and says so.
 - Complete is absent for a task that is done, Block for one that is blocked, Select while several tasks are being selected, and Move to… leaves out the status the task is already in.
 - Selection mode is now entered from the card's menu ("Select") instead of a long press on a narrow screen; the board menu's "Select tasks" stays.

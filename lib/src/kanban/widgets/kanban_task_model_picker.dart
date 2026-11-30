@@ -30,6 +30,7 @@ Future<void> pickKanbanTaskModel(
       confirm: context.l10n.kanbanSaveAction,
     );
     if (name == null) return;
+    if (!context.mounted) return;
     await onName(name);
     return;
   }
@@ -55,5 +56,5 @@ Future<void> pickKanbanTaskModel(
       touched = true;
     },
   );
-  if (touched) await onChoice(picked);
+  if (touched && context.mounted) await onChoice(picked);
 }

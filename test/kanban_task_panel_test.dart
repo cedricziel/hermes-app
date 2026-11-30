@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/widgets/grouped_form.dart';
@@ -86,6 +86,32 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the header copies the task id', (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pumpPanel(tester);
+
+    await tester.tap(find.tooltip('Copy ID'));
+    await tester.pumpAndSettle();
+
+    expect(copied, ['t1']);
+    expect(find.text('Task ID copied'), findsOneWidget);
+  });
 
   testWidgets('grouped task editing preserves trimmed title and body', (
     tester,

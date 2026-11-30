@@ -10,6 +10,7 @@ import '../../chat/media/quick_look_telemetry.dart';
 import '../../theme/breakpoints.dart';
 import '../../theme/platform_chrome.dart';
 
+import '../kanban_clipboard.dart';
 import '../kanban_errors.dart';
 import '../kanban_files.dart';
 import '../kanban_models.dart';
@@ -348,6 +349,7 @@ class _KanbanTaskPanelState extends State<KanbanTaskPanel> {
             onAssign: () => _assign(task),
             onPrioritise: () => _prioritise(task),
             onMove: _moveTo,
+            onCopyId: () => copyKanbanTaskId(context, task.id),
           ),
           KanbanTaskActions(
             task: task,
