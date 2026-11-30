@@ -175,7 +175,9 @@ void applyReplyEvent(ChatMessage reply, ChatEvent event) {
       reply.errorEventSeen = false;
       reply.settledWithoutCompletion = false;
       reply.loss = null;
-      // The server ended the turn itself: nothing of it runs any more.
+      // The server ended the turn itself: nothing of it runs any more. A
+      // completion that did not fail is also the final word on an earlier
+      // failure of this reply: the note it left goes with it.
       reply.serverMayRun = false;
       if (failed) {
         if (partial) {
@@ -188,6 +190,8 @@ void applyReplyEvent(ChatMessage reply, ChatEvent event) {
         _markFailed(reply, error: text, serverReported: true);
         return;
       }
+      reply.error = null;
+      reply.failure = null;
       final alreadyShown =
           (previewed || reused) && _isSealedOrStreamed(reply, text);
       if (text.isNotEmpty && !alreadyShown) reply.content = text;
