@@ -376,11 +376,6 @@ ReplyLoss? replyLossOf(Object? error) => switch (error) {
   _ => null,
 };
 
-/// Settles [reply] because the server no longer has its turn or could not say
-/// how it ended ([loss]). The text it had stays. Calls still running are
-/// settled by that, as not finished: this is the only thing known of them, and
-/// not a failure of theirs. Nothing is announced as an error text: the note
-/// says what happened.
 /// Stamps the moment a reply settled, the first time it settles. The action
 /// row shows that time, so a live reply keeps the time it ended at after it is
 /// read from history (which shows the stored row's time).
@@ -388,6 +383,11 @@ void _finish(ChatMessage reply) {
   reply.finishedAt ??= DateTime.now();
 }
 
+/// Settles [reply] because the server no longer has its turn or could not say
+/// how it ended ([loss]). The text it had stays. Calls still running are
+/// settled by that, as not finished: this is the only thing known of them, and
+/// not a failure of theirs. Nothing is announced as an error text: the note
+/// says what happened.
 void settleLost(ChatMessage reply, ReplyLoss loss) {
   reply.pendingError = null;
   reply.errorEventSeen = false;
