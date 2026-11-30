@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../theme/hermes_theme.dart';
 import '../../widgets/hermes_code_block.dart';
+import 'renderer_theme.dart';
 
 /// The direction a parsed Mermaid flowchart runs in.
 enum MermaidDirection { topDown, leftRight }
@@ -519,33 +520,53 @@ class ChatMermaid extends StatelessWidget {
       textStyle: textStyle,
       textScaler: MediaQuery.textScalerOf(context),
     );
-    return Semantics(
-      label: l10n.chatRenderersMermaidSemantics(
+    final nodeLabels = diagram.nodes
+        .map((node) => node.label.trim())
+        .where((label) => label.isNotEmpty)
+        .join(', ');
+    final edgeLabels = {
+      for (final edge in diagram.edges)
+        if (edge.label.trim().isNotEmpty) edge.label.trim(),
+    }.join(', ');
+    final summary = [
+      l10n.chatRenderersMermaidSemantics(
         diagram.nodes.length,
         diagram.edges.length,
       ),
+      if (nodeLabels.isNotEmpty) l10n.chatRenderersMermaidNodes(nodeLabels),
+      if (edgeLabels.isNotEmpty) l10n.chatRenderersMermaidEdges(edgeLabels),
+    ].join(' ');
+    return Semantics(
+      label: summary,
       image: true,
       container: true,
       excludeSemantics: true,
       child: _MermaidPanel(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: SizedBox(
-              width: layout.size.width,
-              height: layout.size.height,
-              child: CustomPaint(
-                painter: _MermaidPainter(
-                  layout: layout,
-                  edges: diagram.edges,
-                  nodeStyle: textStyle,
-                  edgeLabelStyle: labelStyle,
-                  scaler: MediaQuery.textScalerOf(context),
-                  nodeFill: scheme.surfaceContainerHighest,
-                  nodeBorder: scheme.outline,
-                  edgeColor: scheme.onSurfaceVariant,
-                  labelBackground: scheme.surfaceContainerHighest,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 480),
+          child: SingleChildScrollView(
+            primary: false,
+            child: SingleChildScrollView(
+              primary: false,
+              scrollDirection: Axis.horizontal,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: SizedBox(
+                  width: layout.size.width,
+                  height: layout.size.height,
+                  child: CustomPaint(
+                    painter: _MermaidPainter(
+                      layout: layout,
+                      edges: diagram.edges,
+                      nodeStyle: textStyle,
+                      edgeLabelStyle: labelStyle,
+                      scaler: MediaQuery.textScalerOf(context),
+                      nodeFill: scheme.surfaceContainerHighest,
+                      nodeBorder: rendererHairline(scheme),
+                      edgeColor: scheme.onSurfaceVariant,
+                      labelBackground: scheme.surfaceContainerHighest,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -600,7 +621,7 @@ class _MermaidPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(kHermesRadius),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: rendererHairline(scheme)),
       ),
       child: Padding(padding: const EdgeInsets.all(12), child: child),
     );

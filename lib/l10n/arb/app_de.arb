@@ -410,6 +410,7 @@
   "@@x-area-chat/renderers": "",
   "chatRenderersChartNoData": "Keine Diagrammdaten",
   "chatRenderersChartSemantics": "{names}: {points, plural, =1{1 Datenpunkt} other{{points} Datenpunkte}}. Werte von {min} bis {max}.",
+  "chatRenderersChartSemanticsUnit": "{names}: {points, plural, =1{1 Datenpunkt} other{{points} Datenpunkte}}. Werte von {min} bis {max} {unit}.",
   "chatRenderersChartSeriesName": "Datenreihe {index}",
   "chatRenderersFilesAdded": "{count} hinzugefügt",
   "chatRenderersFilesEmpty": "Keine geänderten Dateien",
@@ -418,8 +419,10 @@
   "chatRenderersFilesSummary": "{files, plural, =0{Keine Dateien geändert} =1{1 Datei geändert} other{{files} Dateien geändert}}, +{added} −{removed}.",
   "chatRenderersFilesUnnamed": "Unbenannter Pfad",
   "chatRenderersFilesUntrusted": "{count, plural, =1{1 unsicherer Pfad} other{{count} unsichere Pfade}}",
+  "chatRenderersMermaidEdges": "Kanten: {names}",
   "chatRenderersMermaidEmpty": "Dieses Diagramm ist leer",
   "chatRenderersMermaidFallback": "Dieses Diagramm konnte nicht gezeichnet werden. Der Mermaid-Quelltext wird angezeigt.",
+  "chatRenderersMermaidNodes": "Knoten: {names}",
   "chatRenderersMermaidSemantics": "Flussdiagramm: {nodes, plural, =1{1 Knoten} other{{nodes} Knoten}}, {edges, plural, =1{1 Kante} other{{edges} Kanten}}.",
 
   "@@x-area-chat/session_usage": "",

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../theme/hermes_theme.dart';
+import 'renderer_theme.dart';
 
 /// How a [ChatChart] draws its series.
 enum ChatChartKind { bar, line, area }
@@ -27,6 +28,9 @@ class ChatChartSeries {
 /// disagree.
 @immutable
 class ChatChartBounds {
+  /// The most points one series contributes; later values are ignored.
+  static const int maxPoints = 200;
+
   const ChatChartBounds._({
     required this.hasData,
     required this.min,
@@ -40,7 +44,7 @@ class ChatChartBounds {
     var min = double.infinity;
     var max = double.negativeInfinity;
     for (final one in series) {
-      for (final value in one.values) {
+      for (final value in one.values.take(maxPoints)) {
         if (!value.isFinite) continue;
         hasData = true;
         min = math.min(min, value);
@@ -141,8 +145,13 @@ class ChatChart extends StatelessWidget {
     ];
     final pointCount = series.fold<int>(
       0,
-      (most, one) =>
-          math.max(most, one.values.where((value) => value.isFinite).length),
+      (most, one) => math.max(
+        most,
+        one.values
+            .take(ChatChartBounds.maxPoints)
+            .where((value) => value.isFinite)
+            .length,
+      ),
     );
     final labelStyle = (theme.textTheme.labelSmall ?? const TextStyle())
         .copyWith(color: colors.subtleText);
@@ -169,13 +178,23 @@ class ChatChart extends StatelessWidget {
       colors.warning,
       colors.success,
     ];
+    final unit = valueAxisLabel?.trim() ?? '';
+    final summary = unit.isEmpty
+        ? l10n.chatRenderersChartSemantics(
+            names.join(', '),
+            pointCount,
+            _formatNumber(bounds.min),
+            _formatNumber(bounds.max),
+          )
+        : l10n.chatRenderersChartSemanticsUnit(
+            names.join(', '),
+            pointCount,
+            _formatNumber(bounds.min),
+            _formatNumber(bounds.max),
+            unit,
+          );
     return Semantics(
-      label: l10n.chatRenderersChartSemantics(
-        names.join(', '),
-        pointCount,
-        _formatNumber(bounds.min),
-        _formatNumber(bounds.max),
-      ),
+      label: summary,
       image: true,
       container: true,
       excludeSemantics: true,
@@ -198,18 +217,32 @@ class ChatChart extends StatelessWidget {
               textDirection: TextDirection.ltr,
               child: SizedBox(
                 height: height ?? 160,
-                child: CustomPaint(
-                  painter: _ChatChartPainter(
-                    kind: kind,
-                    series: series,
-                    palette: palette,
-                    bounds: bounds,
-                    xLabels: xLabels ?? const [],
-                    labelStyle: labelStyle,
-                    scaler: MediaQuery.textScalerOf(context),
-                    gridColor: scheme.outlineVariant,
-                    baselineColor: scheme.outline,
-                  ),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    if (box.maxWidth < 120) {
+                      return Center(
+                        child: Text(
+                          l10n.chatRenderersChartNoData,
+                          style: labelStyle,
+                          textAlign: TextAlign.center,
+                        ),
+                      );
+                    }
+                    return CustomPaint(
+                      painter: _ChatChartPainter(
+                        kind: kind,
+                        series: series,
+                        palette: palette,
+                        bounds: bounds,
+                        xLabels: xLabels ?? const [],
+                        labelStyle: labelStyle,
+                        scaler: MediaQuery.textScalerOf(context),
+                        gridColor: rendererHairline(scheme)
+                            .withValues(alpha: 0.55),
+                        baselineColor: rendererHairline(scheme),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -264,11 +297,39 @@ class _ChartPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(kHermesRadius),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: rendererHairline(scheme)),
       ),
       child: Padding(padding: const EdgeInsets.all(12), child: child),
     );
   }
+}
+
+/// A compact value for an axis tick, so a huge number cannot eat the plot.
+@visibleForTesting
+String chatChartTickLabel(double value) {
+  if (!value.isFinite) return '—';
+  final magnitude = value.abs();
+  if (magnitude >= 1e6 || (magnitude > 0 && magnitude < 0.001)) {
+    final text = value.toStringAsExponential(1);
+    return text.replaceFirst('e+', 'e').replaceFirst('.0e', 'e');
+  }
+  return _formatNumber(value);
+}
+
+/// The x-label indices a chart draws when [room] labels fit. Labels past the
+/// point count are dropped instead of being clamped over the last point.
+@visibleForTesting
+List<int> chatChartXLabelIndices({
+  required int pointCount,
+  required int labelCount,
+  required int room,
+}) {
+  final limit = math.min(pointCount, labelCount);
+  if (limit <= 0 || room <= 0) return const [];
+  if (limit <= room) return [for (var i = 0; i < limit; i++) i];
+  if (room == 1) return const [0];
+  final step = (limit - 1) / (room - 1);
+  return [for (var i = 0; i < room; i++) (i * step).round()];
 }
 
 String _formatNumber(double value) {
@@ -301,6 +362,31 @@ TextPainter _measure(
   return painter;
 }
 
+/// The value-axis tick labels and the gutter they need, bounded so a huge
+/// number cannot take the whole plot.
+@visibleForTesting
+({double leftGutter, List<TextPainter> labels}) chatChartTickLayout({
+  required double width,
+  required List<double> ticks,
+  required TextStyle style,
+  required TextScaler scaler,
+}) {
+  final tickWidth = math.min(120.0, math.max(48.0, width * 0.28));
+  final labels = [
+    for (final value in ticks)
+      _measure(
+        chatChartTickLabel(value),
+        style,
+        scaler,
+        maxWidth: tickWidth,
+        maxLines: 1,
+      ),
+  ];
+  final leftGutter =
+      labels.fold<double>(0, (most, next) => math.max(most, next.width)) + 8;
+  return (leftGutter: leftGutter, labels: labels);
+}
+
 class _ChatChartPainter extends CustomPainter {
   _ChatChartPainter({
     required this.kind,
@@ -331,16 +417,14 @@ class _ChatChartPainter extends CustomPainter {
       (bounds.axisMin + bounds.axisMax) / 2,
       bounds.axisMin,
     ];
-    final tickPainters = [
-      for (final value in ticks)
-        _measure(_formatNumber(value), labelStyle, scaler),
-    ];
-    final leftGutter =
-        tickPainters.fold<double>(
-          0,
-          (most, next) => math.max(most, next.width),
-        ) +
-        8;
+    final tickLayout = chatChartTickLayout(
+      width: size.width,
+      ticks: ticks,
+      style: labelStyle,
+      scaler: scaler,
+    );
+    final tickPainters = tickLayout.labels;
+    final leftGutter = tickLayout.leftGutter;
     final tickHeight = tickPainters.fold<double>(
       0,
       (most, next) => math.max(most, next.height),
@@ -348,7 +432,10 @@ class _ChatChartPainter extends CustomPainter {
     final topGutter = math.max(4.0, tickHeight / 2 + 2);
     final count = series.fold<int>(
       0,
-      (most, one) => math.max(most, one.values.length),
+      (most, one) => math.max(
+        most,
+        math.min(one.values.length, ChatChartBounds.maxPoints),
+      ),
     );
     final samples = _sampleLabels(count);
     final samplePainters = [
@@ -395,7 +482,7 @@ class _ChatChartPainter extends CustomPainter {
 
     if (count == 0) return;
     final slot = plot.width / count;
-    _paintXLabels(canvas, plot, slot, samplePainters);
+    _paintXLabels(canvas, plot, slot, count, samplePainters);
 
     if (kind == ChatChartKind.bar) {
       _paintBars(canvas, plot, slot, count, zeroY);
@@ -429,6 +516,7 @@ class _ChatChartPainter extends CustomPainter {
     Canvas canvas,
     Rect plot,
     double slot,
+    int pointCount,
     List<TextPainter> samples,
   ) {
     if (samples.isEmpty) return;
@@ -437,19 +525,11 @@ class _ChatChartPainter extends CustomPainter {
       (most, next) => math.max(most, next.width),
     );
     final room = math.max(1, (plot.width / (widest + 16)).floor());
-    final indices = <int>{};
-    if (xLabels.length <= room) {
-      for (var i = 0; i < xLabels.length; i++) {
-        indices.add(i);
-      }
-    } else if (room == 1) {
-      indices.add(0);
-    } else {
-      final step = (xLabels.length - 1) / (room - 1);
-      for (var i = 0; i < room; i++) {
-        indices.add((i * step).round());
-      }
-    }
+    final indices = chatChartXLabelIndices(
+      pointCount: pointCount,
+      labelCount: xLabels.length,
+      room: room,
+    );
     for (final index in indices) {
       final text = xLabels[index].trim();
       if (text.isEmpty) continue;
@@ -473,7 +553,8 @@ class _ChatChartPainter extends CustomPainter {
     for (var s = 0; s < series.length; s++) {
       final values = series[s].values;
       final paint = Paint()..color = palette[s % palette.length];
-      for (var i = 0; i < values.length; i++) {
+      final limit = math.min(values.length, ChatChartBounds.maxPoints);
+      for (var i = 0; i < limit; i++) {
         final value = values[i];
         if (!value.isFinite) continue;
         final x = plot.left + i * slot + (slot - groupWidth) / 2 + s * barWidth;
@@ -496,7 +577,8 @@ class _ChatChartPainter extends CustomPainter {
       final values = series[s].values;
       final color = palette[s % palette.length];
       final points = <Offset>[];
-      for (var i = 0; i < values.length; i++) {
+      final limit = math.min(values.length, ChatChartBounds.maxPoints);
+      for (var i = 0; i < limit; i++) {
         final value = values[i];
         if (!value.isFinite) continue;
         points.add(

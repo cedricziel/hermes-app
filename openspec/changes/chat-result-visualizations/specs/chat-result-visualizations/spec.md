@@ -55,9 +55,9 @@ platform's reduced-motion setting allows it.
 
 ### Requirement: Chart accessible summary
 
-A chart SHALL expose one accessible image label naming its series and the real minimum and
-maximum of its data. It SHALL not state totals, averages, trends or any value not present in the
-input.
+A chart SHALL expose one accessible image label naming its series, the real minimum and maximum of
+its data and the value-axis unit when one is set. It SHALL not state totals, averages, trends or
+any value not present in the input.
 
 #### Scenario: A two-series summary
 
@@ -69,7 +69,8 @@ input.
 A file tree SHALL be built from a flat list of paths with an added and a removed count. It SHALL
 group shared parent folders, aggregate a folder's counts from its files, merge duplicate paths,
 and show a summary of files changed and total additions and removals. It SHALL show at most 300
-path rows and 12 path levels, and state how many paths it left out.
+changed paths and 12 path levels (folder rows are additional), and state how many paths it left
+out.
 
 #### Scenario: Folders are shared
 
@@ -78,7 +79,7 @@ path rows and 12 path levels, and state how many paths it left out.
 
 #### Scenario: The caps
 
-- **WHEN** the input holds 320 paths or a path deeper than 12 levels
+- **WHEN** the input holds 320 changed paths or a path deeper than 12 levels
 - **THEN** the extra paths are counted in a "not shown" line and the tree stays bounded
 
 #### Scenario: The same path twice

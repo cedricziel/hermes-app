@@ -157,6 +157,26 @@ void main() {
       expect(find.textContaining('20 paths not shown'), findsOneWidget);
     });
 
+    testWidgets('keeps a 12-level path with churn inside 320 pt at 3x text', (
+      tester,
+    ) async {
+      final deep = [for (var i = 0; i < 11; i++) 'd$i'].join('/');
+      await tester.pumpWidget(
+        rendererHost(
+          ChatFileTree(
+            changes: [
+              _change('$deep/file.dart', added: 123456, removed: 98765),
+            ],
+          ),
+          width: 320,
+          textScale: 3,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('+123456'), findsWidgets);
+      expect(find.text('−98765'), findsWidgets);
+    });
+
     testWidgets('shows an escaping path as an untrusted row', (tester) async {
       await tester.pumpWidget(
         rendererHost(

@@ -1955,6 +1955,17 @@
       "max": {"type": "String", "example": "90"}
     }
   },
+  "chatRenderersChartSemanticsUnit": "{names}: {points, plural, =1{1 point} other{{points} points}}. Values from {min} to {max} {unit}.",
+  "@chatRenderersChartSemanticsUnit": {
+    "description": "Accessible summary of a chart with a value-axis unit, such as USD. It names every series, the real smallest and largest value and the unit; it never adds an average or a trend.",
+    "placeholders": {
+      "names": {"type": "String", "example": "Revenue, Costs"},
+      "points": {"type": "int", "example": "12"},
+      "min": {"type": "String", "example": "10"},
+      "max": {"type": "String", "example": "90"},
+      "unit": {"type": "String", "example": "USD"}
+    }
+  },
   "chatRenderersChartSeriesName": "Series {index}",
   "@chatRenderersChartSeriesName": {
     "description": "Fallback name of a chart series that arrived without a label. The index starts at 1.",
@@ -1975,7 +1986,7 @@
   },
   "chatRenderersFilesOmitted": "{count, plural, =1{1 path not shown} other{{count} paths not shown}} (over the list limit).",
   "@chatRenderersFilesOmitted": {
-    "description": "Line under a file tree saying how many paths were left out because the result holds more than 300 rows or a path deeper than 12 levels.",
+    "description": "Line under a file tree saying how many paths were left out because the result holds more than 300 changed paths or a path deeper than 12 levels.",
     "placeholders": {
       "count": {"type": "int", "example": "20"}
     }
@@ -2007,6 +2018,13 @@
       "count": {"type": "int", "example": "1"}
     }
   },
+  "chatRenderersMermaidEdges": "Edges: {names}",
+  "@chatRenderersMermaidEdges": {
+    "description": "Accessible label of the non-empty edge labels of a drawn Mermaid flowchart, appended to its summary. {names} is a comma-separated list of the labels the diagram shows.",
+    "placeholders": {
+      "names": {"type": "String", "example": "yes, no"}
+    }
+  },
   "chatRenderersMermaidEmpty": "This diagram is empty",
   "@chatRenderersMermaidEmpty": {
     "description": "Empty state of a Mermaid flowchart whose header is valid but that declares no nodes."
@@ -2014,6 +2032,13 @@
   "chatRenderersMermaidFallback": "This diagram couldn't be drawn. Showing the Mermaid source.",
   "@chatRenderersMermaidFallback": {
     "description": "Line above the original Mermaid source when the diagram uses syntax the app does not draw."
+  },
+  "chatRenderersMermaidNodes": "Nodes: {names}",
+  "@chatRenderersMermaidNodes": {
+    "description": "Accessible label of the node labels of a drawn Mermaid flowchart, appended to its summary. {names} is a comma-separated list of the labels the diagram shows.",
+    "placeholders": {
+      "names": {"type": "String", "example": "Start, Ready?, Ship it"}
+    }
   },
   "chatRenderersMermaidSemantics": "Flowchart: {nodes, plural, =1{1 node} other{{nodes} nodes}}, {edges, plural, =1{1 edge} other{{edges} edges}}.",
   "@chatRenderersMermaidSemantics": {

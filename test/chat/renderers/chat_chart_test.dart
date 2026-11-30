@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/renderers/chat_chart.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'renderer_host.dart';
 
@@ -50,6 +51,16 @@ void main() {
       expect(bounds.yFor(0, 0, 100), lessThan(bounds.yFor(-9, 0, 100)));
     });
 
+    test('caps a series at 200 points', () {
+      final values = [for (var i = 0; i < 201; i++) i.toDouble()];
+      final bounds = ChatChartBounds.fromSeries([
+        ChatChartSeries(label: 'many', values: values),
+      ]);
+      expect(ChatChartBounds.maxPoints, 200);
+      expect(bounds.min, 0);
+      expect(bounds.max, 199);
+    });
+
     test('handles 200 points', () {
       final bounds = ChatChartBounds.fromSeries([
         ChatChartSeries(
@@ -60,6 +71,42 @@ void main() {
       expect(bounds.hasData, isTrue);
       expect(bounds.min, -100);
       expect(bounds.max, 397.5);
+    });
+  });
+
+  group('chart labels', () {
+    test('keeps an axis tick short for a huge value', () {
+      expect(chatChartTickLabel(1234567890123456789.0).length, lessThan(10));
+      expect(chatChartTickLabel(1234567890123456789.0), contains('e'));
+      expect(chatChartTickLabel(0.00000012), contains('e'));
+      expect(chatChartTickLabel(42), '42');
+    });
+
+    test('keeps a plot beside huge tick labels', () {
+      final layout = chatChartTickLayout(
+        width: 320,
+        ticks: const [0, 1e18, 2e18],
+        style: const TextStyle(fontSize: 12),
+        scaler: TextScaler.linear(3),
+      );
+      expect(320 - layout.leftGutter, greaterThan(8));
+      expect(layout.labels, hasLength(3));
+    });
+
+    test('never samples x labels past the point count', () {
+      expect(chatChartXLabelIndices(pointCount: 4, labelCount: 7, room: 10), [
+        0,
+        1,
+        2,
+        3,
+      ]);
+      final sampled = chatChartXLabelIndices(
+        pointCount: 4,
+        labelCount: 7,
+        room: 2,
+      );
+      expect(sampled, [0, 3]);
+      expect(sampled.every((index) => index < 4), isTrue);
     });
   });
 
@@ -140,6 +187,7 @@ void main() {
               ChatChartSeries(label: 'Revenue', values: [10, 90]),
               ChatChartSeries(label: 'Costs', values: [20, 40]),
             ],
+            valueAxisLabel: 'USD',
           ),
         ),
       );
@@ -147,7 +195,68 @@ void main() {
         final label = tester.getSemantics(find.byType(ChatChart)).label;
         expect(label, contains('Revenue, Costs'));
         expect(label, contains('2 points'));
-        expect(label, contains('Values from 10 to 90'));
+        expect(label, contains('Values from 10 to 90 USD'));
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('keeps a plot with huge tick labels at 320 pt and 3x text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        rendererHost(
+          ChatChart(
+            kind: ChatChartKind.line,
+            series: [
+              ChatChartSeries(label: 'Huge', values: const [1e18, 2e18]),
+            ],
+          ),
+          width: 320,
+          textScale: 3,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('No chart data'), findsNothing);
+    });
+
+    testWidgets('shows the empty state when the plot would be too narrow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        rendererHost(
+          const ChatChart(
+            kind: ChatChartKind.bar,
+            series: [
+              ChatChartSeries(label: 'Revenue', values: [10, 20]),
+            ],
+          ),
+          width: 100,
+          textScale: 2,
+        ),
+      );
+      expect(find.text('No chart data'), findsOneWidget);
+    });
+
+    testWidgets('the summary counts at most 200 points', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        rendererHost(
+          ChatChart(
+            kind: ChatChartKind.line,
+            series: [
+              ChatChartSeries(
+                label: 'Many',
+                values: [for (var i = 0; i < 201; i++) i.toDouble()],
+              ),
+            ],
+          ),
+        ),
+      );
+      try {
+        final label = tester.getSemantics(find.byType(ChatChart)).label;
+        expect(label, contains('200 points'));
+        expect(label, isNot(contains('201 points')));
       } finally {
         semantics.dispose();
       }

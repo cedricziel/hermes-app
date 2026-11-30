@@ -294,6 +294,24 @@ WidgetbookNode chatRendererNode() => WidgetbookFolder(
           ),
         ),
         WidgetbookUseCase(
+          name: 'Depth cap and churn',
+          builder: (_) => _scaled(
+            3,
+            frame(
+              const ChatFileTree(
+                changes: [
+                  ChatFileChange(
+                    path: 'd0/d1/d2/d3/d4/d5/d6/d7/d8/d9/d10/file.dart',
+                    added: 123456,
+                    removed: 98765,
+                  ),
+                ],
+              ),
+              maxWidth: 320,
+            ),
+          ),
+        ),
+        WidgetbookUseCase(
           name: 'Unsafe paths',
           builder: (_) =>
               frame(const ChatFileTree(changes: _unsafeChanges), maxWidth: 480),

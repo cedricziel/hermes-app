@@ -35,10 +35,10 @@ fits, never drawn on top of each other.
 
 **File paths are never trusted.** `ChatFileTreeModel.fromChanges` normalises separators, rejects a
 path that is absolute, `~`-led, drive-lettered or has a `..` segment, and keeps those as
-`untrusted` rows outside the tree. The tree is built from at most 300 changes (in input order)
-and at most 12 segments; deeper and later entries are counted, not drawn. Names are rendered
-through `MiddleEllipsisText`, so the end that tells files apart stays. The widget reads no path
-from disk and makes no request.
+`untrusted` rows outside the tree. The tree is built from at most 300 changed paths (in input
+order) and at most 12 segments; deeper and later entries are counted, not drawn, and folder rows
+are additional. Names are rendered through `MiddleEllipsisText`, so the end that tells files
+apart stays. The widget reads no path from disk and makes no request.
 
 **Mermaid is a parser, not a runtime.** `parseMermaid` accepts the documented subset line by line
 and returns `null` on anything else; `ChatMermaid` then shows the original source in
@@ -58,7 +58,8 @@ log event or breadcrumb would only carry content that must not be recorded. The 
 add a breadcrumb when a reader opens a renderer, and owns that decision.
 
 **Invariants.** Privacy: input text, paths, node labels and numbers are never logged, stored or
-put in a preference; the chart summary contains only the series names and the data's real range.
+put in a preference; the chart summary contains only the series names, the data's real range and
+the value-axis unit, and the flowchart summary only its counts, node labels and edge labels.
 Platforms: all five and watchOS; no native entitlement, manifest or Xcode change. API layering
 untouched (no call). Dependency rule: no new package. Catalog rule: use cases before any wiring.
 

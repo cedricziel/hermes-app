@@ -6,6 +6,7 @@ import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/hermes_theme.dart';
 import '../../widgets/middle_ellipsis.dart';
+import 'renderer_theme.dart';
 
 /// One changed path and its churn, as a tool result reports it.
 @immutable
@@ -62,7 +63,8 @@ class ChatFileTreeEntry {
 ///
 /// Paths are text only: nothing here reads a file or asks a server. A path
 /// that could escape a root stays out of the tree and is kept for an untrusted
-/// row, and the first 300 rows within 12 levels are shown; the rest is counted.
+/// row, and the first 300 changed paths within 12 levels are shown; folders are
+/// added on top of that, and the rest is counted.
 @immutable
 class ChatFileTreeModel {
   const ChatFileTreeModel._({
@@ -156,7 +158,8 @@ class ChatFileTreeModel {
     );
   }
 
-  /// The most path rows the widget shows, untrusted rows included.
+  /// The most changed paths the widget shows, untrusted paths included.
+  /// Folder rows are additional.
   static const int maxPaths = 300;
 
   /// The deepest path the tree keeps; deeper paths are counted as omitted.
@@ -365,38 +368,84 @@ class _TreeRow extends StatelessWidget {
           fontWeight: entry.isFolder ? FontWeight.w600 : FontWeight.w400,
           color: untrusted ? colors.warning : scheme.onSurface,
         );
+    final indent = math.min(depth * 16.0, 96.0);
+    final hasChurn = entry.added > 0 || entry.removed > 0;
+    final churn = _Churn(
+      added: entry.added,
+      removed: entry.removed,
+      addedLabel: l10n.chatRenderersFilesAdded,
+      removedLabel: l10n.chatRenderersFilesRemoved,
+    );
+    final glyph = Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: AppIcon(
+        untrusted
+            ? AppIcons.warning
+            : entry.isFolder
+            ? AppIcons.folder
+            : AppIcons.file,
+        size: 15,
+        color: untrusted ? colors.warning : colors.subtleText,
+      ),
+    );
     return Padding(
-      padding: EdgeInsets.only(left: depth * 16.0, bottom: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: AppIcon(
-              untrusted
-                  ? AppIcons.warning
-                  : entry.isFolder
-                  ? AppIcons.folder
-                  : AppIcons.file,
-              size: 15,
-              color: untrusted ? colors.warning : colors.subtleText,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: MiddleEllipsisText(rawName, maxLines: 1, style: nameStyle),
-          ),
-          if (entry.added > 0 || entry.removed > 0)
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: _Churn(
-                added: entry.added,
-                removed: entry.removed,
-                addedLabel: l10n.chatRenderersFilesAdded,
-                removedLabel: l10n.chatRenderersFilesRemoved,
+      padding: EdgeInsets.only(left: indent, bottom: 2),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final name = MiddleEllipsisText(
+            rawName,
+            maxLines: 1,
+            style: nameStyle,
+          );
+          if (!hasChurn) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                glyph,
+                const SizedBox(width: 6),
+                Expanded(child: name),
+              ],
+            );
+          }
+          // A deep row at a large text size has no room for the name and the
+          // churn side by side; the churn moves under the name instead of
+          // pushing the row past its width.
+          if (box.maxWidth < 240) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    glyph,
+                    const SizedBox(width: 6),
+                    Expanded(child: name),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 20, top: 2),
+                  child: churn,
+                ),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              glyph,
+              const SizedBox(width: 6),
+              Expanded(child: name),
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.5),
+                  child: churn,
+                ),
               ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -423,12 +472,13 @@ class _Churn extends StatelessWidget {
         .copyWith(color: colors.success);
     final removedStyle = (theme.textTheme.labelSmall ?? const TextStyle())
         .copyWith(color: theme.colorScheme.error);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      spacing: 6,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (added > 0)
           Text('+$added', style: addedStyle, semanticsLabel: addedLabel(added)),
-        if (added > 0 && removed > 0) const SizedBox(width: 6),
         if (removed > 0)
           Text(
             '−$removed',
@@ -452,7 +502,7 @@ class _FilesPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(kHermesRadius),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: rendererHairline(scheme)),
       ),
       child: Padding(padding: const EdgeInsets.all(12), child: child),
     );

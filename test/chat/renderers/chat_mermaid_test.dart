@@ -184,6 +184,9 @@ void main() {
         expect(label, contains('Flowchart:'));
         expect(label, contains('3 nodes'));
         expect(label, contains('2 edges'));
+        expect(label, contains('Start'));
+        expect(label, contains('Done?'));
+        expect(label, contains('ok'));
       } finally {
         semantics.dispose();
       }
@@ -225,13 +228,44 @@ void main() {
         rendererHost(ChatMermaid(source: source), width: 320, textScale: 2),
       );
       expect(tester.takeException(), isNull);
-      final scroll = tester.widget<SingleChildScrollView>(
-        find.descendant(
-          of: find.byType(ChatMermaid),
-          matching: find.byType(SingleChildScrollView),
-        ),
+      final scrolls = tester
+          .widgetList<SingleChildScrollView>(
+            find.descendant(
+              of: find.byType(ChatMermaid),
+              matching: find.byType(SingleChildScrollView),
+            ),
+          )
+          .toList();
+      expect(
+        scrolls.any((scroll) => scroll.scrollDirection == Axis.horizontal),
+        isTrue,
       );
-      expect(scroll.scrollDirection, Axis.horizontal);
+    });
+
+    testWidgets('bounds a tall diagram and scrolls it vertically', (
+      tester,
+    ) async {
+      final source = [
+        'flowchart TD',
+        for (var i = 0; i < 40; i++) 'N$i --> N${i + 1}',
+      ].join('\n');
+      await tester.pumpWidget(
+        rendererHost(ChatMermaid(source: source), width: 320, textScale: 3),
+      );
+      expect(tester.takeException(), isNull);
+      final scrolls = tester
+          .widgetList<SingleChildScrollView>(
+            find.descendant(
+              of: find.byType(ChatMermaid),
+              matching: find.byType(SingleChildScrollView),
+            ),
+          )
+          .toList();
+      expect(
+        scrolls.any((scroll) => scroll.scrollDirection == Axis.vertical),
+        isTrue,
+      );
+      expect(tester.getSize(find.byType(ChatMermaid)).height, lessThan(600));
     });
 
     testWidgets('draws a cycle without failing', (tester) async {

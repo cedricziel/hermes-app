@@ -6,21 +6,22 @@
   decisions below are the record; a later pass may add a canvas for the wiring screen.
 - Artboards: none. The catalog use cases are the visual record: chart (bar/line/area, one/two
   series, empty, one point, 200 points, negative, equal, large text), file tree (folders, churn,
-  untrusted, depth cap, empty, large text), Mermaid (TD, LR, shapes, labels, cycle, source
+  untrusted, depth cap with churn, empty, large text), Mermaid (TD, LR, shapes, labels, cycle, source
   fallback, wide at 320 pt).
 - Decisions:
   - The chart is static. Nothing to animate, nothing that can ignore reduced motion.
   - Two series use `ColorScheme.primary` and `HermesChatColors.link`; the legend names both, so
     colour is never the only difference. Churn uses `+`/`-` before its colour.
-  - The chart's accessible label is one sentence: series names, point count and the real minimum
-    and maximum. No averages or trends.
+  - The chart's accessible label is one sentence: series names, point count, the real minimum
+    and maximum and the value-axis unit when one is set. No averages or trends.
   - Axis labels are text drawn by the painter at the app text scale; x labels are sampled and
     dropped when they would collide.
   - A file tree groups only paths that pass the trust check; anything absolute, `~`-led,
     drive-lettered or containing `..` becomes a separate untrusted row with its original text.
   - The Mermaid subset is small on purpose; everything else is source in a code block with a
     one-line note. There is no WebView, no JavaScript, no network.
-  - Wide diagrams scroll sideways; no zoom, pan or export.
+  - The Mermaid summary names its node and edge labels. A large diagram scrolls sideways and
+    vertically in a capped panel; no zoom, pan or export.
 - New components: `ChatChart`, `ChatFileTree`, `ChatMermaid` under
   `lib/src/chat/renderers/`. Closest existing pieces: `UsageChart` for painted axes,
   `MiddleEllipsisText` for file names, `HermesCodeBlock` for the Mermaid fallback.
