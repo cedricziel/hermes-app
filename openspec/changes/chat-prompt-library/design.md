@@ -8,16 +8,18 @@ iOS, iPadOS, Android, macOS, Windows and Linux, in the one Flutter UI. No native
 
 `PromptLibraryStore` is a plain `ChangeNotifier` (with `SafeNotifier`, like other preference-backed stores) over `SharedPreferencesAsync`, the app's existing preferences mechanism. No new package and no secure storage: a prompt is user content, not a credential.
 
-- One key, `hermes.prompt_library`, holding a JSON list of objects: `{id, title, body, createdAt, updatedAt}`. Times are ISO-8601 UTC strings.
+- One key per server and account: `hermes.prompt_library.<sha256(serverKey, accountKey)>`, holding a JSON list of objects `{id, title, body, createdAt, updatedAt}` with ISO-8601 times. The server address and the owner key are never written as they are; the name is a digest of both, so it names neither.
+- Scope: `PromptLibraryScope(serverKey: auth.baseUrl, accountKey: windowSessionOwnerKey(auth))`, the same owner key the queued prompts and conversation windows use (server, user, organization and provider, hashed). No store exists until both are known, so nothing is read or written unnamed. Another account on the same server, or the same account on another server, reads a different, empty key: another person signing in on the device never sees the previous person's prompts.
+- Deletion: `ChatScreen` watches the auth owner. An explicit sign-out (`signedOut` without `sessionExpired`) and a change of server or account delete that scope's stored prompts (`PromptLibraryStore.deleteStored`); a session expiry keeps them, since the scope still isolates them and the same person gets them back. The delete is fire-and-forget and its failure reaches the crash reporter; nothing else can be done at sign-out.
 - Reads are lenient: a value that is not a JSON list, a row that is not an object, a row with a missing or blank id, title or body, and a row whose times do not parse are skipped, never thrown. Unreadable preferences go through `reportUnreadablePrefs` with the fixed name "the saved prompt library", and the library reads as empty.
-- Writes are serialized through one future chain, as `ThreadListPreferences` does, so two quick saves cannot interleave. A failed write keeps the in-memory change and reports nothing with content.
-- The store is created by `ChatScreen` for the life of that screen and loads on first use. A conversation window has its own store over the same key; each loads once, so a prompt saved in one window appears in another after it loads again (a known limit, see below).
+- Writes are serialized through one future chain, as `ThreadListPreferences` does, so two quick saves cannot interleave. A failed write (including a failed delete) rolls the in-memory change back and returns `PromptSaveResult.notStored` / false, which the editor words ("Couldn't save this prompt.") with the text kept; the failure also reaches `reportChatBug`. Nothing is reported as saved when it was not stored.
+- The store is created by `ChatScreen` for the life of that screen and loads on first use. Only the main window's composer opens the library; a conversation window and the quick panel have no action and no store.
 
 ## Model and caps
 
 `SavedPrompt` is immutable: `id` (a UUID-free local id: milliseconds plus a counter, or `DateTime.now().microsecondsSinceEpoch` in base 36 plus a random suffix), `title`, `body`, `createdAt`, `updatedAt`.
 
-Caps are constants on the model: `kMaxPrompts = 200`, `kMaxPromptBodyLength = 20000`, `kMaxPromptTitleLength = 120`. A write returns a `PromptSaveResult` enum (`saved`, `full`, `titleTooLong`, `bodyTooLong`, `titleEmpty`, `bodyEmpty`), and the widget turns the kind into a localized sentence. The store never truncates: a refused save changes nothing.
+Caps are constants on the model: `kMaxPrompts = 200`, `kMaxPromptBodyLength = 20000`, `kMaxPromptTitleLength = 120`, and the two lengths count characters, meaning grapheme clusters (`package:characters`), so a flag emoji is one character and an auto title never cuts one in half. A write returns a `PromptSaveResult` enum (`saved`, `full`, `titleTooLong`, `bodyTooLong`, `titleEmpty`, `bodyEmpty`, `missing`, `notStored`), and the widget turns the kind into a localized sentence. The store never truncates: a refused save changes nothing.
 
 ## Insertion
 
@@ -61,8 +63,8 @@ Delete is `showDestructiveConfirm` (Cancel is the default, the destructive label
 
 ## Decisions
 
-- **On-device only.** There is no server route, no profile scope and no new package. Prompts follow the installation, not an account; the store key is device-wide.
+- **On-device only, scoped to the account.** There is no server route, no profile scope and no new package. Prompts follow the server and the signed-in account (not the profile), are unreadable to another account on the device, and are deleted on an explicit sign-out or a server/account change. A prompt deliberately does not outlive either.
 - **Insert appends.** A library tap is an edit to the draft, never a send. This keeps the existing send gate (model readiness, queue, restore holds) meaningful.
 - **Tap inserts, the menu edits.** The primary action is named in the spec, so it gets the row's main tap.
 - **No variables or ordering.** Newest-updated first is enough for the first version; the editor's updated time tells the user when it last changed.
-- **Known limits.** Two screens of the app (the main window and a conversation window) each cache the list after loading; a save in one is seen by the other on its next open, not live. The quick panel has no composer action in this change.
+- **Known limits.** Only the main window offers the library; a conversation window and the quick panel have no composer action in this change. A session expiry keeps the scoped prompts (they stay isolated until the same account signs in again). A sign-out loses the prompts on purpose.

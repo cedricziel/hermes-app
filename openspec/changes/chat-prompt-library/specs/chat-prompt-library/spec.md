@@ -8,7 +8,7 @@ Lets a person keep prompts on their device and put one into the chat composer, w
 
 ### Requirement: Prompt library entry point
 
-The chat composer SHALL offer one action that opens the prompt library: a sheet on phones, a dialog on the Mac and wide windows. Opening it SHALL NOT change, clear or send the composer's draft.
+The main window's chat composer SHALL offer one action that opens the prompt library: a sheet on phones, a dialog on the Mac and wide windows. Opening it SHALL NOT change, clear or send the composer's draft. A conversation window and the quick panel SHALL offer no such action.
 
 #### Scenario: Opened from the composer
 
@@ -22,16 +22,26 @@ The chat composer SHALL offer one action that opens the prompt library: a sheet 
 
 ### Requirement: Saved prompt fields
 
-A saved prompt SHALL have a title, a body, a created time and an updated time. The library SHALL keep prompts on the device only, sort them newest-updated first, and never call a server route for them.
+A saved prompt SHALL have a title, a body, a created time and an updated time. The library SHALL keep prompts on the device only, sort them newest-updated first, and never call a server route for them. The store SHALL be scoped to the signed-in server and account and SHALL delete that scope on sign-out or a server or account change.
 
 #### Scenario: A prompt survives a relaunch
 
-- **WHEN** the user saves a prompt and restarts the app
+- **WHEN** the user saves a prompt and restarts the app signed in to the same server and account
 - **THEN** the prompt is listed with its title, preview and updated time, and no request was made for it
+
+#### Scenario: Another account signs in
+
+- **WHEN** a second account signs in on the same device after the first saved a prompt
+- **THEN** its library is empty, and signing out the second account leaves the first account's prompt deleted rather than readable
+
+#### Scenario: Signed out
+
+- **WHEN** the user signs out explicitly
+- **THEN** the prompts stored for that server and account are deleted from the device
 
 ### Requirement: Prompt limits
 
-The library SHALL hold at most 200 prompts, a body of at most 20,000 characters and a title of at most 120 characters.
+The library SHALL hold at most 200 prompts, a body of at most 20,000 characters and a title of at most 120 characters, where a character means one grapheme cluster (an emoji counts once and is never cut).
 
 #### Scenario: Refused beyond a cap
 
@@ -42,6 +52,11 @@ The library SHALL hold at most 200 prompts, a body of at most 20,000 characters 
 
 - **WHEN** the user saves a prompt with an empty title or an empty body
 - **THEN** nothing is saved and the editor says what is missing
+
+#### Scenario: The device cannot store it
+
+- **WHEN** the save cannot be written to the device
+- **THEN** nothing is kept, the editor keeps the text and says it could not be saved
 
 ### Requirement: Prompt list
 

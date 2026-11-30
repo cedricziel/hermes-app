@@ -83,7 +83,8 @@ prompt", "Delete this prompt?", "“{title}” is removed from this device.", "T
 library is full. Delete a prompt to add another.", "This prompt was deleted.
 Close the editor to see your library.", "Give the prompt a title.", "The prompt
 is empty.", "The title can be at most {limit} characters.", "The prompt can be
-at most {limit} characters.".
+at most {limit} characters.", "Couldn't save this prompt.", "Couldn't delete
+this prompt.".
 
 German lives in `app_de.arb`; the count uses a plural ("1 gespeicherter
 Prompt", "2 gespeicherte Prompts").
@@ -118,6 +119,11 @@ Prompt", "2 gespeicherte Prompts").
 
 ## Known limits
 
-- Two open chat surfaces (the main window and a conversation window) each load
-  the list once; a save in one is seen by the other on its next open.
-- The quick panel has no composer action in this change.
+- Only the main window's composer offers the library; a conversation window
+  and the quick panel have no action in this change.
+- Prompts belong to the server and the signed-in account, not the profile or
+  the installation: an explicit sign-out or a server/account change deletes
+  them, and a session expiry keeps them for the same account.
+- A failed write keeps the editor open with "Couldn't save this prompt." and
+  the text, and nothing is stored; a failed delete shows "Couldn't delete this
+  prompt." and keeps the row.

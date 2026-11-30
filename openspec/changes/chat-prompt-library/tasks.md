@@ -36,3 +36,12 @@
 - [x] 7.1 `dart format --output=none --set-exit-if-changed .`, `flutter analyze`, the touched tests, `flutter test test/l10n`, `flutter test test/architecture`, and every test naming the new symbols, keys and strings.
 - [x] 7.2 Revert-the-fix evidence for two behaviours recorded in the PR body.
 - [x] 7.3 Commit by name, push the branch. No PR, no roadmap edit.
+
+## 8. Review fixes (PR #1460)
+
+- [x] 8.1 Scope the store to the server and account (`PromptLibraryScope`, a digest key), delete the scope on an explicit sign-out and on a server/account change, and prove the cross-account case, the server change, `deleteStored` and the key's contents in tests.
+- [x] 8.2 Correct `docs/architecture/chat.md` and the design: only the main window offers the library; the conversation window and the quick panel offer none.
+- [x] 8.3 Count caps and cut the auto title in grapheme clusters (`package:characters`), with tests at the emoji boundary.
+- [x] 8.4 Drop the unused `PromptLibraryStore.search`, `promptSaveSucceeded` and `SavedPrompt.preview`; the row model owns the preview.
+- [x] 8.5 A failed write rolls the change back and returns `notStored` (delete returns false); the editor says "Couldn't save this prompt." and the sheet says "Couldn't delete this prompt.", with tests.
+- [x] 8.6 Test every editor refusal through the sheet, the breadcrumb payload (counts only) and the serialized write chain under a gated preferences store.
