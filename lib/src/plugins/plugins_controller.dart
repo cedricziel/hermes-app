@@ -52,6 +52,7 @@ class PluginsController extends ChangeNotifier with SafeNotifier {
   PluginAutoUpdateState? _autoUpdate;
   bool _autoUpdateSaving = false;
   bool _autoUpdateLost = false;
+  bool _autoUpdateRefused = false;
   String? _autoUpdateProblem;
 
   PluginsUpdateRunPhase _updateRunPhase = PluginsUpdateRunPhase.idle;
@@ -92,6 +93,9 @@ class PluginsController extends ChangeNotifier with SafeNotifier {
 
   /// The PUT's answer was lost; the switch was confirmed by reading.
   bool get autoUpdateLost => _autoUpdateLost;
+
+  /// The PUT was refused; [autoUpdateProblem] may still be null.
+  bool get autoUpdateRefused => _autoUpdateRefused;
 
   /// Hermes' own reason for a refused switch write, when it gave one.
   String? get autoUpdateProblem => _autoUpdateProblem;
@@ -150,6 +154,7 @@ class PluginsController extends ChangeNotifier with SafeNotifier {
     _autoUpdateLoad = PluginsAutoUpdateLoad.loading;
     _autoUpdateProblem = null;
     _autoUpdateLost = false;
+    _autoUpdateRefused = false;
     notifyListeners();
     try {
       final state = await _repository.loadAutoUpdate();
@@ -176,6 +181,7 @@ class PluginsController extends ChangeNotifier with SafeNotifier {
     _autoUpdate = before.copyWith(enabled: enabled);
     _autoUpdateSaving = true;
     _autoUpdateLost = false;
+    _autoUpdateRefused = false;
     _autoUpdateProblem = null;
     notifyListeners();
     final result = await _repository.setAutoUpdate(enabled);
@@ -186,6 +192,7 @@ class PluginsController extends ChangeNotifier with SafeNotifier {
         _events('plugins.auto_update.${state.enabled ? 'on' : 'off'}');
       case PluginAutoUpdateRefused(:final message):
         _autoUpdate = before;
+        _autoUpdateRefused = true;
         _autoUpdateProblem = message;
         _events('plugins.auto_update.error');
       case PluginAutoUpdateUnconfirmed():

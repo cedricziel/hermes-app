@@ -93,6 +93,24 @@ void main() {
     expect(find.text('Managed by a package manager.'), findsOneWidget);
   });
 
+  testWidgets('a refusal without a reason shows the app\'s line', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const PluginsUpdateSection(
+        pluginCount: 3,
+        updateCount: 0,
+        autoUpdate: PluginsAutoUpdateView(
+          kind: PluginsAutoUpdateViewKind.ready,
+          refused: true,
+        ),
+      ),
+    );
+
+    expect(find.text('Could not change auto-update'), findsOneWidget);
+  });
+
   testWidgets('a lost write says so and shows the read value', (tester) async {
     await pump(
       tester,
@@ -129,6 +147,7 @@ void main() {
     );
 
     expect(find.text("Couldn't read this setting."), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     await tester.tap(find.byKey(const Key('plugins-auto-update-retry')));
     await tester.pump();
 
@@ -213,6 +232,26 @@ void main() {
       find.textContaining('Use the plugin\'s own Update action'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('an answer that names nothing says the run finished', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const PluginsUpdateSection(
+        pluginCount: 3,
+        updateCount: 0,
+        run: PluginsUpdateRunView(
+          kind: PluginsUpdateRunViewKind.done,
+          summary: PluginUpdateAllSummary(),
+        ),
+      ),
+    );
+
+    expect(find.text('Update finished'), findsOneWidget);
+    expect(find.text('No plugins needed an update'), findsNothing);
+    expect(find.text('This run'), findsNothing);
   });
 
   testWidgets('a run with nothing to move says so and names no rows', (

@@ -56,9 +56,9 @@ server (404).
 | ready, off  | "Update plugins automatically", switch off, subtitle "Hermes checks every 24 hours and installs the updates that need no review. Updates that would break your setup are held back. Updated code loads in new sessions." |
 | ready, on   | the same, switch on                                                                                                                                                                                                      |
 | saving      | the switch keeps its new position, dimmed and disabled; subtitle "Saving…"                                                                                                                                               |
-| refused     | switch back to the last shown value; the server's `detail` as the row's error line                                                                                                                                       |
+| refused     | switch back to the last shown value; the server's `detail` as the row's error line, or "Could not change auto-update" when it gave none                                                                                  |
 | lost answer | switch back; error line "Couldn't confirm the setting. Pull to refresh."; one read follows                                                                                                                               |
-| read failed | a `GroupedActionRow` "Auto-update" with "Couldn't read this setting." and a Try again button                                                                                                                             |
+| read failed | a `GroupedActionRow` titled "Try again" with "Couldn't read this setting."                                                                                                                                               |
 | old server  | nothing                                                                                                                                                                                                                  |
 
 `check_hours` is shown only when the server answered it. A whole number reads
@@ -113,7 +113,7 @@ action to review one." Only when at least one needs review.
 - Status is icon plus word, never colour alone (`AppBanner` and the row values).
 - The running row is a live region (`GroupedActionRow` does it); the finished
   banner announces its title politely.
-- The switch, the action row and Try again are each their own control with a
+- The switch, the action row and the "Try again" retry row are each their own control with a
   name; the switch's name includes the title on the row.
 - Targets: 44 pt iOS, 48 dp Material, 28 pt Mac; the action row uses
   `touchTargetButtons` for its status buttons.

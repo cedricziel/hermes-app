@@ -132,6 +132,15 @@ void main() {
       );
     });
 
+    test('a local throw is unconfirmed', () async {
+      server.onRequest('PUT', _autoUpdate, (_) => throw StateError('boom'));
+
+      expect(
+        await repository.setAutoUpdate(true),
+        isA<PluginAutoUpdateUnconfirmed>(),
+      );
+    });
+
     test('an answer without the flag is unconfirmed', () async {
       server.on('PUT', _autoUpdate, {'ok': true});
 

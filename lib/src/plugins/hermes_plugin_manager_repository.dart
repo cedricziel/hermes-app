@@ -270,7 +270,7 @@ class HermesPluginManagerRepository {
       return const PluginAutoUpdateUnconfirmed();
     } on Object catch (e, stack) {
       reportBug(e, stack, 'a plugin action');
-      return const PluginAutoUpdateRefused(null);
+      return const PluginAutoUpdateUnconfirmed();
     }
   }
 

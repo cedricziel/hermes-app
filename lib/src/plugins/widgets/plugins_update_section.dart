@@ -29,6 +29,7 @@ class PluginsAutoUpdateView {
     this.checkHours,
     this.saving = false,
     this.lost = false,
+    this.refused = false,
     this.problem,
   });
 
@@ -42,6 +43,9 @@ class PluginsAutoUpdateView {
 
   /// The PUT's answer was lost and the value was confirmed by reading.
   final bool lost;
+
+  /// The PUT was refused; [problem] may still be null.
+  final bool refused;
 
   /// Hermes' own refusal reason; null with [lost] false means none was given.
   final String? problem;
@@ -170,14 +174,16 @@ class PluginsUpdateSection extends StatelessWidget {
 
   List<Widget> _autoUpdateRows(AppLocalizations l10n) {
     final auto = autoUpdate;
-    final error = auto.lost ? l10n.pluginsAutoUpdateLost : auto.problem;
+    final error = auto.lost
+        ? l10n.pluginsAutoUpdateLost
+        : auto.problem ?? (auto.refused ? l10n.pluginsAutoUpdateRefused : null);
     return switch (auto.kind) {
       PluginsAutoUpdateViewKind.hidden ||
       PluginsAutoUpdateViewKind.loading => const [],
       PluginsAutoUpdateViewKind.failed => [
         GroupedActionRow(
           key: const Key('plugins-auto-update-retry'),
-          title: l10n.pluginsAutoUpdateTitle,
+          title: l10n.pluginsTryAgain,
           icon: AppIcons.refresh,
           subtitle: l10n.pluginsAutoUpdateReadFailed,
           onPressed: onRetryAutoUpdate,
@@ -231,7 +237,10 @@ class PluginsUpdateSection extends StatelessWidget {
           if (summary.failed > 0)
             l10n.pluginsUpdateAllFailedCount(summary.failed),
         ];
-        final title = summary.updated > 0
+        final nothingNamed = !summary.namesAnything;
+        final title = nothingNamed
+            ? l10n.pluginsUpdateAllFinished
+            : summary.updated > 0
             ? l10n.pluginsUpdateAllDone(summary.updated)
             : summary.needsReview > 0 ||
                   summary.skippedCount > 0 ||
@@ -240,7 +249,9 @@ class PluginsUpdateSection extends StatelessWidget {
             : l10n.pluginsUpdateAllNone;
         return AppBanner(
           key: const Key('plugins-update-banner'),
-          tone: summary.failed > 0
+          tone: nothingNamed
+              ? AppBannerTone.neutral
+              : summary.failed > 0
               ? AppBannerTone.error
               : summary.needsReview > 0 || summary.skippedCount > 0
               ? AppBannerTone.warning

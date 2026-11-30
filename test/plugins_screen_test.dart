@@ -199,6 +199,29 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('shows no switch before the auto-update read answers', (
+      tester,
+    ) async {
+      final gate = Completer<FakeResponse>();
+      server.onRequest('GET', _autoUpdate, (_) => gate.future);
+
+      await pump(tester, settle: false);
+      for (var i = 0; i < 20 && _row('netbox').evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+
+      expect(_row('netbox'), findsOneWidget);
+      expect(find.byKey(const Key('plugins-auto-update')), findsNothing);
+
+      gate.complete((
+        status: 200,
+        body: {'auto_apply': false, 'check_hours': 24},
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('plugins-auto-update')), findsOneWidget);
+    });
+
     testWidgets('shows the auto-update switch only after its read', (
       tester,
     ) async {
@@ -235,6 +258,7 @@ void main() {
       server.on('GET', _autoUpdate, {'detail': 'boom'}, status: 500);
       await pump(tester);
 
+      expect(find.text('Try again'), findsOneWidget);
       server.on('GET', _autoUpdate, {'auto_apply': true, 'check_hours': 6});
       await tester.tap(find.byKey(const Key('plugins-auto-update-retry')));
       await tester.pumpAndSettle();
@@ -268,7 +292,15 @@ void main() {
     testWidgets('names the count and sends nothing when cancelled', (
       tester,
     ) async {
-      server.on('GET', _hub, hubBody([hubRow('netbox', canUpdate: true)]));
+      server.on(
+        'GET',
+        _hub,
+        hubBody([
+          hubRow('netbox', canUpdate: true),
+          hubRow('removable-only', canRemove: true, canUpdate: false),
+          hubRow('bundled', source: 'bundled', canRemove: false),
+        ]),
+      );
       await pump(tester);
 
       await tester.tap(updateAllRow());
@@ -276,7 +308,7 @@ void main() {
 
       expect(find.text('Update all plugins?'), findsOneWidget);
       expect(
-        find.textContaining('Hermes also checks the rest'),
+        find.textContaining('1 plugin can update. Hermes also checks the rest'),
         findsOneWidget,
       );
       await tester.tap(find.text('Cancel'));
@@ -443,6 +475,22 @@ void main() {
         isFalse,
       );
       expect(find.text('Managed by a package manager.'), findsOneWidget);
+    });
+
+    testWidgets('says the fallback when the refusal gives no reason', (
+      tester,
+    ) async {
+      server.on('PUT', _autoUpdate, {}, status: 400);
+      await pump(tester);
+
+      await tester.tap(_switch('plugins-auto-update'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<Switch>(_switch('plugins-auto-update')).value,
+        isFalse,
+      );
+      expect(find.text('Could not change auto-update'), findsOneWidget);
     });
 
     testWidgets('confirms a lost switch write by reading it once', (

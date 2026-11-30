@@ -372,6 +372,7 @@ void main() {
         hubBody([
           hubRow('netbox', canUpdate: true),
           hubRow('second', canUpdate: true),
+          hubRow('removable-only', canRemove: true, canUpdate: false),
           hubRow('bundled', source: 'bundled', canRemove: false),
         ]),
       );

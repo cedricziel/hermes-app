@@ -77,6 +77,7 @@ class _InstalledTabState extends State<InstalledTab>
         checkHours: auto.checkHours,
         saving: _controller.autoUpdateSaving,
         lost: _controller.autoUpdateLost,
+        refused: _controller.autoUpdateRefused,
         problem: _controller.autoUpdateProblem,
       ),
     };
