@@ -6158,6 +6158,31 @@
   },
 
   "@@x-area-profiles": "",
+  "profilesCreateFailed": "Could not create the profile.",
+  "@profilesCreateFailed": {
+    "description": "Snack bar when a new profile could not be made and the server gave no reason."
+  },
+  "profilesCreateFailedTitle": "Could not create the profile",
+  "@profilesCreateFailedTitle": {
+    "description": "Title of the dialog that shows the dashboard's own reason for refusing a new profile."
+  },
+  "profilesCreateFailureDismiss": "Dismiss",
+  "@profilesCreateFailureDismiss": {
+    "description": "Action of the banner that says why a new profile could not be made."
+  },
+  "profilesCreateRefused": "Could not create the profile: the server answered {status}.",
+  "@profilesCreateRefused": {
+    "description": "Snack bar when a new profile could not be made and the server's answer held no reason of its own. {status} is the HTTP status code.",
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "profilesCreateUnconfirmed": "Couldn't confirm the profile was created. Check the profile list.",
+  "@profilesCreateUnconfirmed": {
+    "description": "Snack bar when the answer to a create never came back, so the profile may or may not exist. The app never sends the create again."
+  },
   "profilesRecipientChoose": "Choose a recipient",
   "@profilesRecipientChoose": {
     "description": "Label of the recipient chip in the composer when no profile is picked yet."
@@ -6215,6 +6240,10 @@
     "placeholders": {
       "recipient": {"type": "String", "example": "Research"}
     }
+  },
+  "profilesRefreshFailed": "Could not refresh the profiles.",
+  "@profilesRefreshFailed": {
+    "description": "Banner above a profile list that is still shown after its last refresh failed."
   },
   "profilesSectionHelperModelsDetail": "Models for side tasks",
   "@profilesSectionHelperModelsDetail": {
