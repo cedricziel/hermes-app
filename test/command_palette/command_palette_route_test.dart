@@ -299,6 +299,27 @@ void main() {
     handle.close();
     await tester.pumpAndSettle();
   });
+
+  testWidgets('a screen reader can activate a row through its semantics', (
+    tester,
+  ) async {
+    var runs = 0;
+    await pump(tester);
+    final handle = await open(tester, [
+      _command('New Chat', onRun: () => runs++),
+    ]);
+
+    final semantics = tester.widget<Semantics>(
+      find
+          .ancestor(of: find.text('New Chat'), matching: find.byType(Semantics))
+          .first,
+    );
+    semantics.properties.onTap!();
+    await tester.pumpAndSettle();
+    expect(runs, 1);
+    expect(find.byKey(const Key('command-palette-field')), findsNothing);
+    handle.close();
+  });
 }
 
 class _AvailableAuthenticator implements DeviceAuthenticator {
