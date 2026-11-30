@@ -82,7 +82,7 @@ The pinned gateway (`openrpc/HERMES_REF`, `a428f534`) declares window-owned brid
 
 ## Invariants
 
-- **Privacy:** window app names, titles, bounds and ids exist only in the response frame for the requesting session. They are never written to preferences, `AppEventLogger`, spans, breadcrumbs or crash reports, and never painted in the app. The app does not keep a window history and reads windows only to answer a bridge. The existing rule that breadcrumbs/logs hold fixed names, counts, flags and outcomes only is what the handler follows.
+- **Privacy:** the app sends window app names, titles, bounds and ids only in the bridge response for the requesting session. They are never written by the app to preferences, `AppEventLogger`, spans, breadcrumbs or crash reports, and never painted in the app. The backend itself echoes the result in `tool.complete` and stores it with the conversation; that is the server's transcript, not the app's state, and the tool card's fixed sentence keeps it out of the UI on every render. The app does not keep a window history and reads windows only to answer a bridge. The existing rule that breadcrumbs/logs hold fixed names, counts, flags and outcomes only is what the handler follows.
 - **No permission prompt:** `CGPreflightScreenCaptureAccess` is read; the grant request is never called. Empty titles and a note are the answer when the permission is absent.
 - **Auth and locking:** App Lock and a non-front app decline; the bridge never touches tokens or secure storage.
 - **API layering:** no REST call is added. The gateway RPCs are the existing `/api/ws` transport.
