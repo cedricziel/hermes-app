@@ -127,23 +127,23 @@ void main() {
     WidgetTester tester, {
     ConversationDraft? draft,
     ChatTransport? withTransport,
+    Widget Function(Widget app)? wrap,
   }) async {
     tester.view.physicalSize = const Size(900, 700);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        builder: (_, child) => AppThemeScopes(child: child!),
-        theme: buildHermesLightTheme(platform: TargetPlatform.macOS),
-        home: ConversationWindowScreen(
-          args: _args,
-          draft: draft,
-          link: link,
-          chat: HermesChatRepository(server.client().raw),
-          transport: withTransport ?? transport,
-        ),
+    final app = MaterialApp(
+      builder: (_, child) => AppThemeScopes(child: child!),
+      theme: buildHermesLightTheme(platform: TargetPlatform.macOS),
+      home: ConversationWindowScreen(
+        args: _args,
+        draft: draft,
+        link: link,
+        chat: HermesChatRepository(server.client().raw),
+        transport: withTransport ?? transport,
       ),
     );
+    await tester.pumpWidget(wrap == null ? app : wrap(app));
     await tester.pumpAndSettle();
   }
 
@@ -305,6 +305,52 @@ void main() {
 
     link.commandsIn.add(kFindWindowCommand);
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('conversation-find-field')), findsNothing);
+    expect(
+      tester.widget<EditableText>(composerField).focusNode.hasFocus,
+      isTrue,
+    );
+  });
+
+  testWidgets('closing Find brings the caret back even from a node outside '
+      'the panel', (tester) async {
+    final elsewhere = FocusNode(debugLabel: 'elsewhere');
+    addTearDown(elsewhere.dispose);
+    await pump(
+      tester,
+      wrap: (app) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            app,
+            Positioned(
+              left: 0,
+              top: 0,
+              width: 1,
+              height: 1,
+              child: Focus(
+                focusNode: elsewhere,
+                child: const SizedBox.shrink(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(composerField);
+    await tester.pump();
+    link.commandsIn.add(kFindWindowCommand);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<EditableText>(composerField).focusNode.hasFocus,
+      isFalse,
+    );
+
+    elsewhere.requestFocus();
+    await tester.pump();
+    link.commandsIn.add(kFindWindowCommand);
+    await tester.pumpAndSettle();
+
     expect(find.byKey(const Key('conversation-find-field')), findsNothing);
     expect(
       tester.widget<EditableText>(composerField).focusNode.hasFocus,

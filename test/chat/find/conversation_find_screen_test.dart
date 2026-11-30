@@ -191,6 +191,57 @@ void main() {
     );
   });
 
+  testWidgets('closing brings the caret back even from a node outside the '
+      'panel', (tester) async {
+    final elsewhere = FocusNode(debugLabel: 'elsewhere');
+    addTearDown(elsewhere.dispose);
+    await pumpChatScreen(
+      tester,
+      server: server,
+      commands: commands,
+      wrap: (app) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            app,
+            Positioned(
+              left: 0,
+              top: 0,
+              width: 1,
+              height: 1,
+              child: Focus(
+                focusNode: elsewhere,
+                child: const SizedBox.shrink(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await openThread(tester, 'Synthetic');
+    await tester.tap(composerField);
+    await tester.pump();
+    commands.invoke(MacCommand.findInConversation);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<EditableText>(composerField).focusNode.hasFocus,
+      isFalse,
+    );
+
+    // A node the panel does not own: nothing the panel unmounts can hand the
+    // focus back, so only the panel's own restore can.
+    elsewhere.requestFocus();
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('conversation-find-close')));
+    await tester.pumpAndSettle();
+
+    expect(findField(), findsNothing);
+    expect(
+      tester.widget<EditableText>(composerField).focusNode.hasFocus,
+      isTrue,
+    );
+  });
+
   testWidgets('switching chats closes Find', (tester) async {
     await open(tester);
     commands.invoke(MacCommand.findInConversation);
