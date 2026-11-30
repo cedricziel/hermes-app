@@ -31,6 +31,7 @@ import 'chat_composer_builder.dart';
 import 'chat_earlier_messages_failed_row.dart';
 import 'chat_history_state.dart';
 import 'message_actions.dart' show TurnActionStatus;
+import 'quote_selection.dart';
 import '../tool_value_budget.dart';
 import 'tool_call_expansion.dart';
 import '../tool_progress.dart';
@@ -274,6 +275,12 @@ class ChatThreadView extends StatelessWidget {
           onRetry: onRetry,
           onEdit: onEdit,
           onBranch: onBranch,
+          onQuote: (text) => quoteIntoComposer(
+            composerController,
+            text,
+            focusNode: composerFocus,
+          ),
+          transcriptController: chatController,
           onLoadOlder: onLoadOlder,
           onAnswerApproval: onAnswerApproval,
           onAnswerClarify: onAnswerClarify,

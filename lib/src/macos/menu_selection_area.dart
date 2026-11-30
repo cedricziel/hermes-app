@@ -13,6 +13,7 @@ class MenuSelectionArea extends StatefulWidget {
     required this.child,
     this.selectionKey,
     this.onSelectionChanged,
+    this.contextMenuBuilder,
   });
 
   final Widget child;
@@ -23,6 +24,11 @@ class MenuSelectionArea extends StatefulWidget {
 
   /// Called with each change of the selection, besides the menu being told.
   final ValueChanged<SelectedContent?>? onSelectionChanged;
+
+  /// The platform's selection menu, unless a caller adds an action of its own
+  /// (the chat's Quote).
+  final Widget Function(BuildContext context, SelectableRegionState state)?
+  contextMenuBuilder;
 
   @override
   State<MenuSelectionArea> createState() => _MenuSelectionAreaState();
@@ -48,15 +54,30 @@ class _MenuSelectionAreaState extends State<MenuSelectionArea> {
   }
 
   @override
-  Widget build(BuildContext context) => SelectionArea(
-    key: widget.selectionKey,
-    onSelectionChanged: (content) {
+  Widget build(BuildContext context) {
+    void onSelectionChanged(SelectedContent? content) {
       _menu?.reportSelection(
         this,
         selected: content != null && content.plainText.isNotEmpty,
       );
       widget.onSelectionChanged?.call(content);
-    },
-    child: widget.child,
-  );
+    }
+
+    // The menu is passed only when a caller replaces it: the parameter's own
+    // default, not a null, is the platform's selection toolbar.
+    final menu = widget.contextMenuBuilder;
+    if (menu == null) {
+      return SelectionArea(
+        key: widget.selectionKey,
+        onSelectionChanged: onSelectionChanged,
+        child: widget.child,
+      );
+    }
+    return SelectionArea(
+      key: widget.selectionKey,
+      contextMenuBuilder: menu,
+      onSelectionChanged: onSelectionChanged,
+      child: widget.child,
+    );
+  }
 }

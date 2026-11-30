@@ -23,6 +23,8 @@ import 'package:hermes_app/src/chat/widgets/sources_row.dart';
 import 'package:hermes_app/src/chat/widgets/approval_card.dart';
 import 'package:hermes_app/src/chat/widgets/chat_builders.dart';
 import 'package:hermes_app/src/chat/widgets/clarify_card.dart';
+import 'package:hermes_app/src/chat/widgets/message_time.dart';
+import 'package:hermes_app/src/chat/widgets/relative_time.dart';
 import 'package:hermes_app/src/chat/widgets/reasoning_block.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/unsupported_request_card.dart';
@@ -508,16 +510,19 @@ void main() {
       expect(opened, [Uri.parse('https://example.com/a')]);
     });
 
-    testWidgets('user text is shown without a timestamp', (tester) async {
+    testWidgets('user text shows its local time underneath', (tester) async {
       await _pumpChat(tester, messages: [_text(kUserAuthorId, 'hi hermes')]);
 
       expect(find.textContaining('hi hermes', findRichText: true), findsOne);
-      // Default FlyerChatTextMessage would render "HH:mm" next to the text.
+      expect(find.byType(ChatMessageTime), findsOneWidget);
       expect(
-        find.byWidgetPredicate(
-          (w) => w is Text && RegExp(r'^\d{2}:\d{2}$').hasMatch(w.data ?? ''),
+        find.text(
+          clockTimeLabel(
+            lookupAppLocalizations(const Locale('en')),
+            DateTime.utc(2026, 1, 1, 14, 30),
+          ),
         ),
-        findsNothing,
+        findsOneWidget,
       );
     });
   });

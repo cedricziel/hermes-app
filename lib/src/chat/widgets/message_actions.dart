@@ -10,6 +10,7 @@ import '../../theme/platform_chrome.dart';
 import '../../widgets/named_icon_button.dart';
 import 'reply_error_note.dart';
 import 'reply_interrupted_note.dart';
+import 'message_time.dart';
 
 /// What the user asked to do with the last turn.
 enum TurnAction {
@@ -107,6 +108,7 @@ class MessageActions extends StatefulWidget {
   const MessageActions({
     super.key,
     required this.text,
+    this.time,
     this.showCopy = true,
     this.stopped = false,
     this.regenerated = false,
@@ -120,6 +122,9 @@ class MessageActions extends StatefulWidget {
   });
 
   final String text;
+
+  /// The reply's local time, shown first on the bar; null draws none.
+  final DateTime? time;
 
   /// False for a failed reply that kept no text.
   final bool showCopy;
@@ -168,6 +173,7 @@ class _MessageActionsState extends State<MessageActions> {
   @override
   Widget build(BuildContext context) {
     if (!widget.showCopy &&
+        widget.time == null &&
         widget.onRetry == null &&
         widget.onEdit == null &&
         widget.onBranch == null &&
@@ -220,6 +226,11 @@ class _MessageActionsState extends State<MessageActions> {
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          if (widget.time case final time?)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChatMessageTime(time: time),
+            ),
           if (widget.stopped)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
