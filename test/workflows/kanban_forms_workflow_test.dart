@@ -4,7 +4,7 @@ import 'package:hermes_app/src/kanban/kanban_board_controller.dart';
 import 'package:hermes_app/src/kanban/kanban_boards_screen.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_list_rows.dart';
-import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_dialog.dart';
+import 'package:hermes_app/src/kanban/kanban_orchestration_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
 import 'package:stream_channel/stream_channel.dart';
 

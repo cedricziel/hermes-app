@@ -292,6 +292,31 @@ void main() {
           'reviewer',
         ],
       })
+      ..on('GET', '/api/plugins/kanban/profiles', {
+        'profiles': [
+          {
+            'name': 'coder',
+            'description': 'Writes the patch and runs the tests.',
+          },
+          {
+            'name': 'writer',
+            'description': 'Writes release notes and documentation.',
+            'description_auto': true,
+          },
+          {
+            'name': 'ops-assistant-with-a-long-name',
+            'description':
+                'Runs the deploy, rotates certificates and keeps every '
+                'environment in shape.',
+          },
+          {'name': 'reviewer', 'description': ''},
+        ],
+      })
+      ..on('GET', '/api/plugins/kanban/projects', {
+        'projects': [
+          {'id': 'p_hermes', 'slug': 'hermes', 'name': 'Hermes'},
+        ],
+      })
       ..on('GET', '/api/plugins/kanban/tasks/t_rich', richDetail())
       ..on('GET', '/api/plugins/kanban/home-channels', {
         'home_channels': [
@@ -1412,12 +1437,38 @@ void main() {
       await tester.pumpAndSettle();
       await shots.capture(tester, 'row-menu');
       // There is more than one board, so each can be archived or deleted.
-      for (final action in ['Rename', 'Export…', 'Archive', 'Delete']) {
+      for (final action in [
+        'Settings…',
+        'Rename',
+        'Export…',
+        'Archive',
+        'Delete',
+      ]) {
         expect(find.text(action), findsOneWidget, reason: action);
       }
       await popRoute(tester);
       expect(find.text('Rename'), findsNothing);
       expect(find.text('Export…'), findsNothing);
+
+      await rowMenu('Settings…');
+      await shots.capture(tester, 'board-settings');
+      expect(find.text('Board settings'), findsOneWidget);
+      expect(sent('GET', '/api/plugins/kanban/projects'), hasLength(1));
+      await tester.tap(find.text('Project'));
+      await tester.pumpAndSettle();
+      await shots.capture(tester, 'board-settings-projects');
+      expect(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Hermes'),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Hermes'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Board settings'), findsNothing);
+      expect(sent('PATCH', '/api/plugins/kanban/boards/default'), isEmpty);
 
       await tester.tap(find.tooltip('New board'));
       await tester.pumpAndSettle();

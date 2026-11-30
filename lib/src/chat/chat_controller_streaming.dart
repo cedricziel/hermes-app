@@ -347,6 +347,17 @@ extension _ChatControllerStreaming on ChatController {
                 return;
               }
             }
+            if (reply == null && event is ReplyCompleted && !event.failed) {
+              // The turn this thread's last reply was settled failed on has
+              // finished after all: its completion proves it, so it fills that
+              // bubble instead of a new one, and the failure note goes with the
+              // completion. A failed completion is not news to it and is left
+              // to the idle path, which does not add a second note. Only a
+              // reply the client settled on a stream that ended is its
+              // (`_failedReply`): an answer of another turn, arriving without a
+              // start, never fills a bubble whose turn the server answered.
+              reply = _failedReply(thread);
+            }
             final current = reply;
             if (current == null) {
               _onIdleEvent(thread, event, profile);
@@ -555,6 +566,7 @@ extension _ChatControllerStreaming on ChatController {
       reply.loss = null;
       reply.error = null;
       reply.failure = null;
+      reply.lateCompletionExpected = false;
       reply.serverMayRun = false;
       reply.status = reply.content.isEmpty && reply.sealedProse.isEmpty
           ? MessageStatus.thinking
@@ -636,6 +648,25 @@ extension _ChatControllerStreaming on ChatController {
     for (final message in thread.messages.reversed) {
       if (message.role != ChatRole.assistant) continue;
       return message.settledWithoutCompletion ? message : null;
+    }
+    return null;
+  }
+
+  /// The reply of [thread] that was settled as failed and may still find the
+  /// turn finished, as a pick-up of the session can prove: only the thread's
+  /// last assistant message, only one the client itself settled on its
+  /// evidence of a stream that ended ([ChatMessage.lateCompletionExpected]),
+  /// and never one whose turn the server is known not to have (a loss says so,
+  /// and a missing profile never had one).
+  ChatMessage? _failedReply(ChatThread thread) {
+    for (final message in thread.messages.reversed) {
+      if (message.role != ChatRole.assistant) continue;
+      return message.status == MessageStatus.error &&
+              message.lateCompletionExpected &&
+              message.loss == null &&
+              message.failure != ReplyFailure.profileUnavailable
+          ? message
+          : null;
     }
     return null;
   }

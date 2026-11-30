@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 
 import '../../../l10n/l10n.dart';
@@ -27,6 +28,26 @@ const chatComposerFieldKey = Key('chat-composer-field');
 
 /// The whole composer card, for what has to float above it (a snack bar).
 const chatComposerKey = Key('chat-composer');
+
+/// The platforms whose window can lose the focus while the app stays open.
+const _desktopPlatforms = {
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+  TargetPlatform.linux,
+};
+
+/// Opens the platform text input for the field of [node] while it has the
+/// focus.
+///
+/// A rebuilt [EditableText] (a chat opened after launch, the app coming back
+/// from another window) leaves the old input connection behind: the field
+/// keeps the focus but nothing typed reaches it until it is clicked again.
+/// [EditableTextState.requestKeyboard] opens a fresh connection for it.
+void reopenComposerInput(FocusNode node) {
+  if (!node.hasFocus) return;
+  final field = node.context?.findAncestorStateOfType<EditableTextState>();
+  field?.requestKeyboard();
+}
 
 /// The chat composer: a card with the text field on top and, below it,
 /// attach, [modelPill], and send. Stop sits beside the field; the queue is
@@ -98,7 +119,8 @@ class ChatComposer extends StatefulWidget {
   State<ChatComposer> createState() => _ChatComposerState();
 }
 
-class _ChatComposerState extends State<ChatComposer> {
+class _ChatComposerState extends State<ChatComposer>
+    with WidgetsBindingObserver {
   late final _focusNode = widget.focusNode ?? FocusNode();
   late final KeyEventResult Function(FocusNode, KeyEvent) _keyHandler = _onKey;
   int _selectedSlash = 0;
@@ -107,8 +129,28 @@ class _ChatComposerState extends State<ChatComposer> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.controller.addListener(_onTextChanged);
     _focusNode.onKeyEvent = _keyHandler;
+    // A composer built with a field that already has the focus (a chat
+    // opened after launch) gets a new EditableText and must open its own
+    // input connection; the old one went with the widget it replaced.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) reopenComposerInput(_focusNode);
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The engine drops the platform text input while the app is away; the
+    // field that still has the focus takes it again on return. A phone hides
+    // its keyboard on purpose and keeps the focus, so only a desktop window
+    // takes it back.
+    if (state != AppLifecycleState.resumed) return;
+    if (!_desktopPlatforms.contains(defaultTargetPlatform)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) reopenComposerInput(_focusNode);
+    });
   }
 
   @override
@@ -128,6 +170,7 @@ class _ChatComposerState extends State<ChatComposer> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onTextChanged);
     if (widget.focusNode == null) {
       _focusNode.dispose();

@@ -13,6 +13,7 @@ class KanbanTextDialog extends StatefulWidget {
     this.confirm,
     this.hint,
     this.initial,
+    this.trim = true,
   });
 
   final String title;
@@ -20,6 +21,11 @@ class KanbanTextDialog extends StatefulWidget {
   final String? initial;
   final String? confirm;
   final bool multiline;
+
+  /// Trims the answer on confirm, as most callers want. A caller that must
+  /// tell an untouched value from one whose whitespace was edited turns it
+  /// off and normalizes the answer itself.
+  final bool trim;
 
   @override
   State<KanbanTextDialog> createState() => _KanbanTextDialogState();
@@ -51,7 +57,10 @@ class _KanbanTextDialogState extends State<KanbanTextDialog> {
         ),
         AppDialogAction(
           isDefault: true,
-          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          onPressed: () => Navigator.pop(
+            context,
+            widget.trim ? _controller.text.trim() : _controller.text,
+          ),
           child: Text(widget.confirm ?? context.l10n.widgetsOk),
         ),
       ],

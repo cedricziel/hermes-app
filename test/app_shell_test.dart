@@ -3524,7 +3524,6 @@ void main() {
         ),
         findsOneWidget,
       );
-
       await tester.testTextInput.receiveAction(TextInputAction.go);
       await tester.pumpAndSettle();
       expect(find.text('the board'), findsNothing);

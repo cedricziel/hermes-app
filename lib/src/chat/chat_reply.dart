@@ -174,8 +174,11 @@ void applyReplyEvent(ChatMessage reply, ChatEvent event) {
       reply.pendingError = null;
       reply.errorEventSeen = false;
       reply.settledWithoutCompletion = false;
+      reply.lateCompletionExpected = false;
       reply.loss = null;
-      // The server ended the turn itself: nothing of it runs any more.
+      // The server ended the turn itself: nothing of it runs any more. A
+      // completion that did not fail is also the final word on an earlier
+      // failure of this reply: the note it left goes with it.
       reply.serverMayRun = false;
       if (failed) {
         if (partial) {
@@ -188,6 +191,8 @@ void applyReplyEvent(ChatMessage reply, ChatEvent event) {
         _markFailed(reply, error: text, serverReported: true);
         return;
       }
+      reply.error = null;
+      reply.failure = null;
       final alreadyShown =
           (previewed || reused) && _isSealedOrStreamed(reply, text);
       if (text.isNotEmpty && !alreadyShown) reply.content = text;
@@ -384,6 +389,7 @@ void settleLost(ChatMessage reply, ReplyLoss loss) {
   reply.error = null;
   reply.failure = null;
   reply.loss = loss;
+  reply.lateCompletionExpected = false;
   // A server that could not say may well be running the turn.
   reply.serverMayRun = loss == ReplyLoss.unconfirmed;
   reply.status = MessageStatus.error;
@@ -459,6 +465,10 @@ void failReply(ChatMessage reply, [Object? error]) {
     serverReported: reported || _answeredByServer(error),
     mayRun: !reported && serverMayStillRun(error),
   );
+  // A stream that ended without a word, whether an error event was held or
+  // not, may still be followed by the turn's completion: only that kind of
+  // failure is reconciled by one.
+  reply.lateCompletionExpected = error == null;
 }
 
 /// Closes off [text] as its own segment, ahead of whatever tool calls have
