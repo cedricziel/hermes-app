@@ -94,6 +94,7 @@ class ThreadSidebar extends StatelessWidget {
     this.onOpenInNewWindow,
     this.changeFolderFor,
     this.exportJsonFor,
+    this.branchFamilyFor,
     this.searchProfile,
     this.searchFocus,
     this.fullPage = false,
@@ -147,6 +148,10 @@ class ThreadSidebar extends StatelessWidget {
   /// "Export Chat as JSON…" of a Mac row's menu; the touch rows and the other
   /// platforms' row menus do not offer it.
   final ExportJsonOffer? Function(ChatThread thread)? exportJsonFor;
+
+  /// "Branches" of a Mac row's menu, for the chats whose loaded family the
+  /// controller can prove; null leaves it out.
+  final BranchFamilyOffer? Function(ChatThread thread)? branchFamilyFor;
 
   /// The profile [search] looks in by default; results from another one name
   /// theirs.
@@ -347,6 +352,7 @@ class ThreadSidebar extends StatelessWidget {
               onOpenInNewWindow: onOpenInNewWindow,
               changeFolderFor: changeFolderFor,
               exportJsonFor: exportJsonFor,
+              branchFamilyFor: branchFamilyFor,
             ),
           ),
         ],
@@ -457,6 +463,7 @@ class ThreadSidebar extends StatelessWidget {
         onOpenInNewWindow: onOpenInNewWindow,
         changeFolderFor: changeFolderFor,
         exportJsonFor: exportJsonFor,
+        branchFamilyFor: branchFamilyFor,
         preferences: preferences,
         bottomPadding: contentBottomPadding,
       );
@@ -750,6 +757,7 @@ class _SectionedThreadList extends StatefulWidget {
     required this.onOpenInNewWindow,
     this.changeFolderFor,
     this.exportJsonFor,
+    this.branchFamilyFor,
     this.avatarBuilder,
     this.bottomPadding = 0,
   });
@@ -763,6 +771,7 @@ class _SectionedThreadList extends StatefulWidget {
   final ValueChanged<ChatThread>? onOpenInNewWindow;
   final ChangeFolderOffer? Function(ChatThread thread)? changeFolderFor;
   final ExportJsonOffer? Function(ChatThread thread)? exportJsonFor;
+  final BranchFamilyOffer? Function(ChatThread thread)? branchFamilyFor;
   final Widget Function(ChatThread)? avatarBuilder;
   final double bottomPadding;
 
@@ -858,16 +867,26 @@ class _SectionedThreadListState extends State<_SectionedThreadList> {
     final onOpenInNewWindow = widget.onOpenInNewWindow;
     final changeFolder = widget.changeFolderFor?.call(thread);
     final exportJson = widget.exportJsonFor?.call(thread);
-    void run(ThreadAction action) => action == ThreadAction.changeFolder
-        ? changeFolder?.onSelected()
-        : runThreadAction(
-            context,
-            action,
-            thread: thread,
-            housekeeping: housekeeping,
-            onOpenInNewWindow: onOpenInNewWindow,
-            exportJson: exportJson,
-          );
+    final branches = widget.branchFamilyFor?.call(thread);
+    void run(ThreadAction action) {
+      if (action == ThreadAction.changeFolder) {
+        changeFolder?.onSelected();
+        return;
+      }
+      if (action == ThreadAction.branches) {
+        branches?.onSelected();
+        return;
+      }
+      runThreadAction(
+        context,
+        action,
+        thread: thread,
+        housekeeping: housekeeping,
+        onOpenInNewWindow: onOpenInNewWindow,
+        exportJson: exportJson,
+      );
+    }
+
     final row = MacThreadRow(
       avatar: widget.avatarBuilder?.call(thread),
       title: thread.title,
@@ -886,6 +905,7 @@ class _SectionedThreadListState extends State<_SectionedThreadList> {
         canBranch: (housekeeping?.canBranch ?? false) && thread.remote,
         changeFolder: changeFolder,
         exportJson: exportJson,
+        branches: branches,
       ),
       onAction: run,
     );
@@ -991,6 +1011,7 @@ class AccountFooter extends StatelessWidget {
                 if (value == 'change-server') auth.changeServer();
                 if (value == 'appearance') showAppearanceDialog(context);
                 if (value == 'notifications') showNotificationsDialog(context);
+                if (value == 'reasoning') showReasoningDialog(context);
                 if (value == 'dictation') showDictationDialog(context);
                 if (value == 'voice-calls') showPortableCallsDialog(context);
                 if (value == 'app-lock') showAppLockDialog(context);
@@ -1017,6 +1038,10 @@ class AccountFooter extends StatelessWidget {
                 const PopupMenuItem(
                   value: 'notifications',
                   child: Text('Notifications'),
+                ),
+                PopupMenuItem(
+                  value: 'reasoning',
+                  child: Text(context.l10n.settingsReasoning),
                 ),
                 if (DictationSettings.offered)
                   const PopupMenuItem(

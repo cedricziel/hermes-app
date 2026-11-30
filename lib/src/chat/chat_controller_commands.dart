@@ -235,6 +235,22 @@ extension _ChatControllerCommands on ChatController {
     return kept;
   }
 
+  /// Whether [m] is a prompt Hermes counts as a turn to undo: an ordinary
+  /// user prompt, not a failed prompt or a slash command run only in this
+  /// visit (which Hermes never stored as a turn).
+  bool _isUndoablePrompt(ChatMessage m) =>
+      m.isPrompt &&
+      m.status != MessageStatus.error &&
+      // A command run in this visit shows its text but was never a prompt; a
+      // stored row is one whatever it starts with.
+      (!m.id.contains('-local-') ||
+          m.submittedText != null ||
+          !m.content.startsWith('/'));
+
+  /// The last prompt of [thread] Hermes counts as a turn.
+  ChatMessage? _lastUndoablePrompt(ChatThread thread) =>
+      thread.messages.reversed.where(_isUndoablePrompt).firstOrNull;
+
   /// The last prompt of [thread], with or without text. A note Hermes wrote
   /// as a user row, such as the one that resumes an interrupted turn, is not
   /// one: Hermes does not undo it as a turn, and sending it again would run
@@ -334,8 +350,9 @@ extension _ChatControllerCommands on ChatController {
     int generation,
   ) async {
     if (canEditLastPrompt(thread) && _lastPrompt(thread)!.attachments.isEmpty) {
+      final int? removed;
       try {
-        await _undoLastTurn(thread, TurnAction.retry);
+        removed = await _undoLastTurn(thread, TurnAction.retry);
       } on Object catch (error, stack) {
         reportChatBug(error, stack, 'a turn retry');
         if (_currentActivity(epoch) &&
@@ -346,6 +363,16 @@ extension _ChatControllerCommands on ChatController {
       }
       if (!_currentActivity(epoch) ||
           !_sessionActionCurrent(thread, generation)) {
+        return;
+      }
+      if (removed == 0) {
+        // The server removed nothing: sending the prompt again would add a
+        // second copy of the turn instead of replacing it.
+        _failTurnAction(
+          thread,
+          StateError('the server removed no turn'),
+          TurnAction.retry,
+        );
         return;
       }
     }
@@ -365,9 +392,9 @@ extension _ChatControllerCommands on ChatController {
     }
     final prompt = lastPromptText(thread);
     if (prompt == null || !canEditLastPrompt(thread)) return;
-    final bool undone;
+    final int? removed;
     try {
-      undone = await _undoLastTurn(thread, TurnAction.edit);
+      removed = await _undoLastTurn(thread, TurnAction.edit);
     } on Object catch (error, stack) {
       reportChatBug(error, stack, 'a prompt edit');
       if (_currentActivity(epoch) &&
@@ -381,11 +408,315 @@ extension _ChatControllerCommands on ChatController {
         _sessionStates[thread]?.reclaimedReason != null) {
       return;
     }
-    if (!undone) {
+    if (removed == null) {
       report("This Hermes server can't edit prompts. Update Hermes to edit.");
       return;
     }
+    if (removed == 0) {
+      _failTurnAction(
+        thread,
+        StateError('the server removed no turn'),
+        TurnAction.edit,
+      );
+      return;
+    }
     onPrefill?.call(prompt);
+  }
+
+  /// The prompt with the flyer id [messageId] of [thread], or null when no
+  /// prompt answers to it.
+  ChatMessage? _promptFor(ChatThread thread, String messageId) {
+    for (final message in thread.messages) {
+      if (!message.isPrompt) continue;
+      if (message.id == messageId || messageId.startsWith('${message.id}-')) {
+        return message;
+      }
+    }
+    return null;
+  }
+
+  /// Whether the prompt [messageId] of [thread] can be taken back now.
+  ///
+  /// Stricter than the last prompt's edit: a turn of another client may run
+  /// here, or the server may not have said whether one does, and undoing then
+  /// could take back a turn this app never saw.
+  bool _canEditPromptImpl(ChatThread thread, String messageId) {
+    if (!active ||
+        _sessionStates[thread]?.reclaimedReason != null ||
+        !thread.remote) {
+      return false;
+    }
+    if (_turnHeldImpl(thread) || _active.contains(thread.id) || !_activeKnown) {
+      return false;
+    }
+    if (transport == null || !_bound.contains(thread)) return false;
+    if (_undoing.containsKey(thread)) return false;
+    if (_ChatControllerCheckpoints(this)._actionHolds(thread)) return false;
+    if (_moveHolds(thread)) return false;
+    if (thread.isReplying) return false;
+    if (_queues.containsKey(thread)) return false;
+    final prompt = _promptFor(thread, messageId);
+    if (prompt == null) return false;
+    final text = prompt.submittedText ?? prompt.content;
+    return text.isNotEmpty && !text.startsWith('/');
+  }
+
+  PromptEditPlan? _promptEditPlanImpl(ChatThread thread, String messageId) {
+    if (!_canEditPromptImpl(thread, messageId)) return null;
+    final prompt = _promptFor(thread, messageId);
+    final dropped = _promptsAfter(thread, messageId);
+    if (prompt == null || dropped == null) return null;
+    return PromptEditPlan(
+      text: prompt.submittedText ?? prompt.content,
+      droppedTurns: dropped,
+    );
+  }
+
+  /// Takes back every turn after [messageId] on the server, one at a time,
+  /// then that prompt's own turn, and hands its text back to the composer.
+  /// Never undoes past the prompt.
+  ///
+  /// [confirmed] is the plan the user was asked about: when the chat changed
+  /// since (a turn was added, the prompt moved), nothing is undone and the
+  /// edit is reported as refused, so no uncounted turn is dropped.
+  Future<void> _editPromptImpl(
+    ChatThread thread,
+    String messageId, {
+    PromptEditPlan? confirmed,
+  }) async {
+    final plan = promptEditPlan(thread, messageId);
+    if (plan == null) return;
+    if (confirmed != null &&
+        (confirmed.droppedTurns != plan.droppedTurns ||
+            confirmed.text != plan.text)) {
+      _failTurnAction(
+        thread,
+        StateError('the chat changed since the confirmation'),
+        TurnAction.edit,
+      );
+      breadcrumbs('chat.prompt.edit', {
+        'outcome': 'refused',
+        'dropped': _promptEditBucket(plan.droppedTurns),
+      });
+      return;
+    }
+    final epoch = _activityEpoch;
+    final generation = _sessionActionGeneration(thread);
+    if (!_currentActivity(epoch) ||
+        !_sessionActionCurrent(thread, generation)) {
+      return;
+    }
+    final dropped = plan.droppedTurns;
+    var remaining = dropped;
+    // The later turns go first, then the chosen prompt's own turn, so sending
+    // its text again replaces it rather than adding a second copy.
+    while (true) {
+      // A turn of another client that started mid-loop is not this edit's to
+      // take back: stop before the next undo.
+      if (_active.contains(thread.id) || !_activeKnown) {
+        _failTurnAction(
+          thread,
+          const GatewayRpcException(4009, 'turn still running'),
+          TurnAction.edit,
+        );
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'refused',
+          'dropped': _promptEditBucket(dropped),
+        });
+        return;
+      }
+      final targetTurn = remaining == 0;
+      if (targetTurn && !_isLastPrompt(thread, messageId)) {
+        _failTurnAction(
+          thread,
+          StateError('the prompt is not the last turn'),
+          TurnAction.edit,
+        );
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'partial',
+          'dropped': _promptEditBucket(dropped),
+        });
+        return;
+      }
+      if (_promptFor(thread, messageId) == null) {
+        _failTurnAction(
+          thread,
+          StateError('the prompt is gone'),
+          TurnAction.edit,
+        );
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'partial',
+          'dropped': _promptEditBucket(dropped),
+        });
+        return;
+      }
+      final int? removed;
+      try {
+        removed = await _undoLastTurn(thread, TurnAction.edit);
+      } on Object catch (error, stack) {
+        reportChatBug(error, stack, 'a prompt edit');
+        if (_currentActivity(epoch) &&
+            _sessionActionCurrent(thread, generation)) {
+          _failTurnAction(thread, error, TurnAction.edit);
+        }
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'refused',
+          'dropped': _promptEditBucket(dropped),
+        });
+        return;
+      }
+      if (!_currentActivity(epoch) ||
+          !_sessionActionCurrent(thread, generation) ||
+          _sessionStates[thread]?.reclaimedReason != null) {
+        return;
+      }
+      if (removed == null) {
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'unsupported',
+          'dropped': _promptEditBucket(dropped),
+        });
+        report("This Hermes server can't edit prompts. Update Hermes to edit.");
+        return;
+      }
+      if (removed == 0) {
+        // The server answered that it removed nothing: nothing was cut, and
+        // the edit is a refusal, not a success.
+        _failTurnAction(
+          thread,
+          StateError('the server removed no turn'),
+          TurnAction.edit,
+        );
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'refused',
+          'dropped': _promptEditBucket(dropped),
+        });
+        return;
+      }
+      if (targetTurn) break;
+      final after = _promptsAfter(thread, messageId);
+      if (after == null || after >= remaining) {
+        // The server answered but the chat did not move: stop rather than
+        // undo a turn this loop did not ask for.
+        _failTurnAction(
+          thread,
+          StateError('the undo removed nothing'),
+          TurnAction.edit,
+        );
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'partial',
+          'dropped': _promptEditBucket(dropped),
+        });
+        return;
+      }
+      remaining = after;
+    }
+    breadcrumbs('chat.prompt.edit', {
+      'outcome': 'prefilled',
+      'dropped': _promptEditBucket(dropped),
+    });
+    _handBackEditedPrompt(thread, plan.text);
+  }
+
+  /// Puts [text] in the composer of [thread] when it is still in front;
+  /// otherwise keeps it for that chat, as a stop phrase's words are kept, so
+  /// another chat's draft is never overwritten.
+  void _handBackEditedPrompt(ChatThread thread, String text) {
+    if (text.isEmpty) return;
+    if (identical(selectedThread, thread)) {
+      onPrefill?.call(text);
+      return;
+    }
+    if (!_threads.contains(thread)) return;
+    _stopHandBacks.update(
+      _ChatControllerVoice(this)._stopKey(thread.id),
+      (kept) => '$kept\n$text',
+      ifAbsent: () => text,
+    );
+    // A selection that landed while the undos ran gets it now.
+    if (identical(selectedThread, thread)) {
+      _ChatControllerVoice(this)._stopHandBackSelected();
+    }
+  }
+
+  /// Whether the last undoable prompt of [thread] is the one with
+  /// [messageId]. A trailing slash command or failed prompt does not make an
+  /// earlier prompt "not last": it is cut with the turn below it.
+  bool _isLastPrompt(ChatThread thread, String messageId) {
+    final last = _lastUndoablePrompt(thread);
+    return last != null &&
+        (last.id == messageId || messageId.startsWith('${last.id}-'));
+  }
+
+  /// The number of dropped turns as a bucket, so a breadcrumb carries no
+  /// count that could be read as the chat's size.
+  String _promptEditBucket(int dropped) => switch (dropped) {
+    0 => '0',
+    1 => '1',
+    2 || 3 => '2-3',
+    _ => '4+',
+  };
+
+  /// The branch family the loaded session rows prove for [thread].
+  BranchFamily? _branchFamilyOfImpl(ChatThread thread) => _familyOf(
+    thread,
+    _branchesByParent(),
+    {for (final thread in _threads) thread.id: thread},
+  );
+
+  /// Every loaded chat's branch family, built from one pass over the list.
+  Map<String, BranchFamily> _branchFamiliesImpl() {
+    final byId = {for (final thread in _threads) thread.id: thread};
+    final byParent = _branchesByParent();
+    final families = <String, BranchFamily>{};
+    for (final thread in _threads) {
+      final family = _familyOf(thread, byParent, byId);
+      if (family != null) families[thread.id] = family;
+    }
+    return families;
+  }
+
+  Map<String, List<ChatThread>> _branchesByParent() {
+    final byParent = <String, List<ChatThread>>{};
+    for (final thread in _threads) {
+      final parent = thread.branchParentId;
+      if (parent != null) (byParent[parent] ??= <ChatThread>[]).add(thread);
+    }
+    return byParent;
+  }
+
+  BranchFamily? _familyOf(
+    ChatThread thread,
+    Map<String, List<ChatThread>> byParent,
+    Map<String, ChatThread> byId,
+  ) {
+    final parentId = thread.branchParentId ?? thread.id;
+    final parent = thread.branchParentId == null ? thread : byId[parentId];
+    final branches = <ChatThread>[
+      ...?byParent[parentId],
+      if (thread.branchParentId != null && !byId.containsKey(thread.id)) thread,
+    ];
+    if (parent == null && branches.isEmpty) return null;
+    if (thread.branchParentId == null && branches.isEmpty) return null;
+    final rows = <BranchFamilyRow>[
+      if (parent != null)
+        BranchFamilyRow(
+          id: parent.id,
+          title: parent.title,
+          kind: BranchFamilyKind.original,
+          current: parent.id == thread.id,
+        ),
+      for (final branch in branches)
+        if (branch.id != parent?.id)
+          BranchFamilyRow(
+            id: branch.id,
+            title: branch.title,
+            kind: BranchFamilyKind.branch,
+            current: branch.id == thread.id,
+          ),
+    ];
+    // A family of one is not navigation: nothing is proved beyond this chat.
+    if (rows.length < 2) return null;
+    return BranchFamily(parentId: parentId, rows: rows);
   }
 
   /// Whether [thread] can be copied into a new chat now: the server knows it
@@ -411,19 +742,7 @@ extension _ChatControllerCommands on ChatController {
       (m) => m.id == messageId || messageId.startsWith('${m.id}-'),
     );
     if (index < 0) return null;
-    return thread.messages
-        .skip(index + 1)
-        .where(
-          (m) =>
-              m.role == ChatRole.user &&
-              m.status != MessageStatus.error &&
-              // A command run in this visit shows its text but was never a
-              // prompt; a stored row is one whatever it starts with.
-              (!m.id.contains('-local-') ||
-                  m.submittedText != null ||
-                  !m.content.startsWith('/')),
-        )
-        .length;
+    return thread.messages.skip(index + 1).where(_isUndoablePrompt).length;
   }
 
   /// Copies [thread] into a new chat, up to and including the turn of the
@@ -553,9 +872,9 @@ extension _ChatControllerCommands on ChatController {
     held: _turnHeldImpl(thread),
   );
 
-  /// Drops the last turn of [thread] on the server and then here. False when
-  /// the server cannot undo.
-  Future<bool> _undoLastTurn(ChatThread thread, TurnAction action) async {
+  /// Drops the last turn of [thread] on the server and then here. Null when
+  /// the server cannot undo; 0 when it answered that it removed nothing.
+  Future<int?> _undoLastTurn(ChatThread thread, TurnAction action) async {
     final epoch = _activityEpoch;
     final generation = _sessionActionGeneration(thread);
     _undoing[thread] = action;
@@ -564,7 +883,7 @@ extension _ChatControllerCommands on ChatController {
     if (!_currentActivity(epoch) ||
         !_sessionActionCurrent(thread, generation) ||
         _sessionStates[thread]?.reclaimedReason != null) {
-      return true;
+      return 0;
     }
     final int? removed;
     try {
@@ -583,24 +902,26 @@ extension _ChatControllerCommands on ChatController {
     if (!_currentActivity(epoch) ||
         !_sessionActionCurrent(thread, generation) ||
         _sessionStates[thread]?.reclaimedReason != null) {
-      return true;
+      return removed;
     }
-    if (removed == null) return false;
-    final start = thread.messages.lastIndexWhere((m) => m.isPrompt);
-    if (start < 0) return true;
+    if (removed == null) return null;
+    // Nothing was removed: do not cut the chat anyway.
+    if (removed == 0) return 0;
+    final start = thread.messages.lastIndexWhere(_isUndoablePrompt);
+    if (start < 0) return removed;
     thread.messages.removeRange(start, thread.messages.length);
     await controllerFor(thread)
         .setMessages(_ChatControllerCheckpoints(this)._flyerOf(thread));
     if (!_currentActivity(epoch) ||
         !_sessionActionCurrent(thread, generation) ||
         _sessionStates[thread]?.reclaimedReason != null) {
-      return true;
+      return removed;
     }
     // The server dropped the turn and so did this chat: the next reply the
     // user sends here replaces it.
     _regenerating.add(thread);
     notifyListeners();
-    return true;
+    return removed;
   }
 }
 

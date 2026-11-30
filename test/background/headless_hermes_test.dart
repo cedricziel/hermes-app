@@ -240,6 +240,24 @@ void main() {
 
   String spanOutcome() => taskSpan().attributes['outcome']! as String;
 
+  test('a headless send asks for the saved display choice', () async {
+    await SharedPreferencesAsync().setBool(
+      'hermes.chat.stream_reasoning',
+      false,
+    );
+    gateway.turn = (g, sid) =>
+        g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
+
+    await run((hermes) => hermes.transport().send(text: 'hi').toList());
+
+    final set = gateway.requests.firstWhere(
+      (r) =>
+          r['method'] == 'config.set' &&
+          (r['params'] as Map)['key'] == 'reasoning',
+    );
+    expect((set['params'] as Map)['value'], 'hide');
+  });
+
   group('which session it uses', () {
     test('reaches the server with the stored session', () async {
       final outcome = await run(readProfiles);

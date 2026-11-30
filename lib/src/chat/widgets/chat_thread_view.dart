@@ -15,6 +15,7 @@ import '../../theme/platform_chrome.dart';
 import '../attachments/attachment_source.dart';
 import '../attachments/attachment_surface.dart';
 import '../chat_message_kinds.dart';
+import '../chat_branch_family.dart';
 import '../chat_models.dart';
 import '../chat_theme.dart';
 import '../queued_prompt.dart';
@@ -71,6 +72,7 @@ class ChatThreadView extends StatelessWidget {
     required this.attachmentSource,
     required this.onAddAttachments,
     required this.onRemoveAttachment,
+    this.onOpenPromptLibrary,
     required this.onSend,
     this.slashCommands = const [],
     this.commandRunning = false,
@@ -91,6 +93,8 @@ class ChatThreadView extends StatelessWidget {
     this.memoryDecisions,
     this.onRetry,
     this.onEdit,
+    this.promptEditPlan,
+    this.onEditPrompt,
     this.onBranch,
     this.onLoadOlder,
     this.onAnswerApproval,
@@ -176,6 +180,9 @@ class ChatThreadView extends StatelessWidget {
   final AttachmentSource attachmentSource;
   final ValueChanged<List<SharedFile>> onAddAttachments;
   final ValueChanged<SharedFile> onRemoveAttachment;
+
+  /// Opens the prompt library from the composer; the main window passes it.
+  final VoidCallback? onOpenPromptLibrary;
   final ValueChanged<String> onSend;
   final List<SlashCommand> slashCommands;
   final bool commandRunning;
@@ -198,6 +205,14 @@ class ChatThreadView extends StatelessWidget {
   final ValueListenable<TurnActionStatus>? turnActionStatus;
   final VoidCallback? onRetry;
   final VoidCallback? onEdit;
+
+  /// Takes the prompt with the given flyer message id back into the composer;
+  /// null leaves every prompt without an Edit action.
+  final void Function(String messageId, PromptEditPlan plan)? onEditPrompt;
+
+  /// The plan for taking a prompt back, or null when it cannot be done now.
+  /// The prompt's Edit is shown only where this answers.
+  final PromptEditPlan? Function(String messageId)? promptEditPlan;
 
   /// Copies the chat up to the reply of the given message id into a new one.
   final ValueChanged<String>? onBranch;
@@ -278,6 +293,24 @@ class ChatThreadView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final openThread = thread;
+    final messages = openThread?.messages ?? const <ChatMessage>[];
+    final lastPromptIndex = messages.lastIndexWhere(
+      (message) => message.isPrompt,
+    );
+    // The row Edit is hidden only where the reply bar's own Edit exists: a
+    // thread ending on a prompt with no finished reply has no bar, so its
+    // prompt keeps the row Edit.
+    final lastPromptHasReply =
+        lastPromptIndex >= 0 &&
+        messages
+            .skip(lastPromptIndex + 1)
+            .any(
+              (message) =>
+                  message.role == ChatRole.assistant && !message.isPending,
+            );
+    final lastPromptId = lastPromptHasReply
+        ? messages[lastPromptIndex].id
+        : null;
     final builders =
         buildChatBuilders(
           starterPrompts: starterPrompts,
@@ -289,8 +322,11 @@ class ChatThreadView extends StatelessWidget {
           assistantName: botContext?.title,
           latestReplyId: latestReplyId,
           turnActionStatus: turnActionStatus,
+          lastPromptId: lastPromptId,
           onRetry: onRetry,
           onEdit: onEdit,
+          promptEditPlan: promptEditPlan,
+          onEditPrompt: onEditPrompt,
           onBranch: onBranch,
           onQuote: (text) => quoteIntoComposer(
             composerController,
@@ -340,6 +376,7 @@ class ChatThreadView extends StatelessWidget {
             botContext: botContext,
             attachments: attachments,
             onRemoveAttachment: onRemoveAttachment,
+            onOpenPromptLibrary: onOpenPromptLibrary,
             replying: thread?.isReplying == true,
             onStop: thread?.isReplying == true ? onStop : null,
             queued: queued,

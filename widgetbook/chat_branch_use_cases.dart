@@ -1,10 +1,12 @@
 import 'package:flutter_chat_core/flutter_chat_core.dart'
     show InMemoryChatController;
 import 'package:hermes_app/src/chat/chat_message_mapper.dart';
+import 'package:hermes_app/src/chat/chat_branch_family.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/media/media_store.dart';
 import 'package:hermes_app/src/chat/thread_search.dart';
 import 'package:hermes_app/src/chat/widgets/chat_branch_notice.dart';
+import 'package:hermes_app/src/chat/widgets/branch_family_sheet.dart';
 import 'package:hermes_app/src/chat/widgets/chat_thread_view.dart';
 import 'package:hermes_app/src/chat/widgets/mac_search_results.dart';
 import 'package:hermes_app/src/chat/widgets/mac_thread_row.dart';
@@ -66,6 +68,48 @@ final _hit = ThreadSearchHit(
   updatedAt: DateTime(2026, 11, 20),
   branch: true,
 );
+
+const _family = BranchFamily(
+  parentId: 'parent-1',
+  rows: [
+    BranchFamilyRow(
+      id: 'parent-1',
+      title: 'Release notes for the spring update',
+      kind: BranchFamilyKind.original,
+    ),
+    BranchFamilyRow(
+      id: 'branch-1',
+      title: 'Try the other approach',
+      kind: BranchFamilyKind.branch,
+      current: true,
+    ),
+    BranchFamilyRow(
+      id: 'branch-2',
+      title: 'Nightly backup to the NAS',
+      kind: BranchFamilyKind.branch,
+    ),
+  ],
+);
+
+const _branchesOnly = BranchFamily(
+  parentId: 'parent-1',
+  rows: [
+    BranchFamilyRow(
+      id: 'branch-1',
+      title: 'Try the other approach',
+      kind: BranchFamilyKind.branch,
+    ),
+    BranchFamilyRow(
+      id: 'branch-2',
+      title: 'Nightly backup to the NAS',
+      kind: BranchFamilyKind.branch,
+      current: true,
+    ),
+  ],
+);
+
+Widget _familySheet(BranchFamily family) =>
+    frame(BranchFamilySheet(family: family, onOpen: (_) {}), maxWidth: 420);
 
 Widget _touchRow({required bool branch, bool selected = false}) => frame(
   SidebarThreadRow(
@@ -302,6 +346,20 @@ WidgetbookNode chatBranchNode() => WidgetbookFolder(
             ),
           ),
         ),
+      ],
+    ),
+    WidgetbookComponent(
+      name: 'BranchFamilySheet',
+      useCases: [
+        _case('Original and branches', () => _familySheet(_family)),
+        _case('Only branches loaded', () => _familySheet(_branchesOnly)),
+        _case(
+          'No rows',
+          () => _familySheet(const BranchFamily(parentId: 'p1', rows: [])),
+        ),
+        _case('German', () => _german(_familySheet(_family))),
+        _case('Largest text (3x)', () => _scaled(3, _familySheet(_family))),
+        _case('Mac dialog', () => mac(_familySheet(_family))),
       ],
     ),
   ],

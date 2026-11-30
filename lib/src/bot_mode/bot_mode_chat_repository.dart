@@ -92,7 +92,7 @@ class BotModeChatRepository {
           'title': title,
           'hidden': true,
           'follow_profile_config': true,
-          'source': gatewaySessionSource,
+          'source': gatewaySessionSourceFor(),
         });
         final runtime = created['session_id'];
         final stored = created['stored_session_id'];

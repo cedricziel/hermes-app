@@ -332,13 +332,16 @@ void main() {
     });
 
     test('a connection that closes mid-call is a closed failure', () async {
-      gateway.silent.add('display.thumbnail');
-      final result = repository.thumbnail(resolvedProfile('work'));
-      await pumpEventQueue();
+      // Drop on receipt, so the socket close reaches the call before its
+      // deadline can win the race on a loaded runner.
+      gateway.handlers['display.thumbnail'] = (_) {
+        gateway.drop();
+        return <String, Object?>{};
+      };
 
-      gateway.drop();
+      final result = await repository.thumbnail(resolvedProfile('work'));
 
-      expect(((await result) as BotScreenFailed).kind, BotScreenFailure.closed);
+      expect((result as BotScreenFailed).kind, BotScreenFailure.closed);
     });
   });
   group('display.observe', () {

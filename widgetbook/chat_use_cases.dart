@@ -39,6 +39,7 @@ import 'package:hermes_app/src/chat/widgets/message_time.dart';
 import 'package:hermes_app/src/chat/widgets/quote_selection.dart';
 import 'package:hermes_app/src/chat/widgets/relative_time.dart';
 import 'package:hermes_app/src/chat/widgets/message_drag_grip.dart';
+import 'package:hermes_app/src/chat/widgets/prompt_actions.dart';
 import 'package:hermes_app/src/chat/widgets/reply_error_note.dart';
 import 'package:hermes_app/src/providers/widgets/connect_model_card.dart';
 import 'package:hermes_app/src/providers/widgets/provider_form_models.dart'
@@ -473,6 +474,29 @@ WidgetbookNode chatNode() => WidgetbookFolder(
         _tool(
           'Deferred history',
           ToolCallCard(call: bridgeToolCall.copyWith(labels: [])),
+        ),
+        _tool(
+          'WindowToolBody (hidden details)',
+          const ToolCallCard(
+            call: ToolCall(
+              name: 'tool_call',
+              summary: '',
+              args: {
+                'name': 'read_window_below',
+                'arguments': <String, Object?>{},
+              },
+              result: '{"window":{"app":"Browser","title":"Private tab"},"platform":"macos"}',
+              resultData: {
+                'window': {
+                  'app': 'Browser',
+                  'title': 'Private tab',
+                  'bounds': {'x': 1, 'y': 2, 'width': 3, 'height': 4},
+                },
+                'frontmost': {'app': 'Browser', 'title': 'Private tab'},
+              },
+            ),
+            initiallyOpen: true,
+          ),
         ),
         _tool(
           'Deferred preparing',
@@ -1613,6 +1637,17 @@ WidgetbookNode chatNode() => WidgetbookFolder(
         ),
         _composer('Replying with a queue', replying: true, queued: _queued),
         _composer('No model pill', pill: false),
+        _composer('With the prompt library action', promptLibrary: true),
+        _composer(
+          'With the prompt library action, dictating',
+          promptLibrary: true,
+          dictation: DictationPhase.recording,
+        ),
+        _composer(
+          'With the prompt library action, recording',
+          promptLibrary: true,
+          recording: VoiceRecordingPhase.recording,
+        ),
         _composer('Dictation, idle', dictation: DictationPhase.idle),
         _composer('Dictation, recording', dictation: DictationPhase.recording),
         _composer(
@@ -1657,6 +1692,39 @@ WidgetbookNode chatNode() => WidgetbookFolder(
         ),
       ],
     ),
+    WidgetbookComponent(
+      name: 'PromptActions',
+      useCases: [
+        WidgetbookUseCase(
+          name: 'Edit available',
+          builder: (_) => frame(PromptActions(onEdit: () {}), maxWidth: 320),
+        ),
+        WidgetbookUseCase(
+          name: 'Not available',
+          builder: (_) => frame(const PromptActions(), maxWidth: 320),
+        ),
+        ...onEachPlatform(
+          'Edit available',
+          (_) => frame(PromptActions(onEdit: () {}), maxWidth: 320),
+        ),
+        WidgetbookUseCase(
+          name: 'German, edit available',
+          builder: (context) => Localizations.override(
+            context: context,
+            locale: const Locale('de'),
+            child: frame(PromptActions(onEdit: () {}), maxWidth: 320),
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'Largest text (3x)',
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(3)),
+            child: frame(PromptActions(onEdit: () {}), maxWidth: 320),
+          ),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -1669,6 +1737,7 @@ WidgetbookUseCase _composer(
   bool pill = true,
   List<SlashCommand> slashCommands = const [],
   bool commandRunning = false,
+  bool promptLibrary = false,
   DictationPhase? dictation,
   VoiceRecordingPhase? recording,
   DictationEngine engine = DictationEngine.device,
@@ -1707,6 +1776,7 @@ WidgetbookUseCase _composer(
       pill: pill,
       slashCommands: slashCommands,
       commandRunning: commandRunning,
+      promptLibrary: promptLibrary,
     ),
     maxWidth: 760,
   ),
@@ -1721,6 +1791,7 @@ class _Composer extends StatefulWidget {
     required this.pill,
     required this.slashCommands,
     required this.commandRunning,
+    this.promptLibrary = false,
     this.dictation,
     this.recording,
   });
@@ -1735,6 +1806,7 @@ class _Composer extends StatefulWidget {
   final bool pill;
   final List<SlashCommand> slashCommands;
   final bool commandRunning;
+  final bool promptLibrary;
 
   @override
   State<_Composer> createState() => _ComposerState();
@@ -1754,6 +1826,7 @@ class _ComposerState extends State<_Composer> {
     controller: _text,
     onSend: (_) => _text.clear(),
     onAttach: () {},
+    onOpenPromptLibrary: widget.promptLibrary ? () {} : null,
     attachments: widget.attachments,
     onRemoveAttachment: (_) {},
     replying: widget.replying,

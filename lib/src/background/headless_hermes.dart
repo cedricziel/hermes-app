@@ -25,6 +25,7 @@ import '../auth/token_store.dart';
 import '../app_lock/app_lock_controller.dart';
 import '../chat/gateway/gateway_connection.dart';
 import '../chat/gateway/hermes_gateway_transport.dart';
+import '../chat/reasoning_settings.dart';
 import '../models/hermes_session.dart';
 import '../models/hermes_status.dart';
 import '../surfaces/surface_snapshot.dart';
@@ -289,6 +290,7 @@ class _Run {
   final DateTime _deadline;
   final _transports = <HermesGatewayTransport>[];
   final _clients = <Dio>[];
+  final _reasoning = ReasoningSettings();
   _HeadlessAuth? _auth;
   var _closed = false;
 
@@ -385,6 +387,7 @@ class _Run {
       ),
       telemetry: tracer,
       events: _quietEvents(connectionTelemetry.events),
+      showReasoning: _reasoning.streamChoice,
     );
     _transports.add(transport);
     return transport;

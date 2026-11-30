@@ -7,6 +7,7 @@ import 'package:hermes_app/src/chat/chat_screen.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
 import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart';
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
+import 'package:hermes_app/src/chat/widgets/message_actions.dart';
 import 'package:hermes_app/src/share/share_controller.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:hermes_app/src/theme/material_ui_bridge.dart';
@@ -104,7 +105,11 @@ void main() {
 
   IconButton buttonOf(String tooltip) => tester_.widget<IconButton>(
     find.descendant(
-      of: find.tooltip(tooltip),
+      // The reply action bar, not the per-prompt Edit under a user message.
+      of: find.descendant(
+        of: find.byType(MessageActions),
+        matching: find.tooltip(tooltip),
+      ),
       matching: find.byType(IconButton),
     ),
   );

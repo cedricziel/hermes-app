@@ -106,6 +106,10 @@ const String kMetaError = 'error';
 const String kMetaStreaming = 'streaming';
 const String kMetaStopped = 'stopped';
 
+/// On a user message's `TextMessage` that is a prompt Hermes counts as a turn
+/// (`ChatMessage.isPrompt`): it offers Edit.
+const String kMetaPrompt = 'prompt';
+
 /// On a finished reply's `TextMessage`: the pages its turn drew on, a
 /// non-empty `List<TurnSource>`, shown as a row of sources under the text.
 const String kMetaSources = 'sources';

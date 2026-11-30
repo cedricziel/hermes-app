@@ -414,6 +414,23 @@
   "@chatNoticeThreadBusy": {
     "description": "Notice when Hermes refused to rename, pin, archive or delete a chat (HTTP 409) because its turn is still writing to it. Nothing was changed; the same action works once the turn ends."
   },
+  "chatPromptEditConfirm": "Edit prompt",
+  "@chatPromptEditConfirm": {
+    "description": "Button in the confirmation that takes back the turns after an earlier prompt, so that prompt can be changed. It is not the default; Cancel is."
+  },
+  "chatPromptEditMessage": "{turns, plural, =1{1 later turn will be dropped.} other{{turns} later turns will be dropped.}} Files are not restored.",
+  "@chatPromptEditMessage": {
+    "description": "Body of the confirmation shown before an earlier prompt is taken back. It names how many turns are dropped, as a count only, and says that files are not restored.",
+    "placeholders": {
+      "turns": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPromptEditTitle": "Edit this prompt?",
+  "@chatPromptEditTitle": {
+    "description": "Title of the confirmation shown before an earlier prompt is taken back on the server."
+  },
   "chatReplyFailedGeneric": "Something went wrong. Try sending it again.",
   "@chatReplyFailedGeneric": {
     "description": "Error line under a reply that failed when the server gave no explanation of its own and the server does not have the turn any more. Tells the person to send the prompt again. Wraps at any text size."
@@ -2025,6 +2042,195 @@
     "description": "Second line of the Memory & review card when no review has a summary yet."
   },
 
+  "@@x-area-chat/prompt_library": "",
+  "chatPromptLibraryAdd": "New prompt",
+  "@chatPromptLibraryAdd": {
+    "description": "Bar action of the prompt library that opens the editor for a new prompt."
+  },
+  "chatPromptLibraryClearSearch": "Clear search",
+  "@chatPromptLibraryClearSearch": {
+    "description": "Button over an empty result list that empties the prompt library's search field."
+  },
+  "chatPromptLibraryDelete": "Delete",
+  "@chatPromptLibraryDelete": {
+    "description": "Menu item that asks to delete a saved prompt."
+  },
+  "chatPromptLibraryDeleteConfirm": "Delete",
+  "@chatPromptLibraryDeleteConfirm": {
+    "description": "Confirms deleting a saved prompt; the destructive action of the question."
+  },
+  "chatPromptLibraryDeleteFailed": "Couldn't delete this prompt.",
+  "@chatPromptLibraryDeleteFailed": {
+    "description": "Notice when a saved prompt could not be removed from the device."
+  },
+  "chatPromptLibraryDeleteMessage": "“{title}” is removed from this device.",
+  "@chatPromptLibraryDeleteMessage": {
+    "description": "Body of the question that deletes a saved prompt.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Review this diff"
+      }
+    }
+  },
+  "chatPromptLibraryDeleteTitle": "Delete this prompt?",
+  "@chatPromptLibraryDeleteTitle": {
+    "description": "Title of the question that deletes a saved prompt."
+  },
+  "chatPromptLibraryEdit": "Edit",
+  "@chatPromptLibraryEdit": {
+    "description": "Menu item that opens a saved prompt in the editor."
+  },
+  "chatPromptLibraryEditorAdded": "Added {time}",
+  "@chatPromptLibraryEditorAdded": {
+    "description": "Line under the editor's fields naming when the prompt was created.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "3 November"
+      }
+    }
+  },
+  "chatPromptLibraryEditorBodyHint": "The text that goes into the composer",
+  "@chatPromptLibraryEditorBodyHint": {
+    "description": "Placeholder of the editor's field that holds the prompt's text."
+  },
+  "chatPromptLibraryEditorBodyLabel": "Prompt",
+  "@chatPromptLibraryEditorBodyLabel": {
+    "description": "Label of the editor's field that holds the prompt's text."
+  },
+  "chatPromptLibraryEditorDelete": "Delete prompt",
+  "@chatPromptLibraryEditorDelete": {
+    "description": "Destructive row at the bottom of the editor that deletes the prompt."
+  },
+  "chatPromptLibraryEditorEdit": "Edit prompt",
+  "@chatPromptLibraryEditorEdit": {
+    "description": "Title of the editor when it changes an existing prompt."
+  },
+  "chatPromptLibraryEditorNew": "New prompt",
+  "@chatPromptLibraryEditorNew": {
+    "description": "Title of the editor when it creates a prompt."
+  },
+  "chatPromptLibraryEditorSave": "Save",
+  "@chatPromptLibraryEditorSave": {
+    "description": "Bar action of the editor that stores the prompt."
+  },
+  "chatPromptLibraryEditorTitleHint": "A name for this prompt",
+  "@chatPromptLibraryEditorTitleHint": {
+    "description": "Placeholder of the editor's field that holds the prompt's title."
+  },
+  "chatPromptLibraryEditorTitleLabel": "Title",
+  "@chatPromptLibraryEditorTitleLabel": {
+    "description": "Label of the editor's field that holds the prompt's title."
+  },
+  "chatPromptLibraryEditorUpdated": "Updated {time}",
+  "@chatPromptLibraryEditorUpdated": {
+    "description": "Line under the editor's fields naming when the prompt last changed.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "3 November"
+      }
+    }
+  },
+  "chatPromptLibraryEmptyAction": "Add a prompt",
+  "@chatPromptLibraryEmptyAction": {
+    "description": "Button of the empty prompt library that opens the editor for a new prompt."
+  },
+  "chatPromptLibraryEmptyDetail": "Save a prompt from the composer, or add one here.",
+  "@chatPromptLibraryEmptyDetail": {
+    "description": "Second line of the empty prompt library."
+  },
+  "chatPromptLibraryEmptyTitle": "No saved prompts",
+  "@chatPromptLibraryEmptyTitle": {
+    "description": "Title of the empty prompt library."
+  },
+  "chatPromptLibraryErrorBodyEmpty": "The prompt is empty.",
+  "@chatPromptLibraryErrorBodyEmpty": {
+    "description": "Editor error when the prompt's text is blank."
+  },
+  "chatPromptLibraryErrorBodyTooLong": "{limit, plural, =1{The prompt can be at most 1 character.} other{The prompt can be at most {limit} characters.}}",
+  "@chatPromptLibraryErrorBodyTooLong": {
+    "description": "Editor error when the prompt's text is longer than the library allows.",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPromptLibraryErrorFull": "The library is full. Delete a prompt to add another.",
+  "@chatPromptLibraryErrorFull": {
+    "description": "Editor error when the library already holds its maximum number of prompts."
+  },
+  "chatPromptLibraryErrorMissing": "This prompt was deleted. Close the editor to see your library.",
+  "@chatPromptLibraryErrorMissing": {
+    "description": "Editor error when the prompt being edited no longer exists."
+  },
+  "chatPromptLibraryErrorTitleEmpty": "Give the prompt a title.",
+  "@chatPromptLibraryErrorTitleEmpty": {
+    "description": "Editor error when the prompt's title is blank."
+  },
+  "chatPromptLibraryErrorTitleTooLong": "{limit, plural, =1{The title can be at most 1 character.} other{The title can be at most {limit} characters.}}",
+  "@chatPromptLibraryErrorTitleTooLong": {
+    "description": "Editor error when the prompt's title is longer than the library allows.",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPromptLibraryFooter": "Prompts are saved on this device only.",
+  "@chatPromptLibraryFooter": {
+    "description": "Note under the prompt library's list saying where prompts are kept."
+  },
+  "chatPromptLibraryNoMatchDetail": "Try another word.",
+  "@chatPromptLibraryNoMatchDetail": {
+    "description": "Second line of the prompt library when no prompt matches the search."
+  },
+  "chatPromptLibraryNoMatchTitle": "No prompts match",
+  "@chatPromptLibraryNoMatchTitle": {
+    "description": "Title of the prompt library when no prompt matches the search."
+  },
+  "chatPromptLibraryOpen": "Prompt library",
+  "@chatPromptLibraryOpen": {
+    "description": "Accessible name and tooltip of the composer's button that opens the prompt library."
+  },
+  "chatPromptLibraryRowActions": "Actions for {title}",
+  "@chatPromptLibraryRowActions": {
+    "description": "Accessible name of a saved prompt's menu button.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Review this diff"
+      }
+    }
+  },
+  "chatPromptLibrarySaveCurrent": "Save current text",
+  "@chatPromptLibrarySaveCurrent": {
+    "description": "Bar action of the prompt library that saves the composer's current text as a prompt."
+  },
+  "chatPromptLibrarySaveFailed": "Couldn't save this prompt.",
+  "@chatPromptLibrarySaveFailed": {
+    "description": "Editor error when the prompt could not be written to the device."
+  },
+  "chatPromptLibrarySearchHint": "Search prompts",
+  "@chatPromptLibrarySearchHint": {
+    "description": "Placeholder of the prompt library's search field."
+  },
+  "chatPromptLibrarySubtitle": "{count, plural, =0{No saved prompts} =1{1 saved prompt} other{{count} saved prompts}}",
+  "@chatPromptLibrarySubtitle": {
+    "description": "Count under the prompt library's title.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPromptLibraryTitle": "Prompt library",
+  "@chatPromptLibraryTitle": {
+    "description": "Title of the prompt library sheet and of its bar."
+  },
+
   "@@x-area-chat/queue_storage": "",
 
   "@@x-area-chat/reactions": "",
@@ -2537,9 +2743,71 @@
   "@@x-area-chat/todo_plan": "",
 
   "@@x-area-chat/widgets": "",
+
   "chatWidgetsApprovalAnswered": "Answered",
   "@chatWidgetsApprovalAnswered": {
     "description": "Note on an approval card that was answered, when the answer is not one the app knows."
+  },
+  "chatWidgetsBranchFamilyCurrent": "Current chat",
+  "@chatWidgetsBranchFamilyCurrent": {
+    "description": "Mark on the row of the chat a branch family sheet was opened from."
+  },
+  "chatWidgetsBranchFamilyCurrentRow": "{title}, {kind}, current chat",
+  "@chatWidgetsBranchFamilyCurrentRow": {
+    "description": "Screen reader label of the row of the open chat in a branch family sheet: its title, whether it is the original or a branch, and that it is the current chat.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWidgetsBranchFamilyKindCurrent": "{kind}, {current}",
+  "@chatWidgetsBranchFamilyKindCurrent": {
+    "description": "Subtitle of the open chat's row in a branch family sheet: whether it is the original or a branch, and that it is the current chat.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWidgetsBranchFamilyLoadedOnly": "Only chats loaded in this list are shown.",
+  "@chatWidgetsBranchFamilyLoadedOnly": {
+    "description": "Note at the bottom of a branch family sheet: the server does not list a complete family, so the sheet only knows the chats in the loaded list."
+  },
+  "chatWidgetsBranchFamilyOpen": "Open {title}",
+  "@chatWidgetsBranchFamilyOpen": {
+    "description": "Screen reader hint of a row in the branch family sheet; a tap opens that chat.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWidgetsBranchFamilyOriginal": "Original",
+  "@chatWidgetsBranchFamilyOriginal": {
+    "description": "Kind of the chat a branch family came from, in the branch family sheet."
+  },
+  "chatWidgetsBranchFamilyRow": "{title}, {kind}",
+  "@chatWidgetsBranchFamilyRow": {
+    "description": "Screen reader label of a row in the branch family sheet: the chat's title and whether it is the original or a branch.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWidgetsBranchFamilyTitle": "Branches",
+  "@chatWidgetsBranchFamilyTitle": {
+    "description": "Title of the sheet that lists the chats a branch family the loaded list proves."
   },
   "chatWidgetsBranchNoticeDeleted": "The original chat was deleted.",
   "@chatWidgetsBranchNoticeDeleted": {
@@ -2584,6 +2852,10 @@
   "chatWidgetsBranchRowLabel": "Branch",
   "@chatWidgetsBranchRowLabel": {
     "description": "Added to a chat's screen reader label in the chat list and in search results when the chat was branched from another; the branch glyph before its title has no label of its own."
+  },
+  "chatWidgetsBranchesMenu": "Branches",
+  "@chatWidgetsBranchesMenu": {
+    "description": "Thread menu entry that opens the sheet listing the chats of this chat's branch family."
   },
   "chatWidgetsCodeCheckedOnDisk": "Checked on disk.",
   "@chatWidgetsCodeCheckedOnDisk": {
@@ -3521,6 +3793,10 @@
     "description": "Option of the view switch that shows a tool call's JSON as a collapsible tree."
   },
 
+  "chatWidgetsWindowDetailsHidden": "Window details are sent to the agent and are not shown in this chat.",
+  "@chatWidgetsWindowDetailsHidden": {
+    "description": "Body of an opened read_window_below tool card. The card never shows the window titles, app names or bounds the bridge sent."
+  },
   "@@x-area-command_palette": "",
   "commandPaletteContentLoading": "Still loading…",
   "@commandPaletteContentLoading": {
@@ -6373,6 +6649,17 @@
   },
 
   "@@x-area-platform_hint": "",
+  "platformHintStoredAs": "Stored as platform_hints.{key} in the profile config. New chats use it; you can edit or remove it there.",
+  "@platformHintStoredAs": {
+    "description": "Under the shown hint text. The placeholder is the platform_hints key the app writes, such as hermes_app or desktop.",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "desktop"
+      }
+    }
+  },
+
 
   "@@x-area-plugins": "",
   "pluginsAutoUpdateLost": "Couldn't confirm the setting. Pull to refresh.",
@@ -10391,6 +10678,18 @@
   "settingsNotifications": "Notifications",
   "@settingsNotifications": {
     "description": "Settings row for notifications."
+  },
+  "settingsReasoning": "Reasoning",
+  "@settingsReasoning": {
+    "description": "Settings title of the reasoning display page, and its row in the account menus on iOS and Android."
+  },
+  "settingsReasoningStreamFooter": "Hermes streams the model's reasoning as it works, into a folded Reasoning block above the answer. With this off, the reasoning still arrives once the reply finishes.",
+  "@settingsReasoningStreamFooter": {
+    "description": "Footer of the switch that asks Hermes to stream the model's reasoning into the chat. Says what happens when it is off."
+  },
+  "settingsReasoningStreamTitle": "Stream reasoning",
+  "@settingsReasoningStreamTitle": {
+    "description": "Settings switch that asks Hermes to stream the model's reasoning into the chat while it works."
   },
   "settingsReportBug": "Report a bug",
   "@settingsReportBug": {

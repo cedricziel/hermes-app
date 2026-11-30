@@ -32,7 +32,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:dio/dio.dart' show DioException;
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_otel/flutter_otel.dart' show noopAppEventLogger;
+import 'package:flutter_otel/flutter_otel.dart'
+    show AppEventLogger, noopAppEventLogger;
 import 'package:provider/provider.dart';
 import 'package:stream_channel/stream_channel.dart' show StreamChannel;
 
@@ -118,9 +119,12 @@ import '../surfaces/surface_snapshot_store.dart';
 import '../surfaces/surface_snapshots.dart';
 import '../telemetry/breadcrumbs.dart';
 import '../telemetry/telemetry.dart';
+import '../desktop_bridges/desktop_bridges.dart';
+import '../settings/theme_controller.dart';
 import '../theme/platform_chrome.dart';
 import '../theme/app_icons.dart';
 import '../widgets/named_icon_button.dart';
+import '../widgets/adaptive_sheet.dart';
 import '../profiles/profile_avatar_repository.dart';
 import '../profiles/widgets/profile_avatar.dart';
 import '../profiles/widgets/recipient_picker.dart';
@@ -140,11 +144,18 @@ import 'chat_open_requests.dart';
 import 'chat_transport.dart';
 import 'gateway/gateway_connection.dart';
 import 'gateway/hermes_gateway_transport.dart';
+import 'gateway/gateway_rpc_client.dart';
+import '../api/session_source.dart';
 import 'hermes_chat_repository.dart';
+import 'reasoning_settings.dart';
 import '../voice/composer_dictation.dart';
 import '../voice/read_aloud.dart';
 import '../voice/voice_support.dart';
 import 'media/media_store.dart';
+import 'prompt_library/prompt_insertion.dart';
+import 'prompt_library/prompt_library_scope.dart';
+import 'prompt_library/prompt_library_sheet.dart';
+import 'prompt_library/prompt_library_store.dart';
 import 'session_export_controller.dart';
 import 'session_export_flow.dart';
 import 'session_export_telemetry.dart';
@@ -167,6 +178,9 @@ import 'widgets/chat_app_bar.dart';
 import 'widgets/chat_header.dart';
 import 'widgets/mac_chat_toolbar.dart';
 import 'widgets/thread_actions_menu.dart';
+import 'widgets/prompt_edit_confirmation.dart';
+import 'widgets/branch_family_sheet.dart';
+import 'chat_branch_family.dart';
 import 'widgets/thread_sidebar.dart';
 import 'widgets/new_chat_fab.dart';
 import 'tool_value_budget.dart';
@@ -230,6 +244,7 @@ class ChatScreen extends StatefulWidget {
     this.takeoverSetting,
     this.workspaces,
     this.onCompressConversation,
+    this.promptLibrary,
   });
 
   final HermesChatRepository? repository;
@@ -323,6 +338,10 @@ class ChatScreen extends StatefulWidget {
   /// item stays off without it.
   final CompressConversationEntry? onCompressConversation;
 
+  /// The prompts the user saved; the device's own store unless a test
+  /// supplies one.
+  final PromptLibraryStore? promptLibrary;
+
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -368,6 +387,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ProfileAvatarRepository? _avatars;
   AuthController? _avatarAuth;
   int? _avatarOwner;
+  int? _bridgeOwner;
   List<HermesProfile> _recipients = const [];
   bool _profilesUnsupported = false;
   bool _recipientsLoading = false;
@@ -407,6 +427,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ({GatewayRequester requests, GatewayConnectionTransport events})?
   _screenGateway;
   AppLockController? _screenLock;
+  PromptLibraryStore? _promptLibrary;
+  PromptLibraryScope? _promptLibraryScope;
+  AuthController? _promptLibraryAuth;
+  StreamSubscription<void>? _promptLibrarySignedOut;
+  var _promptLibraryEvents = noopAppEventLogger;
+  var _ownsPromptLibrary = false;
 
   /// App Lock, for the choices of a structured result: a covered screen has no
   /// send path, so the part reads as unavailable until it lifts.
@@ -517,6 +543,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   StarterContext? _starter;
   ({String? profile, DateTime at})? _starterRequest;
 
+  /// Answers the desktop bridges for the chat this window shows.
+  DesktopBridges? _desktopBridges;
+  void Function()? _releaseDesktopBridges;
+
   @override
   void initState() {
     super.initState();
@@ -561,6 +591,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (transport == null && api != null) {
       final auth = context.read<AuthController>();
       final telemetry = repositories?.telemetry.gateway();
+      final reasoning = _maybeRead<ReasoningSettings>();
       transport = _ownedTransport = HermesGatewayTransport(
         connect: hermesGatewayConnect(
           baseUrl: auth.baseUrl!,
@@ -570,6 +601,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ),
         telemetry: telemetry,
         events: repositories?.telemetry.events ?? noopAppEventLogger,
+        showReasoning: reasoning?.streamChoice,
       );
     }
     if (transport is HermesGatewayTransport && auth?.baseUrl != null) {
@@ -588,6 +620,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     final queues = _maybeRead<QueuePersistence>();
     final breadcrumbs = _maybeRead<Breadcrumbs>() ?? Breadcrumbs.none;
+    _initPromptLibrary(auth, repositories?.telemetry.events);
     // Only the main window reads folders: the repository needs the gateway
     // this screen owns.
     final workspaces =
@@ -643,6 +676,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       onHandBack: _handBackFromRestore,
       onSendNotice: _showSendNotice,
     )..addListener(_changed);
+    _registerDesktopBridges(repositories);
     _initExport(repositories);
     _repliesCount = _maybeRead<RepliesInProgress>()?..attach(_runningReplies);
     _needsYou = needsYouQueueFor(
@@ -994,6 +1028,89 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _registerDesktopBridges(HermesRepositories? repositories) {
+    final transport = _chat.transport;
+    if (transport is! HermesGatewayTransport) return;
+    // Only a desktop build answers these. A phone that resumes a desktop
+    // session is a bystander and must decline, not win the answer.
+    if (gatewaySessionSourceFor() != desktopGatewaySessionSource) return;
+    _bridgeOwner = _avatarAuth?.ownerGeneration;
+    _desktopBridges = DesktopBridges(
+      theme: _maybeRead<ThemeController>(),
+      telemetry: repositories?.telemetry ?? const ConnectionTelemetry(),
+    );
+    final releases = [
+      for (final method in desktopBridgeMethods)
+        transport.registerServerRequestHandler(
+          method,
+          _answerDesktopBridge,
+          stamp: () => _avatarAuth?.sessionExpiryGeneration,
+          stillApplies: (request, stamp) =>
+              mounted &&
+              _showsSession(
+                request.sessionId,
+                expiry: stamp is int ? stamp : null,
+              ),
+        ),
+    ];
+    _releaseDesktopBridges = () {
+      for (final release in releases) {
+        release();
+      }
+    };
+  }
+
+  Future<Map<String, Object?>> _answerDesktopBridge(
+    GatewayServerRequest request,
+    Object connection,
+  ) {
+    final bridges = _desktopBridges;
+    final transport = _chat.transport;
+    if (bridges == null || transport is! HermesGatewayTransport) {
+      throw const GatewayRpcException(
+        kDesktopBridgeNotShownCode,
+        kDesktopBridgeNotShownMessage,
+      );
+    }
+    final expiry = _avatarAuth?.sessionExpiryGeneration;
+    return bridges.answer(
+      request,
+      stillShown: () =>
+          mounted &&
+          transport.ownsGatewayConnection(connection) &&
+          _showsSession(request.sessionId, expiry: expiry),
+    );
+  }
+
+  /// Whether this window is showing [sessionId] with nothing covering it.
+  bool _showsSession(String sessionId, {int? expiry}) {
+    final thread = _chat.selectedThread;
+    final transport = _chat.transport;
+    final runtime = thread == null || transport is! HermesGatewayTransport
+        ? null
+        : transport.runtimeSessionOf(thread.id, profile: _chat.profile);
+    final auth = _avatarAuth;
+    return showsDesktopBridgeSession(
+      requestSession: sessionId,
+      runtimeSession: runtime,
+      foreground: _foreground,
+      visible: widget.visible,
+      routeVisible: _routeVisible,
+      detailVisible: _wide || _mac || _detailOpen,
+      detailReady:
+          _chat.active &&
+          !_chat.loadingThreads &&
+          !_chat.threadsFailed &&
+          _chat.selectedThread != null,
+      covered: _appLock?.covered ?? false,
+      authorized:
+          auth == null ||
+          (auth.protectedRequestsAllowed &&
+              auth.ownerGeneration == _bridgeOwner &&
+              auth.sessionExpiryGeneration == expiry),
+    );
+  }
+
   var _notificationTapReceived = false;
 
   /// Counts the requests taken, so work for an earlier one can tell it was
@@ -1043,6 +1160,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _releaseDesktopBridges?.call();
     _agentSelection.dispose();
     _disposeBotScreen();
     _windowlessChanges?.cancel();
@@ -1101,11 +1219,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _composerFocus.dispose();
     _latestReply.dispose();
     _searchFocus.dispose();
+    _promptLibraryAuth?.removeListener(_onPromptLibraryScope);
+    unawaited(_promptLibrarySignedOut?.cancel());
+    final promptLibrary = _promptLibrary;
+    final ownedPromptLibrary = _ownsPromptLibrary;
+    _promptLibrary = null;
+    _ownsPromptLibrary = false;
+    if (ownedPromptLibrary) promptLibrary?.dispose();
     super.dispose();
   }
 
   // Keep registered callbacks as instance methods: extension tear-offs do not
   // retain callback identity across addListener/removeListener calls.
+  void _onPromptLibraryScope() =>
+      _ChatScreenComposer(this)._applyPromptLibraryScope();
   void _checkAvatarOwner() => _ChatScreenRecipients(this)._checkAvatarOwner();
   void _onComposerText() => _ChatScreenComposer(this)._onComposerText();
   void _handBackFromRestore(String text) =>

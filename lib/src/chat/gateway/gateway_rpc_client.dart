@@ -61,6 +61,24 @@ const kGatewayInvalidParams = 4000;
 /// The JSON-RPC error code for a method the gateway does not have.
 const kGatewayMethodNotFound = -32601;
 
+/// The bridges whose answer belongs to the window showing the chat. Hermes
+/// sends them to every attached client and settles the tool once every
+/// answering client declined with [kDesktopBridgeNotShownCode].
+const desktopBridgeMethods = {
+  'window.read',
+  'theme.apply',
+  'theme.pick',
+  'terminal.read',
+  'preview.read',
+  'preview.act',
+  'tour',
+};
+
+/// JSON-RPC code for "no window here shows this chat".
+const kDesktopBridgeNotShownCode = 4404;
+
+const kDesktopBridgeNotShownMessage = 'No window here shows this chat';
+
 /// The gateway answered a request with a JSON-RPC error.
 class GatewayRpcException implements Exception {
   const GatewayRpcException(this.code, this.message, [this.data]);
