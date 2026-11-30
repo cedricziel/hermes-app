@@ -70,6 +70,14 @@ ToolCall timedToolCall({int seconds = 12}) => ToolCall(
   startedAt: DateTime.now().subtract(Duration(seconds: seconds)),
 );
 
+/// A running MCP call that reports its own progress, keyed by [id].
+const progressToolCall = ToolCall(
+  id: 'mcp-index-1',
+  name: 'mcp__index__index_repository',
+  summary: 'lib/src',
+  status: ToolCallStatus.running,
+);
+
 const preparingToolCall = ToolCall(
   name: 'terminal',
   summary: '',
@@ -752,6 +760,16 @@ final cronRuns = [
     sessionId: 'run-unfinished',
     startedAt: _now.subtract(const Duration(hours: 74)),
   ),
+];
+
+/// The same history with a run that is going on now.
+final cronLiveRuns = [
+  CronRun(
+    sessionId: 'run-live',
+    startedAt: _now.subtract(const Duration(minutes: 2)),
+    isActive: true,
+  ),
+  ...cronRuns,
 ];
 
 /// Input levels of a dictation, oldest first.

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:hermes_app/src/api/hermes_repositories.dart';
 import 'package:hermes_app/src/plugins/hermes_plugin_manager_repository.dart';
 import 'package:hermes_app/src/telemetry/telemetry.dart';
 import 'package:hermes_app/src/plugins/plugins_screen.dart';
+import 'package:hermes_app/src/widgets/grouped_action_row.dart';
 import 'package:hermes_app/src/widgets/grouped_list.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +18,8 @@ import 'support/fake_hermes_server.dart';
 
 const _hub = '/api/dashboard/plugins/hub';
 const _agent = '/api/dashboard/agent-plugins';
+const _autoUpdate = '/api/dashboard/plugins/auto-update';
+const _updateAll = '$_agent/update-all';
 
 Finder _row(String name) => find.byKey(ValueKey('plugin-row-$name'));
 
@@ -33,7 +37,8 @@ void main() {
           hubRow('netbox', description: 'Query NetBox'),
           hubRow('kanban', source: 'bundled', canRemove: false),
         ]),
-      );
+      )
+      ..on('GET', _autoUpdate, {'auto_apply': false, 'check_hours': 24});
   });
 
   Future<void> pump(
@@ -181,6 +186,353 @@ void main() {
 
       expect(find.text('Could not refresh plugins'), findsOneWidget);
       expect(_row('netbox'), findsOneWidget);
+    });
+  });
+
+  group('updates', () {
+    Finder updateAllRow() => find.byKey(const Key('plugins-update-all'));
+
+    Future<void> confirmUpdateAll(WidgetTester tester) async {
+      await tester.tap(updateAllRow());
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Update all'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows no switch before the auto-update read answers', (
+      tester,
+    ) async {
+      final gate = Completer<FakeResponse>();
+      server.onRequest('GET', _autoUpdate, (_) => gate.future);
+
+      await pump(tester, settle: false);
+      for (var i = 0; i < 20 && _row('netbox').evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+
+      expect(_row('netbox'), findsOneWidget);
+      expect(find.byKey(const Key('plugins-auto-update')), findsNothing);
+
+      gate.complete((
+        status: 200,
+        body: {'auto_apply': false, 'check_hours': 24},
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('plugins-auto-update')), findsOneWidget);
+    });
+
+    testWidgets('shows the auto-update switch only after its read', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      expect(find.byKey(const Key('plugins-auto-update')), findsOneWidget);
+      expect(
+        tester.widget<Switch>(_switch('plugins-auto-update')).value,
+        isFalse,
+      );
+      expect(
+        find.textContaining('Hermes checks every 24 hours'),
+        findsOneWidget,
+      );
+      expect(find.text('Update all'), findsOneWidget);
+    });
+
+    testWidgets('does not guess a value the read did not carry', (
+      tester,
+    ) async {
+      server.on('GET', _autoUpdate, {'check_hours': 24});
+
+      await pump(tester);
+
+      expect(find.byKey(const Key('plugins-auto-update')), findsNothing);
+      expect(
+        find.byKey(const Key('plugins-auto-update-retry')),
+        findsOneWidget,
+      );
+      expect(find.text("Couldn't read this setting."), findsOneWidget);
+    });
+
+    testWidgets('retries a failed auto-update read', (tester) async {
+      server.on('GET', _autoUpdate, {'detail': 'boom'}, status: 500);
+      await pump(tester);
+
+      expect(find.text('Try again'), findsOneWidget);
+      server.on('GET', _autoUpdate, {'auto_apply': true, 'check_hours': 6});
+      await tester.tap(find.byKey(const Key('plugins-auto-update-retry')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('plugins-auto-update')), findsOneWidget);
+      expect(
+        tester.widget<Switch>(_switch('plugins-auto-update')).value,
+        isTrue,
+      );
+      expect(
+        find.textContaining('Hermes checks every 6 hours'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('hides both controls on a server without the routes', (
+      tester,
+    ) async {
+      server
+        ..on('GET', _autoUpdate, {'detail': 'Not Found'}, status: 404)
+        ..on('POST', _updateAll, {'detail': 'Not Found'}, status: 404);
+      await pump(tester);
+
+      expect(find.byKey(const Key('plugins-auto-update')), findsNothing);
+      await confirmUpdateAll(tester);
+
+      expect(updateAllRow(), findsNothing);
+      expect(find.text('PLUGIN UPDATES'), findsNothing);
+    });
+
+    testWidgets('names the count and sends nothing when cancelled', (
+      tester,
+    ) async {
+      server.on(
+        'GET',
+        _hub,
+        hubBody([
+          hubRow('netbox', canUpdate: true),
+          hubRow('removable-only', canRemove: true, canUpdate: false),
+          hubRow('bundled', source: 'bundled', canRemove: false),
+        ]),
+      );
+      await pump(tester);
+
+      await tester.tap(updateAllRow());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Update all plugins?'), findsOneWidget);
+      expect(
+        find.textContaining('1 plugin can update. Hermes also checks the rest'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(server.requestsTo('POST', _updateAll), isEmpty);
+      expect(find.text('Update all plugins?'), findsNothing);
+    });
+
+    testWidgets('sends one POST, shows progress and then the summary', (
+      tester,
+    ) async {
+      final gate = Completer<FakeResponse>();
+      server
+        ..on('GET', _hub, hubBody([hubRow('netbox', canUpdate: true)]))
+        ..onRequest('POST', _updateAll, (_) => gate.future);
+      await pump(tester);
+
+      await tester.tap(updateAllRow());
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Update all'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Updating plugins…'), findsOneWidget);
+      expect(server.requestsTo('POST', _updateAll), hasLength(1));
+
+      server.on(
+        'GET',
+        _hub,
+        hubBody([hubRow('netbox', canUpdate: true, status: 'enabled')]),
+      );
+      gate.complete((
+        status: 200,
+        body: {
+          'results': [
+            {'name': 'netbox', 'status': 'updated', 'detail': ''},
+          ],
+          'skipped': <Object?>[],
+          'current': 0,
+        },
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Updated 1 plugin'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('plugin-update-result-netbox')),
+        findsOneWidget,
+      );
+      expect(find.text('Updated'), findsOneWidget);
+      expect(server.requestsTo('GET', _hub), hasLength(2));
+    });
+
+    testWidgets('summarises held back, skipped and failed plugins', (
+      tester,
+    ) async {
+      server
+        ..on('GET', _hub, hubBody([hubRow('netbox', canUpdate: true)]))
+        ..on('POST', _updateAll, {
+          'results': [
+            {'name': 'netbox', 'status': 'updated', 'detail': ''},
+            {
+              'name': 'snap',
+              'status': 'needs_review',
+              'detail': 'Widens access',
+            },
+            {'name': 'broken', 'status': 'failed', 'detail': 'No such repo'},
+          ],
+          'skipped': [
+            {'name': 'pinned', 'reason': 'Pinned with --ref'},
+          ],
+          'current': 2,
+        });
+      await pump(tester);
+
+      await confirmUpdateAll(tester);
+
+      expect(find.text('Updated 1 plugin'), findsOneWidget);
+      expect(
+        find.text('1 needs review · 1 skipped · 1 failed'),
+        findsOneWidget,
+      );
+      expect(find.text('Widens access'), findsOneWidget);
+      expect(find.text('No such repo'), findsOneWidget);
+      expect(find.text('Pinned with --ref'), findsOneWidget);
+      expect(find.text('Needs review'), findsOneWidget);
+      expect(find.text('Skipped'), findsOneWidget);
+      expect(find.text('Failed'), findsOneWidget);
+      expect(
+        find.textContaining('Use the plugin\'s own Update action'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('says a lost run may still be going and never resends', (
+      tester,
+    ) async {
+      server
+        ..on('GET', _hub, hubBody([hubRow('netbox', canUpdate: true)]))
+        ..onRequest(
+          'POST',
+          _updateAll,
+          (request) => throw DioException.receiveTimeout(
+            timeout: const Duration(minutes: 10),
+            requestOptions: request,
+          ),
+        );
+      await pump(tester);
+
+      await confirmUpdateAll(tester);
+
+      expect(find.text("Couldn't confirm the update"), findsOneWidget);
+      expect(
+        find.textContaining('It may still be running on the server'),
+        findsOneWidget,
+      );
+      expect(server.requestsTo('POST', _updateAll), hasLength(1));
+      expect(server.requestsTo('GET', _hub), hasLength(2));
+    });
+
+    testWidgets('shows the server\'s reason when the run is refused', (
+      tester,
+    ) async {
+      server
+        ..on('GET', _hub, hubBody([hubRow('netbox', canUpdate: true)]))
+        ..on('POST', _updateAll, {
+          'detail': 'Plugins are locked.',
+        }, status: 400);
+      await pump(tester);
+
+      await confirmUpdateAll(tester);
+
+      expect(find.text('Plugins are locked.'), findsOneWidget);
+      expect(server.requestsTo('GET', _hub), hasLength(1));
+    });
+
+    testWidgets('turns auto-update on and adopts the answer', (tester) async {
+      server.on('PUT', _autoUpdate, {'auto_apply': true, 'check_hours': 24});
+      await pump(tester);
+
+      await tester.tap(_switch('plugins-auto-update'));
+      await tester.pumpAndSettle();
+
+      expect(jsonBody(server.requestsTo('PUT', _autoUpdate).single), {
+        'enabled': true,
+      });
+      expect(
+        tester.widget<Switch>(_switch('plugins-auto-update')).value,
+        isTrue,
+      );
+    });
+
+    testWidgets('puts the switch back when the server refuses', (tester) async {
+      server.on('PUT', _autoUpdate, {
+        'detail': 'Managed by a package manager.',
+      }, status: 400);
+      await pump(tester);
+
+      await tester.tap(_switch('plugins-auto-update'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<Switch>(_switch('plugins-auto-update')).value,
+        isFalse,
+      );
+      expect(find.text('Managed by a package manager.'), findsOneWidget);
+    });
+
+    testWidgets('says the fallback when the refusal gives no reason', (
+      tester,
+    ) async {
+      server.on('PUT', _autoUpdate, {}, status: 400);
+      await pump(tester);
+
+      await tester.tap(_switch('plugins-auto-update'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<Switch>(_switch('plugins-auto-update')).value,
+        isFalse,
+      );
+      expect(find.text('Could not change auto-update'), findsOneWidget);
+    });
+
+    testWidgets('confirms a lost switch write by reading it once', (
+      tester,
+    ) async {
+      server
+        ..onRequest(
+          'PUT',
+          _autoUpdate,
+          (request) => throw DioException.receiveTimeout(
+            timeout: const Duration(seconds: 30),
+            requestOptions: request,
+          ),
+        )
+        ..on('GET', _autoUpdate, {'auto_apply': true, 'check_hours': 24});
+      await pump(tester);
+
+      await tester.tap(_switch('plugins-auto-update'));
+      await tester.pumpAndSettle();
+
+      expect(server.requestsTo('PUT', _autoUpdate), hasLength(1));
+      expect(
+        tester.widget<Switch>(_switch('plugins-auto-update')).value,
+        isTrue,
+      );
+      expect(
+        find.text("Couldn't confirm the setting. Pull to refresh."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('disables Update all with no plugins and says why', (
+      tester,
+    ) async {
+      server.on('GET', _hub, hubBody([]));
+      await pump(tester);
+
+      expect(
+        find.text('Hermes checks every installed plugin for updates.'),
+        findsOneWidget,
+      );
+      expect(tester.widget<GroupedActionRow>(updateAllRow()).onPressed, isNull);
     });
   });
 

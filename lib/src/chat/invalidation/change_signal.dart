@@ -1,4 +1,4 @@
-enum InvalidationResource { sessions, schedules, platforms, pairing }
+enum InvalidationResource { sessions, schedules, platforms, pairing, skills }
 
 class ChangeSignal {
   const ChangeSignal(this.resource);
@@ -11,6 +11,7 @@ class ChangeSignal {
       'cron.changed' => InvalidationResource.schedules,
       'platforms.changed' => InvalidationResource.platforms,
       'pairing.changed' => InvalidationResource.pairing,
+      'skills.changed' => InvalidationResource.skills,
       _ => null,
     };
     return resource == null ? null : ChangeSignal(resource);

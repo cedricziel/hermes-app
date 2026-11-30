@@ -315,6 +315,244 @@ void main() {
     });
   });
 
+  group('updates', () {
+    test(
+      'a check reads the list once for the profile and logs only buckets',
+      () async {
+        server.on('GET', '/api/skills/hub/updates', {
+          'updates': [
+            {
+              'name': 'compose',
+              'identifier': 'github/compose',
+              'source': 'github',
+            },
+            {'name': 'web-scraper'},
+          ],
+        });
+        final c = hub();
+        await c.load();
+
+        await c.checkForUpdates();
+
+        expect(c.updates.map((u) => u.name), ['compose', 'web-scraper']);
+        expect(c.updatesChecked, isTrue);
+        expect(c.updatesFailed, isFalse);
+        expect(
+          server
+              .requestsTo('GET', '/api/skills/hub/updates')
+              .single
+              .queryParameters,
+          {'profile': 'work'},
+        );
+        expect(events.last.$1, 'skills.job');
+        expect(events.last.$2, {'op': 'check_updates', 'result': 'found'});
+        final text = events.last.$2.values.join(' ');
+        for (final part in ['compose', 'github', 'web-scraper']) {
+          expect(text, isNot(contains(part)));
+        }
+      },
+    );
+
+    test('an empty answer is up to date', () async {
+      server.on('GET', '/api/skills/hub/updates', {'updates': []});
+      final c = hub();
+      await c.load();
+
+      await c.checkForUpdates();
+
+      expect(c.updates, isEmpty);
+      expect(c.updatesChecked, isTrue);
+      expect(events.last.$2, {'op': 'check_updates', 'result': 'none'});
+    });
+
+    test('a failure keeps the earlier list and can be retried', () async {
+      server.on('GET', '/api/skills/hub/updates', {
+        'updates': [
+          {'name': 'compose', 'source': 'github'},
+        ],
+      });
+      final c = hub();
+      await c.load();
+      await c.checkForUpdates();
+
+      server.on('GET', '/api/skills/hub/updates', {'detail': 'x'}, status: 502);
+      await c.checkForUpdates();
+
+      expect(c.updatesFailed, isTrue);
+      expect(c.updates.map((u) => u.name), ['compose']);
+      expect(events.last.$2, {'op': 'check_updates', 'result': 'failed'});
+
+      server.on('GET', '/api/skills/hub/updates', {'updates': []});
+      await c.checkForUpdates();
+      expect(c.updatesFailed, isFalse);
+      expect(c.updates, isEmpty);
+    });
+
+    test('an older server has no check, and says so once', () async {
+      server.on('GET', '/api/skills/hub/updates', {
+        'detail': 'Not Found',
+      }, status: 404);
+      final c = hub();
+      await c.load();
+
+      await c.checkForUpdates();
+
+      expect(c.updatesSupported, isFalse);
+      expect(c.updates, isEmpty);
+      expect(c.updatesFailed, isFalse);
+      expect(events.last.$2, {'op': 'check_updates', 'result': 'unsupported'});
+
+      await c.checkForUpdates();
+      expect(server.requestsTo('GET', '/api/skills/hub/updates'), hasLength(1));
+    });
+
+    test('one check at a time', () async {
+      final gate = Completer<FakeResponse>();
+      server.onRequest('GET', '/api/skills/hub/updates', (_) => gate.future);
+      final c = hub();
+      await c.load();
+
+      final first = c.checkForUpdates();
+      await pumpEventQueue();
+      expect(c.checkingUpdates, isTrue);
+      await c.checkForUpdates();
+      expect(server.requestsTo('GET', '/api/skills/hub/updates'), hasLength(1));
+
+      gate.complete((status: 200, body: {'updates': []}));
+      await first;
+      expect(c.checkingUpdates, isFalse);
+    });
+
+    test('a check in flight when the profile changes is dropped', () async {
+      final gate = Completer<FakeResponse>();
+      server.onRequest(
+        'GET',
+        '/api/skills/hub/updates',
+        (_) => gate.future,
+        query: {'profile': 'work'},
+      );
+      final c = hub();
+      await c.load();
+
+      final check = c.checkForUpdates();
+      await pumpEventQueue();
+      await c.reset();
+      gate.complete((
+        status: 200,
+        body: {
+          'updates': [
+            {'name': 'stale'},
+          ],
+        },
+      ));
+      await check;
+
+      expect(c.updates, isEmpty);
+      expect(c.checkingUpdates, isFalse);
+    });
+
+    test(
+      'a stale 404 after the profile changes does not hide the check',
+      () async {
+        final gate = Completer<FakeResponse>();
+        server.onRequest(
+          'GET',
+          '/api/skills/hub/updates',
+          (_) => gate.future,
+          query: {'profile': 'work'},
+        );
+        final c = hub();
+        await c.load();
+
+        final check = c.checkForUpdates();
+        await pumpEventQueue();
+        await c.reset();
+        gate.complete((status: 404, body: {'detail': 'Not Found'}));
+        await check;
+
+        expect(c.updatesSupported, isTrue);
+        expect(c.checkingUpdates, isFalse);
+      },
+    );
+
+    test(
+      'a stale 502 after the profile changes does not mark a failure',
+      () async {
+        final gate = Completer<FakeResponse>();
+        server.onRequest(
+          'GET',
+          '/api/skills/hub/updates',
+          (_) => gate.future,
+          query: {'profile': 'work'},
+        );
+        final c = hub();
+        await c.load();
+
+        final check = c.checkForUpdates();
+        await pumpEventQueue();
+        await c.reset();
+        gate.complete((status: 502, body: {'detail': 'x'}));
+        await check;
+
+        expect(c.updatesFailed, isFalse);
+        expect(c.checkingUpdates, isFalse);
+      },
+    );
+
+    test('a successful update job clears the list and reloads', () async {
+      server
+        ..on('GET', '/api/skills', [
+          skillRow(name: 'compose', provenance: 'hub'),
+        ])
+        ..on('GET', '/api/skills/hub/updates', {
+          'updates': [
+            {'name': 'compose', 'source': 'github'},
+          ],
+        })
+        ..on('POST', '/api/skills/hub/update', {'pid': 2, 'name': 'up'})
+        ..on(
+          'GET',
+          '/api/actions/up/status',
+          jobStatusBody(name: 'up', pid: 2),
+        );
+      final c = hub();
+      await c.load();
+      await c.checkForUpdates();
+      expect(c.updates, hasLength(1));
+
+      c.update();
+      await until(() => c.job?.state == JobState.succeeded && !c.busy);
+      await until(() => server.requestsTo('GET', '/api/skills').length >= 2);
+
+      expect(c.updates, isEmpty);
+      expect(c.updatesChecked, isTrue);
+      expect(server.requestsTo('GET', '/api/skills'), hasLength(2));
+    });
+
+    test('a failed update keeps the list', () async {
+      server
+        ..on('GET', '/api/skills/hub/updates', {
+          'updates': [
+            {'name': 'compose', 'source': 'github'},
+          ],
+        })
+        ..on('POST', '/api/skills/hub/update', {'pid': 2, 'name': 'up'})
+        ..on(
+          'GET',
+          '/api/actions/up/status',
+          jobStatusBody(name: 'up', pid: 2, exitCode: 1),
+        );
+      final c = hub();
+      await c.load();
+      await c.checkForUpdates();
+
+      c.update();
+      await until(() => c.job?.state == JobState.failed && !c.busy);
+
+      expect(c.updates, hasLength(1));
+    });
+  });
+
   group('jobs', () {
     void jobRoutes({int exitCode = 0}) {
       server

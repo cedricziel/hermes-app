@@ -196,6 +196,7 @@ ChatThreadView boundChatThreadView({
         : BoundActivityLine(chat: chat, thread: t, onOpen: onOpenActivity),
     onShowAgentDetails: onShowAgentDetails,
     toolCallExpansion: toolCallExpansion,
+    toolProgress: chat.toolProgress,
     toolValueBudget: toolValueBudget,
     screenPreview: screen == null
         ? null

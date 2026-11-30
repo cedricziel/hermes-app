@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../api/hermes_api_client.dart';
+import '../api/response_status.dart';
 
 /// The header a dashboard without the auth gate takes its page token in.
 const kSessionTokenHeader = 'X-Hermes-Session-Token';
@@ -43,12 +44,18 @@ Interceptor pageTokenInterceptor(Dio dio, PageToken page) =>
       },
       onError: (error, handler) async {
         final options = error.requestOptions;
-        if (error.response?.statusCode != 401 ||
-            options.extra['hermes_token_retried'] == true) {
+        final recorded = options.extra[kResponseStatusExtra];
+        final status =
+            error.response?.statusCode ??
+            (recorded is ResponseStatus ? recorded.value : null);
+        if (status != 401 || options.extra['hermes_token_retried'] == true) {
           return handler.next(error);
         }
         page.forget();
         options.extra['hermes_token_retried'] = true;
+        // The replay has its own answer; an earlier 401 must not stand in for
+        // a replay that never got one.
+        if (recorded is ResponseStatus) recorded.value = null;
         try {
           handler.resolve(await dio.fetch<dynamic>(options));
         } on DioException catch (e) {

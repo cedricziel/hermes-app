@@ -52,6 +52,7 @@ import 'reply_reconnecting_note.dart';
 import 'subagent_card.dart';
 import 'tool_call_expansion.dart';
 import 'tool_call_group.dart';
+import '../tool_progress.dart';
 import 'transcript_outcome_line.dart';
 import 'unsupported_request_card.dart';
 import 'vault_request_card.dart';
@@ -101,6 +102,7 @@ typedef ScreenPreviewBuilder = Widget Function(ScreenPreviewRun run);
 Builders buildChatBuilders({
   required ValueChanged<StarterPrompt> onPickPrompt,
   bool showSources = true,
+  bool showArtifacts = true,
   List<StarterPrompt>? starterPrompts,
   Widget? welcomeCard,
   VoidCallback? onCheckProviders,
@@ -132,6 +134,7 @@ Builders buildChatBuilders({
   ValueChanged<String>? onShowAgentDetails,
   Widget? topSliver,
   ToolCallExpansionStore? toolCallExpansion,
+  ToolProgressStore? toolProgress,
 }) {
   final onLinkTap = markdownLinkHandler(open: openLink);
   return Builders(
@@ -158,6 +161,7 @@ Builders buildChatBuilders({
               onLinkTap: onLinkTap,
               onCheckProviders: onCheckProviders,
               showSources: showSources,
+              showArtifacts: showArtifacts,
             ),
     imageMessageBuilder: (
       context,
@@ -188,6 +192,7 @@ Builders buildChatBuilders({
               screenPreview: screenPreview,
               onShowAgentDetails: onShowAgentDetails,
               toolCallExpansion: toolCallExpansion,
+              toolProgress: toolProgress,
             ),
     chatMessageBuilder:
         (
@@ -265,6 +270,7 @@ Widget _buildText(
   void Function(String url, String title)? onLinkTap,
   VoidCallback? onCheckProviders,
   bool showSources = true,
+  bool showArtifacts = true,
 }) {
   final scheme = Theme.of(context).colorScheme;
   final error = message.metadata?[kMetaError] as String?;
@@ -288,6 +294,7 @@ Widget _buildText(
       padding: isSentByMe
           ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
           : EdgeInsets.zero,
+      artifacts: showArtifacts && !isSentByMe,
     ),
   );
   // The grip drags the text out where drag-out exists; a reply that is still
@@ -419,6 +426,7 @@ Widget _buildCustom(
   ScreenPreviewBuilder? screenPreview,
   ValueChanged<String>? onShowAgentDetails,
   ToolCallExpansionStore? toolCallExpansion,
+  ToolProgressStore? toolProgress,
 }) {
   final metadata = message.metadata;
   switch (metadata?[kMetaKind]) {
@@ -431,6 +439,7 @@ Widget _buildCustom(
         onAnswerApproval: onAnswerApproval,
         expansion: toolCallExpansion,
         expansionScope: message.id,
+        toolProgress: toolProgress,
         preview: switch (metadata[kMetaScreenPreview]) {
           final ScreenPreviewRun run => screenPreview?.call(run),
           _ => null,

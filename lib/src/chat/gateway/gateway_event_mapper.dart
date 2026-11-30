@@ -14,6 +14,7 @@ import '../connector_operation_state.dart';
 import '../billing_verification_controller.dart';
 import '../process_output_state.dart';
 import '../reactions/reaction_state.dart';
+import '../tool_progress.dart';
 import 'gateway_rpc_client.dart';
 
 /// The [ChatEvent] a gateway event frame means, or null for a frame the app
@@ -98,6 +99,7 @@ ChatEvent? mapGatewayEvent(GatewayEvent event, {Object? connection}) {
       args: _args(payload['args']),
     ),
     'tool.complete' => _toolFinished(payload, text),
+    'tool.progress' => _toolProgress(payload, event.sessionId),
     'background.complete' || 'btw.complete' => switch (SideResult.decode(
       event.type,
       payload,
@@ -443,9 +445,39 @@ ToolFinished _toolFinished(
   );
 }
 
+/// An MCP server's progress for a running call, from `tool.progress`.
+///
+/// Lenient like the rest of the mapper: a frame without a non-empty
+/// `tool_id`, or with a `progress` that is not a number, is dropped; a
+/// `total`, `percent` or `message` of the wrong type is left out. A frame
+/// without `percent` keeps a null percentage: the card never derives one.
+ChatEvent? _toolProgress(Map<String, Object?> payload, String runtimeId) {
+  final id = payload['tool_id'];
+  final value = payload['progress'];
+  if (id is! String || id.isEmpty || value is! num || !value.isFinite) {
+    return null;
+  }
+  final total = payload['total'];
+  final percent = payload['percent'];
+  final message = payload['message'];
+  return ToolProgressUpdated(
+    toolId: id,
+    progress: ToolProgress(
+      progress: value.toDouble(),
+      total: total is num && total.isFinite ? total.toDouble() : null,
+      // A NaN cannot be clamped or rounded, and jsonDecode never yields one;
+      // a payload built elsewhere can.
+      percent: percent is num && percent.isFinite
+          ? percent.clamp(0, 100).round()
+          : null,
+      message: message is String && message.trim().isNotEmpty ? message : null,
+    ),
+    runtimeId: runtimeId,
+  );
+}
+
 Map<String, Object?>? _args(Object? value) =>
     value is Map && value.isNotEmpty ? value.cast<String, Object?>() : null;
-
 Duration? _seconds(Object? value) => value is num && value >= 0
     ? Duration(microseconds: (value * 1e6).round())
     : null;

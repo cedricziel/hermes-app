@@ -17,6 +17,21 @@ class FakeFile {
   final int announcedLength;
 }
 
+/// A text body announced as JSON, such as a truncated JSON error.
+class FakeJsonBody {
+  const FakeJsonBody(this.text);
+
+  final String text;
+}
+
+/// A body that announces `application/json` and whose stream fails after
+/// [prefix], such as a connection that closes mid-body.
+class FakeBrokenBody {
+  const FakeBrokenBody(this.prefix);
+
+  final String prefix;
+}
+
 /// Stands in for the Hermes dashboard at the HTTP layer, so tests drive the
 /// real generated client and the real Dio pipeline rather than a mock of it.
 class FakeHermesServer implements HttpClientAdapter {
@@ -117,6 +132,29 @@ class FakeHermesServer implements HttpClientAdapter {
             ),
           )
         : await answer;
+    if (body is FakeBrokenBody) {
+      final stream = StreamController<List<int>>();
+      stream
+        ..add(utf8.encode(body.prefix))
+        ..addError(StateError('the body stream closed'));
+      unawaited(stream.close());
+      return ResponseBody(
+        stream.stream.map(Uint8List.fromList),
+        status,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+    if (body is FakeJsonBody) {
+      return ResponseBody.fromString(
+        body.text,
+        status,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     if (body is FakeFile) {
       return ResponseBody.fromBytes(
         body.bytes,
@@ -183,6 +221,23 @@ extension HermesMediaRoutes on FakeHermesServer {
   /// for a missing, forbidden or oversized file.
   void onDownloadFailure(int status) =>
       on('GET', '/api/files/download', {'detail': 'no'}, status: status);
+}
+
+/// The cron routes the Schedules screens call.
+extension HermesCronRoutes on FakeHermesServer {
+  /// `POST /api/cron/jobs/[jobId]/cancel`: the dashboard's cancel answer,
+  /// with `cancelled` true when a run was in flight and false when none was.
+  /// A null [cancelled] stands for a body the app cannot read.
+  void onCronCancel(
+    String jobId, {
+    String profile = 'work',
+    bool? cancelled = true,
+  }) => on(
+    'POST',
+    '/api/cron/jobs/$jobId/cancel',
+    {'success': true, 'cancelled': cancelled, 'job_id': jobId},
+    query: {'profile': profile},
+  );
 }
 
 /// The JSON body a request carried (the generated client sends it encoded).
@@ -402,6 +457,7 @@ Map<String, Object?> skillRow({
   bool enabled = true,
   int usage = 0,
   String provenance = 'bundled',
+  bool? locked,
 }) => {
   'name': name,
   'description': description,
@@ -409,6 +465,7 @@ Map<String, Object?> skillRow({
   'enabled': enabled,
   'usage': usage,
   'provenance': provenance,
+  'locked': ?locked,
 };
 
 /// A hub skill as `/api/skills/hub/*` serialises it.

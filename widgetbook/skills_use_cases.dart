@@ -104,13 +104,24 @@ Widget _list({
   List<SkillGroup> groups = _groups,
   bool updating = false,
   bool link = false,
+  List<SkillHubUpdate> updates = const [],
+  bool checking = false,
+  bool checked = false,
+  bool failed = false,
+  bool supported = true,
 }) => Scaffold(
   body: InstalledSkillsList(
     groups: groups,
     onOpen: (_) {},
     onToggle: (_, _) {},
     onClearFilters: () {},
-    onCheckForUpdates: () {},
+    onCheckForUpdates: supported ? () {} : null,
+    onUpdateHubSkills: () {},
+    hubUpdates: updates,
+    checkingUpdates: checking,
+    updatesChecked: checked,
+    updatesFailed: failed,
+    updatesSupported: supported,
     updating: updating,
     onWhatsTheDifference: link ? () {} : null,
   ),
@@ -132,6 +143,43 @@ WidgetbookNode skillsNode() => WidgetbookFolder(
       name: 'InstalledSkillsList',
       useCases: [
         ..._onEach('Categories', (_) => _list()),
+        ..._onEach(
+          'A locked skill',
+          (_) => _list(
+            groups: [
+              SkillGroup('github', [
+                const HermesSkill(
+                  name: 'pr-review',
+                  description: 'Review a pull request',
+                  category: 'github',
+                  source: SkillSource.agent,
+                  locked: true,
+                ),
+              ]),
+            ],
+          ),
+        ),
+        ..._onEach(
+          'Updates available',
+          (_) => _list(
+            updates: const [
+              SkillHubUpdate(
+                name: 'compose',
+                identifier: 'github/compose',
+                source: 'github',
+              ),
+              SkillHubUpdate(
+                name: 'a-hub-skill-with-a-really-long-name',
+                identifier: 'official/web/long',
+                source: 'official',
+              ),
+            ],
+          ),
+        ),
+        ..._onEach('Checking for updates', (_) => _list(checking: true)),
+        ..._onEach('Up to date', (_) => _list(checked: true)),
+        ..._onEach('Update check failed', (_) => _list(failed: true)),
+        ..._onEach('Older server', (_) => _list(supported: false)),
         ..._onEach('Updating', (_) => _list(updating: true)),
         ..._onEach('With the difference link', (_) => _list(link: true)),
         ..._onEach('Nothing matches', (_) => _list(groups: const [])),

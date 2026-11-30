@@ -299,6 +299,7 @@ extension _ChatControllerRequests on ChatController {
     for (final reply in settling) {
       _finishMoaTurn(thread, reply);
       _updateReply(thread, reply, () => settleLost(reply, loss));
+      _forgetSettledProgress(reply);
     }
     _discardWarnings(thread);
     _announce(thread, const ReplyCompleted('', failed: true), _profile);
