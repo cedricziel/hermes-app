@@ -99,7 +99,7 @@ The palette opens only while the app is unlocked and the main window is signed i
 ## Risks / Trade-offs
 
 - **Snapshot vs live registry** → an iPad palette cannot see live command changes while it is open; a command run from the snapshot acts on the same screen, and the palette closes first. Accepted: commands do not change while a modal is up on iPad by design.
-- **Captured closures outliving their screen** → the palette closes on sign-out, server change, profile switch and App Lock, and every handler already checks its own state; a stale tap is not sent to the server.
+- **Captured closures outliving their screen** → the palette closes on sign-out, server change and App Lock, and every handler already checks its own state; a stale tap is not sent to the server.
 - **⌘K is taken from any future "clear" binding** → the chord is added to `menu_layout.dart` once and the Keyboard shortcuts page shows it; a conflict would be a menu-level duplicate, which the layout makes visible.
 - **Two `ThreadSearch` objects per controller** → more timers and one more request per palette search. Mitigation: the palette's object exists per chat screen, searches only while the palette is open (started and ended with it), and the default 300 ms debounce keeps typing from sending more than the sidebar does.
 - **Chat search sends the query to the server** → the same route, profile and limit the sidebar uses; nothing new is exposed. The route's absence is a quiet empty group, not an error.

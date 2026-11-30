@@ -239,6 +239,9 @@ class _CommandPalettePageState extends State<_CommandPalettePage> {
 
   void _run(PaletteResult result) {
     if (_closing) return;
+    // A tap can land while the route is closing: the row is still in the tree
+    // during the reverse transition.
+    if (ModalRoute.of(context)?.isActive != true) return;
     final crumbs = _readOrNull<Breadcrumbs>(context) ?? Breadcrumbs.none;
     crumbs('palette.run', {
       'kind': result.kind.name,

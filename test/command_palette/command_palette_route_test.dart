@@ -241,22 +241,61 @@ void main() {
     expect(find.byKey(const Key('command-palette-field')), findsNothing);
   });
 
-  testWidgets('a second tap while it closes does not run the row again', (
+  testWidgets('a tap after the palette starts closing runs nothing', (
     tester,
   ) async {
     var runs = 0;
     await pump(tester);
-    await open(tester, [_command('New Chat', onRun: () => runs++)]);
+    final handle = await open(tester, [
+      _command('New Chat', onRun: () => runs++),
+    ]);
 
-    await tester.tap(find.text('New Chat'));
+    handle.close();
     await tester.pump();
-    // The route is still in its reverse transition; a second tap must not run
-    // the same command again.
-    if (find.text('New Chat').evaluate().isNotEmpty) {
-      await tester.tap(find.text('New Chat'), warnIfMissed: false);
+    final row = find.text('New Chat');
+    // The row is still in the tree during the reverse transition.
+    if (row.evaluate().isNotEmpty) {
+      await tester.tap(row, warnIfMissed: false);
     }
     await tester.pumpAndSettle();
-    expect(runs, 1);
+    expect(runs, 0);
+  });
+
+  testWidgets('a disabled row speaks why it cannot run', (tester) async {
+    await pump(tester);
+    final handle = await open(tester, [
+      PaletteResult(
+        kind: PaletteKind.command,
+        label: 'Delete…',
+        enabled: false,
+        disabledReason: 'Select a chat first',
+      ),
+    ]);
+    await tester.enterText(
+      find.byKey(const Key('command-palette-field')),
+      'delete',
+    );
+    await tester.pump();
+
+    final labels = [
+      for (final element
+          in find
+              .ancestor(
+                of: find.text('Delete…'),
+                matching: find.byType(Semantics),
+              )
+              .evaluate())
+        (element.widget as Semantics).properties.label,
+    ];
+    expect(
+      labels.whereType<String>().any(
+        (label) => label.contains('Select a chat first'),
+      ),
+      isTrue,
+    );
+
+    handle.close();
+    await tester.pumpAndSettle();
   });
 }
 

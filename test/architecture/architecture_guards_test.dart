@@ -3943,6 +3943,11 @@ void main() {
       );
       expect(chords('x = SingleActivator(LogicalKeyboardKey.f5);'), 1);
       expect(chords('x = ctrlActivator(LogicalKeyboardKey.keyB);'), 1);
+      // Ctrl+K is the palette's chord, declared in the layout like the rest.
+      expect(
+        chords('x = SingleActivator(LogicalKeyboardKey.keyK, control: true);'),
+        1,
+      );
       // A Mac chord, and keys no menu command uses, are not.
       expect(
         chords('x = SingleActivator(LogicalKeyboardKey.keyN, meta: true);'),
