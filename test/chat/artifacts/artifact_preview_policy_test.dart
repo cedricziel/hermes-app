@@ -79,23 +79,41 @@ void main() {
       expect(head, startsWith('<!DOCTYPE html>'));
     });
 
-    test('a <head>-shaped comment does not carry the policy into it', () {
+    test('a doctype in a comment does not carry the policy into it', () {
       const body =
-          '<!-- <head> --><!DOCTYPE html><html><head>'
+          '<!-- <!DOCTYPE html> --><!DOCTYPE html><html><head>'
           '<title>Q3</title></head><body>x</body></html>';
       final head = document(body);
       final policy = head.indexOf('Content-Security-Policy');
-      final commentEnd = head.indexOf('-->');
-      expect(policy, greaterThan(commentEnd));
+      expect(policy, lessThan(head.indexOf('-->')));
       expect(policy, lessThan(head.indexOf('<title>')));
       expect(RegExp('Content-Security-Policy').allMatches(head), hasLength(1));
     });
 
-    test('a <head>-shaped attribute does not carry the policy into it', () {
-      const body = '<html><body><div title="<head>">x</div></body></html>';
+    test('a doctype in an attribute does not carry the policy into it', () {
+      const body = '<div title="<!DOCTYPE html>"><p>x</p></div>';
       final head = document(body);
       expect(head, startsWith('<meta http-equiv="Content-Security-Policy"'));
+      expect(head, endsWith(body));
       expect(RegExp('Content-Security-Policy').allMatches(head), hasLength(1));
+    });
+
+    test('a doctype shown in a sample does not carry the policy into it', () {
+      const body =
+          '<pre>&lt;!DOCTYPE html&gt;</pre><!DOCTYPE html><html><body>x</body></html>';
+      final head = document(body);
+      expect(head, startsWith('<meta http-equiv="Content-Security-Policy"'));
+    });
+
+    test('a doctype the document starts with keeps the head after it', () {
+      const body =
+          '\n  <!DOCTYPE html><html><head><title>Q3</title></head><body>x</body></html>';
+      final head = document(body);
+      expect(
+        head.indexOf('Content-Security-Policy'),
+        lessThan(head.indexOf('<html>')),
+      );
+      expect(head.trimLeft(), startsWith('<!DOCTYPE html><meta'));
     });
 
     test('the artifact keeps its text', () {

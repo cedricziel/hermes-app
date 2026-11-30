@@ -346,12 +346,11 @@ class _ArtifactViewerState extends State<ArtifactViewer>
     });
   }
 
+  /// The engine already refused the navigation, so the page is intact: the
+  /// banner offers the browser and the preview stays where it is.
   void _offerLink(Uri uri) {
     if (!mounted) return;
-    setState(() {
-      _blockedLink = uri;
-      _preview = false;
-    });
+    setState(() => _blockedLink = uri);
   }
 
   Future<void> _openLink(Uri uri) async {

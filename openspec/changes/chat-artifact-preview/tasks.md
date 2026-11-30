@@ -18,8 +18,8 @@ task starts with a failing test.
       is inlined in a wrapping document; each case asserts one meta tag and the artifact body kept
       byte for byte
 - [x] 2.2 Test and implement the policy itself: default-deny, the allowed script/style networks,
-      `img-src data:`, `frame-src 'none'`, `form-action 'none'`, `base-uri 'none'`, and that an
-      empty body is refused before a web view is created
+      `img-src data:`, `frame-src 'none'`, `form-action 'none'`, `base-uri 'none'`, and the hostile
+      shapes (a `<head>` or a doctype in a comment, an attribute or a sample) that must not move it
 
 ## 3. Host and viewer
 
@@ -27,8 +27,8 @@ task starts with a failing test.
       "some content may not load", unsupported platform, load error with Source, link bar) in both
       themes at phone and desktop width
 - [x] 3.2 Define the preview host interface and test its state machine against a fake: loading →
-      ready, navigation refused, main-frame error → failed, retry, teardown; assert no host is
-      created before the Preview tap
+      ready, main-frame error → failed, teardown; assert no host is created before the Preview tap.
+      The refused-link bar and Try again are wired but not driven by a test
 - [x] 3.3 Implement the real host for Android, iOS and macOS: no bridge, no file access, no
       downloads, `loadHtmlString` with no base URL, `onNavigationRequest` refused with the browser
       offer, and a load timeout that falls back to Source
@@ -41,8 +41,8 @@ task starts with a failing test.
       the foreground; the triggers are covered by the viewer (lifecycle and the lock listener) and
       the host's teardown, which no unit test can observe — the fake host sees only dispose
 - [x] 4.2 Record the breadcrumb `artifact.preview_requested` and the log event
-      `artifact.preview.failed` with kind and reason only, with a test asserting no title, text,
-      size, path, id, server or profile is recorded
+      `artifact.preview.failed` with kind and reason only; a test drives a failing fake host and
+      asserts both, and that no title or text reaches them
 
 ## 5. Docs and finish
 

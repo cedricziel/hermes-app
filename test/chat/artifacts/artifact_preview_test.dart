@@ -5,7 +5,11 @@ import 'package:hermes_app/src/chat/artifacts/artifact_preview_host.dart';
 import 'package:hermes_app/src/chat/artifacts/artifact_viewer.dart';
 import 'package:hermes_app/src/chat/artifacts/artifact_index.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:flutter_otel/flutter_otel.dart'
+    show AppEventLogger, BreadcrumbTrail;
+import 'package:hermes_app/src/telemetry/breadcrumbs.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 class _FakeHost implements ArtifactPreviewHost {
   _FakeHost({this.finish = true});
@@ -21,7 +25,7 @@ class _FakeHost implements ArtifactPreviewHost {
   Widget build() => const SizedBox.expand(key: Key('fake-webview'));
 
   @override
-  void load(
+  Future<void> load(
     String document, {
     required VoidCallback onReady,
     required VoidCallback onFailed,
@@ -35,6 +39,7 @@ class _FakeHost implements ArtifactPreviewHost {
       // The engine reports the page finish after the first frame.
       Future<void>.microtask(onReady);
     }
+    return Future<void>.value();
   }
 
   @override
@@ -103,6 +108,59 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 40));
     expect(failures, 1);
+  });
+
+  testWidgets('a failed preview is reported with the kind and reason only', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final host = _FakeHost(finish: false);
+    final events = <String, Map<String, Object>>{};
+    final trail = BreadcrumbTrail(capacity: 10);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<Breadcrumbs>.value(value: Breadcrumbs.of(trail)),
+          Provider<AppEventLogger>.value(
+            value: (name, [attributes = const {}]) =>
+                events[name] = Map.of(attributes),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildHermesLightTheme(),
+          home: ArtifactViewer(
+            versions: [_artifact()],
+            initialIndex: 0,
+            previewHostFactory: () => host,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview'));
+    await tester.pumpAndSettle();
+    expect(host.document, isNotNull);
+
+    host.onFailed!();
+    await tester.pumpAndSettle();
+
+    expect(events['artifact.preview.failed'], {
+      'reason': 'load_error',
+      'kind': 'html',
+    });
+    expect(find.text("Couldn't load the preview"), findsOneWidget);
+    expect(
+      trail.recent.map((c) => c.name),
+      contains('artifact.preview_requested'),
+    );
+    final recorded = [
+      for (final entry in events.entries) ...{
+        entry.key,
+        for (final value in entry.value.values) '$value',
+      },
+    ].join('\n');
+    expect(recorded, isNot(contains('Q3')));
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('unmounting destroys the host', (tester) async {

@@ -61,7 +61,7 @@ and revertable.
   make the injected one stricter. Nothing is stored: the preview dies with the viewer, and cookies,
   cache and local storage are cleared on open and close.
 - Observability: breadcrumb `artifact.preview_requested` (`kind`); log event
-  `artifact.preview.failed` (`reason`: `unsupported` | `load_error` | `empty`, `kind`). Blocked
+  `artifact.preview.failed` (`reason`: `load_error`, `kind`). Blocked
   sub-resource requests are not reported: the engine enforces the policy and reports nothing, so the
   preview chrome carries a static note that some content may not load. No titles, text, paths or
   server details anywhere.

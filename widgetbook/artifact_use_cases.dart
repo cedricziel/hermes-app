@@ -104,8 +104,11 @@ WidgetbookNode artifactNode() => WidgetbookFolder(
       useCases: [
         WidgetbookUseCase(
           name: 'Source',
-          builder: (_) =>
-              ArtifactViewer(versions: [_artifact()], initialIndex: 0),
+          builder: (_) => ArtifactViewer(
+            versions: [_artifact()],
+            initialIndex: 0,
+            previewHostFactory: _CatalogHost.new,
+          ),
         ),
         WidgetbookUseCase(
           name: 'Long source',
@@ -155,12 +158,12 @@ class _CatalogHost implements ArtifactPreviewHost {
   Widget build() => const ColoredBox(color: Color(0xFFF4F4F5));
 
   @override
-  void load(
+  Future<void> load(
     String document, {
     required VoidCallback onReady,
     required VoidCallback onFailed,
     required ValueChanged<Uri> onExternalLink,
-  }) {
+  }) async {
     if (fails) {
       onFailed();
     } else {

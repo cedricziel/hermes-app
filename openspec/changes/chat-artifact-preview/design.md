@@ -66,7 +66,8 @@ engine.
 
 **Telemetry.** Breadcrumb `artifact.preview_requested` (`kind`) at the tap; log event
 `artifact.preview.failed` (`reason` `load_error`, `kind`) from the host's failure path. A refused
-sub-resource is not reported: the engine reports nothing for it. No span: a local render crosses no boundary. No content.
+sub-resource is not reported: the engine reports nothing for it, and there is no `empty` case — an
+artifact is over 1,000 characters by construction. No span: a local render crosses no boundary. No content.
 
 **Invariants.** Privacy: nothing of the artifact or the page reaches a log, breadcrumb, preference
 or the surface snapshot; no token, server address, profile or chat id is ever given to the context.

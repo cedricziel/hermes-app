@@ -40,7 +40,10 @@ bool supportsArtifactPreview(TargetPlatform? platform) => switch (platform) {
 bool isPreviewableArtifact(ArtifactKind kind) =>
     kind == ArtifactKind.html || kind == ArtifactKind.svg;
 
-final _doctype = RegExp(r'<!doctype[^>]*>', caseSensitive: false);
+final _doctypeAtStart = RegExp(
+  r'^\uFEFF?\s*<!doctype[^>]*>',
+  caseSensitive: false,
+);
 
 /// The head an artifact preview starts with: the policy, a viewport, and the
 /// page's own neutral styling.
@@ -52,22 +55,20 @@ final String _previewHead =
     'color:#18181b;background:#ffffff}</style>';
 
 /// [body] as the preview loads it: the policy is the first thing in the
-/// document, never found by searching for the artifact's own `<head>` — a
-/// `<!-- <head> -->` comment or a `title="<head>"` attribute would otherwise
-/// carry it somewhere it is not a policy at all.
+/// document. Nothing in the artifact is searched for a place to put it — a
+/// `<!-- <head> -->` comment, a `title="<head>"` attribute or a
+/// `var t = "<!DOCTYPE html>"` sample would carry it somewhere it is not a
+/// policy at all, and the page would load with no policy.
 ///
-/// An HTML document keeps its own `<!DOCTYPE>` first, so standards mode holds,
-/// and the head goes straight after it; anything else is wrapped.
+/// The one exception is a doctype that the document actually starts with
+/// (after a BOM and whitespace): the head goes straight after it, so standards
+/// mode holds. Anything else is prefixed at position 0.
 String sandboxedArtifactDocument(String body, {required ArtifactKind kind}) {
   if (kind != ArtifactKind.html) {
     return '<!DOCTYPE html><html><head>$_previewHead</head>'
         '<body>$body</body></html>';
   }
-  // Only a doctype near the top is the document's own; one quoted deep in the
-  // body is text, and putting the head there would leave the page unpoliced.
-  final doctype = _doctype.firstMatch(
-    body.length > 1024 ? body.substring(0, 1024) : body,
-  );
+  final doctype = _doctypeAtStart.firstMatch(body);
   if (doctype != null) {
     return body.replaceRange(doctype.end, doctype.end, _previewHead);
   }

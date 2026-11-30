@@ -14,8 +14,9 @@ abstract interface class ArtifactPreviewHost {
   Widget build();
 
   /// Loads [document], reporting the first page finish, a main-frame failure,
-  /// and a link the user tapped that the preview must not follow.
-  void load(
+  /// and a link the user tapped that the preview must not follow. A failure to
+  /// set up or load is reported through [onFailed].
+  Future<void> load(
     String document, {
     required VoidCallback onReady,
     required VoidCallback onFailed,
@@ -41,15 +42,15 @@ final class WebViewArtifactPreviewHost implements ArtifactPreviewHost {
   Widget build() => WebViewWidget(controller: _controller);
 
   @override
-  void load(
+  Future<void> load(
     String document, {
     required VoidCallback onReady,
     required VoidCallback onFailed,
     required ValueChanged<Uri> onExternalLink,
-  }) {
-    _controller
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
+  }) async {
+    try {
+      await _controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      await _controller.setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) => onReady(),
           onNavigationRequest: (request) {
@@ -68,8 +69,12 @@ final class WebViewArtifactPreviewHost implements ArtifactPreviewHost {
             if (error.isForMainFrame ?? false) onFailed();
           },
         ),
-      )
-      ..loadHtmlString(document);
+      );
+      await _controller.loadHtmlString(document);
+    } on Object catch (error, stack) {
+      reportChatBug(error, stack, 'artifact.preview.load');
+      onFailed();
+    }
   }
 
   @override
@@ -78,14 +83,21 @@ final class WebViewArtifactPreviewHost implements ArtifactPreviewHost {
   }
 
   Future<void> _teardown() async {
+    // A non-empty document: the controller asserts on an empty string. Loading
+    // it stops the artifact's scripts and timers before the store is cleared.
+    await _attempt(
+      () => _controller.loadHtmlString('<!DOCTYPE html><html></html>'),
+    );
+    // Each clear on its own, so one failure cannot skip the others.
+    await _attempt(_controller.clearCache);
+    await _attempt(_controller.clearLocalStorage);
+    await _attempt(WebViewCookieManager().clearCookies);
+  }
+
+  Future<void> _attempt(Future<Object?> Function() run) async {
     try {
-      await _controller.loadHtmlString('');
-      await _controller.clearCache();
-      await _controller.clearLocalStorage();
-      await WebViewCookieManager().clearCookies();
+      await run();
     } on Object catch (error, stack) {
-      // The page is gone with the widget either way; the failure is reported
-      // rather than swallowed.
       reportChatBug(error, stack, 'artifact.preview.teardown');
     }
   }

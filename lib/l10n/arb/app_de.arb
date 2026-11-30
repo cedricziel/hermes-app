@@ -2,14 +2,18 @@
   "@@locale": "de",
 
   "@@x-area-common": "",
+
   "commonOff": "Aus",
   "commonOn": "Ein",
   "commonRefreshing": "Wird aktualisiert",
   "commonRetry": "Erneut versuchen",
 
   "@@x-area-agent_messages": "",
+
   "@@x-area-api": "",
+
   "@@x-area-app_lock": "",
+
   "appLockFooterAndroid": "Hermes fragt nach deinem Fingerabdruck, Gesicht oder deiner Displaysperre, wenn du die App öffnest und wenn du zu ihr zurückkehrst.",
   "appLockFooterApple": "Hermes fragt nach Face ID, Touch ID oder dem Gerätecode, wenn du die App öffnest und wenn du zu ihr zurückkehrst.",
   "appLockFooterLinux": "Die App-Sperre würde dein System bitten zu bestätigen, dass du es bist, wenn du Hermes öffnest.",
@@ -25,8 +29,11 @@
   "appLockUnavailableLinux": "Die App-Sperre ist unter Linux nicht verfügbar: Es gibt keine Systemabfrage, mit der Hermes bestätigen könnte, dass du es bist.",
 
   "@@x-area-auth": "",
+
   "@@x-area-background": "",
+
   "@@x-area-bot_mode": "",
+
   "botModeCreateModelServerDefault": "Server-Standard verwenden",
   "botModeCreateNameFooter": "Der Name ist die dauerhafte Kennung des Profils.",
   "botModeEditModelChoose": "Standardmodell wählen",
@@ -37,6 +44,7 @@
   "botModeRosterConfirmModelCost": "Dieses Modell kann mehr kosten. Als Standard verwenden?",
 
   "@@x-area-bot_screen": "",
+
   "botScreenLostToAgent": "Hermes hat die Steuerung zurückgenommen.",
   "botScreenLostToOther": "Jemand anderes hat die Steuerung übernommen.",
   "botScreenSudoHostFallback": "dein Server",
@@ -50,6 +58,7 @@
   "botScreenViewerTitleFallback": "Bot-Bildschirm",
 
   "@@x-area-chat": "",
+
   "chatActionBranch": "In neuem Chat verzweigen",
   "chatActionBranching": "Chat wird verzweigt …",
   "chatActionCopied": "Kopiert",
@@ -139,6 +148,7 @@
   "chatTurnUnreachable": "{action, select, retry{Hermes ist nicht erreichbar, um es erneut zu versuchen. Prüfe deine Verbindung.} edit{Hermes ist nicht erreichbar, um den Prompt zu bearbeiten. Prüfe deine Verbindung.} branch{Hermes ist nicht erreichbar, um den Chat zu verzweigen. Prüfe deine Verbindung.} other{Hermes ist nicht erreichbar. Prüfe deine Verbindung.}}",
 
   "@@x-area-chat/activity": "",
+
   "chatActivityButtonHide": "Aktivität ausblenden",
   "chatActivityButtonHideWaiting": "{count, plural, =1{Aktivität ausblenden, 1 braucht dich} other{Aktivität ausblenden, {count} brauchen dich}}",
   "chatActivityButtonShow": "Aktivität",
@@ -199,12 +209,14 @@
 
   "chatActivityProcessesOmitted": "Frühere Prozesskarten ausgelassen.",
   "@@x-area-chat/attachments": "",
+
   "chatAttachmentsMenuTitle": "Anhängen",
   "chatAttachmentsOriginCamera": "Foto aufnehmen",
   "chatAttachmentsOriginFiles": "Dateien",
   "chatAttachmentsOriginPhotos": "Fotomediathek",
 
   "@@x-area-chat/checkpoints": "",
+
   "chatCheckpointsChangesBarCount": "{count, plural, =1{1 Datei weicht ab} other{{count} Dateien weichen ab}}",
   "chatCheckpointsChangesBarRestoreAll": "Alle Dateien wiederherstellen…",
   "chatCheckpointsChangesBarRestoring": "Wird wiederhergestellt …",
@@ -328,6 +340,7 @@
   "chatCheckpointsRowUnknownTime": "Unbekannte Zeit",
 
   "@@x-area-chat/context": "",
+
   "chatContextBarLabel": "Kontext, {percent} Prozent belegt",
   "chatContextBarLabelEstimated": "Kontext, {percent} Prozent belegt, geschätzt",
   "chatContextCaption": "{used} von {max} Tokens",
@@ -401,16 +414,25 @@
   "chatContextTranscriptCompressed": "Unterhaltung komprimiert · {before} → {after, plural, =1{1 Nachricht} other{{after} Nachrichten}}",
 
   "@@x-area-chat/gateway": "",
+
   "@@x-area-chat/invalidation": "",
+
   "@@x-area-chat/media": "",
+
   "@@x-area-chat/memory": "",
+
   "chatMemoryReviewFallback": "Hintergrundprüfung",
 
   "@@x-area-chat/queue_storage": "",
+
   "@@x-area-chat/reactions": "",
+
   "@@x-area-chat/session_usage": "",
+
   "@@x-area-chat/side_results": "",
+
   "@@x-area-chat/subagents": "",
+
   "chatSubagentsActionShowDetails": "Details anzeigen",
   "chatSubagentsActionStopAgent": "Agent stoppen",
   "chatSubagentsBannerAgentEnded": "Dieser Agent ist beendet.",
@@ -490,7 +512,9 @@
   "chatSubagentsWentWrong": "Was schiefgelaufen ist",
 
   "@@x-area-chat/todo_plan": "",
+
   "@@x-area-chat/widgets": "",
+
   "chatWidgetsApprovalAnswered": "Beantwortet",
   "chatWidgetsBranchNoticeDeleted": "Der ursprüngliche Chat wurde gelöscht.",
   "chatWidgetsBranchNoticeFrom": "Verzweigt von {title}",
@@ -660,9 +684,13 @@
   "chatWidgetsToolValueViewTree": "Baum",
 
   "@@x-area-core": "",
+
   "@@x-area-deep_links": "",
+
   "@@x-area-drag_out": "",
+
   "@@x-area-files": "",
+
   "filesAboutList": "Über diese Liste",
   "filesAboutListMessage": "Hermes lässt einige Dateien in dieser Liste weg, zum Beispiel Build-Ordner und config.yaml. „Versteckte Dateien anzeigen“ zeigt Namen, die mit einem Punkt beginnen, aber nicht diese. Um eine davon zu bekommen, bitte den Agenten, sie an eine Antwort anzuhängen.",
   "filesActionContinue": "Fortfahren",
@@ -751,8 +779,11 @@
   "filesTypeZip": "ZIP-Archiv",
 
   "@@x-area-handoff": "",
+
   "@@x-area-intents": "",
+
   "@@x-area-kanban": "",
+
   "kanbanArchive": "Archivieren",
   "kanbanBoardLive": "Live",
   "kanbanBoardLoadFailed": "Das Board konnte nicht geladen werden",
@@ -978,7 +1009,9 @@
   "kanbanWorkspaceWorktree": "Git-Worktree",
 
   "@@x-area-live_activities": "",
+
   "@@x-area-macos": "",
+
   "macosCompressConversation": "Unterhaltung komprimieren …",
   "macosMenuAbout": "Über Hermes",
   "macosMenuArchive": "Archivieren",
@@ -1024,9 +1057,11 @@
   "macosMenuWindow": "Fenster",
 
   "@@x-area-mcp": "",
+
   "mcpSignInStartFailed": "Anmeldung bei {server} konnte nicht gestartet werden",
 
   "@@x-area-memory": "",
+
   "memoryAllMemories": "Alle Erinnerungen",
   "memoryApproveAll": "Alle genehmigen",
   "memoryChangeTitle": "Änderung",
@@ -1078,6 +1113,7 @@
   "memoryWaitingTitle": "Wartet auf dich",
 
   "@@x-area-messaging": "",
+
   "messagingSetUp": "Einrichten",
   "messagingSetUpMac": "Einrichten…",
   "messagingSetUpValue": "Einrichten",
@@ -1185,6 +1221,7 @@
   "messagingWhatsappWaitingForScan": "Warte auf das Scannen",
 
   "@@x-area-models": "",
+
   "modelsEffortHigh": "Hoch",
   "modelsEffortLow": "Niedrig",
   "modelsEffortMax": "Maximal",
@@ -1213,6 +1250,7 @@
   "modelsSetupTitle": "Modell einrichten",
 
   "@@x-area-navigation": "",
+
   "navigationChordTooltip": "{label} ({chord})",
   "navigationFocusMenuBar": "Menüleiste",
   "navigationKeyAlt": "Alt",
@@ -1228,13 +1266,17 @@
   "navigationKeyboardShortcutsTitle": "Tastenkürzel",
 
   "@@x-area-network": "",
+
   "@@x-area-notifications": "",
+
   "notificationsDeniedWarning": "In den Systemeinstellungen für Hermes aktivieren.",
   "notificationsOpenSettings": "Einstellungen öffnen",
   "notificationsReplyFootnote": "Auf iPhone, iPad und Mac kannst du direkt in der Mitteilung auf eine fertige Antwort antworten. Nicht, solange die App-Sperre aktiv ist.",
 
   "@@x-area-platform_hint": "",
+
   "@@x-area-plugins": "",
+
   "pluginsInstall": "Installieren",
   "pluginsInstallFailed": "Das Plugin konnte nicht installiert werden",
   "pluginsInstallMissingEnvTitle": "Auf dem Server festlegen",
@@ -1246,6 +1288,7 @@
   "pluginsUpdateFailed": "Das Plugin konnte nicht geändert werden",
 
   "@@x-area-profiles": "",
+
   "profilesRecipientChoose": "Empfänger wählen",
   "profilesRecipientFallbackName": "Empfänger",
   "profilesRecipientLoadFailed": "Empfänger konnten nicht geladen werden",
@@ -1323,6 +1366,7 @@
   "profilesSwitcherFallbackLabel": "Profil",
 
   "@@x-area-providers": "",
+
   "providersAccountsFailed": "Die Anmeldung mit einem Konto ist gerade nicht verfügbar.",
   "providersAddAction": "Anbieter hinzufügen",
   "providersAddActionMac": "Anbieter hinzufügen",
@@ -1558,10 +1602,13 @@
   "providersTryAgain": "Erneut versuchen",
 
   "@@x-area-quick_actions": "",
+
   "@@x-area-quick_panel": "",
+
   "quickPanelTitleFallback": "Hermes fragen",
 
   "@@x-area-schedules": "",
+
   "schedulesDeliveryLocal": "Lokal",
   "schedulesDeliveryOrigin": "Ursprungschat",
   "schedulesFormAdvanced": "Erweitert",
@@ -1582,6 +1629,7 @@
   "schedulesToolbarTitle": "Zeitpläne",
 
   "@@x-area-screens": "",
+
   "screensCleartextCheckingHttps": "Prüfe {host} über https://…",
   "screensCleartextHttpsUnavailable": "{host} antwortet nicht über https://. Hermes verwendet vorerst weiter http:// und fragt beim nächsten Mal erneut.",
   "screensCleartextKeepAction": "http:// beibehalten",
@@ -1592,6 +1640,7 @@
   "screensRefreshAction": "Aktualisieren",
 
   "@@x-area-server_care": "",
+
   "serverCareAccountButtonLabel": "Konto",
   "serverCareAccountButtonLabelNeedsAttention": "Konto, Server braucht Aufmerksamkeit",
   "serverCareAgoDays": "{count, plural, =1{vor 1 Tag} other{vor {count} Tagen}}",
@@ -1867,6 +1916,7 @@
   "serverCareVersionRow": "Version",
 
   "@@x-area-settings": "",
+
   "settingsAboutHermes": "Über Hermes",
   "settingsAboutLicenses": "Open-Source-Lizenzen",
   "settingsAboutTitle": "Info",
@@ -1912,8 +1962,11 @@
   "settingsVoiceCalls": "Sprachanrufe",
 
   "@@x-area-share": "",
+
   "@@x-area-shell": "",
+
   "@@x-area-skills": "",
+
   "skillsCheckForUpdatesMac": "Nach Updates suchen",
   "skillsCuratorAnnounceFinished": "Kurator-Durchlauf abgeschlossen",
   "skillsCuratorAnnounceResumed": "Fortgesetzt",
@@ -2053,10 +2106,15 @@
   "skillsTrustTrusted": "Vertrauenswürdig",
 
   "@@x-area-spotlight": "",
+
   "@@x-area-surfaces": "",
+
   "@@x-area-telemetry": "",
+
   "@@x-area-theme": "",
+
   "@@x-area-tools": "",
+
   "toolsActionCount": "{count, plural, =1{1 Aktion} other{{count} Aktionen}}",
   "toolsAppliedDetail": "Ein Chat, der schon offen ist, behält die Tools, mit denen er gestartet ist.",
   "toolsAppliedTitle": "Gilt ab deinem nächsten Chat.",
@@ -2289,7 +2347,9 @@
   "toolsWriteSaving": "Wird gespeichert …",
 
   "@@x-area-update": "",
+
   "@@x-area-voice": "",
+
   "voiceCallAskHermes": "Hermes um Hilfe bitten",
   "voiceCallBackToChat": "Zurück zum Chat",
   "voiceCallEnd": "Anruf beenden",
@@ -2385,7 +2445,9 @@
   "voiceStripOn": "Freihändig an",
 
   "@@x-area-watch": "",
+
   "@@x-area-widgets": "",
+
   "widgetsBack": "Zurück",
   "widgetsCancel": "Abbrechen",
   "widgetsChatBackTitle": "Chat",
@@ -2401,7 +2463,9 @@
   "widgetsSecretShowShort": "Anzeigen",
 
   "@@x-area-windows": "",
+
   "@@x-area-workspaces": "",
+
   "workspacesBrowseBack": "Auswahl",
   "workspacesBrowseCouldntOpen": "Dieser Ordner lässt sich nicht öffnen",
   "workspacesBrowseEmpty": "Keine Ordner hier.",
