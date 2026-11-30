@@ -75,4 +75,34 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   });
+
+  testWidgets('the composer shows the input again when the app resumes', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      await pumpChatScreen(tester, server: server);
+      await openThread(tester, 'Run failure');
+      await tester.tap(composerField);
+      await tester.pump();
+      expect(composerFocused(tester), isTrue);
+
+      // The engine hid the text input while the app was away; the field kept
+      // the focus.
+      tester.testTextInput.hide();
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(composerFocused(tester), isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(tester.testTextInput.isVisible, isTrue);
+      tester.testTextInput.enterText('back');
+      await tester.pump();
+      expect(composerText(tester), 'back');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 }
