@@ -1,0 +1,46 @@
+# Tasks
+
+## 1. Model and parser
+
+- [x] 1.1 Write failing parser tests for every item, the nested `result`/`structuredContent` shapes,
+      `isError`, every cap boundary, malformed base64, a non-CallToolResult and a lone surrogate.
+- [x] 1.2 Add the sealed `McpContentItem` model and `parseMcpContent` with the caps, base64 and
+      image-header checks; verify `test/chat/parts/mcp_content_test.dart` passes.
+- [x] 1.3 Add the ingress over `ToolCall` (completed calls only, cached per call) and cover it with
+      `test/chat/parts/mcp_content_ingress_test.dart`.
+
+## 2. Catalog and widgets
+
+- [x] 2.1 Add the en and de `chatMcp*` keys under the chat area, sorted, with the omission note as
+      an ICU plural; run `flutter gen-l10n`.
+- [x] 2.2 Build `McpContentView`, `McpAppCard` and `McpResourceCard` with plain models and no
+      controller; verify every item and state with widget tests.
+- [x] 2.3 Add `widgetbook/mcp_content_use_cases.dart` (text, image, app, JSON, ui resource,
+      unsupported, omitted, error, 320/900 and 2x text) and register it in
+      `widgetbook/directories.dart`; verify its widgetbook subset.
+
+## 3. Ingress
+
+- [x] 3.1 Add the MCP body entry after the structured part entry and before the rows fallback;
+      prove a named tool keeps its body and a viewless tool takes the MCP body.
+- [x] 3.2 Prove the screen-level path: a fake tool result with MCP content draws the body and not
+      the raw JSON.
+
+## 4. Security, privacy and observability
+
+- [x] 4.1 Prove no request is made for any item and that HTML only loads in the viewer after a tap;
+      the app card opens the artifact viewer on source.
+- [x] 4.2 Record `chat.mcp.rendered` with counts only, once per result, and prove no content
+      appears in it.
+
+## 5. Verification
+
+- [x] 5.1 Run format, analyze, the touched tests, `test/l10n`, `test/architecture` and the
+      widgetbook subset; run `npx --yes @fission-ai/openspec@2.1.1 validate chat-mcp-ui --strict`.
+- [x] 5.2 Revert three behaviours one at a time and watch the named tests fail; record the output.
+- [x] 5.3 Grep `test/`, `widgetbook/` and `integration_test/` for every new ARB key and public
+      symbol and run every matching file.
+- [x] 5.4 Update `docs/architecture/chat.md` with the MCP ingress and its rules; verify the
+      Markdown diff holds only the intended lines.
+- [x] 5.5 Commit with Conventional Commits, stage files by name, push `feat/chat-mcp-ui`; do not
+      open or merge a PR and do not edit `docs/roadmap.md`.
