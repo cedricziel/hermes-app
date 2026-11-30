@@ -326,6 +326,7 @@ class _SkillsScreenState extends State<SkillsScreen>
   }
 
   Future<void> _selectProfile(String name) async {
+    if (name == _controller.profile) return;
     final selected = _controller.selectProfile(name);
     // The old profile's result, polling and question go with the switch.
     if (_curatorRepository != null) _ensureCurator(name);

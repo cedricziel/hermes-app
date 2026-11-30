@@ -394,6 +394,34 @@ void main() {
       expect(find.text('Check for updates'), findsOneWidget);
     });
 
+    testWidgets('re-picking the same profile keeps the check', (tester) async {
+      await pumpSkills(tester, withHub: true);
+      tester.view.physicalSize = const Size(800, 3000);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Check for updates'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('skill-update-compose')),
+        findsOneWidget,
+      );
+
+      await switchTo(tester, 'default', 'default');
+      // A later rebuild must not reveal state the no-op cleared.
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('skill-apple-notes')),
+          matching: find.byType(Switch),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('skill-update-compose')),
+        findsOneWidget,
+      );
+      expect(find.text('1 update available'), findsOneWidget);
+    });
+
     testWidgets('a check in flight is dropped by a profile switch', (
       tester,
     ) async {

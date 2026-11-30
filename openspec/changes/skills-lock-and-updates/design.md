@@ -44,19 +44,19 @@ Already used by the app. Body `SkillsUpdateRequest {profile?}`; query `profile`.
 
 ### Update check (`SkillsHubController`)
 
-| Field              | Meaning                                                                      |
-| ------------------ | ---------------------------------------------------------------------------- |
-| `updates`          | `SkillHubUpdate` rows from the last successful check                         |
-| `checkingUpdates`  | a check is in flight; one at a time                                          |
-| `updatesFailed`    | the last check failed; the section offers Retry                              |
-| `updatesChecked`   | a check answered; distinguishes "up to date" from "not checked yet"          |
+| Field              | Meaning                                                                  |
+| ------------------ | ------------------------------------------------------------------------ |
+| `updates`          | `SkillHubUpdate` rows from the last successful check                     |
+| `checkingUpdates`  | a check is in flight; one at a time                                      |
+| `updatesFailed`    | the last check failed; the section offers Retry                          |
+| `updatesChecked`   | a check answered; distinguishes "up to date" from "not checked yet"      |
 | `updatesSupported` | false after a route-missing 404; the check row hides, "Update all" stays |
 
 A check sent for profile A that lands after a profile switch or a new check is dropped. The screen drops the update rows and the checking state on every profile switch, even when Discover was never opened, so the new profile neither shows the old rows nor "Checking…", nor inherits "Up to date". A check does nothing while a hub job runs. When an update job ends with success, `updates` is cleared and `updatesChecked` stays true (the skills that were behind have been applied); the installed list and the hub catalog are reloaded as today. A failed or unknown job keeps the rows so the person can try again.
 
 ### Change invalidation
 
-`SkillsScreen` registers the catalog read with `ChangeInvalidationBinding` using a new `InvalidationResource.skills`, the current profile and the `skills.changed` decoder. Each invalidation read advances the controller's generation, so a value written *before* the read started no longer shields its row and the fresh catalog wins; a write still in flight is shielded. The read captures that generation and the scope's profile; the snapshot applies only while the page is mounted, the profile is still current and no newer load started, and the controller rejects a stale generation or profile again when applying. A failing read turns a page still waiting for its first answer into the failed state with Retry; on a ready page it keeps the list. Applying it reuses the same pending-write merge as a normal load, so a filter, search, selection and an in-flight toggle or lock survive. A failure keeps the last list and reports nothing new: the page already has its failed state from the ordinary load.
+`SkillsScreen` registers the catalog read with `ChangeInvalidationBinding` using a new `InvalidationResource.skills`, the current profile and the `skills.changed` decoder. Each invalidation read advances the controller's generation, so a value written _before_ the read started no longer shields its row and the fresh catalog wins; a write still in flight is shielded. The read captures that generation and the scope's profile; the snapshot applies only while the page is mounted, the profile is still current and no newer load started, and the controller rejects a stale generation or profile again when applying. A failing read turns a page still waiting for its first answer into the failed state with Retry; on a ready page it keeps the list. Applying it reuses the same pending-write merge as a normal load, so a filter, search, selection and an in-flight toggle or lock survive.
 
 ## Presentation
 
