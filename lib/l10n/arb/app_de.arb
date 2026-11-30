@@ -475,7 +475,6 @@
   "@@x-area-chat/todo_plan": "",
 
   "@@x-area-chat/widgets": "",
-  "chatWidgetsWindowDetailsHidden": "Fensterdaten gehen an den Agenten und werden in diesem Chat nicht angezeigt.",
 
   "chatWidgetsApprovalAnswered": "Beantwortet",
   "chatWidgetsBranchNoticeDeleted": "Der ursprüngliche Chat wurde gelöscht.",
@@ -645,6 +644,7 @@
   "chatWidgetsToolValueViewText": "Text",
   "chatWidgetsToolValueViewTree": "Baum",
 
+  "chatWidgetsWindowDetailsHidden": "Fensterdaten gehen an den Agenten und werden in diesem Chat nicht angezeigt.",
   "@@x-area-core": "",
 
   "@@x-area-deep_links": "",
