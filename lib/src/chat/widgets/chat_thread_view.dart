@@ -67,6 +67,7 @@ class ChatThreadView extends StatelessWidget {
     required this.attachmentSource,
     required this.onAddAttachments,
     required this.onRemoveAttachment,
+    this.onOpenPromptLibrary,
     required this.onSend,
     this.slashCommands = const [],
     this.commandRunning = false,
@@ -169,6 +170,9 @@ class ChatThreadView extends StatelessWidget {
   final AttachmentSource attachmentSource;
   final ValueChanged<List<SharedFile>> onAddAttachments;
   final ValueChanged<SharedFile> onRemoveAttachment;
+
+  /// Opens the prompt library from the composer; the main window passes it.
+  final VoidCallback? onOpenPromptLibrary;
   final ValueChanged<String> onSend;
   final List<SlashCommand> slashCommands;
   final bool commandRunning;
@@ -313,6 +317,7 @@ class ChatThreadView extends StatelessWidget {
             botContext: botContext,
             attachments: attachments,
             onRemoveAttachment: onRemoveAttachment,
+            onOpenPromptLibrary: onOpenPromptLibrary,
             replying: thread?.isReplying == true,
             onStop: thread?.isReplying == true ? onStop : null,
             queued: queued,

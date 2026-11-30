@@ -143,6 +143,9 @@ import '../voice/composer_dictation.dart';
 import '../voice/read_aloud.dart';
 import '../voice/voice_support.dart';
 import 'media/media_store.dart';
+import 'prompt_library/prompt_insertion.dart';
+import 'prompt_library/prompt_library_sheet.dart';
+import 'prompt_library/prompt_library_store.dart';
 import 'session_export_controller.dart';
 import 'session_export_flow.dart';
 import 'session_export_telemetry.dart';
@@ -227,6 +230,7 @@ class ChatScreen extends StatefulWidget {
     this.takeoverSetting,
     this.workspaces,
     this.onCompressConversation,
+    this.promptLibrary,
   });
 
   final HermesChatRepository? repository;
@@ -320,6 +324,10 @@ class ChatScreen extends StatefulWidget {
   /// item stays off without it.
   final CompressConversationEntry? onCompressConversation;
 
+  /// The prompts the user saved; the device's own store unless a test
+  /// supplies one.
+  final PromptLibraryStore? promptLibrary;
+
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -395,6 +403,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ({GatewayRequester requests, GatewayConnectionTransport events})?
   _screenGateway;
   AppLockController? _screenLock;
+  PromptLibraryStore? _promptLibrary;
+  var _ownsPromptLibrary = false;
   StreamSubscription<bool>? _windowlessChanges;
   bool _windowless = false;
   SessionActivity? _sessionActivity;
@@ -570,6 +580,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     final queues = _maybeRead<QueuePersistence>();
     final breadcrumbs = _maybeRead<Breadcrumbs>() ?? Breadcrumbs.none;
+    final injectedLibrary = widget.promptLibrary;
+    if (injectedLibrary != null) {
+      _promptLibrary = injectedLibrary;
+    } else {
+      _promptLibrary = PromptLibraryStore(
+        events: repositories?.telemetry.events ?? noopAppEventLogger,
+      );
+      _ownsPromptLibrary = true;
+    }
     // Only the main window reads folders: the repository needs the gateway
     // this screen owns.
     final workspaces =
@@ -1082,6 +1101,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _composerFocus.dispose();
     _latestReply.dispose();
     _searchFocus.dispose();
+    if (_ownsPromptLibrary) _promptLibrary?.dispose();
     super.dispose();
   }
 

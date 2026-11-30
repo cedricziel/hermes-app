@@ -55,6 +55,28 @@ extension _ChatScreenComposer on _ChatScreenState {
     });
   }
 
+  /// Opens the prompt library over the chat and puts an inserted prompt into
+  /// the draft, at the cursor, without sending anything.
+  Future<void> _openPromptLibrary() async {
+    final store = _promptLibrary;
+    if (store == null) return;
+    await showPromptLibrary(
+      context,
+      store: store,
+      draft: _composerController.text,
+      lock: _maybeRead<AppLockController>(),
+      breadcrumbs: _maybeRead<Breadcrumbs>() ?? Breadcrumbs.none,
+      onInsert: (body) {
+        if (!mounted) return;
+        _composerController.value = insertPrompt(
+          _composerController.value,
+          body,
+        );
+        _composerFocus.requestFocus();
+      },
+    );
+  }
+
   List<StarterPrompt> _starterPrompts() {
     final context = _starter;
     if (context == null) return kGenericStarterPrompts;

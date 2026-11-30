@@ -151,6 +151,7 @@ ChatThreadView boundChatThreadView({
   required AttachmentSource attachmentSource,
   required ValueChanged<List<SharedFile>> onAddAttachments,
   required ValueChanged<SharedFile> onRemoveAttachment,
+  VoidCallback? onOpenPromptLibrary,
   required ValueChanged<String> onSend,
   required LatestReply latestReply,
   bool welcome = true,
@@ -225,6 +226,7 @@ ChatThreadView boundChatThreadView({
     attachmentSource: attachmentSource,
     onAddAttachments: onAddAttachments,
     onRemoveAttachment: onRemoveAttachment,
+    onOpenPromptLibrary: onOpenPromptLibrary,
     onSend: onSend,
     slashCommands: slashCommands,
     commandRunning:
