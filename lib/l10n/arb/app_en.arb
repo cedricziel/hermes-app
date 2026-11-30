@@ -398,6 +398,69 @@
       }
     }
   },
+  "chatMcpAppKind": "MCP app",
+  "@chatMcpAppKind": {
+    "description": "Kind line of the card for an HTML resource an MCP server returned. Opens the app's source in the artifact viewer."
+  },
+  "chatMcpAppOpen": "Open app",
+  "@chatMcpAppOpen": {
+    "description": "Spoken action of the card for an MCP app; a tap opens the app's source in the artifact viewer."
+  },
+  "chatMcpAppSemantics": "{title}, MCP app",
+  "@chatMcpAppSemantics": {
+    "description": "Accessible name of the card for an MCP app, built from the app's title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMcpAppUntitled": "Untitled app",
+  "@chatMcpAppUntitled": {
+    "description": "Title of an MCP app whose resource named none."
+  },
+  "chatMcpJsonLabel": "JSON",
+  "@chatMcpJsonLabel": {
+    "description": "Label of the JSON body of a JSON resource an MCP server returned."
+  },
+  "chatMcpOmitted": "{count, plural, =1{1 item not shown} other{{count} items not shown}}",
+  "@chatMcpOmitted": {
+    "description": "Note under an MCP tool result whose items were over a size cap or could not be read.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatMcpResourceCopy": "Copy address",
+  "@chatMcpResourceCopy": {
+    "description": "Button on the card for an MCP resource the app cannot load, which copies the resource's address."
+  },
+  "chatMcpResourceUnavailable": "This resource can't be loaded here. Its address can be copied.",
+  "@chatMcpResourceUnavailable": {
+    "description": "Note on the card for an MCP resource the app cannot load, such as one named by a ui:// address."
+  },
+  "chatMcpResourceUnreadable": "This resource can't be loaded here.",
+  "@chatMcpResourceUnreadable": {
+    "description": "Note on the card for an MCP resource whose address the app cannot read safely, so there is nothing to copy either."
+  },
+  "chatMcpToolError": "The MCP server reported an error.",
+  "@chatMcpToolError": {
+    "description": "Error line above the content of an MCP tool result whose isError flag is set."
+  },
+  "chatMcpUnsupportedContent": "Unsupported content",
+  "@chatMcpUnsupportedContent": {
+    "description": "Line for one item of an MCP tool result that is neither text, an image nor a resource."
+  },
+  "chatMcpUnsupportedItem": "Unsupported content: {label}",
+  "@chatMcpUnsupportedItem": {
+    "description": "Line for one MCP tool result item the app has no view for, naming its type, MIME type or address.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "chatNewMessageTitle": "New message",
   "@chatNewMessageTitle": {
     "description": "Title in the phone chat bar of a chat that has no title yet."

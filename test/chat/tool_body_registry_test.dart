@@ -4,6 +4,7 @@ import 'package:hermes_app/src/chat/widgets/tool_body_registry.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_bodies.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _Probe extends StatelessWidget {
@@ -20,6 +21,7 @@ ToolCall _call(String name, {Object? resultData, String diff = ''}) =>
 
 Widget _host(Widget child) => MaterialApp(
   theme: buildHermesLightTheme(),
+  builder: (_, child) => AppThemeScopes(child: child!),
   home: Scaffold(body: SingleChildScrollView(child: child)),
 );
 

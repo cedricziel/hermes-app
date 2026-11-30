@@ -11,6 +11,7 @@ import 'package:hermes_app/src/chat/widgets/tool_json_tree.dart';
 import 'package:hermes_app/src/chat/widgets/tool_value_view.dart';
 import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 import '../../support/test_localizations.dart';
 
@@ -21,6 +22,7 @@ String _object(int keys) => jsonEncode({
 Widget _host(Widget child, {bool dark = false, double width = 360}) =>
     MaterialApp(
       theme: dark ? buildHermesDarkTheme() : buildHermesLightTheme(),
+      builder: (_, child) => AppThemeScopes(child: child!),
       localizationsDelegates: kTestLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
@@ -64,6 +66,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildHermesLightTheme(platform: platform),
+          builder: (_, child) => AppThemeScopes(child: child!),
           localizationsDelegates: kTestLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -96,6 +99,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildHermesLightTheme(platform: platform),
+          builder: (_, child) => AppThemeScopes(child: child!),
           localizationsDelegates: kTestLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(

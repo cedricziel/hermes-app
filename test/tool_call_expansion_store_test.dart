@@ -5,6 +5,7 @@ import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_expansion.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 ToolCall _call(String id) => ToolCall(
   id: id,
@@ -40,6 +41,7 @@ class _HostState extends State<_Host> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     theme: buildHermesLightTheme(),
+    builder: (_, child) => AppThemeScopes(child: child!),
     home: Scaffold(
       body: SingleChildScrollView(
         child: KeyedSubtree(

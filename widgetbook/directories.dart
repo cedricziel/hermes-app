@@ -23,6 +23,7 @@ import 'link_preview_use_cases.dart';
 import 'sources_row_use_cases.dart';
 import 'tool_image_gallery_use_cases.dart';
 import 'tool_value_use_cases.dart';
+import 'mcp_content_use_cases.dart';
 import 'connector_operation_use_cases.dart';
 import 'side_result_use_cases.dart';
 import 'process_output_use_cases.dart';
@@ -194,6 +195,7 @@ final List<WidgetbookNode> directories = [
   toolValueNode(),
   chatContextNode(),
   chatDataPartsNode(),
+  mcpContentNode(),
   chatCheckpointsNode(),
   chatCheckpointRestoreNode(),
   transcriptOutcomeLineNode(),

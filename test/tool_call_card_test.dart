@@ -12,6 +12,7 @@ import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_rows_table.dart';
 import 'package:hermes_app/src/chat/widgets/tool_value_view.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 import 'support/code_tool_fixtures.dart';
 import 'support/rows_fixtures.dart';
@@ -24,6 +25,7 @@ Future<void> _pump(
 }) => tester.pumpWidget(
   MaterialApp(
     theme: buildHermesLightTheme(),
+    builder: (_, child) => AppThemeScopes(child: child!),
     home: Scaffold(
       body: Center(
         child: SizedBox(

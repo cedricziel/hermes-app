@@ -23,6 +23,7 @@ class PageLink {
     this.path = '',
     this.copyText,
     this.uri,
+    this.hasCredentials = false,
   });
 
   /// Reads [address]; never throws.
@@ -42,6 +43,7 @@ class PageLink {
         kind: isWeb ? PageLinkKind.withCredentials : PageLinkKind.other,
         host: host,
         copyText: isWeb ? uri.replace(userInfo: '').toString() : null,
+        hasCredentials: true,
       );
     }
     return isWeb
@@ -68,6 +70,11 @@ class PageLink {
   /// What Copy link copies: the address, without credentials. Null where there
   /// is no link to copy (another scheme).
   final String? copyText;
+
+  /// Whether the address carried a user name or password, of any scheme. Such
+  /// an address never shows them: a web one copies as [copyText], another
+  /// scheme is shown as its host only.
+  final bool hasCredentials;
 
   /// The address to open; set only for [PageLinkKind.web].
   final Uri? uri;

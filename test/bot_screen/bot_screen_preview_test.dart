@@ -9,6 +9,7 @@ import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:hermes_app/src/theme/platform_chrome.dart'
     show kAppleMinTapTarget;
 
@@ -53,6 +54,7 @@ void main() {
   Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(
     MaterialApp(
       theme: buildHermesLightTheme(),
+      builder: (_, child) => AppThemeScopes(child: child!),
       home: Scaffold(body: SingleChildScrollView(child: child)),
     ),
   );
@@ -197,6 +199,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildHermesLightTheme(platform: TargetPlatform.iOS),
+          builder: (_, child) => AppThemeScopes(child: child!),
           home: Scaffold(
             body: BotScreenPreview(
               model: const BotScreenPreviewSuppressed(),
