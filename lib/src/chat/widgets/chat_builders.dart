@@ -101,6 +101,7 @@ typedef ScreenPreviewBuilder = Widget Function(ScreenPreviewRun run);
 Builders buildChatBuilders({
   required ValueChanged<StarterPrompt> onPickPrompt,
   bool showSources = true,
+  bool showArtifacts = true,
   List<StarterPrompt>? starterPrompts,
   Widget? welcomeCard,
   VoidCallback? onCheckProviders,
@@ -158,6 +159,7 @@ Builders buildChatBuilders({
               onLinkTap: onLinkTap,
               onCheckProviders: onCheckProviders,
               showSources: showSources,
+              showArtifacts: showArtifacts,
             ),
     imageMessageBuilder: (
       context,
@@ -265,6 +267,7 @@ Widget _buildText(
   void Function(String url, String title)? onLinkTap,
   VoidCallback? onCheckProviders,
   bool showSources = true,
+  bool showArtifacts = true,
 }) {
   final scheme = Theme.of(context).colorScheme;
   final error = message.metadata?[kMetaError] as String?;
@@ -288,7 +291,7 @@ Widget _buildText(
       padding: isSentByMe
           ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
           : EdgeInsets.zero,
-      artifacts: !isSentByMe,
+      artifacts: showArtifacts && !isSentByMe,
     ),
   );
   // The grip drags the text out where drag-out exists; a reply that is still
