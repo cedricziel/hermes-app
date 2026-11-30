@@ -75,7 +75,7 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
       );
 
   String _paletteLoadingHint() =>
-      mounted ? context.l10n.paletteContentLoading : '';
+      mounted ? context.l10n.commandPaletteContentLoading : '';
 
   /// The counts read so far, by profile, shown at once when a profile is
   /// selected again while they are read anew.

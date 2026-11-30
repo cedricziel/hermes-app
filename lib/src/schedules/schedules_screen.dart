@@ -62,7 +62,7 @@ class _SchedulesScreenState extends State<SchedulesScreen> {
       );
 
   String _paletteLoadingHint() =>
-      mounted ? context.l10n.paletteContentLoading : '';
+      mounted ? context.l10n.commandPaletteContentLoading : '';
 
   void _openPaletteJob(CronJob job) {
     if (_split) {

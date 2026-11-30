@@ -208,7 +208,7 @@ final menuLayout = <MenuSection>[
       // because DesktopCommandShortcuts leaves every modal route alone.
       MenuEntry(
         MacCommand.commandPalette,
-        (l10n) => l10n.paletteMenuTitle,
+        (l10n) => l10n.commandPaletteMenuTitle,
         shortcut: metaActivator(LogicalKeyboardKey.keyK),
         desktopShortcuts: [ctrlActivator(LogicalKeyboardKey.keyK)],
       ),

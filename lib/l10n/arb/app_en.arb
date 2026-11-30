@@ -3206,48 +3206,12 @@
   },
 
   "@@x-area-command_palette": "",
-  "paletteMenuTitle": "Command Palette…",
-  "@paletteMenuTitle": {
-    "description": "View menu item on macOS and the iPad, and the optional Windows and Linux menu bar, that opens the command palette."
+  "commandPaletteContentLoading": "Still loading…",
+  "@commandPaletteContentLoading": {
+    "description": "One line in the command palette while a screen's cards, schedules, skills or profiles are still loading."
   },
-  "paletteFieldLabel": "Search commands and content",
-  "@paletteFieldLabel": {
-    "description": "Accessible label of the command palette's text field."
-  },
-  "paletteHint": "Type a command or search",
-  "@paletteHint": {
-    "description": "Placeholder of the command palette's text field."
-  },
-  "paletteGroupCommands": "Commands",
-  "@paletteGroupCommands": {
-    "description": "Heading of the command palette's group of menu commands."
-  },
-  "paletteGroupDestinations": "Destinations",
-  "@paletteGroupDestinations": {
-    "description": "Heading of the command palette's group of sidebar destinations."
-  },
-  "paletteGroupChats": "Chats",
-  "@paletteGroupChats": {
-    "description": "Heading of the command palette's group of chats found by the server's search."
-  },
-  "paletteGroupContent": "Content",
-  "@paletteGroupContent": {
-    "description": "Heading of the command palette's group of board cards, schedules, skills and profiles."
-  },
-  "paletteNoResults": "Nothing matches.",
-  "@paletteNoResults": {
-    "description": "Title shown when the command palette's query matches no row."
-  },
-  "paletteNoResultsHint": "Try a command name, a chat or a card.",
-  "@paletteNoResultsHint": {
-    "description": "Second line under \"Nothing matches.\" in the command palette."
-  },
-  "paletteFooter": "↑↓ to move · Enter to run · Esc to close",
-  "@paletteFooter": {
-    "description": "The keys the command palette's footer lists."
-  },
-  "paletteCount": "{count, plural, =1{1 result} other{{count} results}}",
-  "@paletteCount": {
+  "commandPaletteCount": "{count, plural, =1{1 result} other{{count} results}}",
+  "@commandPaletteCount": {
     "description": "How many rows the command palette shows; a polite live region.",
     "placeholders": {
       "count": {
@@ -3255,8 +3219,8 @@
       }
     }
   },
-  "paletteCut": "Showing the first {shown}",
-  "@paletteCut": {
+  "commandPaletteCut": "{shown, plural, =1{Showing the first row} other{Showing the first {shown}}}",
+  "@commandPaletteCut": {
     "description": "Says that a command palette group shows only its first rows.",
     "placeholders": {
       "shown": {
@@ -3264,13 +3228,49 @@
       }
     }
   },
-  "paletteNotAvailable": "Not available here",
-  "@paletteNotAvailable": {
-    "description": "Why a command palette row cannot run when its screen gave no reason."
+  "commandPaletteFieldLabel": "Search commands and content",
+  "@commandPaletteFieldLabel": {
+    "description": "Accessible label of the command palette's text field."
   },
-  "paletteContentLoading": "Still loading…",
-  "@paletteContentLoading": {
-    "description": "One line in the command palette while a screen's cards, schedules, skills or profiles are still loading."
+  "commandPaletteFooter": "↑↓ to move · Enter to run · Esc to close",
+  "@commandPaletteFooter": {
+    "description": "The keys the command palette's footer lists."
+  },
+  "commandPaletteGroupChats": "Chats",
+  "@commandPaletteGroupChats": {
+    "description": "Heading of the command palette's group of chats found by the server's search."
+  },
+  "commandPaletteGroupCommands": "Commands",
+  "@commandPaletteGroupCommands": {
+    "description": "Heading of the command palette's group of menu commands."
+  },
+  "commandPaletteGroupContent": "Content",
+  "@commandPaletteGroupContent": {
+    "description": "Heading of the command palette's group of board cards, schedules, skills and profiles."
+  },
+  "commandPaletteGroupDestinations": "Destinations",
+  "@commandPaletteGroupDestinations": {
+    "description": "Heading of the command palette's group of sidebar destinations."
+  },
+  "commandPaletteHint": "Type a command or search",
+  "@commandPaletteHint": {
+    "description": "Placeholder of the command palette's text field."
+  },
+  "commandPaletteMenuTitle": "Command Palette…",
+  "@commandPaletteMenuTitle": {
+    "description": "View menu item on macOS and the iPad, and the optional Windows and Linux menu bar, that opens the command palette."
+  },
+  "commandPaletteNoResults": "Nothing matches.",
+  "@commandPaletteNoResults": {
+    "description": "Title shown when the command palette's query matches no row."
+  },
+  "commandPaletteNoResultsHint": "Try a command name, a chat or a card.",
+  "@commandPaletteNoResultsHint": {
+    "description": "Second line under \"Nothing matches.\" in the command palette."
+  },
+  "commandPaletteNotAvailable": "Not available here",
+  "@commandPaletteNotAvailable": {
+    "description": "Why a command palette row cannot run when its screen gave no reason."
   },
 
   "@@x-area-core": "",

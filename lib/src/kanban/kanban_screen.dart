@@ -106,7 +106,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
       );
 
   String _paletteLoadingHint() =>
-      mounted ? context.l10n.paletteContentLoading : '';
+      mounted ? context.l10n.commandPaletteContentLoading : '';
 
   @override
   void initState() {

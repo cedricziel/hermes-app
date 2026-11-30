@@ -56,18 +56,18 @@ CommandPaletteHandle showCommandPalette(
   crumbs('palette.opened', const {});
 
   final copy = PaletteCopy(
-    fieldLabel: l10n.paletteFieldLabel,
-    hint: l10n.paletteHint,
-    commands: l10n.paletteGroupCommands,
-    destinations: l10n.paletteGroupDestinations,
-    chats: l10n.paletteGroupChats,
-    content: l10n.paletteGroupContent,
-    noResults: l10n.paletteNoResults,
-    noResultsHint: l10n.paletteNoResultsHint,
-    footer: l10n.paletteFooter,
-    count: l10n.paletteCount,
-    cut: l10n.paletteCut,
-    notAvailable: l10n.paletteNotAvailable,
+    fieldLabel: l10n.commandPaletteFieldLabel,
+    hint: l10n.commandPaletteHint,
+    commands: l10n.commandPaletteGroupCommands,
+    destinations: l10n.commandPaletteGroupDestinations,
+    chats: l10n.commandPaletteGroupChats,
+    content: l10n.commandPaletteGroupContent,
+    noResults: l10n.commandPaletteNoResults,
+    noResultsHint: l10n.commandPaletteNoResultsHint,
+    footer: l10n.commandPaletteFooter,
+    count: l10n.commandPaletteCount,
+    cut: l10n.commandPaletteCut,
+    notAvailable: l10n.commandPaletteNotAvailable,
   );
 
   final theme = Theme.of(context);

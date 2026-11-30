@@ -90,7 +90,7 @@ class _SkillsScreenState extends State<SkillsScreen>
       );
 
   String _paletteLoadingHint() =>
-      mounted ? context.l10n.paletteContentLoading : '';
+      mounted ? context.l10n.commandPaletteContentLoading : '';
 
   /// The skill curator of the profile shown, created with the first profile
   /// this screen knows. It belongs to this State alone: the home shell builds

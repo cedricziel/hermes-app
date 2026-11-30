@@ -13,18 +13,18 @@ void _nothingInt(int _) {}
 PaletteCopy _copy(BuildContext context) {
   final l10n = context.l10n;
   return PaletteCopy(
-    fieldLabel: l10n.paletteFieldLabel,
-    hint: l10n.paletteHint,
-    commands: l10n.paletteGroupCommands,
-    destinations: l10n.paletteGroupDestinations,
-    chats: l10n.paletteGroupChats,
-    content: l10n.paletteGroupContent,
-    noResults: l10n.paletteNoResults,
-    noResultsHint: l10n.paletteNoResultsHint,
-    footer: l10n.paletteFooter,
-    count: l10n.paletteCount,
-    cut: l10n.paletteCut,
-    notAvailable: l10n.paletteNotAvailable,
+    fieldLabel: l10n.commandPaletteFieldLabel,
+    hint: l10n.commandPaletteHint,
+    commands: l10n.commandPaletteGroupCommands,
+    destinations: l10n.commandPaletteGroupDestinations,
+    chats: l10n.commandPaletteGroupChats,
+    content: l10n.commandPaletteGroupContent,
+    noResults: l10n.commandPaletteNoResults,
+    noResultsHint: l10n.commandPaletteNoResultsHint,
+    footer: l10n.commandPaletteFooter,
+    count: l10n.commandPaletteCount,
+    cut: l10n.commandPaletteCut,
+    notAvailable: l10n.commandPaletteNotAvailable,
   );
 }
 
@@ -119,7 +119,7 @@ PaletteView _view(
       groups ??
       [
         PaletteGroup(
-          label: context.l10n.paletteGroupCommands,
+          label: context.l10n.commandPaletteGroupCommands,
           results: _commands,
           total: 9,
         ),
@@ -146,12 +146,12 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
             query: 're',
             groups: [
               PaletteGroup(
-                label: context.l10n.paletteGroupCommands,
+                label: context.l10n.commandPaletteGroupCommands,
                 results: _commands,
                 total: 9,
               ),
               PaletteGroup(
-                label: context.l10n.paletteGroupDestinations,
+                label: context.l10n.commandPaletteGroupDestinations,
                 results: [
                   _row(PaletteKind.destination, 'Schedules'),
                   _row(PaletteKind.destination, 'Kanban'),
@@ -159,7 +159,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
                 total: 2,
               ),
               PaletteGroup(
-                label: context.l10n.paletteGroupChats,
+                label: context.l10n.commandPaletteGroupChats,
                 results: [
                   PaletteResult(
                     kind: PaletteKind.chat,
@@ -176,7 +176,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
                 total: 1,
               ),
               PaletteGroup(
-                label: context.l10n.paletteGroupContent,
+                label: context.l10n.commandPaletteGroupContent,
                 results: [
                   _row(
                     PaletteKind.boardCard,
@@ -207,7 +207,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
             query: 'delete',
             groups: [
               PaletteGroup(
-                label: context.l10n.paletteGroupCommands,
+                label: context.l10n.commandPaletteGroupCommands,
                 results: [
                   _command(
                     'Delete…',
@@ -243,12 +243,12 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
             query: 'budget',
             groups: [
               PaletteGroup(
-                label: context.l10n.paletteGroupCommands,
+                label: context.l10n.commandPaletteGroupCommands,
                 results: _commands,
                 total: 9,
               ),
               PaletteGroup(
-                label: context.l10n.paletteGroupChats,
+                label: context.l10n.commandPaletteGroupChats,
                 results: const [],
                 total: 0,
               ),
@@ -269,12 +269,12 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
             query: 'release',
             groups: [
               PaletteGroup(
-                label: context.l10n.paletteGroupCommands,
+                label: context.l10n.commandPaletteGroupCommands,
                 results: _commands,
                 total: 9,
               ),
               PaletteGroup(
-                label: context.l10n.paletteGroupContent,
+                label: context.l10n.commandPaletteGroupContent,
                 results: const [],
                 hints: const ['Open Kanban to search its cards.'],
               ),
@@ -294,7 +294,7 @@ WidgetbookNode commandPaletteNode() => WidgetbookComponent(
             query: 'a',
             groups: [
               PaletteGroup(
-                label: context.l10n.paletteGroupCommands,
+                label: context.l10n.commandPaletteGroupCommands,
                 results: _commands.take(4).toList(),
                 total: 24,
               ),
