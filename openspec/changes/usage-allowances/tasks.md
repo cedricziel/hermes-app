@@ -28,6 +28,7 @@ One PR, `feat(server-care): show subscription allowances in the usage view`.
 - [x] 4.1 `dart format --output=none --set-exit-if-changed .`, `flutter analyze`, `dart run tool/style_score.dart --no-list` (no regression), the touched test files and every test that names a changed string or symbol. Evidence: analyze clean; tests listed in the PR's Proof.
 - [x] 4.2 `npx --yes @fission-ai/openspec@2.1.1 validate usage-allowances --strict` answers "Change 'usage-allowances' is valid".
 - [x] 4.3 Review fixes: the four states above had no test and four revert-the-fix mutations survived; they now fail (see the PR's Proof). Also: a passed instant says "Reset time passed"; the reset units are ARB keys; the read uses `requestKeepingConnection` with its own 20 s deadline; a scope refusal is read from `error` or `code`; the duplicate "<1%" key reuses `serverCareUsageShareLessThanOne`; the screen-reader label takes the phrase ("Not reported", not "Not reported used"); the contract-test entry and the architecture line were tidied.
+- [x] 4.4 Second review: a lost write said "Couldn't change it"; `offline`/`unreadable` now say the setting may have changed and to refresh, and the widget test fails on the old wording. A refused read no longer draws a machine code; the design brief records "Reset time passed" and the unconfirmed copy; the dead `data.code` fallback is gone.
 
 ## Not verified
 

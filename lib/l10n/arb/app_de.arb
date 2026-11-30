@@ -1858,7 +1858,7 @@
   },
   "serverCareUsageAllowancesKeepGoingFailed": "Konnte nicht geändert werden. Versuche es gleich noch einmal.",
   "@serverCareUsageAllowancesKeepGoingFailed": {
-    "description": "Error line under the credits switch after a failed or lost change."
+    "description": "Error line under the credits switch after a refused change, which did not happen."
   },
   "serverCareUsageAllowancesKeepGoingNeedsApproval": "Hermes verlangt eine Freigabe für Abrechnungsänderungen. Erteile sie dort, wo du deinen Plan verwaltest, und versuche es dann erneut.",
   "@serverCareUsageAllowancesKeepGoingNeedsApproval": {
@@ -1875,6 +1875,10 @@
   "serverCareUsageAllowancesKeepGoingTurningOn": "Wird eingeschaltet…",
   "@serverCareUsageAllowancesKeepGoingTurningOn": {
     "description": "Caption of the credits switch while the change is on its way."
+  },
+  "serverCareUsageAllowancesKeepGoingUnconfirmed": "Hermes hat nicht geantwortet. Die Einstellung wurde vielleicht geändert; mit „Aktualisieren“ prüfen.",
+  "@serverCareUsageAllowancesKeepGoingUnconfirmed": {
+    "description": "Error line under the credits switch when the answer was lost or unreadable: the change may have landed, so it never says nothing changed."
   },
   "serverCareUsageAllowancesKeepGoingUnsupported": "Dieser Server kann die Einstellung nicht ändern.",
   "@serverCareUsageAllowancesKeepGoingUnsupported": {

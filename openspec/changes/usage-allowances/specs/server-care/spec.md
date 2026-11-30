@@ -118,7 +118,7 @@ When `billing.state` reports `keep_going_on_credits` as a boolean, the page SHAL
 #### Scenario: Offline
 
 - **WHEN** the call fails or the socket closes before it is answered
-- **THEN** the switch goes back, the row says it could not be changed, and the change is not resent
+- **THEN** the switch stays where it was, the row says the setting may have changed and how to check, never that it did not change, and nothing is resent
 
 ### Requirement: Failure and retry
 
@@ -133,6 +133,11 @@ A failed `billing.state` SHALL leave the chart as it is and draw one row that sa
 
 - **WHEN** the chart itself has no report because the server is unreachable
 - **THEN** the allowance failure is not drawn as well
+
+#### Scenario: A refused read that answers with a code
+
+- **WHEN** `billing.state` is refused with a machine token such as `insufficient_scope` instead of a sentence
+- **THEN** the row shows the generic detail, and the token itself is never drawn
 
 ### Requirement: The page's profile
 

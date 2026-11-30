@@ -25,6 +25,24 @@ String allowanceTitle(AppLocalizations l10n, UsageAllowance allowance) =>
       _ => allowance.title ?? allowance.label,
     };
 
+/// The detail under a failed allowance read: Hermes' own words, except a
+/// machine code such as `insufficient_scope`, which is not UI copy and falls
+/// back to the generic line.
+String allowanceFailureDetail(AppLocalizations l10n, String? message) {
+  final text = message?.trim();
+  if (text == null || text.isEmpty || _isMachineCode(text)) {
+    return l10n.serverCareUsageAllowancesFailedDetail;
+  }
+  return text;
+}
+
+/// A short snake_case token with no spaces, or the bare word `error`: what a
+/// gateway sends in `error`/`code`, never a sentence to show.
+bool _isMachineCode(String text) =>
+    text == 'error' ||
+    (text.length <= 64 &&
+        RegExp(r'^[a-z][a-z0-9]*(_[a-z0-9]+)+$').hasMatch(text));
+
 /// The section's rows when the read failed, or the empty plan's row.
 ///
 /// A section beside the chart: one bar per allowance of a usage-window plan,
@@ -121,6 +139,11 @@ class UsageAllowancesSection extends StatelessWidget {
                     l10n.serverCareUsageAllowancesKeepGoingNeedsApproval,
                   UsageAllowanceToggleOutcome.unsupported =>
                     l10n.serverCareUsageAllowancesKeepGoingUnsupported,
+                  // A lost or unreadable answer does not say the change did
+                  // not happen: it may have landed while the switch stays put.
+                  UsageAllowanceToggleOutcome.offline ||
+                  UsageAllowanceToggleOutcome.unreadable =>
+                    l10n.serverCareUsageAllowancesKeepGoingUnconfirmed,
                   _ => l10n.serverCareUsageAllowancesKeepGoingFailed,
                 },
         ),

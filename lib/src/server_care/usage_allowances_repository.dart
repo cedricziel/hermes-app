@@ -85,10 +85,8 @@ class UsageAllowancesRepository {
       if (e.code == kGatewayMethodNotFound) {
         return UsageAllowanceToggleOutcome.unsupported;
       }
-      final code =
-          e.dataCode ??
-          readString(e.data?['error']) ??
-          readString(e.data?['code']);
+      // `dataCode` is already `data['code']` when it is a string.
+      final code = e.dataCode ?? readString(e.data?['error']);
       if (code == 'insufficient_scope') {
         return UsageAllowanceToggleOutcome.needsApproval;
       }

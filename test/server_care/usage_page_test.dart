@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/api/hermes_repositories.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart' show GatewayRequester;
+import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart';
 import 'package:hermes_app/src/server_care/server_care_controller.dart';
 import 'package:hermes_app/src/server_care/server_care_repository.dart';
 import 'package:hermes_app/src/server_care/usage_controller.dart';
@@ -463,6 +464,28 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Today'), findsOneWidget);
+  });
+
+  testWidgets('a refused read shows words, never a machine code', (
+    tester,
+  ) async {
+    var message = 'insufficient_scope';
+    final gateway = FakeGatewayRequester(
+      (_, _) => throw GatewayRpcException(4000, message),
+    );
+    await pump(tester, gateway: gateway);
+    expect(find.text("Hermes didn't answer as expected."), findsOneWidget);
+    expect(find.textContaining('insufficient_scope'), findsNothing);
+
+    message = 'Not now';
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('usage-allowances')),
+        matching: find.text('Try again'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Not now'), findsOneWidget);
   });
 
   testWidgets('the allowances follow the page profile', (tester) async {

@@ -8891,7 +8891,7 @@
   },
   "serverCareUsageAllowancesKeepGoingFailed": "Couldn't change it. Try again in a moment.",
   "@serverCareUsageAllowancesKeepGoingFailed": {
-    "description": "Error line under the credits switch after a failed or lost change."
+    "description": "Error line under the credits switch after a refused change, which did not happen."
   },
   "serverCareUsageAllowancesKeepGoingNeedsApproval": "Hermes needs billing approval for this change. Approve it where you manage your plan, then try again.",
   "@serverCareUsageAllowancesKeepGoingNeedsApproval": {
@@ -8908,6 +8908,10 @@
   "serverCareUsageAllowancesKeepGoingTurningOn": "Turning on…",
   "@serverCareUsageAllowancesKeepGoingTurningOn": {
     "description": "Caption of the credits switch while the change is on its way."
+  },
+  "serverCareUsageAllowancesKeepGoingUnconfirmed": "Hermes didn't answer. The setting may have changed; Refresh to check.",
+  "@serverCareUsageAllowancesKeepGoingUnconfirmed": {
+    "description": "Error line under the credits switch when the answer was lost or unreadable: the change may have landed, so it never says nothing changed."
   },
   "serverCareUsageAllowancesKeepGoingUnsupported": "This server can't change the setting.",
   "@serverCareUsageAllowancesKeepGoingUnsupported": {

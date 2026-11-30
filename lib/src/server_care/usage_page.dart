@@ -133,8 +133,7 @@ class _UsagePageState extends State<UsagePage> {
     if (kind == null) return null;
     return kind == CareFailureKind.offline
         ? l10n.serverCareHeadlineOffline
-        : _allowances.failureMessage ??
-              l10n.serverCareUsageAllowancesFailedDetail;
+        : allowanceFailureDetail(l10n, _allowances.failureMessage);
   }
 
   /// Changing the setting spends top-up credits: it asks first, and only the
