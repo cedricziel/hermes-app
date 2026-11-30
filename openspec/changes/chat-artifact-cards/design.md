@@ -42,14 +42,15 @@ trade.
 user's own pasted fence and the card's "written by the model" premise stay consistent. Read aloud,
 copy transcript, drag-out, export and search all read `TextMessage.text`, which is untouched.
 
-**Versions are grouping, not storage.** Artifacts of one message with equal (kind, title) form one
-artifact with N versions in document order, from the same index. A later reply that rewrites the
+**Versions are grouping, not storage.** Artifacts of one message with equal kind and a non-empty
+equal title form one artifact with N versions in document order, from the same index; an untitled
+artifact is always its own. A later reply that rewrites the
 artifact is a second card, and the transcript is the history. No store, no schema, no migration.
 
 **Save goes through the building blocks that already exist.** The source is written to a temp file
 in the app cache (name from a slug of the title, extension from the kind), then `FileExport` saves
 it from the panel on desktop and `share_plus` shares it by path on iOS and Android; the file is
-deleted when the viewer closes and never enters `MediaStore`.
+deleted as soon as the sheet returns, on failure too, and never enters `MediaStore`.
 
 **Telemetry.** Breadcrumb `artifact.opened` and `artifact.source_opened` (`kind`) from the card tap
 and the viewer's first build; log events `artifact.copied` (`kind`) from Copy and `artifact.saved`
@@ -69,8 +70,8 @@ use cases before the wiring, per `component-catalog`.
   the threshold check short-circuits; measured in the render-cost test next to the budget.
 - **A card in place of a 60-line snippet loses colours the user had.** → Intended; the card states
   the size, and one tap shows the coloured source.
-- **Temp files on a failed save.** → One temp file per save, deleted on close and on the next save;
-  a failed share leaves it until close, never longer.
+- **Temp files on a failed save.** → One temp file per save, deleted in a `finally` whether the
+  sheet succeeded, failed or was dismissed; nothing outlives the call.
 
 ## Migration Plan
 

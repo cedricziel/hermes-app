@@ -73,9 +73,9 @@ an accessible label, and Copy SHALL copy the fence's original text unchanged.
 
 Opening a card SHALL show a full-screen viewer with the artifact's source, Copy, Save, and Share
 where the platform has a system share sheet (iOS and Android), and a close control. The source SHALL be available for every artifact and every platform. Artifacts of
-one reply with the same kind and title SHALL be versions of one artifact: the viewer SHALL step
-between them in document order and say which version is shown, and opening a card SHALL start at
-that card's version.
+one reply with the same kind and a non-empty equal title SHALL be versions of one artifact: the
+viewer SHALL step between them in document order and say which version is shown, and opening a card
+SHALL start at that card's version. An artifact with no title SHALL stand alone.
 
 #### Scenario: Source is always reachable
 
@@ -94,10 +94,10 @@ that card's version.
 
 ### Requirement: Nothing is stored
 
-A viewer SHALL exist only while it is open, and closing it, App Lock locking, the app leaving the
-foreground, or the chat, profile or server changing SHALL discard it, including any temp file a
-Save wrote. Artifact text, titles, sizes and paths SHALL NOT be written to a breadcrumb, log event,
-span, preference or any other record.
+A viewer SHALL exist only while it is open. Closing it, or the chat, profile or server changing,
+SHALL discard it, and the temp file a Save wrote SHALL be deleted as soon as the save or share
+sheet returns. App Lock SHALL cover the viewer like other content. Artifact text, titles, sizes and
+paths SHALL NOT be written to a breadcrumb, log event, span, preference or any other record.
 
 #### Scenario: Closing discards the session
 
@@ -107,7 +107,7 @@ span, preference or any other record.
 #### Scenario: Locking covers the viewer
 
 - **WHEN** App Lock locks while the viewer is open
-- **THEN** its source is covered like other content
+- **THEN** its source is covered like other content, and nothing of it was persisted
 
 ### Requirement: Artifacts are observable without their content
 

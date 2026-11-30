@@ -167,8 +167,10 @@ void main() {
       final first = index.artifactFor(blocks[0].body)!;
       final versions = index.versionsOf(first);
       expect(versions, hasLength(2));
-      expect(versions, hasLength(2));
-      expect(versions.first.body, blocks.first.body);
+      expect(versions.map((v) => v.body), [
+        blocks.first.body,
+        blocks.last.body,
+      ]);
     });
   });
 

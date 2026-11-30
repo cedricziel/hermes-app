@@ -4,6 +4,7 @@ import 'package:flutter_chat_core/flutter_chat_core.dart';
 import '../../theme/hermes_theme.dart';
 import '../../widgets/app_markdown_theme.dart';
 import '../../widgets/bounded_markdown.dart';
+import '../artifacts/artifact_card.dart';
 
 /// A text message as `FlyerChatTextMessage` draws it with no time, status or
 /// link preview, except that its markdown is a [BoundedMarkdown]: that widget
@@ -47,6 +48,8 @@ class ChatTextMessage extends StatelessWidget {
         style: textStyle,
         onLinkTap: onLinkTap,
         artifacts: artifacts,
+        artifactBuilder: (context, artifact, versions) =>
+            ArtifactCard(artifact: artifact, versions: versions),
         linkBuilder: (_, span, _, _) =>
             Text.rich(_styleLinks(span, decorationColor)),
       ),

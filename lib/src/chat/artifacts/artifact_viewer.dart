@@ -210,16 +210,18 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
     File? temp;
     try {
       temp = await _stage(artifact);
-      await SharePlus.instance.share(
+      final result = await SharePlus.instance.share(
         ShareParams(
           files: [XFile(temp.path)],
           subject: artifactFileName(artifact),
         ),
       );
-      telemetry.events('artifact.saved', {
-        'kind': artifact.kind.name,
-        'how': 'share',
-      });
+      if (result.status != ShareResultStatus.dismissed) {
+        telemetry.events('artifact.saved', {
+          'kind': artifact.kind.name,
+          'how': 'share',
+        });
+      }
     } on Object catch (error, stack) {
       reportChatBug(error, stack, 'artifact.share_failed');
       if (mounted) {
