@@ -921,7 +921,7 @@ The system SHALL accept content shared into the app while the chat is open or be
 
 ### Requirement: Reasoning
 
-The system SHALL show the model's reasoning, when there is any, as blocks in the order it happened: the reasoning before each tool call sits above that call's card, and the reasoning after the last call sits below the cards and above the text. Each block SHALL be folded by default and open and close when tapped. A block SHALL read "Thinking…" while the reply is pending and "Reasoning" once it has ended. A reply without reasoning SHALL have no block. The app SHALL ask Hermes to stream that reasoning for the sessions it runs, as its Settings switch says, since Hermes sends `reasoning.delta` only for a session whose `show_reasoning` is on.
+The system SHALL show the model's reasoning, when there is any, as blocks in the order it happened: the reasoning before each tool call sits above that call's card, and the reasoning after the last call sits below the cards and above the text. Each block SHALL be folded by default and open and close when tapped. A block SHALL read "Thinking…" while the reply is pending and "Reasoning" once it has ended. A reply without reasoning SHALL have no block. The app SHALL ask Hermes to show that reasoning for the chats it runs, as its Settings switch says, since Hermes sends `reasoning.delta` only while its reasoning display is on.
 
 #### Scenario: Reasoning streams in
 
@@ -933,8 +933,8 @@ The system SHALL show the model's reasoning, when there is any, as blocks in the
 #### Scenario: The app asks for the reasoning it shows
 
 - **WHEN** the app creates or resumes a session for a send
-- **THEN** it asks for that session's `show_reasoning` (`config.set`, session scope, never a write to the profile's config), `1` while the Settings switch is on and `0` while it is off, once per runtime session until the switch changes
-- **AND WHEN** the gateway refuses that ask or does not answer it
+- **THEN** it reads that profile's reasoning display (`config.get key=reasoning`) and, only when it differs from the Settings switch, asks `config.set key=reasoning` for `show` or `hide` — the same display setting Hermes' own `/reasoning show|hide` writes — once per session and gateway epoch
+- **AND WHEN** the gateway refuses either call or does not answer it
 - **THEN** the send goes on and the reply shows whatever the session itself sends
 
 #### Scenario: Reasoning sent with the completion

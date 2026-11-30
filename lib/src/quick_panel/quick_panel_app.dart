@@ -39,7 +39,7 @@ Future<void> runQuickPanel(String windowId, QuickPanelLaunch launch) async {
       authRequired: launch.authRequired,
       api: api,
     ),
-    showReasoning: () => reasoning.enabled,
+    showReasoning: reasoning.streamChoice,
   );
   final dictationSettings = DictationSettings();
   unawaited(dictationSettings.load());

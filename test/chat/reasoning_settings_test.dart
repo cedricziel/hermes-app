@@ -63,4 +63,43 @@ void main() {
 
     expect(settings.enabled, isTrue);
   });
+
+  test('a send reads the saved choice, even before a load', () async {
+    await prefs.setBool('hermes.chat.stream_reasoning', false);
+    final settings = ReasoningSettings(prefs: prefs);
+
+    expect(settings.loaded, isFalse);
+    expect(await settings.streamChoice(), isFalse);
+    expect(settings.enabled, isTrue);
+  });
+
+  test('a send with nothing saved falls back to the switch', () async {
+    final settings = ReasoningSettings(prefs: prefs);
+    await settings.load();
+    await settings.setEnabled(false);
+
+    expect(await settings.streamChoice(), isFalse);
+  });
+
+  test('a send reads a choice another window saved', () async {
+    final settings = ReasoningSettings(prefs: prefs);
+    await settings.load();
+    expect(await settings.streamChoice(), isTrue);
+
+    await prefs.setBool('hermes.chat.stream_reasoning', false);
+
+    expect(await settings.streamChoice(), isFalse);
+  });
+
+  test('an unreadable store keeps a send on the default', () async {
+    SharedPreferencesAsyncPlatform.instance = UnreadablePrefs();
+    final settings = ReasoningSettings(prefs: SharedPreferencesAsync());
+
+    final reported = await reportedErrors(() async {
+      await settings.streamChoice();
+    });
+
+    expect(reported.single.exception, isA<PlatformException>());
+    expect(await settings.streamChoice(), isTrue);
+  });
 }

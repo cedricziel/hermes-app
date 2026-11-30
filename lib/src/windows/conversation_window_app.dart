@@ -66,7 +66,7 @@ Future<void> runConversationWindow(String windowId, String arguments) async {
       authRequired: args.authRequired,
       api: api,
     ),
-    showReasoning: () => reasoning.enabled,
+    showReasoning: reasoning.streamChoice,
   );
 
   runApp(

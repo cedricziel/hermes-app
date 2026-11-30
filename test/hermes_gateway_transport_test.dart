@@ -3356,7 +3356,9 @@ void main() {
   });
 
   group('the app asks for the reasoning it shows', () {
-    HermesGatewayTransport withReasoning(bool Function() showReasoning) {
+    HermesGatewayTransport withReasoning(
+      Future<bool> Function() showReasoning,
+    ) {
       final owned = HermesGatewayTransport(
         connect: () async => gateway.channel,
         showReasoning: showReasoning,
@@ -3365,76 +3367,106 @@ void main() {
       return owned;
     }
 
-    Iterable<Map<String, Object?>> reasoningFlags() => gateway.requests
+    Iterable<Map<String, Object?>> sets() => gateway.requests
         .where((r) => r['method'] == 'config.set')
         .map((r) => r['params'] as Map<String, Object?>)
-        .where((params) => params['key'] == 'show_reasoning');
+        .where((params) => params['key'] == 'reasoning');
 
-    test('a send asks the session to stream, before the prompt', () async {
-      gateway.turn = plainReply;
-      final app = withReasoning(() => true);
+    Iterable<Map<String, Object?>> gets() => gateway.requests
+        .where((r) => r['method'] == 'config.get')
+        .map((r) => r['params'] as Map<String, Object?>);
+
+    test(
+      'a send asks for a display Hermes is hiding, before the prompt',
+      () async {
+        gateway
+          ..turn = plainReply
+          ..reasoningDisplay = 'hide';
+        final app = withReasoning(() async => true);
+
+        await app.send(text: 'hi', profile: 'work').toList();
+
+        expect(sets().single, {
+          'session_id': 'rt-1',
+          'profile': 'work',
+          'key': 'reasoning',
+          'value': 'show',
+        });
+        expect(gets().single, {
+          'session_id': 'rt-1',
+          'profile': 'work',
+          'key': 'reasoning',
+        });
+        final methods = gateway.methods.toList();
+        expect(
+          methods.indexOf('config.set'),
+          lessThan(methods.indexOf('prompt.submit')),
+        );
+      },
+    );
+
+    test('a display that already matches is not written', () async {
+      gateway
+        ..turn = plainReply
+        ..reasoningDisplay = 'show';
+      final app = withReasoning(() async => true);
 
       await app.send(text: 'hi').toList();
 
-      expect(reasoningFlags().single, {
-        'session_id': 'rt-1',
-        'key': 'show_reasoning',
-        'value': '1',
-      });
-      final methods = gateway.methods.toList();
-      expect(
-        methods.indexOf('config.set'),
-        lessThan(methods.indexOf('prompt.submit')),
-      );
+      expect(gets(), hasLength(1));
+      expect(sets(), isEmpty);
     });
 
-    test('a turned-off app asks for it to be off', () async {
-      gateway.turn = plainReply;
-      final app = withReasoning(() => false);
+    test('a turned-off app hides a display Hermes is showing', () async {
+      gateway
+        ..turn = plainReply
+        ..reasoningDisplay = 'show';
+      final app = withReasoning(() async => false);
 
       await app.send(text: 'hi').toList();
 
-      expect(reasoningFlags().single['value'], '0');
+      expect(sets().single['value'], 'hide');
     });
 
     test('the same session is asked once, until the answer changes', () async {
       gateway
         ..turn = plainReply
+        ..reasoningDisplay = 'hide'
         ..resumeResult = {'session_id': 'rt-1', 'session_key': 'stored-1'};
       var show = true;
-      final app = withReasoning(() => show);
+      final app = withReasoning(() async => show);
 
       await app.send(text: 'hi').toList();
       await app.send(threadId: 'stored-1', text: 'again').toList();
-      expect(reasoningFlags(), hasLength(1));
+      expect(gets(), hasLength(1));
+      expect(sets(), hasLength(1));
 
       show = false;
       await app.send(threadId: 'stored-1', text: 'once more').toList();
-      expect(reasoningFlags().map((params) => params['value']), ['1', '0']);
+      expect(sets().map((params) => params['value']), ['show', 'hide']);
     });
 
-    test('a refused flag does not fail the send', () async {
+    test('a refused display read does not fail the send', () async {
       gateway
         ..turn = plainReply
-        ..handlers['config.set'] = (params) {
-          if (params['key'] == 'show_reasoning') {
-            throw const FakeRpcError(403, 'denied');
-          }
-          return <String, Object?>{};
+        ..handlers['config.get'] = (params) {
+          throw const FakeRpcError(4002, 'unknown config key: reasoning');
         };
-      final app = withReasoning(() => true);
+      final app = withReasoning(() async => true);
 
       final events = await app.send(text: 'hi').toList();
 
       expect(events.whereType<ReplyCompleted>().single.text, 'Hello');
+      expect(sets(), isEmpty);
     });
 
-    test('a transport with no opinion leaves the session alone', () async {
+    test('a transport with no opinion leaves the display alone', () async {
       gateway.turn = plainReply;
 
       await transport.send(text: 'hi').toList();
 
-      expect(reasoningFlags(), isEmpty);
+      expect(gets(), isEmpty);
+      expect(sets(), isEmpty);
     });
   });
 }

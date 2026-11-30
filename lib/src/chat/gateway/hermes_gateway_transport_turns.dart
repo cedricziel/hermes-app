@@ -89,26 +89,40 @@ extension _Turns on HermesGatewayTransport {
     }
   }
 
-  /// Tells the session [runtimeId] whether to stream the model's reasoning, as
-  /// the app's setting says, unless it was already told that. A refusal or a
-  /// server that does not answer is not the turn's failure: reasoning is a
-  /// display choice, so the send goes on without it.
+  /// Asks the profile to show or hide the model's reasoning, as the app's
+  /// setting says, once per session: `config.get` reads the display state and,
+  /// only when it differs, `config.set key=reasoning` (Hermes' own
+  /// `/reasoning show|hide` — the one call both of its gateways understand)
+  /// changes it. A refusal or a server that does not answer is not the turn's
+  /// failure: reasoning is a display choice, so the send goes on without it.
   Future<void> _requestReasoning(
     GatewayRpcClient client,
-    String runtimeId,
-  ) async {
-    final wanted = showReasoning?.call();
-    if (wanted == null || _reasoningSent[runtimeId] == wanted) return;
+    String runtimeId, {
+    String? profile,
+  }) async {
+    final read = showReasoning;
+    if (read == null) return;
+    final wanted = await read();
+    final asked = (runtimeId, _connections, wanted);
+    if (_reasoningSent.contains(asked)) return;
     try {
-      await client.requestWithin('config.set', {
+      final shown = await client.requestWithin('config.get', {
         'session_id': runtimeId,
-        'key': 'show_reasoning',
-        'value': wanted ? '1' : '0',
+        'profile': ?profile,
+        'key': 'reasoning',
       }, timeout: readTimeout);
+      if (shown['display'] != (wanted ? 'show' : 'hide')) {
+        await client.requestWithin('config.set', {
+          'session_id': runtimeId,
+          'profile': ?profile,
+          'key': 'reasoning',
+          'value': wanted ? 'show' : 'hide',
+        }, timeout: readTimeout);
+      }
     } on Object {
       return;
     }
-    _reasoningSent[runtimeId] = wanted;
+    _reasoningSent.add(asked);
   }
 
   /// Moves what is kept for the thread [from] to [to], after compression gave

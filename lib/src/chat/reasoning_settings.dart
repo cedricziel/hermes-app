@@ -6,14 +6,17 @@ import '../telemetry/breadcrumbs.dart';
 
 const _prefsKey = 'hermes.chat.stream_reasoning';
 
-/// Whether the app asks Hermes to stream the model's reasoning for the turns it
+/// Whether the app asks Hermes to show the model's reasoning for the turns it
 /// runs. On by default, as Hermes' own display default is: the reply then shows
 /// its reasoning as it arrives, in a folded block above the answer.
 ///
-/// The choice is the app's, not the server's: it goes out with each send as the
-/// session's own `show_reasoning` flag, so a profile that hides reasoning still
-/// streams it to this app when the switch is on, and a profile that shows it
-/// keeps it out of this app's replies when the switch is off.
+/// Hermes streams `reasoning.delta` only while its own reasoning display is on,
+/// and the pinned dashboard offers no session-only switch for that: the one call
+/// both of its gateways understand is `config.set {key: 'reasoning'}`, the same
+/// display setting its `/reasoning show|hide` writes. So the choice is applied
+/// to Hermes' display setting for the chat's profile — the first send reads the
+/// current state and writes only when it differs, and the switch stays the
+/// person's, kept on this device.
 class ReasoningSettings extends ChangeNotifier {
   ReasoningSettings({
     SharedPreferencesAsync? prefs,
@@ -43,6 +46,18 @@ class ReasoningSettings extends ChangeNotifier {
     if (_edits == editsBefore) _enabled = saved ?? true;
     _loaded = true;
     notifyListeners();
+  }
+
+  /// The choice a send acts on: the saved value read now, so a switch flipped
+  /// in another window, or a save still landing, reaches the next turn. Nothing
+  /// saved yet falls back to [enabled], and a store that cannot be read to the
+  /// same on default [load] uses.
+  Future<bool> streamChoice() async {
+    final saved = await readSaved(
+      () => _prefs.getBool(_prefsKey),
+      'the saved reasoning choice',
+    );
+    return saved ?? (_loaded ? _enabled : true);
   }
 
   Future<void> setEnabled(bool value) {

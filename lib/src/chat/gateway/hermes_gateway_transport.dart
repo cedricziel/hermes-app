@@ -231,16 +231,18 @@ class HermesGatewayTransport
   /// `session.active_list` is asked whether the turn still runs.
   final Duration silenceProbe;
 
-  /// Whether the app wants the model's reasoning streamed, as its setting says,
-  /// or null to leave the session's own flag alone. Read at every send, so a
-  /// switch flipped while a chat is open reaches the next turn. The answer goes
-  /// out as the session's `show_reasoning` (`config.set`, session scope), never
-  /// as a write to the profile's config.
-  final bool Function()? showReasoning;
+  /// Whether the app wants the model's reasoning shown, as its setting says,
+  /// or null to leave the profile's display setting alone. Read at every send
+  /// (as a future, so a save still landing or a switch flipped in another
+  /// window is seen), and applied to Hermes' profile display setting: `config.get`
+  /// reads it and `config.set key=reasoning` (Hermes' own `/reasoning show|hide`)
+  /// changes it only when it differs — never on every send.
+  final Future<bool> Function()? showReasoning;
 
-  /// The `show_reasoning` this transport last sent each runtime session, so a
-  /// send does not repeat a flag the session already has.
-  final _reasoningSent = <String, bool>{};
+  /// The (runtime session, connection, value) the transport last settled, so a
+  /// send neither reads nor repeats a display the session already has, and a
+  /// restarted gateway — a new connection — is asked again.
+  final _reasoningSent = <(String, int, bool)>{};
 
   final GatewayConnect _connect;
   final MessagingConnectionTracer? _telemetry;
@@ -248,6 +250,10 @@ class HermesGatewayTransport
   /// Where the `gateway.*` log events go. They carry fixed names and coarse
   /// values, never the text of a message.
   final AppEventLogger _events;
+
+  /// Counts the connections this transport opened, so what was settled on one
+  /// is not taken as the next one's state.
+  var _connections = 0;
 
   /// The frame types this connection showed nothing for, as far as they were
   /// reported.

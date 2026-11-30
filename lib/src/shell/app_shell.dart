@@ -280,7 +280,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             ),
         telemetry: telemetry,
         events: repositories.telemetry.events,
-        showReasoning: reasoning == null ? null : () => reasoning.enabled,
+        showReasoning: reasoning?.streamChoice,
       );
       _installs = BotScreenInstalls(
         repository: BotScreenRepository(

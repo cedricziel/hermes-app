@@ -102,6 +102,10 @@ class FakeGateway {
   /// The `status` the `prompt.submit` answer carries.
   String submitStatus = 'streaming';
 
+  /// The `display` a `config.get key=reasoning` reports: `show`, `hide`, or a
+  /// word the app cannot read.
+  String reasoningDisplay = 'show';
+
   /// Whether `session.info {running: false}` follows each turn, as the
   /// gateway sends it once a turn has settled.
   bool emitSessionInfo = false;
@@ -381,7 +385,21 @@ class FakeGateway {
             'server_requests': ['approval', 'clarify', 'sudo', 'secret'],
           },
         });
+      case 'config.get':
+        _send({
+          'id': id,
+          'result': {
+            'key': params['key'],
+            'value': 'medium',
+            'display': reasoningDisplay,
+          },
+        });
       case 'config.set':
+        final shown = params['value'];
+        if (params['key'] == 'reasoning' &&
+            (shown == 'show' || shown == 'hide')) {
+          reasoningDisplay = shown as String;
+        }
         _send({
           'id': id,
           'result': {'key': params['key'], 'value': params['value']},

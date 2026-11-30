@@ -554,7 +554,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ),
         telemetry: telemetry,
         events: repositories?.telemetry.events ?? noopAppEventLogger,
-        showReasoning: reasoning == null ? null : () => reasoning.enabled,
+        showReasoning: reasoning?.streamChoice,
       );
     }
     if (transport is HermesGatewayTransport && auth?.baseUrl != null) {
