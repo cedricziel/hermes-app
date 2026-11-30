@@ -16,6 +16,8 @@ const _inConversationWindows = {
   'PasteboardPlugin',
   'SharedPreferencesPlugin',
   'UrlLauncherPlugin',
+  // A conversation window can open an artifact's sandboxed preview.
+  'WebViewFlutterPlugin',
 };
 
 /// Main engine only: notifications take the notification centre's delegate,
