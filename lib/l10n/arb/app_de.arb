@@ -700,6 +700,7 @@
   "chatWidgetsToolValueViewTree": "Baum",
 
   "@@x-area-command_palette": "",
+  "commandPaletteContentLoading": "Wird geladen…",
   "commandPaletteCount": "{count, plural, =1{1 Treffer} other{{count} Treffer}}",
   "commandPaletteCut": "{shown, plural, =1{Die erste Zeile wird angezeigt} other{Die ersten {shown} werden angezeigt}}",
   "commandPaletteFieldLabel": "Befehle und Inhalte durchsuchen",

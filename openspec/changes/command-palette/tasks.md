@@ -27,7 +27,7 @@ Three stacked PRs, merged in order, each about 500 changed lines or fewer with i
 
 ## 4. Content sources (PR C)
 
-- [ ] 4.1 Write a failing test for the Kanban source: cards are listed with their column, matching is on the card title, running a card opens it as the board opens it, a board that has not loaded reports not loaded, and the scan stops at 50 matches. Then implement and wire it from `KanbanScreen`.
+- [ ] 4.1 Write a failing test for the Kanban source: cards are listed with their column, matching is on the card title, running a card opens it as the board opens it, a board that has not loaded reports not loaded, and the controller caps the rows. Then implement and wire it from `KanbanScreen`.
 - [ ] 4.2 Write the same failing test for schedules, then implement and wire it from `SchedulesScreen`: each schedule with its next run, running it opens the schedule as its row does, and an empty list reports loaded with no rows.
 - [ ] 4.3 Write the same failing test for skills and profiles, then implement and wire both sources (skills from the skills screen, profiles from the Mac profiles page). Done when each source's test passes and an unvisited screen's group shows its hint line.
 - [ ] 4.4 Write a failing test that a group cut by a cap says it shows the first N, and that the total stays at 50 rows across groups. Then wire the line and verify the overlay's truncation use case in the catalog matches it.

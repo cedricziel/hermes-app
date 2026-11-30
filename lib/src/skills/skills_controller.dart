@@ -129,6 +129,10 @@ class SkillsController extends ChangeNotifier with SafeNotifier {
     return null;
   }
 
+  /// Every skill the screen holds, before the search and filter narrow
+  /// [groups]; the palette lists what the screen has, not what it shows.
+  List<HermesSkill> get allSkills => _skills;
+
   List<SkillGroup> get groups {
     final needle = _query.trim().toLowerCase();
     final byCategory = <String, List<HermesSkill>>{};
