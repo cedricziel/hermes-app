@@ -8,7 +8,7 @@ Makes the gateway's admission FIFO the only prompt queue of a chat: a send becom
 
 ### Requirement: Server-held prompt queue
 
-The chat's queue SHALL be the session's pending admissions as the gateway reports them: the `pending` rows whose status is `queued`, ordered by `sequence`, read from the session snapshot the app receives for that session. An `unknown` row is shown as "Unknown admission after an owner restart" says. The app SHALL NOT keep, restore or dispatch a prompt queue of its own.
+The chat's queue SHALL be the session's pending admissions as the gateway reports them: the `pending` rows whose status is `queued`, ordered by `sequence`, read from the session snapshot the app receives for that session. A row that is steering, and an `unknown` one as "Unknown admission after an owner restart" says, are shown above the composer too. The app SHALL NOT keep, restore or dispatch a prompt queue of its own.
 
 #### Scenario: Queue in FIFO order
 
@@ -32,7 +32,7 @@ The chat's queue SHALL be the session's pending admissions as the gateway report
 
 ### Requirement: Sending is an admission
 
-Every send SHALL submit one admission over `prompt.submit` with a `submission_id` for the attempt and an `input_id` for the prompt, `queued` set while the chat's reply is pending, and SHALL read the answer. An answer the app cannot read as an admission SHALL leave the send as it is today: the reply is followed and no queue row is shown. A refused submit SHALL keep the draft and report its code. The app SHALL NOT submit the same prompt twice.
+Every send SHALL submit one admission over `prompt.submit` with the canonical parameters: `submission_id` for the attempt, `input_id` for the prompt, and `queued` while the chat's reply is pending. A gateway that refuses them SHALL be reported as a version mismatch the person can act on. A refused submit SHALL keep the draft and report the refusal through the message its code selects. The app SHALL NOT submit the same prompt twice.
 
 #### Scenario: Started at once
 
@@ -47,17 +47,17 @@ Every send SHALL submit one admission over `prompt.submit` with a `submission_id
 #### Scenario: Refused
 
 - **WHEN** the gateway answers `prompt.submit` with a JSON-RPC error
-- **THEN** nothing is submitted, the composer keeps the text and attachments, and the error's code is reported
+- **THEN** nothing is submitted, the composer keeps the text and attachments, and the refusal is reported through the message its code selects
 
 #### Scenario: Lost answer
 
 - **WHEN** the connection drops after `prompt.submit` was written and the answer never arrives
 - **THEN** the next snapshot read matches the admission by its `input_id`, and the prompt is not submitted again
 
-#### Scenario: Answer without an admission
+#### Scenario: Gateway refuses the canonical parameters
 
-- **WHEN** the answer carries no admission the app can read, as an older gateway's status-only answer does
-- **THEN** the send is not a failure: the reply is followed as it is today and no queue row is shown
+- **WHEN** a gateway validates the legacy parameter set and answers `prompt.submit` with an error for `submission_id`
+- **THEN** nothing is submitted, the draft is kept, and the app says this server's version does not take the queue
 
 #### Scenario: Offline
 
@@ -66,7 +66,7 @@ Every send SHALL submit one admission over `prompt.submit` with a `submission_id
 
 ### Requirement: A queued prompt is not a transcript row
 
-While an admission is queued, its prompt SHALL be listed above the composer and SHALL NOT be drawn as a transcript row. When the gateway starts it, the prompt SHALL become the pending turn with a thinking placeholder. A stored transcript row that carries the pending admission's `input_id` SHALL be drawn once; the match is never made on text, and whether a stored row carries that field is a premise to verify.
+While an admission is queued, its prompt SHALL be listed above the composer and SHALL NOT be drawn as a transcript row. When the gateway starts it, it SHALL become the pending turn with a thinking placeholder, unless it is steering: a steering admission keeps one row above the composer and adds no placeholder. A stored row that carries the pending admission's `input_id` SHALL be drawn once; the match is never made on text, and whether a row carries that field is a premise to verify.
 
 #### Scenario: Queued row
 
@@ -119,7 +119,7 @@ An admission SHALL offer the controls the gateway lists for it in `controls`: Ed
 
 ### Requirement: Removing a queued admission
 
-Remove SHALL read `prompt.receipt` first. While the admission is still queued, the app SHALL send `prompt.cancel`. When the receipt says it has started, the app SHALL ask first, saying that cancelling cuts off the running turn, and send only on a confirmation. An admission that starts between the receipt and the call is interrupted by that same call, which the app accepts.
+Remove SHALL read `prompt.receipt` first. While the admission is still queued, the app SHALL send `prompt.cancel`. When the receipt says it has started, the app SHALL ask first, saying that cancelling cuts off the running turn, and send only on a confirmation. An admission that starts between the receipt and the call is interrupted by that same call, which the app accepts. A receipt that reads `terminal` or `unknown` SHALL send nothing and read the row again.
 
 #### Scenario: Remove
 
@@ -162,7 +162,7 @@ A stopped or failed turn SHALL NOT make the app hold, pause or cancel the chat's
 
 ### Requirement: Unknown admission after an owner restart
 
-An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a restart, with a line saying it was not sent again, and SHALL offer Acknowledge only. Acknowledge SHALL send `prompt.resolve_unknown` with the admission's `execution_generation`, and nothing SHALL be resubmitted.
+An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a restart, with a line saying it was not sent again, and SHALL offer Acknowledge only. Acknowledge SHALL send `prompt.resolve_unknown` with the admission's `execution_generation`, and nothing SHALL be resubmitted. When the row has no `execution_generation`, Acknowledge SHALL NOT be offered until a receipt answers with one.
 
 #### Scenario: Shown
 
@@ -285,7 +285,7 @@ When the user sends, the app SHALL submit the message as an admission and SHALL 
 
 ### Requirement: Submit outcome
 
-The app SHALL read the answer to `prompt.submit`. On a legacy status of `queued` or a receipt that reads `queued`, the prompt waits above the composer; on `started` its reply waits for the turn's events; on a legacy status of `steered` or `redirected`, or a terminal receipt whose outcome is `steered`, the gateway folded the text into the running turn, so no placeholder stays and the user's message stays in place. An answer the app cannot read as an admission SHALL leave the reply as it is today.
+The app SHALL read the answer to `prompt.submit`. On a legacy status of `queued` or a receipt reading `queued`, the prompt waits above the composer; on `started` its reply waits for the turn's events; on a legacy status of `steered` or `redirected`, or a terminal receipt whose outcome is `steered`, the text was folded into the running turn, so no placeholder stays. An answer that is not an admission SHALL be reported as a version mismatch and SHALL NOT be resubmitted.
 
 #### Scenario: Folded into the running turn
 

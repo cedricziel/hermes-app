@@ -17,7 +17,7 @@ The gateway already queues. In the pinned contract (`openrpc/HERMES_REF`, `a428f
 The local queue is **replaced**, not wrapped:
 
 - `lib/src/chat/queue_storage/` is deleted: the durable store, the records, the persistence, the broker, the key store and the directory. So is the local FIFO and dispatch loop in `chat_controller_queues.dart`, the `_Hold` pause machinery that exists only to gate it, and every `queued:`-driven local send in `ChatTransport.send`. No feature flag, no fallback path, no dual write, no compatibility branch for a gateway without admissions.
-- Every send is an admission: `prompt.submit` with a `submission_id` per attempt and an `input_id` per prompt, reading the returned `AdmissionStatus`.
+- Every send is an admission: `prompt.submit` with the canonical parameters, `submission_id` per attempt and `input_id` per prompt, reading the returned `AdmissionStatus`; a gateway that refuses them is reported as a version mismatch the person can act on.
 - The queue shown above the composer is the chat's `pending` admissions from the session snapshot, in `sequence` order. A queued admission's prompt moves into the transcript when the gateway starts it.
 - The row controls are the admission methods: Edit… → `prompt.replace_queued` and Steer now → `prompt.steer_queued` where the server's `controls` lists them; Remove → `prompt.cancel`, offered only while this launch holds the admission's receipt and only after reading `prompt.receipt`, because a started admission is interrupted in the same call.
 - A failed or stopped turn no longer holds anything: the app keeps no pause state and cancels nothing. What the gateway does with the FIFO after such a turn is not documented and is the second thing the implementation verifies.
