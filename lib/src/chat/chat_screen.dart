@@ -1141,7 +1141,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (search == null) return null;
     return _paletteChatSource ??= ChatPaletteSource(
       threadSearch: search,
-      open: _openHit,
+      open: (hit) => _openHit(hit, remember: false),
     );
   }
 }

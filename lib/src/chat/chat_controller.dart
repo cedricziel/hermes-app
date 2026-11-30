@@ -1664,9 +1664,9 @@ class ChatController extends ChangeNotifier with SafeNotifier {
   }
 
   /// Opens a chat the search found, on the profile it was found in.
-  void openSearchHit(ThreadSearchHit hit) {
+  void openSearchHit(ThreadSearchHit hit, {bool remember = true}) {
     if (!active) return;
-    search?.remember(search!.query);
+    if (remember && search != null) search!.remember(search!.query);
     open(
       NotificationTarget(threadId: hit.id, profile: hit.profile ?? _profile),
       fetchMissing: true,

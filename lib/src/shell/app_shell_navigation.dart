@@ -18,11 +18,19 @@ extension _AppShellNavigation on _AppShellState {
   /// selecting through the sidebar's own callback.
   List<PaletteResult> _paletteDestinations() {
     if (!mounted) return const [];
+    final offered = _offeredDestinations(context);
+    // With one destination the shell shows no sidebar, so the palette lists
+    // none either.
+    if (offered.length < 2) return const [];
+    final serverLabel = context.l10n.serverCareTitle;
     return [
-      for (final destination in _offeredDestinations(context))
+      for (final destination in offered)
         PaletteResult(
           kind: PaletteKind.destination,
-          label: _AppShellState._labels[destination]!.label,
+          // The Server row's label is filled in where it is listed.
+          label: destination == _Destination.server
+              ? serverLabel
+              : _AppShellState._labels[destination]!.label,
           onRun: () => _selectByUser(destination),
         ),
     ];

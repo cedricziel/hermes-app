@@ -133,6 +133,17 @@ class ThreadSearch extends ChangeNotifier with SafeNotifier {
     clear();
   }
 
+  /// Drops the query, its rows and any wait, even while protected work is
+  /// paused: a surface that closes must not keep a query it may not send.
+  void forget() {
+    _timer?.cancel();
+    _generation++;
+    _query = '';
+    _hits = const [];
+    _status = ThreadSearchStatus.idle;
+    notifyListeners();
+  }
+
   /// Keeps [query] at the top of [recent].
   void remember(String query) {
     if (!_workAllowed) return;

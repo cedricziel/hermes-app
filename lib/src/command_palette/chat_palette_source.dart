@@ -40,7 +40,12 @@ class ChatPaletteSource extends PaletteSource {
   void start() => threadSearch.begin();
 
   @override
-  void end() => threadSearch.end();
+  void end() {
+    threadSearch.end();
+    // `end` does nothing while protected work is paused; a query must not
+    // survive App Lock and come back under an empty field.
+    threadSearch.forget();
+  }
 
   @override
   List<PaletteResult> search(String query) => [
