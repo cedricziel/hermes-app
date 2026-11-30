@@ -235,6 +235,22 @@ extension _ChatControllerCommands on ChatController {
     return kept;
   }
 
+  /// Whether [m] is a prompt Hermes counts as a turn to undo: an ordinary
+  /// user prompt, not a failed prompt or a slash command run only in this
+  /// visit (which Hermes never stored as a turn).
+  bool _isUndoablePrompt(ChatMessage m) =>
+      m.isPrompt &&
+      m.status != MessageStatus.error &&
+      // A command run in this visit shows its text but was never a prompt; a
+      // stored row is one whatever it starts with.
+      (!m.id.contains('-local-') ||
+          m.submittedText != null ||
+          !m.content.startsWith('/'));
+
+  /// The last prompt of [thread] Hermes counts as a turn.
+  ChatMessage? _lastUndoablePrompt(ChatThread thread) =>
+      thread.messages.reversed.where(_isUndoablePrompt).firstOrNull;
+
   /// The last prompt of [thread], with or without text. A note Hermes wrote
   /// as a user row, such as the one that resumes an interrupted turn, is not
   /// one: Hermes does not undo it as a turn, and sending it again would run
@@ -622,9 +638,11 @@ extension _ChatControllerCommands on ChatController {
     }
   }
 
-  /// Whether the last prompt of [thread] is the one with [messageId].
+  /// Whether the last undoable prompt of [thread] is the one with
+  /// [messageId]. A trailing slash command or failed prompt does not make an
+  /// earlier prompt "not last": it is cut with the turn below it.
   bool _isLastPrompt(ChatThread thread, String messageId) {
-    final last = _lastPrompt(thread);
+    final last = _lastUndoablePrompt(thread);
     return last != null &&
         (last.id == messageId || messageId.startsWith('${last.id}-'));
   }
@@ -724,21 +742,7 @@ extension _ChatControllerCommands on ChatController {
       (m) => m.id == messageId || messageId.startsWith('${m.id}-'),
     );
     if (index < 0) return null;
-    return thread.messages
-        .skip(index + 1)
-        .where(
-          (m) =>
-              // `auto_continue` and `model_switch` are Hermes' own user rows,
-              // not turns it undoes.
-              m.isPrompt &&
-              m.status != MessageStatus.error &&
-              // A command run in this visit shows its text but was never a
-              // prompt; a stored row is one whatever it starts with.
-              (!m.id.contains('-local-') ||
-                  m.submittedText != null ||
-                  !m.content.startsWith('/')),
-        )
-        .length;
+    return thread.messages.skip(index + 1).where(_isUndoablePrompt).length;
   }
 
   /// Copies [thread] into a new chat, up to and including the turn of the
@@ -903,7 +907,7 @@ extension _ChatControllerCommands on ChatController {
     if (removed == null) return null;
     // Nothing was removed: do not cut the chat anyway.
     if (removed == 0) return 0;
-    final start = thread.messages.lastIndexWhere((m) => m.isPrompt);
+    final start = thread.messages.lastIndexWhere(_isUndoablePrompt);
     if (start < 0) return removed;
     thread.messages.removeRange(start, thread.messages.length);
     await controllerFor(thread)

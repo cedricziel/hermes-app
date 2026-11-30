@@ -228,6 +228,66 @@ void main() {
     expect(prefilled, 'Second prompt');
   });
 
+  test(
+    'a slash command after the chosen prompt does not block its edit',
+    () async {
+      await openChat(
+        rows: [
+          messageRow(id: 1, role: 'user', content: 'First prompt'),
+          messageRow(id: 2, role: 'assistant', content: 'First answer'),
+        ],
+      );
+      thread.messages.add(
+        ChatMessage(
+          id: 's1-local-help',
+          role: ChatRole.user,
+          content: '/help',
+          createdAt: DateTime(2026, 11, 30),
+        ),
+      );
+      final target = prompts().firstWhere((m) => m.content == 'First prompt');
+
+      expect(chat.promptEditPlan(thread, target.id)!.droppedTurns, 0);
+
+      await chat.editPrompt(thread, target.id);
+      await pumpEventQueue();
+
+      expect(transport.undos, hasLength(1));
+      expect(prefilled, 'First prompt');
+      expect(chat.turnActionStatus(thread).problem, isNull);
+    },
+  );
+
+  test('a slash command after a counted turn is cut with that turn, not '
+      'counted as another prompt', () async {
+    await openChat(
+      rows: [
+        messageRow(id: 1, role: 'user', content: 'First prompt'),
+        messageRow(id: 2, role: 'assistant', content: 'First answer'),
+        messageRow(id: 3, role: 'user', content: 'Second prompt'),
+        messageRow(id: 4, role: 'assistant', content: 'Second answer'),
+      ],
+    );
+    thread.messages.add(
+      ChatMessage(
+        id: 's1-local-help',
+        role: ChatRole.user,
+        content: '/help',
+        createdAt: DateTime(2026, 11, 30),
+      ),
+    );
+    final target = prompts().firstWhere((m) => m.content == 'First prompt');
+
+    expect(chat.promptEditPlan(thread, target.id)!.droppedTurns, 1);
+
+    await chat.editPrompt(thread, target.id);
+    await pumpEventQueue();
+
+    expect(transport.undos, hasLength(2));
+    expect(prefilled, 'First prompt');
+    expect(chat.turnActionStatus(thread).problem, isNull);
+  });
+
   test('a refusal in the middle stops the sequence and reports the turn '
       'problem', () async {
     final failing = _FailingUndoTransport(2);
