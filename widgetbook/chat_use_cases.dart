@@ -35,6 +35,7 @@ import 'package:hermes_app/src/widgets/named_icon_button.dart';
 import 'package:hermes_app/src/chat/widgets/clarify_card.dart';
 import 'package:hermes_app/src/chat/widgets/message_actions.dart';
 import 'package:hermes_app/src/chat/widgets/message_drag_grip.dart';
+import 'package:hermes_app/src/chat/widgets/prompt_actions.dart';
 import 'package:hermes_app/src/chat/widgets/reply_error_note.dart';
 import 'package:hermes_app/src/providers/widgets/connect_model_card.dart';
 import 'package:hermes_app/src/providers/widgets/provider_form_models.dart'
@@ -1577,6 +1578,39 @@ WidgetbookNode chatNode() => WidgetbookFolder(
               const Duration(minutes: 1, seconds: 12),
             ),
             activity: 'Running git_show…',
+          ),
+        ),
+      ],
+    ),
+    WidgetbookComponent(
+      name: 'PromptActions',
+      useCases: [
+        WidgetbookUseCase(
+          name: 'Edit available',
+          builder: (_) => frame(PromptActions(onEdit: () {}), maxWidth: 320),
+        ),
+        WidgetbookUseCase(
+          name: 'Not available',
+          builder: (_) => frame(const PromptActions(), maxWidth: 320),
+        ),
+        ...onEachPlatform(
+          'Edit available',
+          (_) => frame(PromptActions(onEdit: () {}), maxWidth: 320),
+        ),
+        WidgetbookUseCase(
+          name: 'German, edit available',
+          builder: (context) => Localizations.override(
+            context: context,
+            locale: const Locale('de'),
+            child: frame(PromptActions(onEdit: () {}), maxWidth: 320),
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'Largest text (3x)',
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(3)),
+            child: frame(PromptActions(onEdit: () {}), maxWidth: 320),
           ),
         ),
       ],

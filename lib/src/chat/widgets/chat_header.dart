@@ -33,6 +33,7 @@ class ChatHeader extends StatelessWidget {
     this.activityWaiting = 0,
     this.onToggleActivity,
     this.folderLine,
+    this.branches,
   });
 
   /// The line under the title that names the chat's folder and opens its
@@ -49,6 +50,9 @@ class ChatHeader extends StatelessWidget {
 
   /// "Export chat as JSON…" in the … menu; null leaves it out.
   final ExportJsonOffer? exportJson;
+
+  /// "Branches" in the … menu; null leaves it out.
+  final BranchFamilyOffer? branches;
   final ChatThread? thread;
   final ThreadHousekeeping? housekeeping;
   final String? displayTitle;
@@ -92,6 +96,7 @@ class ChatHeader extends StatelessWidget {
           includeCopyTranscript: true,
           onShowFiles: onShowFiles,
           exportJson: exportJson,
+          branches: branches,
         ),
       if (onToggleActivity case final toggle?)
         ActivityButton(

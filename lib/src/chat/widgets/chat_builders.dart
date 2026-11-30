@@ -33,6 +33,7 @@ import 'attachment_views.dart';
 import 'clarify_card.dart';
 import 'following_chat_list.dart';
 import 'message_actions.dart';
+import 'prompt_actions.dart';
 import '../../macos/menu_selection_area.dart';
 import 'message_drag_grip.dart';
 import 'read_aloud_actions.dart';
@@ -112,6 +113,7 @@ Builders buildChatBuilders({
   ValueListenable<TurnActionStatus>? turnActionStatus,
   VoidCallback? onRetry,
   VoidCallback? onEdit,
+  ValueChanged<String>? onEditPrompt,
   ValueChanged<String>? onBranch,
   Future<void> Function()? onLoadOlder,
   Future<void> Function(String requestId, String choice)? onAnswerApproval,
@@ -157,6 +159,7 @@ Builders buildChatBuilders({
               turnActionStatus: turnActionStatus,
               onRetry: onRetry,
               onEdit: onEdit,
+              onEditPrompt: onEditPrompt,
               onBranch: onBranch,
               onLinkTap: onLinkTap,
               onCheckProviders: onCheckProviders,
@@ -266,6 +269,7 @@ Widget _buildText(
   ValueListenable<TurnActionStatus>? turnActionStatus,
   VoidCallback? onRetry,
   VoidCallback? onEdit,
+  ValueChanged<String>? onEditPrompt,
   ValueChanged<String>? onBranch,
   void Function(String url, String title)? onLinkTap,
   VoidCallback? onCheckProviders,
@@ -305,7 +309,22 @@ Widget _buildText(
     enabled: !streaming,
     child: bubble,
   );
-  if (isSentByMe || streaming) return draggable;
+  // A prompt Hermes counts as a turn offers Edit; a command line, a note or a
+  // steer does not. The action is hidden when it cannot be taken back now.
+  final prompt = isSentByMe && message.metadata?[kMetaPrompt] == true;
+  final editPrompt = onEditPrompt;
+  final withPromptActions = prompt
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            draggable,
+            PromptActions(
+              onEdit: editPrompt == null ? null : () => editPrompt(message.id),
+            ),
+          ],
+        )
+      : draggable;
+  if (isSentByMe || streaming) return withPromptActions;
 
   Widget actions(bool latest, TurnActionStatus status) => ReadAloudActions(
     messageId: message.id,

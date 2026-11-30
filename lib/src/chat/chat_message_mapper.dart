@@ -201,21 +201,24 @@ List<Message> chatMessageToFlyer(
         text: m.role == ChatRole.user
             ? media.text
             : insertTableBlankLines(media.text),
-        metadata: _withRegenerated(m, switch (m.status) {
-          MessageStatus.error when m.loss != null && m.error == null => {
-            kMetaLoss: m.loss!.name,
-          },
-          MessageStatus.error when m.error != null => {kMetaError: m.error},
-          MessageStatus.error => {
-            kMetaFailure: switch (m.failure ?? ReplyFailure.generic) {
-              ReplyFailure.generic when m.serverMayRun => kFailureMayStillRun,
-              final failure => failure.name,
+        metadata: {
+          if (m.isPrompt) kMetaPrompt: true,
+          ...?_withRegenerated(m, switch (m.status) {
+            MessageStatus.error when m.loss != null && m.error == null => {
+              kMetaLoss: m.loss!.name,
             },
-          },
-          MessageStatus.streaming => {kMetaStreaming: true},
-          _ when m.stopped => {kMetaStopped: true},
-          _ => null,
-        }),
+            MessageStatus.error when m.error != null => {kMetaError: m.error},
+            MessageStatus.error => {
+              kMetaFailure: switch (m.failure ?? ReplyFailure.generic) {
+                ReplyFailure.generic when m.serverMayRun => kFailureMayStillRun,
+                final failure => failure.name,
+              },
+            },
+            MessageStatus.streaming => {kMetaStreaming: true},
+            _ when m.stopped => {kMetaStopped: true},
+            _ => null,
+          }),
+        },
       ),
     for (final (i, attachment) in media.attachments.indexed)
       attachmentMessage('${m.id}-media-$i', attachment),

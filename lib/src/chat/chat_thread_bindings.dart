@@ -157,6 +157,7 @@ ChatThreadView boundChatThreadView({
   bool showSources = true,
   bool editable = false,
   bool branchable = false,
+  ValueChanged<String>? onEditPrompt,
   String? greetingName,
   Object? Function()? sendTarget,
   List<SlashCommand> slashCommands = const [],
@@ -264,6 +265,7 @@ ChatThreadView boundChatThreadView({
         !editable || t == null || !chat.canEditLastPrompt(t, ignoringHold: true)
         ? null
         : () => chat.editLastPrompt(t),
+    onEditPrompt: !editable ? null : onEditPrompt,
     onBranch: !branchable || t == null || !chat.canBranch(t)
         ? null
         : (id) => unawaited(chat.branch(t, fromMessageId: id)),

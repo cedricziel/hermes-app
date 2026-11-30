@@ -99,6 +99,7 @@ extension _ChatScreenLayout on _ChatScreenState {
           navigation: navigation,
           changeFolderFor: _changeFolderOffer,
           exportJsonFor: _exportJsonOffer,
+          branchFamilyFor: _branchFamilyOffer,
           onOpenInNewWindow: _windows == null
               ? null
               : (thread) => unawaited(_openInWindow(thread)),
@@ -201,6 +202,9 @@ extension _ChatScreenLayout on _ChatScreenState {
             latestReply: _latestReply,
             editable: true,
             branchable: true,
+            onEditPrompt: selected == null
+                ? null
+                : (id) => _editPromptAt(selected, id),
             workingDirectoryRow: BoundWorkingDirectoryRow(chat: chat),
             branchNotice: selected == null
                 ? null
@@ -260,6 +264,7 @@ extension _ChatScreenLayout on _ChatScreenState {
                     callButton: _callButton,
                     onShowFiles: showFiles,
                     exportJson: _exportJsonOffer(selected),
+                    branches: _branchFamilyOffer(selected),
                     folderLine: folderLine,
                     activityOpen: _activityOpen,
                     activityWaiting: _needsYou.count,
@@ -342,6 +347,7 @@ extension _ChatScreenLayout on _ChatScreenState {
                         onShowFiles: showFiles,
                         changeFolder: _changeFolderOffer(selected),
                         exportJson: _exportJsonOffer(selected),
+                        branches: _branchFamilyOffer(selected),
                       ),
                     if (selected != null)
                       ActivityButton(
@@ -532,6 +538,50 @@ extension _ChatScreenLayout on _ChatScreenState {
           child: scaffold,
         );
       },
+    );
+  }
+
+  /// Takes the prompt [messageId] of [thread] back, asking first when turns
+  /// after it would be dropped.
+  Future<void> _editPromptAt(ChatThread thread, String messageId) async {
+    final plan = _chat.promptEditPlan(thread, messageId);
+    if (plan == null) return;
+    if (plan.dropsTurns && !await confirmPromptEdit(context, plan)) return;
+    if (!mounted) return;
+    await _chat.editPrompt(thread, messageId);
+  }
+
+  /// "Branches" for [thread]'s menus, or null when the loaded list proves no
+  /// family. The family is read again when the entry is chosen, since a list
+  /// read may have changed it meanwhile.
+  BranchFamilyOffer? _branchFamilyOffer(ChatThread? thread) {
+    if (thread == null || _chat.branchFamilyOf(thread) == null) return null;
+    return BranchFamilyOffer(
+      onSelected: () {
+        final family = _chat.branchFamilyOf(thread);
+        if (family != null) unawaited(_showBranchFamily(family));
+      },
+    );
+  }
+
+  /// Lists the family and opens the chat the user picks. Every row is a loaded
+  /// chat, so nothing is fetched and nothing is resent.
+  Future<void> _showBranchFamily(BranchFamily family) async {
+    (_maybeRead<Breadcrumbs>() ?? Breadcrumbs.none)('chat.branch_family.open', {
+      'rows': family.rows.length > 3 ? '4+' : '${family.rows.length}',
+    });
+    final root = Navigator.of(context, rootNavigator: true).context;
+    final picked = await showAdaptiveSheet<BranchFamilyRow>(
+      root,
+      builder: (sheet) => BranchFamilySheet(
+        family: family,
+        onOpen: (row) => Navigator.of(sheet).pop(row),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _chat.open(
+      NotificationTarget(threadId: picked.id, profile: _chat.profile),
+      fetchMissing: false,
     );
   }
 }

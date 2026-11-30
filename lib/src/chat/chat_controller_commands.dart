@@ -388,6 +388,206 @@ extension _ChatControllerCommands on ChatController {
     onPrefill?.call(prompt);
   }
 
+  /// The prompt with the flyer id [messageId] of [thread], or null when no
+  /// prompt answers to it.
+  ChatMessage? _promptFor(ChatThread thread, String messageId) {
+    for (final message in thread.messages) {
+      if (!message.isPrompt) continue;
+      if (message.id == messageId || messageId.startsWith('${message.id}-')) {
+        return message;
+      }
+    }
+    return null;
+  }
+
+  /// Whether the prompt [messageId] of [thread] can be taken back now.
+  ///
+  /// Stricter than the last prompt's edit: a turn of another client may run
+  /// here, or the server may not have said whether one does, and undoing then
+  /// could take back a turn this app never saw.
+  bool _canEditPromptImpl(ChatThread thread, String messageId) {
+    if (!active ||
+        _sessionStates[thread]?.reclaimedReason != null ||
+        !thread.remote) {
+      return false;
+    }
+    if (_turnHeldImpl(thread) || _active.contains(thread.id) || !_activeKnown) {
+      return false;
+    }
+    if (transport == null || !_bound.contains(thread)) return false;
+    if (_undoing.containsKey(thread)) return false;
+    if (_ChatControllerCheckpoints(this)._actionHolds(thread)) return false;
+    if (_moveHolds(thread)) return false;
+    if (thread.isReplying) return false;
+    if (_queues.containsKey(thread)) return false;
+    final prompt = _promptFor(thread, messageId);
+    if (prompt == null) return false;
+    final text = prompt.submittedText ?? prompt.content;
+    return text.isNotEmpty && !text.startsWith('/');
+  }
+
+  PromptEditPlan? _promptEditPlanImpl(ChatThread thread, String messageId) {
+    if (!_canEditPromptImpl(thread, messageId)) return null;
+    final prompt = _promptFor(thread, messageId);
+    final dropped = _promptsAfter(thread, messageId);
+    if (prompt == null || dropped == null) return null;
+    return PromptEditPlan(
+      text: prompt.submittedText ?? prompt.content,
+      droppedTurns: dropped,
+    );
+  }
+
+  /// Takes back every turn after [messageId] on the server, one at a time,
+  /// then puts that prompt's text in the composer. Never undoes past the
+  /// prompt: the loop asks for one turn only while a prompt remains after it.
+  Future<void> _editPromptImpl(ChatThread thread, String messageId) async {
+    final plan = promptEditPlan(thread, messageId);
+    if (plan == null) return;
+    final epoch = _activityEpoch;
+    final generation = _sessionActionGeneration(thread);
+    if (!_currentActivity(epoch) ||
+        !_sessionActionCurrent(thread, generation)) {
+      return;
+    }
+    final dropped = plan.droppedTurns;
+    var remaining = dropped;
+    // The later turns go first, then the chosen prompt's own turn, so sending
+    // its text again replaces it rather than adding a second copy. The loop
+    // stops at the chosen prompt: the last undo is its own turn, and no undo
+    // goes out while another prompt still follows it.
+    while (true) {
+      final targetTurn = remaining == 0;
+      if (targetTurn && !_isLastPrompt(thread, messageId)) {
+        _failTurnAction(
+          thread,
+          StateError('the prompt is not the last turn'),
+          TurnAction.edit,
+        );
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'partial',
+          'dropped': _promptEditBucket(dropped),
+        });
+        return;
+      }
+      if (_promptFor(thread, messageId) == null) {
+        _failTurnAction(
+          thread,
+          StateError('the prompt is gone'),
+          TurnAction.edit,
+        );
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'partial',
+          'dropped': _promptEditBucket(dropped),
+        });
+        return;
+      }
+      final bool undone;
+      try {
+        undone = await _undoLastTurn(thread, TurnAction.edit);
+      } on Object catch (error, stack) {
+        reportChatBug(error, stack, 'a prompt edit');
+        if (_currentActivity(epoch) &&
+            _sessionActionCurrent(thread, generation)) {
+          _failTurnAction(thread, error, TurnAction.edit);
+        }
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'refused',
+          'dropped': _promptEditBucket(dropped),
+        });
+        return;
+      }
+      if (!_currentActivity(epoch) ||
+          !_sessionActionCurrent(thread, generation) ||
+          _sessionStates[thread]?.reclaimedReason != null) {
+        return;
+      }
+      if (!undone) {
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'unsupported',
+          'dropped': _promptEditBucket(dropped),
+        });
+        report("This Hermes server can't edit prompts. Update Hermes to edit.");
+        return;
+      }
+      if (targetTurn) break;
+      final after = _promptsAfter(thread, messageId);
+      if (after == null || after >= remaining) {
+        // The server answered but the chat did not move: stop rather than
+        // undo a turn this loop did not ask for.
+        _failTurnAction(
+          thread,
+          StateError('the undo removed nothing'),
+          TurnAction.edit,
+        );
+        breadcrumbs('chat.prompt.edit', {
+          'outcome': 'partial',
+          'dropped': _promptEditBucket(dropped),
+        });
+        return;
+      }
+      remaining = after;
+    }
+    breadcrumbs('chat.prompt.edit', {
+      'outcome': 'prefilled',
+      'dropped': _promptEditBucket(dropped),
+    });
+    onPrefill?.call(plan.text);
+  }
+
+  /// Whether the last prompt of [thread] is the one with [messageId].
+  bool _isLastPrompt(ChatThread thread, String messageId) {
+    final last = _lastPrompt(thread);
+    return last != null &&
+        (last.id == messageId || messageId.startsWith('${last.id}-'));
+  }
+
+  /// The number of dropped turns as a bucket, so a breadcrumb carries no
+  /// count that could be read as the chat's size.
+  String _promptEditBucket(int dropped) => switch (dropped) {
+    0 => '0',
+    1 => '1',
+    2 || 3 => '2-3',
+    _ => '4+',
+  };
+
+  /// The branch family the loaded session rows prove for [thread].
+  BranchFamily? _branchFamilyOfImpl(ChatThread thread) {
+    final parentId = thread.branchParentId ?? thread.id;
+    final parent = thread.branchParentId == null
+        ? thread
+        : _threads.where((t) => t.id == parentId).firstOrNull;
+    final branches = <ChatThread>[
+      for (final candidate in _threads)
+        if (candidate.branchParentId == parentId && candidate.id != parentId)
+          candidate,
+      if (thread.branchParentId != null &&
+          !_threads.any((t) => t.id == thread.id))
+        thread,
+    ];
+    if (parent == null && branches.isEmpty) return null;
+    if (thread.branchParentId == null && branches.isEmpty) return null;
+    final rows = <BranchFamilyRow>[
+      if (parent != null)
+        BranchFamilyRow(
+          id: parent.id,
+          title: parent.title,
+          kind: BranchFamilyKind.original,
+          current: parent.id == thread.id,
+        ),
+      for (final branch in branches)
+        if (branch.id != parent?.id)
+          BranchFamilyRow(
+            id: branch.id,
+            title: branch.title,
+            kind: BranchFamilyKind.branch,
+            current: branch.id == thread.id,
+          ),
+    ];
+    // A family of one is not navigation: nothing is proved beyond this chat.
+    if (rows.length < 2) return null;
+    return BranchFamily(parentId: parentId, rows: rows);
+  }
+
   /// Whether [thread] can be copied into a new chat now: the server knows it
   /// and nothing runs in it.
   bool _canBranchImpl(ChatThread thread) =>

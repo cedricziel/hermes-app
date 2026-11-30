@@ -325,6 +325,23 @@
   "@chatNoticeThreadBusy": {
     "description": "Notice when Hermes refused to rename, pin, archive or delete a chat (HTTP 409) because its turn is still writing to it. Nothing was changed; the same action works once the turn ends."
   },
+  "chatPromptEditConfirm": "Edit prompt",
+  "@chatPromptEditConfirm": {
+    "description": "Button in the confirmation that takes back the turns after an earlier prompt, so that prompt can be changed. It is not the default; Cancel is."
+  },
+  "chatPromptEditMessage": "{turns, plural, =1{1 later turn will be dropped.} other{{turns} later turns will be dropped.}} Files are not restored.",
+  "@chatPromptEditMessage": {
+    "description": "Body of the confirmation shown before an earlier prompt is taken back. It names how many turns are dropped, as a count only, and says that files are not restored.",
+    "placeholders": {
+      "turns": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPromptEditTitle": "Edit this prompt?",
+  "@chatPromptEditTitle": {
+    "description": "Title of the confirmation shown before an earlier prompt is taken back on the server."
+  },
   "chatReplyFailedGeneric": "Something went wrong. Try sending it again.",
   "@chatReplyFailedGeneric": {
     "description": "Error line under a reply that failed when the server gave no explanation of its own and the server does not have the turn any more. Tells the person to send the prompt again. Wraps at any text size."
@@ -2343,6 +2360,67 @@
   "@chatWidgetsApprovalAnswered": {
     "description": "Note on an approval card that was answered, when the answer is not one the app knows."
   },
+  "chatWidgetsBranchFamilyCurrent": "Current chat",
+  "@chatWidgetsBranchFamilyCurrent": {
+    "description": "Mark on the row of the chat a branch family sheet was opened from."
+  },
+  "chatWidgetsBranchFamilyCurrentRow": "{title}, {kind}, current chat",
+  "@chatWidgetsBranchFamilyCurrentRow": {
+    "description": "Screen reader label of the row of the open chat in a branch family sheet: its title, whether it is the original or a branch, and that it is the current chat.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWidgetsBranchFamilyKindCurrent": "{kind}, {current}",
+  "@chatWidgetsBranchFamilyKindCurrent": {
+    "description": "Subtitle of the open chat's row in a branch family sheet: whether it is the original or a branch, and that it is the current chat.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWidgetsBranchFamilyLoadedOnly": "Only chats loaded in this list are shown.",
+  "@chatWidgetsBranchFamilyLoadedOnly": {
+    "description": "Note at the bottom of a branch family sheet: the server does not list a complete family, so the sheet only knows the chats in the loaded list."
+  },
+  "chatWidgetsBranchFamilyOpen": "Open {title}",
+  "@chatWidgetsBranchFamilyOpen": {
+    "description": "Screen reader hint of a row in the branch family sheet; a tap opens that chat.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWidgetsBranchFamilyOriginal": "Original",
+  "@chatWidgetsBranchFamilyOriginal": {
+    "description": "Kind of the chat a branch family came from, in the branch family sheet."
+  },
+  "chatWidgetsBranchFamilyRow": "{title}, {kind}",
+  "@chatWidgetsBranchFamilyRow": {
+    "description": "Screen reader label of a row in the branch family sheet: the chat's title and whether it is the original or a branch.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWidgetsBranchFamilyTitle": "Branches",
+  "@chatWidgetsBranchFamilyTitle": {
+    "description": "Title of the sheet that lists the chats a branch family the loaded list proves."
+  },
   "chatWidgetsBranchNoticeDeleted": "The original chat was deleted.",
   "@chatWidgetsBranchNoticeDeleted": {
     "description": "Shown, as information and not as a button, in the row under a branched chat's header after Hermes said the chat it was branched from no longer exists."
@@ -2386,6 +2464,10 @@
   "chatWidgetsBranchRowLabel": "Branch",
   "@chatWidgetsBranchRowLabel": {
     "description": "Added to a chat's screen reader label in the chat list and in search results when the chat was branched from another; the branch glyph before its title has no label of its own."
+  },
+  "chatWidgetsBranchesMenu": "Branches",
+  "@chatWidgetsBranchesMenu": {
+    "description": "Thread menu entry that opens the sheet listing the chats of this chat's branch family."
   },
   "chatWidgetsCodeCheckedOnDisk": "Checked on disk.",
   "@chatWidgetsCodeCheckedOnDisk": {

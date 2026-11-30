@@ -87,6 +87,7 @@ class ChatThreadView extends StatelessWidget {
     this.memoryDecisions,
     this.onRetry,
     this.onEdit,
+    this.onEditPrompt,
     this.onBranch,
     this.onLoadOlder,
     this.onAnswerApproval,
@@ -192,6 +193,10 @@ class ChatThreadView extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onEdit;
 
+  /// Takes the prompt with the given flyer message id back into the composer;
+  /// null leaves every prompt without an Edit action.
+  final ValueChanged<String>? onEditPrompt;
+
   /// Copies the chat up to the reply of the given message id into a new one.
   final ValueChanged<String>? onBranch;
   final Widget? modelPill;
@@ -273,6 +278,7 @@ class ChatThreadView extends StatelessWidget {
           turnActionStatus: turnActionStatus,
           onRetry: onRetry,
           onEdit: onEdit,
+          onEditPrompt: onEditPrompt,
           onBranch: onBranch,
           onLoadOlder: onLoadOlder,
           onAnswerApproval: onAnswerApproval,

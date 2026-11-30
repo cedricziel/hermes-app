@@ -54,6 +54,7 @@ import 'context/context_controller.dart';
 import 'chat_controller_sync.dart';
 import 'chat_message_kinds.dart' show kMetaSources;
 import 'chat_message_mapper.dart';
+import 'chat_branch_family.dart';
 import 'chat_models.dart';
 import 'chat_reply.dart';
 import 'reply_diagnostics.dart';
@@ -2217,6 +2218,23 @@ class ChatController extends ChangeNotifier with SafeNotifier {
   /// in the composer. Its files are not put back.
   Future<void> editLastPrompt(ChatThread thread) =>
       _ChatControllerCommands(this)._editLastPromptImpl(thread);
+
+  /// What editing the prompt with the flyer id [messageId] would do, or null
+  /// when it cannot be done now (see [editPrompt]).
+  PromptEditPlan? promptEditPlan(ChatThread thread, String messageId) =>
+      _ChatControllerCommands(this)._promptEditPlanImpl(thread, messageId);
+
+  /// Takes back every turn after the prompt with the flyer id [messageId],
+  /// one `session.undo` at a time, and puts that prompt's text in the
+  /// composer. Nothing is sent and its files are not put back. A refusal at
+  /// any step stops there and is reported as the turn problem it is.
+  Future<void> editPrompt(ChatThread thread, String messageId) =>
+      _ChatControllerCommands(this)._editPromptImpl(thread, messageId);
+
+  /// The branch family the loaded session rows prove for [thread], or null
+  /// when neither its parent nor a loaded child is known.
+  BranchFamily? branchFamilyOf(ChatThread thread) =>
+      _ChatControllerCommands(this)._branchFamilyOfImpl(thread);
 
   /// Whether [thread] can be copied into a new chat now.
   bool canBranch(ChatThread thread) =>
