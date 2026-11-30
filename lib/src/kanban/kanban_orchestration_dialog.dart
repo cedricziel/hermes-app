@@ -127,8 +127,11 @@ class _KanbanOrchestrationDialogState extends State<KanbanOrchestrationDialog> {
       initial: profile.description,
       confirm: l10n.kanbanSaveAction,
       multiline: true,
+      // The answer is compared with the stored text before trimming, so an
+      // edit that only removes whitespace is still sent.
+      trim: false,
     );
-    if (text == null || !mounted || text == profile.description.trim()) {
+    if (text == null || !mounted || text == profile.description) {
       return;
     }
     setState(() {
@@ -136,7 +139,7 @@ class _KanbanOrchestrationDialogState extends State<KanbanOrchestrationDialog> {
       _descriptionError = null;
     });
     try {
-      await widget.repository.saveProfileDescription(profile.name, text);
+      await widget.repository.saveProfileDescription(profile.name, text.trim());
       await _reloadProfiles();
     } on Object {
       if (mounted) {

@@ -197,8 +197,8 @@ void main() {
       expect(find.text('Resolves to default'), findsOneWidget);
       expect(find.text('No description yet'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('writer'));
-      await tester.tap(find.text('writer'));
+      await tester.ensureVisible(find.textContaining('writer'));
+      await tester.tap(find.textContaining('writer'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Writes the notes.');
       await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
@@ -458,8 +458,8 @@ void main() {
               ),
         );
 
-        await tester.ensureVisible(find.text('writer'));
-        await tester.tap(find.text('writer'));
+        await tester.ensureVisible(find.textContaining('writer'));
+        await tester.tap(find.textContaining('writer'));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byType(TextField).last,
@@ -768,6 +768,53 @@ void main() {
       expect(find.text('New other'), findsOneWidget);
       expect(find.text('Old writer'), findsNothing);
       expect(find.text('Old other'), findsNothing);
+    });
+
+    testWidgets('deleting the trailing space still saves the description', (
+      tester,
+    ) async {
+      final server = FakeHermesServer()
+        ..on('GET', '/api/plugins/kanban/orchestration', {
+          'orchestrator_profile': '',
+          'default_assignee': '',
+          'auto_decompose': true,
+          'auto_promote_children': true,
+          'active_profile': 'default',
+        })
+        ..on('GET', '/api/plugins/kanban/profiles', {
+          'profiles': [
+            {
+              'name': 'writer',
+              'description': 'Writes the notes. ',
+              'description_auto': true,
+            },
+          ],
+        })
+        ..on('PATCH', '/api/plugins/kanban/profiles/writer', {'ok': true});
+      await open(
+        tester,
+        () =>
+            () => showKanbanOrchestrationDialog(
+              context,
+              repository: KanbanRepository(server.client()),
+            ),
+      );
+
+      await tester.ensureVisible(find.textContaining('writer'));
+      await tester.tap(find.textContaining('writer'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Writes the notes.');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+      await tester.pumpAndSettle();
+
+      expect(
+        jsonBody(
+          server
+              .requestsTo('PATCH', '/api/plugins/kanban/profiles/writer')
+              .single,
+        ),
+        {'description': 'Writes the notes.'},
+      );
     });
   });
 }
