@@ -3017,6 +3017,30 @@ void main() {
       expect(check.report, isNull);
     });
   });
+
+  group('command palette', () {
+    testWidgets('opens nothing while a dialog is in front', (tester) async {
+      final registry = MacCommandRegistry();
+      addTearDown(registry.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        commands: registry,
+      );
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(AppShell)),
+          builder: (_) => const AlertDialog(content: Text('dialog')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      registry.invoke(MacCommand.commandPalette);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('command-palette-field')), findsNothing);
+    });
+  });
 }
 
 class _ShellAuth extends AuthController {

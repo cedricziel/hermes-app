@@ -155,7 +155,7 @@ A source whose screen has not loaded anything SHALL contribute no rows, and the 
 
 ### Requirement: Filtering and grouping
 
-The palette SHALL match a query against a row's label and detail, case- and diacritic-insensitively, by word prefix, and SHALL show exact label matches first. An empty query SHALL show commands only. Results SHALL be grouped as Commands, Destinations, Chats and Content, in that order, and SHALL be capped at 50 rows in total with a group that was cut saying how many it shows.
+The palette SHALL match a query against a row's label and detail, case- and diacritic-insensitively, by word prefix, and SHALL show exact label matches first. An empty query SHALL show commands only. The first row SHALL be selected when the list is not empty. Results SHALL be grouped as Commands, Destinations, Chats and Content, in that order, and SHALL be capped at 50 rows in total with a group that was cut saying how many it shows.
 
 #### Scenario: Nothing matches
 

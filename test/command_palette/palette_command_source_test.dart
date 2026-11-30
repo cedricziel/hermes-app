@@ -134,4 +134,20 @@ void main() {
       if (!row.enabled) expect(row.disabledReason, isNotNull);
     }
   });
+
+  test('a screen\'s title replaces the menu label, as Pin becomes Unpin', () {
+    final registry = _registry(
+      commands: {
+        MacCommand.pinThread: MacCommandHandler(_nothing, title: 'Unpin'),
+      },
+    );
+    addTearDown(registry.dispose);
+    final row = paletteCommandResults(
+      registry: registry,
+      l10n: _l10n,
+      platform: MenuPlatform.mac,
+      notAvailable: 'Not available here',
+    ).firstWhere((row) => row.label == 'Unpin');
+    expect(row.enabled, isTrue);
+  });
 }

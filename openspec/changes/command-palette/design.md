@@ -88,7 +88,7 @@ Same overlay on all three platforms; it is a keyboard surface, not a sheet, so i
 
 ### 7. App Lock, lifecycle and privacy
 
-The palette opens only while the app is unlocked and the main window is signed in. It closes on `AppLockController.covered`, on a sign-out, on a server change and on a profile switch (the last two through the existing shell generation), and drops its rows with it. No query, title, snippet, card, schedule, skill or profile name is written anywhere: not to preferences (the palette's `ThreadSearch` has no store), not to breadcrumbs, spans or logs. Nothing is added to the surface snapshot, notifications or the app-switcher cover.
+The palette opens only while the app is unlocked and the main window is signed in. It closes on `AppLockController.covered`, on a sign-out and on a server change, and drops its rows with it. No query, title, snippet, card, schedule, skill or profile name is written anywhere: not to preferences (the palette's `ThreadSearch` has no store), not to breadcrumbs, spans or logs. Nothing is added to the surface snapshot, notifications or the app-switcher cover.
 
 ### 8. Observability
 

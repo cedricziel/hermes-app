@@ -18,10 +18,7 @@ class CommandPaletteController extends ChangeNotifier {
     this.totalCap = 50,
   }) {
     sources.addListener(_onSources);
-    for (final source in sources.sources) {
-      source.changes?.addListener(_onSourceChanged);
-      source.start();
-    }
+    _watchSources();
     _rebuild(notify: false);
   }
 
@@ -49,6 +46,7 @@ class CommandPaletteController extends ChangeNotifier {
   bool get loading => _loading;
 
   List<Listenable> _watched = const [];
+  final _started = <PaletteSource>{};
   bool _disposed = false;
 
   PaletteView get view => PaletteView(
@@ -124,7 +122,7 @@ class CommandPaletteController extends ChangeNotifier {
       watched.addListener(_onSourceChanged);
     }
     for (final source in sources.sources) {
-      source.start();
+      if (_started.add(source)) source.start();
     }
   }
 

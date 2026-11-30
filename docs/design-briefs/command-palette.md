@@ -50,10 +50,10 @@ Row anatomy: a 16 pt kind glyph, the label, an optional detail on the same line 
 
 Draw every one of these on the canvas:
 
-- **Just opened.** Empty query, Commands only, 8 to 10 rows: a thread is selected so Pin/Rename/Copy transcript/Archive/Delete appear with their chords; New Chat, Find, Settings, Keyboard Shortcuts below. The field has focus and a caret; no row is selected until the first arrow press (Enter with nothing selected runs nothing).
+- **Just opened.** Empty query, Commands only, 8 to 10 rows: a thread is selected so Pin/Rename/Copy transcript/Archive/Delete appear with their chords; New Chat, Find, Settings, Keyboard Shortcuts below. The field has focus and a caret; the first row is selected, so Enter runs it.
 - **Query with all four groups.** Commands (2), Destinations (2), Chats (3), Content (2). The first row is selected.
 - **A disabled command.** No chat selected, query "delete": Delete… dimmed to 40%, no chord, detail "Select a chat first", not selectable by Enter. Show it in a group where the neighbours are enabled.
-- **No results.** One centred `StateMessage`-style block: glyph `search_off`, "Nothing matches.", and a second line "Try a command name, a chat or a card." No "Clear" button; Escape is the way out.
+- **No results.** One centred `StateMessage`-style block: glyph `search`, "Nothing matches.", and a second line "Try a command name, a chat or a card." No "Clear" button; Escape is the way out.
 - **Chat search in flight.** The Chats group header with one skeleton row (the shared `LoadingSkeleton` bar), the other groups intact.
 - **A source not loaded.** The Content group header, then one muted row with no target: "Open Kanban to search its cards."
 - **A group cut by its cap.** Ten rows, then a muted 11 pt line "Showing the first 10".
