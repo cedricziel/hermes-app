@@ -8,6 +8,7 @@ import '../../theme/hermes_theme.dart';
 import '../../theme/platform_chrome.dart';
 import '../../widgets/disclosure_toggled.dart';
 import '../chat_models.dart';
+import '../parts/chat_part_receipts.dart';
 import '../parts/widgets/chat_data_part_slot.dart';
 import '../tool_call_presentation.dart';
 import '../tool_progress.dart';
@@ -47,6 +48,7 @@ class ToolCallGroup extends StatefulWidget {
     this.toolProgress,
     this.onPartChoose,
     this.onOpenLink,
+    this.partReceipts,
     this.showParts = true,
   });
 
@@ -80,6 +82,10 @@ class ToolCallGroup extends StatefulWidget {
 
   /// Opens a safe web address from a part; null leaves links inert.
   final ValueChanged<Uri>? onOpenLink;
+
+  /// What was chosen from an options part of the run, so a row rebuilt after
+  /// scrolling away shows the choice read-only.
+  final ChatPartReceipts? partReceipts;
 
   /// Whether a call's structured result is drawn under it. False for a run
   /// that is not an assistant reply.
@@ -172,6 +178,8 @@ class _ToolCallGroupState extends State<ToolCallGroup> {
         call: calls[i],
         onChoose: widget.onPartChoose,
         onOpenLink: widget.onOpenLink,
+        receiptKey: '$_scope\u0000${_keyOf(i)}',
+        receipts: widget.partReceipts,
       );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -331,6 +339,7 @@ class _ToolCallGroupState extends State<ToolCallGroup> {
       toolProgress: widget.toolProgress,
       partChooses: widget.onPartChoose != null,
       partOpens: widget.onOpenLink != null,
+      partReceipts: widget.partReceipts,
       showParts: widget.showParts,
       header: header,
       cards: cards,
@@ -386,6 +395,7 @@ class _Pieces {
     required this.toolProgress,
     required this.partChooses,
     required this.partOpens,
+    required this.partReceipts,
     required this.showParts,
     required this.header,
     required this.cards,
@@ -400,6 +410,7 @@ class _Pieces {
   final ToolProgressStore? toolProgress;
   final bool partChooses;
   final bool partOpens;
+  final ChatPartReceipts? partReceipts;
   final bool showParts;
   final Widget? header;
   final Widget? cards;
@@ -411,6 +422,7 @@ class _Pieces {
         !identical(toolProgress, widget.toolProgress) ||
         partChooses != (widget.onPartChoose != null) ||
         partOpens != (widget.onOpenLink != null) ||
+        !identical(partReceipts, widget.partReceipts) ||
         showParts != widget.showParts ||
         answers != (widget.onAnswerApproval != null) ||
         calls.length != widget.calls.length ||

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../telemetry/breadcrumbs.dart';
 import '../../chat_models.dart';
 import '../chat_data_part_ingress.dart';
+import '../chat_part_receipts.dart';
 import '../chat_part_registry.dart';
 
 /// Draws the structured part a tool call's result carries, under the call.
@@ -18,6 +19,8 @@ class ChatDataPartSlot extends StatefulWidget {
     required this.call,
     this.onChoose,
     this.onOpenLink,
+    this.receiptKey = '',
+    this.receipts,
   });
 
   final ToolCall call;
@@ -28,6 +31,12 @@ class ChatDataPartSlot extends StatefulWidget {
   /// Opens a safe web address from a part; null leaves links inert.
   final ValueChanged<Uri>? onOpenLink;
 
+  /// The key of this call inside [receipts]: the message and the call.
+  final String receiptKey;
+
+  /// What was already chosen from this call's options part.
+  final ChatPartReceipts? receipts;
+
   @override
   State<ChatDataPartSlot> createState() => _ChatDataPartSlotState();
 }
@@ -37,6 +46,7 @@ class _ChatDataPartSlotState extends State<ChatDataPartSlot> {
   ChatDataPartResolution _resolution = const ChatDataPartResolution();
   ChatDataPartOutcome? _outcome;
   Object? _resolvedCall;
+  String? _resolvedReceipt;
   ChatDataPartOutcome? _recordedOutcome;
   var _resolved = false;
 
@@ -54,9 +64,15 @@ class _ChatDataPartSlotState extends State<ChatDataPartSlot> {
 
   void _resolve() {
     final call = widget.call;
-    if (_resolved && identical(_resolvedCall, call)) return;
+    final receipt = widget.receipts?.choiceFor(widget.receiptKey);
+    if (_resolved &&
+        identical(_resolvedCall, call) &&
+        _resolvedReceipt == receipt) {
+      return;
+    }
     _resolved = true;
     _resolvedCall = call;
+    _resolvedReceipt = receipt;
     final resolution = resolveChatDataPart(call);
     _resolution = resolution;
     final part = resolution.part;
@@ -67,6 +83,8 @@ class _ChatDataPartSlotState extends State<ChatDataPartSlot> {
       final render = standardChatPartRegistry(
         onSend: widget.onChoose,
         onOpenLink: widget.onOpenLink,
+        chosenLabel: receipt,
+        onChosen: (label) => widget.receipts?.record(widget.receiptKey, label),
       ).build(part);
       _view = render.view;
       _outcome = render.view == null || render.fallback

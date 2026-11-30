@@ -168,6 +168,7 @@ import 'widgets/thread_actions_menu.dart';
 import 'widgets/thread_sidebar.dart';
 import 'widgets/new_chat_fab.dart';
 import 'tool_value_budget.dart';
+import 'parts/chat_part_receipts.dart';
 import 'widgets/tool_call_expansion.dart';
 import '../kanban/widgets/task_panel/kanban_task_sheet.dart';
 import '../widgets/inspector_layout.dart';
@@ -334,6 +335,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// screen, so on sign-out.
   final _toolCallExpansion = ToolCallExpansionStore();
   final _toolValueBudget = ToolValueBudget();
+
+  /// What the user chose from the open chat's structured results, so a row
+  /// rebuilt after scrolling away stays a receipt. Memory only; cleared when
+  /// another chat or profile opens.
+  final _partReceipts = ChatPartReceipts();
+  String? _receiptsProfile;
+  Object? _receiptsChat;
 
   /// Tells the update question how many replies this chat has running.
   RepliesInProgress? _repliesCount;

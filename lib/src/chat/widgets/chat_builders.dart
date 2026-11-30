@@ -14,6 +14,7 @@ import '../../../l10n/l10n.dart';
 import '../checkpoints/transcript_outcome.dart';
 import '../reactions/reaction_state.dart';
 import '../reactions/reaction_cards.dart';
+import '../parts/chat_part_receipts.dart';
 import '../chat_models.dart'
     show
         ApprovalRequest,
@@ -134,6 +135,7 @@ Builders buildChatBuilders({
   ValueChanged<String>? onShowAgentDetails,
   ValueChanged<String>? onPartChoose,
   ValueChanged<Uri>? onOpenLink,
+  ChatPartReceipts? partReceipts,
   Widget? topSliver,
   ToolCallExpansionStore? toolCallExpansion,
   ToolProgressStore? toolProgress,
@@ -195,6 +197,7 @@ Builders buildChatBuilders({
               onShowAgentDetails: onShowAgentDetails,
               onPartChoose: onPartChoose,
               onOpenLink: onOpenLink,
+              partReceipts: partReceipts,
               toolCallExpansion: toolCallExpansion,
               toolProgress: toolProgress,
             ),
@@ -431,6 +434,7 @@ Widget _buildCustom(
   ValueChanged<String>? onShowAgentDetails,
   ValueChanged<String>? onPartChoose,
   ValueChanged<Uri>? onOpenLink,
+  ChatPartReceipts? partReceipts,
   ToolCallExpansionStore? toolCallExpansion,
   ToolProgressStore? toolProgress,
 }) {
@@ -448,6 +452,7 @@ Widget _buildCustom(
         toolProgress: toolProgress,
         onPartChoose: isSentByMe ? null : onPartChoose,
         onOpenLink: onOpenLink,
+        partReceipts: partReceipts,
         showParts: !isSentByMe,
         preview: switch (metadata[kMetaScreenPreview]) {
           final ScreenPreviewRun run => screenPreview?.call(run),

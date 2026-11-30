@@ -85,9 +85,10 @@ through its `preview` slot pattern.
   `Raw arguments` disclosure remains the escape hatch, and a parse failure shows the generic card.
 - [A choice is sent into a running turn] → it goes through `onSend`, which already queues or
   refuses exactly like the composer; the part never calls the transport.
-- [A chosen label outlives the transcript row] → the receipt is in memory only, as the spec says;
-  a remount without the store can show the controls again, but the screen owns the store for the
-  lifetime of the chat screen.
+- [A chosen label outlives the transcript row] → the receipt is in memory only: the screen owns
+  the store, keeps it while the same chat is open (so a row scrolled away and back stays a
+  receipt), and clears it on another chat or profile. Nothing is persisted; the sent prompt is in
+  the transcript anyway.
 - [A malicious payload looks like UI] → text only, no HTML, no network, links through `PageLink`;
   caps bound layout cost.
 - [A new type needs two edits (model + registry)] → that is the design: a typed part cannot exist

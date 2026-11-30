@@ -172,9 +172,10 @@ part SHALL make no network request and SHALL draw no remote image.
 ### Requirement: Nothing is stored or leaked
 
 A part SHALL live only in the rendered transcript. Its title, body, labels, values, URLs and ids
-SHALL NOT be written to preferences, a log, a span or a breadcrumb, SHALL NOT reach the surface
-snapshot, notifications, the Lock Screen, the watch, Spotlight or App Intents, and SHALL be gone
-when the reply is no longer on screen.
+SHALL NOT be written to preferences, a log, a span or a breadcrumb and SHALL NOT reach the surface
+snapshot, notifications, the Lock Screen, the watch, Spotlight or App Intents. Nothing SHALL be
+persisted, and a choice receipt SHALL be dropped when another chat or profile opens or the screen
+closes.
 
 #### Scenario: A re-read reply needs no part storage
 

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/l10n/generated/app_localizations.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/parts/chat_data_part.dart';
+import 'package:hermes_app/src/chat/parts/chat_part_receipts.dart';
 import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_card_view.dart';
 import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_empty_view.dart';
 import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_facts_view.dart';
@@ -435,6 +436,50 @@ void main() {
       );
 
       expect(trail.recent, isEmpty);
+    });
+
+    testWidgets('a receipt survives the row being rebuilt', (tester) async {
+      final receipts = ChatPartReceipts();
+      final sent = <String>[];
+      const key = 'chat\u0000msg\u0000id:1';
+      final part = call({
+        'ui': {
+          'type': 'options',
+          'prompt': 'Retry?',
+          'options': [
+            {'id': 'retry', 'label': 'Retry'},
+          ],
+        },
+      });
+
+      await tester.pumpWidget(
+        _host(
+          ChatDataPartSlot(
+            call: part,
+            receipts: receipts,
+            receiptKey: key,
+            onChoose: sent.add,
+          ),
+        ),
+      );
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      expect(receipts.choiceFor(key), 'Retry');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        _host(
+          ChatDataPartSlot(
+            call: part,
+            receipts: receipts,
+            receiptKey: key,
+            onChoose: sent.add,
+          ),
+        ),
+      );
+
+      expect(find.text('Sent'), findsOneWidget);
+      expect(find.byType(OutlinedButton), findsNothing);
     });
 
     testWidgets('a failed call with a ui object records nothing', (

@@ -66,6 +66,8 @@ class ChatPartRegistry {
 ChatPartRegistry standardChatPartRegistry({
   ValueChanged<String>? onSend,
   ValueChanged<Uri>? onOpenLink,
+  String? chosenLabel,
+  ValueChanged<String>? onChosen,
 }) => ChatPartRegistry(
   entries: [
     ChatPartEntry(
@@ -96,6 +98,8 @@ ChatPartRegistry standardChatPartRegistry({
               key: ValueKey(part),
               part: part,
               onSend: onSend,
+              initialChoice: chosenLabel,
+              onChosen: onChosen,
             )
           : null,
     ),

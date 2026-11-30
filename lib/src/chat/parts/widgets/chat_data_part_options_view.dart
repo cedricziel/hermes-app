@@ -19,6 +19,7 @@ class ChatDataPartOptionsView extends StatefulWidget {
     required this.part,
     this.onSend,
     this.initialChoice,
+    this.onChosen,
   });
 
   final ChatOptionsPart part;
@@ -26,9 +27,12 @@ class ChatDataPartOptionsView extends StatefulWidget {
   /// Sends the choice as a normal message; null draws the choices disabled.
   final ValueChanged<String>? onSend;
 
-  /// A label this part already sent, for the catalog and a rebuilt part. The
-  /// live chat never passes one: a choice lives as long as the part does.
+  /// A label this part already sent, read from the chat's receipts when the
+  /// part is rebuilt, or given by the catalog.
   final String? initialChoice;
+
+  /// Told once when a choice was sent, so the chat keeps the receipt.
+  final ValueChanged<String>? onChosen;
 
   @override
   State<ChatDataPartOptionsView> createState() =>
@@ -36,8 +40,8 @@ class ChatDataPartOptionsView extends StatefulWidget {
 }
 
 class _ChatDataPartOptionsViewState extends State<ChatDataPartOptionsView> {
-  /// The label this part already sent. It lives as long as the part does, so a
-  /// rebuild is a receipt and the choices are never offered twice.
+  /// The label this part sent. The chat's receipt gives it back after the row
+  /// is rebuilt, so the choices are never offered twice for one chat.
   String? _chosen;
 
   @override
@@ -46,10 +50,18 @@ class _ChatDataPartOptionsViewState extends State<ChatDataPartOptionsView> {
     _chosen = widget.initialChoice;
   }
 
+  @override
+  void didUpdateWidget(ChatDataPartOptionsView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final chosen = widget.initialChoice;
+    if (chosen != null && chosen != _chosen) _chosen = chosen;
+  }
+
   void _choose(ChatDataOption option) {
     final onSend = widget.onSend;
     if (onSend == null || _chosen != null) return;
     setState(() => _chosen = option.label);
+    widget.onChosen?.call(option.label);
     onSend(option.label);
   }
 
