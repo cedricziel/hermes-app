@@ -30,8 +30,8 @@ copied`) in English and German.
 - **A long press opens the menu; it no longer selects.** Selection moves to the
   menu's `Select`, and the board menu keeps `Select tasks`. On a wide board a
   finger now drags by the handle at the card's top right, as the phone list
-  already does, so the long press is free. A mouse or trackpad still drags a
-  card at once.
+  already does; the handle shows on every board but the Mac's, so the long
+  press is free. A mouse or trackpad still drags a card at once.
 - **The card's tap is unchanged.** It still opens the task (the inspector on
   macOS), so the menu is the second path, not a replacement.
 - **The menu is the panel's quick actions, not the panel.** Open, Move to…,

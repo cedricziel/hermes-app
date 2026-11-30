@@ -845,10 +845,10 @@ class _KanbanScreenState extends State<KanbanScreen> {
 
   /// A card in a list or a column. Its key follows the task, so a card that
   /// a refetch moved here is a new widget and can arrive with an animation.
-  /// A finger drags a wide card by its handle on a touch platform, so the long
-  /// press is free for its menu; elsewhere the card itself drags after a hold.
+  /// Every board but the Mac's shows the handle, since the long press opens the
+  /// card's menu there; a mouse or trackpad still drags the card at once.
   Widget _item(KanbanTask task, {required bool narrow}) {
-    final touch = isTouchPlatform(context);
+    final handle = platformChromeOf(context) != PlatformChrome.macos;
     return KanbanArrival(
       key: ValueKey(task.id),
       animate: _controller.arrived(task.id),
@@ -856,8 +856,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
           ? _card(task, handleDrag: true)
           : KanbanDraggableCard(
               task: task,
-              touchDrag: !touch,
-              child: _card(task, handleDrag: touch),
+              child: _card(task, handleDrag: handle),
             ),
     );
   }

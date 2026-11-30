@@ -746,12 +746,56 @@ void main() {
       expect(await dragWithoutHolding(tester, PointerDeviceKind.mouse), 1);
     });
 
-    testWidgets('a finger does not drag a card at once on $platform', (
-      tester,
-    ) async {
-      expect(await dragWithoutHolding(tester, PointerDeviceKind.touch), 0);
-    });
+    testWidgets(
+      'a finger does not drag a card without its handle on $platform',
+      (tester) async {
+        expect(await dragWithoutHolding(tester, PointerDeviceKind.touch), 0);
+      },
+    );
   }
+
+  testWidgets(
+    'a Windows touch board drags by its handle and long-presses its menu',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        serveTasks();
+        server.on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+        await pumpBoard(tester, size: const Size(1600, 900));
+
+        final card = find.ancestor(
+          of: find.text('Write docs'),
+          matching: find.byType(KanbanCard),
+        );
+        final handle = find.descendant(
+          of: card,
+          matching: find.byIcon(Icons.drag_indicator),
+        );
+        expect(handle, findsOneWidget);
+
+        final gesture = await tester.startGesture(tester.getCenter(handle));
+        await gesture.moveTo(tester.getCenter(find.text('Blocked  0')));
+        await tester.pump();
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(
+          jsonBody(
+            server
+                .requestsTo('PATCH', '/api/plugins/kanban/tasks/t_todo')
+                .single,
+          ),
+          containsPair('status', 'blocked'),
+        );
+
+        await tester.longPress(card);
+        await tester.pumpAndSettle();
+        expect(find.text('Open'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
 
   testWidgets('a touch board drags a card by its handle', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
