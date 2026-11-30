@@ -306,14 +306,17 @@ class KanbanRepository {
   });
 
   /// The profiles the plugin lists, with the descriptions that steer the
-  /// decomposer's routing.
+  /// decomposer's routing. A response without the list is not an empty
+  /// roster: the caller can still fall back to the assignee names.
   Future<List<KanbanProfile>> loadProfileRoster() async {
     final response = await _api.listProfileRosterApiPluginsKanbanProfilesGet();
     final rows = _map(response.data)['profiles'];
+    if (rows is! List) {
+      throw const KanbanException('the plugin sent no usable profile list');
+    }
     return [
-      if (rows is List)
-        for (final row in rows)
-          if (row is Map<String, dynamic>) KanbanProfile.fromJson(row),
+      for (final row in rows)
+        if (row is Map<String, dynamic>) KanbanProfile.fromJson(row),
     ];
   }
 

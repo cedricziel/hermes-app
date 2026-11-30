@@ -22,7 +22,7 @@ Order: the two switches, the two profile pickers, then "Profile descriptions".
 
 - A picker whose saved profile the server resolves elsewhere gets `GroupedMenuRow.warning`: "Resolves to <profile>". It clears when the saved name is chosen again.
 - The descriptions group has a header and a footer that says what descriptions do. Each profile is a `GroupedRow`: name with an "Auto" tag beside it when the server wrote the text, description as subtitle (two lines), and a trailing Generate button (44 / 48 / 28 pt by platform). Tapping the row opens the existing text dialog.
-- States: inherited profiles, a stale profile, no description, generated description, generating (spinner in that row only), save failed, generation refused (error line under the group).
+- States: inherited profiles, a stale profile, no description, generated description, generating or saving (spinner on that row; both actions disabled there), save failed, generation refused (error line under the group), refresh after a save failed (a reload row that sends nothing).
 - On a phone the dialog is a grouped sheet at the existing width; every row is already one column, so nothing stacks specially.
 
 ## Board settings
@@ -43,7 +43,7 @@ A `GroupedDialog` opened from a board row's menu ("Settings…"):
 
 ## Copy added
 
-- "Profile descriptions", "Descriptions guide the decomposer's routing. Tap one to edit it.", "No description yet", "Auto", "Generate", "Resolves to {profile}".
+- "Profile descriptions", "Descriptions guide the decomposer's routing. Tap one to edit it.", "No description yet", "Auto", "Generate", "Resolves to {profile}", "Reload descriptions".
 - "Board settings", "Name", "Description", "Default folder", "Project", "No project", "The project's repository becomes the board's default folder unless you type one."
 
 ## Platforms

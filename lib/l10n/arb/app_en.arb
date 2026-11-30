@@ -4410,6 +4410,18 @@
   "@kanbanOrchestrationOrchestrator": {
     "description": "Label of the picker for the profile that plans and splits Kanban work."
   },
+  "kanbanOrchestrationReloadDescriptions": "Reload descriptions",
+  "@kanbanOrchestrationReloadDescriptions": {
+    "description": "Row in the orchestration dialog that reads the profile list again after a save whose refresh failed; it sends no write."
+  },
+  "kanbanOrchestrationReloadDescriptionsFailed": "The descriptions could not be reloaded",
+  "@kanbanOrchestrationReloadDescriptionsFailed": {
+    "description": "Error line under the orchestration dialog's profile list when the reload row was tried and the list still could not be read."
+  },
+  "kanbanOrchestrationReloadDescriptionsSubtitle": "Saved, but the list could not be read again.",
+  "@kanbanOrchestrationReloadDescriptionsSubtitle": {
+    "description": "Line under the reload row explaining that the description was saved and only the list refresh failed."
+  },
   "kanbanOrchestrationResolved": "Resolves to {profile}",
   "@kanbanOrchestrationResolved": {
     "description": "Warning under a profile picker whose saved profile no longer exists, naming the profile the server uses instead.",

@@ -132,6 +132,10 @@ class _OrchestrationPreviewState extends State<_OrchestrationPreview> {
     orchestrator: orchestrator,
     defaultAssignee: assignee,
     activeProfile: 'default',
+    savedOrchestrator: widget.state == 'Stale profile'
+        ? 'previous-lead'
+        : orchestrator,
+    savedAssignee: assignee,
     resolvedOrchestrator: widget.state == 'Stale profile' ? 'default' : '',
     resolvedAssignee: '',
     profiles: [

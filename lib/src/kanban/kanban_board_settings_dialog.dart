@@ -54,6 +54,7 @@ class _KanbanBoardSettingsDialogState extends State<KanbanBoardSettingsDialog> {
   late String _projectId = widget.board.projectId;
   List<KanbanProject> _projects = const [];
   bool _projectsFailed = false;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -79,6 +80,7 @@ class _KanbanBoardSettingsDialogState extends State<KanbanBoardSettingsDialog> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final l10n = context.l10n;
     final board = widget.board;
     final name = _name.text.trim();
@@ -87,8 +89,11 @@ class _KanbanBoardSettingsDialogState extends State<KanbanBoardSettingsDialog> {
           .showSnackBar(SnackBar(content: Text(l10n.kanbanBoardsNameInvalid)));
       return;
     }
-    final description = _description.text.trim();
-    final folder = _folder.text.trim();
+    // Compare the untouched text before trimming: a value the user did not
+    // edit is not sent, even when the server keeps whitespace in it.
+    final descriptionText = _description.text;
+    final folderText = _folder.text;
+    setState(() => _saving = true);
     final ok = await runKanbanAction(
       context,
       // Only what changed, so an unrelated save cannot clear a field the
@@ -96,12 +101,18 @@ class _KanbanBoardSettingsDialogState extends State<KanbanBoardSettingsDialog> {
       () => widget.repository.renameBoard(
         board.slug,
         name: name == board.name ? null : name,
-        description: description == board.description ? null : description,
-        defaultWorkdir: folder == (board.defaultWorkdir ?? '') ? null : folder,
+        description: descriptionText == board.description
+            ? null
+            : descriptionText.trim(),
+        defaultWorkdir: folderText == (board.defaultWorkdir ?? '')
+            ? null
+            : folderText.trim(),
         projectId: _projectId == board.projectId ? null : _projectId,
       ),
     );
-    if (!ok || !mounted) return;
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (!ok) return;
     widget.onSaved?.call();
     dismissRoute(context);
   }
@@ -116,7 +127,10 @@ class _KanbanBoardSettingsDialogState extends State<KanbanBoardSettingsDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.widgetsCancel),
         ),
-        FilledButton(onPressed: _save, child: Text(l10n.kanbanSaveAction)),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: Text(l10n.kanbanSaveAction),
+        ),
       ],
       children: [
         KanbanBoardSettingsFields(

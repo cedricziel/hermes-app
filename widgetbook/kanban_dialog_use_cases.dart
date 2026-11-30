@@ -7,7 +7,7 @@ import 'package:hermes_app/src/kanban/widgets/kanban_board_export_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_import_dialog.dart';
 import 'package:hermes_app/src/kanban/kanban_board_settings_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_new_board_dialog.dart';
-import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_dialog.dart';
+import 'package:hermes_app/src/kanban/kanban_orchestration_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
 import 'package:widgetbook/widgetbook.dart';
 

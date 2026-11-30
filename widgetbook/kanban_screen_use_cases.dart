@@ -10,7 +10,7 @@ import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/kanban_screen.dart';
 import 'package:hermes_app/src/kanban/kanban_workers_screen.dart';
-import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_dialog.dart';
+import 'package:hermes_app/src/kanban/kanban_orchestration_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_log_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_worker_log.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';

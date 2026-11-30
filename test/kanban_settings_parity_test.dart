@@ -6,7 +6,7 @@ import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/kanban_board_settings_dialog.dart';
-import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_dialog.dart';
+import 'package:hermes_app/src/kanban/kanban_orchestration_dialog.dart';
 
 import 'support/fake_hermes_server.dart';
 import 'support/test_localizations.dart';
@@ -100,6 +100,27 @@ void main() {
           server.requestsTo('PATCH', '/api/plugins/kanban/boards/ops').single,
         ),
         {'description': '', 'default_workdir': '', 'project_id': 'p_1'},
+      );
+    });
+
+    test('a reply without the profile list is not an empty roster', () async {
+      final server = FakeHermesServer()
+        ..on('GET', '/api/plugins/kanban/profiles', {'detail': 'boom'});
+      final repository = KanbanRepository(server.client());
+
+      expect(repository.loadProfileRoster(), throwsA(isA<KanbanException>()));
+    });
+
+    test('a refused description write is not reported as saved', () async {
+      final server = FakeHermesServer()
+        ..on('PATCH', '/api/plugins/kanban/profiles/writer', {
+          'detail': 'not signed in',
+        }, status: 401);
+      final repository = KanbanRepository(server.client());
+
+      expect(
+        repository.saveProfileDescription('writer', 'Notes'),
+        throwsA(isA<KanbanException>()),
       );
     });
 
@@ -281,6 +302,276 @@ void main() {
           server.requestsTo('PATCH', '/api/plugins/kanban/boards/ops').single,
         ),
         {'description': 'Deploys nightly', 'project_id': 'p_1'},
+      );
+    });
+
+    testWidgets(
+      'the resolved warning goes away when another profile is picked',
+      (tester) async {
+        final server = FakeHermesServer()
+          ..on('GET', '/api/plugins/kanban/orchestration', {
+            'orchestrator_profile': 'previous-lead',
+            'default_assignee': '',
+            'auto_decompose': true,
+            'auto_promote_children': true,
+            'active_profile': 'default',
+            'resolved_orchestrator_profile': 'default',
+            'resolved_default_assignee': 'default',
+          })
+          ..on('GET', '/api/plugins/kanban/profiles', {
+            'profiles': [
+              {'name': 'previous-lead'},
+              {'name': 'default'},
+            ],
+          });
+        await open(
+          tester,
+          () =>
+              () => showKanbanOrchestrationDialog(
+                context,
+                repository: KanbanRepository(server.client()),
+              ),
+        );
+
+        expect(find.text('Resolves to default'), findsOneWidget);
+        await tester.tap(find.text('Orchestrator profile'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(CheckedPopupMenuItem<String>, 'default'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Resolves to default'), findsNothing);
+      },
+    );
+
+    testWidgets('a failed roster leaves the pickers with the assignees', (
+      tester,
+    ) async {
+      final server = FakeHermesServer()
+        ..on('GET', '/api/plugins/kanban/orchestration', {
+          'orchestrator_profile': 'coder',
+          'default_assignee': '',
+          'auto_decompose': true,
+          'auto_promote_children': true,
+          'active_profile': 'default',
+        })
+        ..on('GET', '/api/plugins/kanban/profiles', {'detail': 'boom'})
+        ..on('GET', '/api/plugins/kanban/assignees', {
+          'assignees': ['coder', 'writer'],
+        });
+      await open(
+        tester,
+        () =>
+            () => showKanbanOrchestrationDialog(
+              context,
+              repository: KanbanRepository(server.client()),
+            ),
+      );
+
+      expect(find.text('Profile descriptions'), findsNothing);
+      await tester.tap(find.text('Default assignee'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'writer'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a profile being generated cannot be edited at the same time', (
+      tester,
+    ) async {
+      final pending = Completer<FakeResponse>();
+      final server = FakeHermesServer()
+        ..on('GET', '/api/plugins/kanban/orchestration', {
+          'orchestrator_profile': '',
+          'default_assignee': '',
+          'auto_decompose': true,
+          'auto_promote_children': true,
+          'active_profile': 'default',
+        })
+        ..on('GET', '/api/plugins/kanban/profiles', {
+          'profiles': [
+            {'name': 'writer'},
+          ],
+        })
+        ..onRequest(
+          'POST',
+          '/api/plugins/kanban/profiles/writer/describe-auto',
+          (_) => pending.future,
+        );
+      await open(
+        tester,
+        () =>
+            () => showKanbanOrchestrationDialog(
+              context,
+              repository: KanbanRepository(server.client()),
+            ),
+      );
+
+      await tester.ensureVisible(find.widgetWithText(TextButton, 'Generate'));
+      await tester.tap(find.widgetWithText(TextButton, 'Generate'));
+      await tester.pump();
+
+      expect(find.widgetWithText(TextButton, 'Generate'), findsNothing);
+      await tester.tap(find.text('writer'));
+      await tester.pump();
+      expect(find.text('Describe writer'), findsNothing);
+
+      pending.complete((status: 200, body: {'ok': true}));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextButton, 'Generate'), findsOneWidget);
+    });
+
+    testWidgets(
+      'a failed refresh after a save offers a reload that sends nothing',
+      (tester) async {
+        var rosterReads = 0;
+        final server = FakeHermesServer()
+          ..on('GET', '/api/plugins/kanban/orchestration', {
+            'orchestrator_profile': '',
+            'default_assignee': '',
+            'auto_decompose': true,
+            'auto_promote_children': true,
+            'active_profile': 'default',
+          })
+          ..onRequest('GET', '/api/plugins/kanban/profiles', (_) {
+            rosterReads++;
+            return rosterReads == 1
+                ? (
+                    status: 200,
+                    body: {
+                      'profiles': [
+                        {'name': 'writer'},
+                      ],
+                    },
+                  )
+                : (status: 500, body: {'detail': 'boom'});
+          })
+          ..on('PATCH', '/api/plugins/kanban/profiles/writer', {'ok': true});
+        await open(
+          tester,
+          () =>
+              () => showKanbanOrchestrationDialog(
+                context,
+                repository: KanbanRepository(server.client()),
+              ),
+        );
+
+        await tester.ensureVisible(find.text('writer'));
+        await tester.tap(find.text('writer'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextField).last,
+          'Writes the notes.',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Reload descriptions'), findsOneWidget);
+        expect(
+          find.text('Saved, but the list could not be read again.'),
+          findsOneWidget,
+        );
+        expect(
+          server.requestsTo('PATCH', '/api/plugins/kanban/profiles/writer'),
+          hasLength(1),
+        );
+
+        await tester.ensureVisible(find.text('Reload descriptions'));
+        await tester.tap(find.text('Reload descriptions'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('The descriptions could not be reloaded'),
+          findsOneWidget,
+        );
+        expect(
+          server.requestsTo('PATCH', '/api/plugins/kanban/profiles/writer'),
+          hasLength(1),
+        );
+      },
+    );
+
+    testWidgets('board settings leaves untouched text alone', (tester) async {
+      final server = FakeHermesServer()
+        ..on('GET', '/api/plugins/kanban/projects', {
+          'projects': [
+            {'id': 'p_1', 'slug': 'hermes', 'name': 'Hermes'},
+          ],
+        })
+        ..on('PATCH', '/api/plugins/kanban/boards/ops', {'board': {}});
+      await open(
+        tester,
+        () =>
+            () => showKanbanBoardSettingsDialog(
+              context,
+              repository: KanbanRepository(server.client()),
+              board: const KanbanBoardInfo(
+                slug: 'ops',
+                name: 'Ops',
+                description: 'Deploys ',
+                defaultWorkdir: '/srv/app ',
+              ),
+            ),
+      );
+
+      await tester.tap(find.text('Project'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Hermes'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(
+        jsonBody(
+          server.requestsTo('PATCH', '/api/plugins/kanban/boards/ops').single,
+        ),
+        {'project_id': 'p_1'},
+      );
+    });
+
+    testWidgets('board settings sends one write while it is in flight', (
+      tester,
+    ) async {
+      final pending = Completer<FakeResponse>();
+      final server = FakeHermesServer()
+        ..on('GET', '/api/plugins/kanban/projects', {'projects': <Object>[]})
+        ..onRequest(
+          'PATCH',
+          '/api/plugins/kanban/boards/ops',
+          (_) => pending.future,
+        );
+      await open(
+        tester,
+        () =>
+            () => showKanbanBoardSettingsDialog(
+              context,
+              repository: KanbanRepository(server.client()),
+              board: const KanbanBoardInfo(slug: 'ops', name: 'Ops'),
+            ),
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+            .onPressed,
+        isNull,
+      );
+      expect(
+        server.requestsTo('PATCH', '/api/plugins/kanban/boards/ops'),
+        hasLength(1),
+      );
+
+      pending.complete((status: 200, body: {'board': {}}));
+      await tester.pumpAndSettle();
+      expect(
+        server.requestsTo('PATCH', '/api/plugins/kanban/boards/ops'),
+        hasLength(1),
       );
     });
   });
