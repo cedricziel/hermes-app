@@ -80,6 +80,7 @@ class _PluginsScreenState extends State<PluginsScreen>
     final events =
         widget.events ?? repositories?.telemetry.events ?? noopAppEventLogger;
     _installed = PluginsController(_repository, events: events)..load();
+    unawaited(_installed.loadAutoUpdate());
     _catalog = CatalogController(
       _repository,
       events: events,

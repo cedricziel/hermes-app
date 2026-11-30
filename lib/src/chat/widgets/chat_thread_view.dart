@@ -33,6 +33,7 @@ import 'chat_history_state.dart';
 import 'message_actions.dart' show TurnActionStatus;
 import '../tool_value_budget.dart';
 import 'tool_call_expansion.dart';
+import '../tool_progress.dart';
 import '../reactions/reaction_state.dart';
 
 /// The id of [thread]'s last message once it is a finished reply, the one
@@ -104,6 +105,7 @@ class ChatThreadView extends StatelessWidget {
     this.draftHandedBack = false,
     this.onShowAgentDetails,
     this.toolCallExpansion,
+    this.toolProgress,
     this.toolValueBudget,
     this.workingDirectoryRow,
     this.branchNotice,
@@ -248,6 +250,10 @@ class ChatThreadView extends StatelessWidget {
   /// each row keeps its own when null.
   final ToolCallExpansionStore? toolCallExpansion;
 
+  /// Where the chat's running calls report their progress; each card listens
+  /// for its own call. Null draws none.
+  final ToolProgressStore? toolProgress;
+
   /// What the open tool cards of this chat may colour in all.
   final ToolValueBudget? toolValueBudget;
 
@@ -297,6 +303,7 @@ class ChatThreadView extends StatelessWidget {
                   ),
                 ),
           toolCallExpansion: toolCallExpansion,
+          toolProgress: toolProgress,
         ).copyWith(
           composerBuilder: buildChatComposer(
             controller: composerController,

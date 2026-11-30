@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:hermes_api/hermes_api.dart';
 
+import '../api/request_timeout.dart';
 import 'catalog_entry.dart';
 import 'installed_plugin.dart';
 import 'plugin_install_result.dart';
+import 'plugin_updates.dart';
 import 'provider_settings.dart';
 import '../telemetry/report_bug.dart';
 
@@ -11,6 +13,10 @@ import '../telemetry/report_bug.dart';
 class PluginsUnsupported implements Exception {
   const PluginsUnsupported();
 }
+
+/// A whole update-all sweep can take minutes; Hermes' own desktop client gives
+/// it ten.
+const kPluginsUpdateAllTimeout = Duration(minutes: 10);
 
 /// Reads and changes the plugins of a profile through the generated
 /// [DefaultApi].
@@ -226,6 +232,79 @@ class HermesPluginManagerRepository {
       profile: profile,
     ),
   );
+
+  /// The profile's `plugins.auto_apply` and check cadence. Null when the
+  /// answer carries no boolean `auto_apply` (never a guessed value). Throws
+  /// [PluginsUnsupported] on a server without the route.
+  Future<PluginAutoUpdateState?> loadAutoUpdate() async {
+    try {
+      final response = await _api
+          .getPluginsAutoUpdateApiDashboardPluginsAutoUpdateGet();
+      return PluginAutoUpdateState.fromJson(response.data);
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 405) throw const PluginsUnsupported();
+      rethrow;
+    }
+  }
+
+  /// Sends [enabled] once. Never throws.
+  Future<PluginAutoUpdateWrite> setAutoUpdate(bool enabled) async {
+    try {
+      final response = await _api
+          .putPluginsAutoUpdateApiDashboardPluginsAutoUpdatePut(
+            pluginAutoUpdateBody: PluginAutoUpdateBody(enabled: enabled),
+          );
+      final state = PluginAutoUpdateState.fromJson(response.data);
+      return state == null
+          ? const PluginAutoUpdateUnconfirmed()
+          : PluginAutoUpdateWritten(state);
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.connectionTimeout) {
+        return const PluginAutoUpdateRefused(null);
+      }
+      final status = e.response?.statusCode;
+      if (status != null && status >= 400 && status < 500) {
+        return PluginAutoUpdateRefused(_reason(e));
+      }
+      return const PluginAutoUpdateUnconfirmed();
+    } on Object catch (e, stack) {
+      reportBug(e, stack, 'a plugin action');
+      return const PluginAutoUpdateUnconfirmed();
+    }
+  }
+
+  /// Runs the unattended sweep once. Never throws: a timeout, a dropped
+  /// connection, a 5xx or an unreadable body is unconfirmed (the server may
+  /// have moved plugins), and is settled by reading the list, never by
+  /// sending the POST again.
+  Future<PluginUpdateAllAnswer> updateAll() async {
+    try {
+      final response = await _api
+          .postAgentPluginsUpdateAllApiDashboardAgentPluginsUpdateAllPost(
+            extra: receiveTimeoutExtra(kPluginsUpdateAllTimeout),
+          );
+      final summary = PluginUpdateAllSummary.fromJson(response.data);
+      return summary == null
+          ? const PluginUpdateAllUnconfirmed()
+          : PluginUpdateAllDone(summary);
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 405) {
+        return const PluginUpdateAllUnsupported();
+      }
+      if (e.type == DioExceptionType.connectionTimeout) {
+        return const PluginUpdateAllRefused(null);
+      }
+      if (status != null && status >= 400 && status < 500) {
+        return PluginUpdateAllRefused(_reason(e));
+      }
+      return const PluginUpdateAllUnconfirmed();
+    } on Object catch (e, stack) {
+      reportBug(e, stack, 'a plugin action');
+      return const PluginUpdateAllUnconfirmed();
+    }
+  }
 
   /// Never throws: a refusal carries the server's own reason when it gave a
   /// usable one, any other failure carries none.

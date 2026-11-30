@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/notifications/notification_settings.dart';
@@ -8,7 +9,9 @@ import 'package:hermes_app/src/schedules/hermes_cron_repository.dart';
 import 'package:hermes_app/src/schedules/schedule_detail.dart';
 import 'package:hermes_app/src/schedules/schedule_models.dart';
 import 'package:hermes_app/src/schedules/schedules_controller.dart';
+import 'package:hermes_app/src/schedules/schedules_list.dart';
 import 'package:hermes_app/src/schedules/schedules_screen.dart';
+import 'package:hermes_app/src/schedules/widgets/schedule_stop.dart';
 import 'package:hermes_app/src/widgets/grouped_list.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:provider/provider.dart';
@@ -45,6 +48,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     NotificationSettings? settings,
+    bool settle = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -63,7 +67,15 @@ void main() {
       );
     }
     await tester.pumpWidget(app);
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      // A live run leaves a spinner in the history, so settle in frames.
+      await tester.pump();
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
   }
 
   void jobs(List<Map<String, Object?>> rows) =>
@@ -410,6 +422,8 @@ void main() {
             )
             .first,
       );
+      await tester.ensureVisible(find.text('Delete task'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete task'));
       await tester.pumpAndSettle();
       expect(find.text('Delete this task?'), findsOneWidget);
@@ -439,6 +453,8 @@ void main() {
             )
             .first,
       );
+      await tester.ensureVisible(find.text('Delete task'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete task'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete'));
@@ -523,6 +539,394 @@ void main() {
 
       expect(find.text('All profiles'), findsOneWidget);
       expect(controller.allProfiles, isTrue);
+    });
+  });
+
+  group('stop a live run', () {
+    /// A run in progress keeps a spinner on screen, so `pumpAndSettle` would
+    /// never return; run the clock in frames instead.
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    final t = now.millisecondsSinceEpoch ~/ 1000;
+
+    Future<void> openJob(
+      WidgetTester tester, {
+      Size size = const Size(400, 800),
+    }) async {
+      await pumpScreen(tester, size: size);
+      await tester.tap(find.text('Morning brief'));
+      await settle(tester);
+    }
+
+    testWidgets('a live run stops after a confirmation and reads again', (
+      tester,
+    ) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, active: true)],
+        })
+        ..onCronCancel('job1');
+      await openJob(tester);
+
+      expect(find.text('Stops the run in progress'), findsOneWidget);
+      await tester.tap(find.text('Stop run'));
+      await settle(tester);
+      expect(find.text('Stop this run?'), findsOneWidget);
+      expect(
+        find.text(
+          '“Morning brief” stops at its next cancel check. '
+          'The task keeps its schedule.',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await settle(tester);
+
+      expect(find.text('Stopping the run'), findsOneWidget);
+      expect(
+        server
+            .requestsTo('POST', '/api/cron/jobs/job1/cancel')
+            .single
+            .queryParameters['profile'],
+        'work',
+      );
+      expect(
+        server.requestsTo('GET', '/api/cron/jobs/job1/runs'),
+        hasLength(2),
+      );
+    });
+
+    testWidgets('dismissing the question sends nothing', (tester) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, active: true)],
+        });
+      await openJob(tester);
+
+      await tester.tap(find.text('Stop run'));
+      await settle(tester);
+      await tester.tap(find.text('Keep running'));
+      await settle(tester);
+
+      expect(find.text('Stop this run?'), findsNothing);
+      expect(server.requestsTo('POST', '/api/cron/jobs/job1/cancel'), isEmpty);
+      expect(find.text('Stops the run in progress'), findsOneWidget);
+    });
+
+    testWidgets('without a live run there is nothing to stop', (tester) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-dead', startedAt: t - 600)],
+        });
+      await openJob(tester);
+
+      expect(find.text('Stop run'), findsNothing);
+      expect(find.byKey(const Key('job-stop-run')), findsNothing);
+      expect(server.requestsTo('POST', '/api/cron/jobs/job1/cancel'), isEmpty);
+    });
+
+    testWidgets('a run the scheduler owns reads as running and can stop', (
+      tester,
+    ) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [
+            cronRunRow(
+              id: 'run-owned',
+              startedAt: t - 600,
+              schedulerOwned: true,
+            ),
+          ],
+        })
+        ..onCronCancel('job1');
+      await openJob(tester, size: const Size(400, 1600));
+
+      expect(find.text('Running'), findsOneWidget);
+      expect(find.text('Stops the run in progress'), findsOneWidget);
+    });
+
+    testWidgets('a refusal says so and keeps the action', (tester) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, active: true)],
+        })
+        ..on('POST', '/api/cron/jobs/job1/cancel', {}, status: 500);
+      await openJob(tester);
+
+      await tester.tap(find.text('Stop run'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await settle(tester);
+
+      expect(find.text('Could not stop “Morning brief”'), findsOneWidget);
+      expect(find.text('Stops the run in progress'), findsOneWidget);
+    });
+
+    testWidgets('a lost answer is said once and never resent', (tester) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, active: true)],
+        })
+        ..onRequest(
+          'POST',
+          '/api/cron/jobs/job1/cancel',
+          (request) => throw DioException.connectionError(
+            requestOptions: request,
+            reason: 'down',
+          ),
+        );
+      await openJob(tester);
+
+      await tester.tap(find.text('Stop run'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await settle(tester);
+
+      expect(
+        find.text(
+          "Couldn't confirm the stop. Check the run before trying again.",
+        ),
+        findsOneWidget,
+      );
+      expect(
+        server.requestsTo('POST', '/api/cron/jobs/job1/cancel'),
+        hasLength(1),
+      );
+    });
+
+    testWidgets('a lost stop line clears when no run is live', (tester) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, active: true)],
+        })
+        ..onRequest(
+          'POST',
+          '/api/cron/jobs/job1/cancel',
+          (request) => throw DioException.connectionError(
+            requestOptions: request,
+            reason: 'down',
+          ),
+        );
+      await openJob(tester);
+
+      await tester.tap(find.text('Stop run'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await settle(tester);
+      expect(
+        find.text(
+          "Couldn't confirm the stop. Check the run before trying again.",
+        ),
+        findsOneWidget,
+      );
+
+      // The run ends before anything else runs, and a refresh sees that. The
+      // old line belongs to that run and must not wait for the next one.
+      server
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, endedAt: t)],
+        })
+        ..on('POST', '/api/cron/jobs/job1/trigger', {'ok': true});
+      await tester.tap(find.text('Run now'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+      expect(find.byKey(const Key('job-stop-run')), findsNothing);
+
+      // A later run starts; its Stop row returns without the old line.
+      server.on('GET', '/api/cron/jobs/job1/runs', {
+        'runs': [cronRunRow(id: 'run-new', startedAt: t, active: true)],
+      });
+      await tester.tap(find.text('Run now'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+
+      expect(find.byKey(const Key('job-stop-run')), findsOneWidget);
+      expect(
+        find.text(
+          "Couldn't confirm the stop. Check the run before trying again.",
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('nothing in flight says the run already finished', (
+      tester,
+    ) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, active: true)],
+        })
+        ..onCronCancel('job1', cancelled: false);
+      await openJob(tester);
+
+      await tester.tap(find.text('Stop run'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await settle(tester);
+
+      expect(find.text('That run already finished'), findsOneWidget);
+      expect(find.text('Stopping the run'), findsNothing);
+    });
+
+    testWidgets('a task the server no longer has is dropped', (tester) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, active: true)],
+        })
+        ..on('POST', '/api/cron/jobs/job1/cancel', {
+          'detail': 'Job not found',
+        }, status: 404);
+      await openJob(tester);
+
+      await tester.tap(find.text('Stop run'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await settle(tester);
+
+      expect(find.text('This task no longer exists'), findsOneWidget);
+      expect(find.byType(JobTile), findsNothing);
+    });
+
+    testWidgets('a server without the cancel route keeps the task', (
+      tester,
+    ) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, active: true)],
+        })
+        ..on('POST', '/api/cron/jobs/job1/cancel', {
+          'detail': 'Not Found',
+        }, status: 404);
+      await openJob(tester);
+
+      await tester.tap(find.text('Stop run'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await settle(tester);
+
+      expect(find.text("This server can't stop runs"), findsOneWidget);
+      expect(find.byKey(const Key('job-stop-run')), findsNothing);
+      expect(controller.jobs, hasLength(1));
+      expect(find.byType(ScheduleDetail), findsOneWidget);
+      expect(
+        server.requestsTo('POST', '/api/cron/jobs/job1/cancel'),
+        hasLength(1),
+      );
+    });
+
+    testWidgets('a stop answer never lands on another task', (tester) async {
+      final held = Completer<FakeResponse>();
+      jobs([healthy(), cronJobRow(id: 'job2', name: 'Price watch')]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, active: true)],
+        })
+        ..on(
+          'GET',
+          '/api/cron/jobs/job2',
+          cronJobRow(id: 'job2', name: 'Price watch'),
+        )
+        ..on('GET', '/api/cron/jobs/job2/runs', {'runs': []})
+        ..onRequest('POST', '/api/cron/jobs/job1/cancel', (_) => held.future);
+      await pumpScreen(tester, size: const Size(1400, 900), settle: false);
+      expect(find.text('Stops the run in progress'), findsOneWidget);
+
+      await tester.tap(find.text('Stop run'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.widgetWithText(JobTile, 'Price watch'));
+      await settle(tester);
+      final runsReads = server
+          .requestsTo('GET', '/api/cron/jobs/job2/runs')
+          .length;
+      expect(runsReads, 1);
+
+      held.complete((status: 500, body: {'detail': 'no'}));
+      await settle(tester);
+
+      expect(find.textContaining('Could not stop'), findsNothing);
+      expect(
+        find.text(
+          "Couldn't confirm the stop. Check the run before trying again.",
+        ),
+        findsNothing,
+      );
+      expect(
+        server.requestsTo('GET', '/api/cron/jobs/job2/runs'),
+        hasLength(runsReads),
+      );
+      expect(find.widgetWithText(JobTile, 'Morning brief'), findsOneWidget);
     });
   });
 

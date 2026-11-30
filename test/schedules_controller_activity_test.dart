@@ -35,6 +35,7 @@ void main() {
       expectLater(h.controller.setPaused(h.job, true), throwsStateError);
       expectLater(h.controller.setPaused(h.job, false), throwsStateError);
       expectLater(h.controller.runNow(h.job), throwsStateError);
+      expectLater(h.controller.stopRun(h.job), throwsStateError);
       expectLater(h.controller.delete(h.job), throwsStateError);
       expectLater(h.controller.reload(h.job), throwsStateError);
       expectLater(h.controller.findJob('other'), throwsStateError);

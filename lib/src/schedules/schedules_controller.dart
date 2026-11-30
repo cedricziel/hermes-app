@@ -22,6 +22,27 @@ class SchedulesActivitySuspended extends StateError {
   SchedulesActivitySuspended() : super('Schedules activity suspended');
 }
 
+/// How a request to stop a job's live run ended.
+enum RunStopOutcome {
+  /// The server took the cancel; the run stops at its next check.
+  requested,
+
+  /// The server said nothing was in flight.
+  nothingRunning,
+
+  /// The server refused it.
+  refused,
+
+  /// No answer arrived, so the app cannot say. It is never resent by itself.
+  unconfirmed,
+
+  /// The job no longer exists.
+  gone,
+
+  /// The server has no cancel route (an older dashboard).
+  unsupported,
+}
+
 /// Owns the job list behind the Schedules destination: which profile it
 /// shows, the filter, refreshing, and the changes a user can make.
 ///
@@ -448,6 +469,33 @@ class SchedulesController extends ChangeNotifier {
         return 'This task no longer exists';
       }
       return 'Could not start “${job.title}”';
+    }
+  });
+
+  /// Stops the live run of [job], leaving its schedule as it is. Rejects
+  /// with [StateError] when activity is suspended or retired.
+  Future<RunStopOutcome> stopRun(CronJob job) => _mutating(() async {
+    final epoch = _activityEpoch;
+    _requireCurrent(epoch);
+    try {
+      final answer = await repository.cancelRun(job.id, profile: job.profile);
+      _requireCurrent(epoch);
+      return answer.cancelled == false
+          ? RunStopOutcome.nothingRunning
+          : RunStopOutcome.requested;
+    } on CronException catch (e) {
+      _requireCurrent(epoch);
+      if (e.isJobGone) {
+        _remove(job);
+        _requireCurrent(epoch);
+        return RunStopOutcome.gone;
+      }
+      // A 404 from a server without the cancel route keeps the task and the
+      // request unsupported; any other error status is a refusal.
+      return e.isNotFound ? RunStopOutcome.unsupported : RunStopOutcome.refused;
+    } on Object {
+      _requireCurrent(epoch);
+      return RunStopOutcome.unconfirmed;
     }
   });
 

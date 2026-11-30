@@ -50,6 +50,7 @@ import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/mcp/hermes_mcp_repository.dart';
 import 'package:hermes_app/src/plugins/hermes_plugin_manager_repository.dart';
 import 'package:hermes_app/src/plugins/installed_plugin.dart';
+import 'package:hermes_app/src/plugins/plugin_updates.dart';
 import 'package:hermes_app/src/plugins/provider_settings.dart';
 import 'package:hermes_app/src/models/hermes_models_repository.dart';
 import 'package:hermes_app/src/models/model_provider_option.dart';
@@ -1311,6 +1312,29 @@ void main() {
 
       expect(result.ok, isFalse);
       expect(result.message, isNotEmpty);
+    }, skip: skip);
+
+    test('the auto-update switch reads, changes and restores', () async {
+      final before = await repository.loadAutoUpdate();
+      expect(before, isNotNull);
+      addTearDown(() => repository.setAutoUpdate(before!.enabled));
+
+      final written = await repository.setAutoUpdate(!before!.enabled);
+      expect(written, isA<PluginAutoUpdateWritten>());
+      expect(
+        (written as PluginAutoUpdateWritten).state.enabled,
+        !before.enabled,
+      );
+      expect((await repository.loadAutoUpdate())?.enabled, !before.enabled);
+    }, skip: skip);
+
+    test('update-all answers a summary', () async {
+      final answer = await repository.updateAll();
+
+      expect(answer, isA<PluginUpdateAllDone>());
+      final summary = (answer as PluginUpdateAllDone).summary;
+      expect(summary.results.every((r) => r.name.isNotEmpty), isTrue);
+      expect(summary.skipped.every((s) => s.name.isNotEmpty), isTrue);
     }, skip: skip);
 
     test('the catalog loads with the fields the app reads', () async {
@@ -2834,6 +2858,47 @@ void main() {
       try {
         expect(job.scheduleKind, 'once');
         expect(job.scheduleRunAt?.difference(at).inMinutes.abs(), lessThan(2));
+      } finally {
+        await cron.delete(job.id, profile: job.profile);
+      }
+    }, skip: skip);
+
+    test('a job with nothing running has nothing to cancel', () async {
+      final cron = HermesCronRepository(client.raw);
+      final job = await cron.createJob(
+        JobDraft(
+          name: 'contract-cancel',
+          prompt: 'contract test, never run',
+          spec: const EverySpec(6, EveryUnit.hours),
+          paused: true,
+        ),
+      );
+      try {
+        final answer = await cron.cancelRun(job.id, profile: job.profile);
+        expect(answer.cancelled, isFalse);
+        expect(await cron.listRuns(job.id, profile: job.profile), isEmpty);
+      } finally {
+        await cron.delete(job.id, profile: job.profile);
+      }
+    }, skip: skip);
+
+    test('catch_up is stored and changed', () async {
+      final cron = HermesCronRepository(client.raw);
+      final job = await cron.createJob(
+        JobDraft(
+          name: 'contract-catch-up',
+          prompt: 'contract test, never run',
+          spec: const EverySpec(24, EveryUnit.hours),
+          paused: true,
+          catchUp: true,
+        ),
+      );
+      try {
+        expect(job.catchUp, isTrue);
+        final off = await cron.updateJob(job.id, {
+          'catch_up': false,
+        }, profile: job.profile);
+        expect(off.catchUp, isFalse);
       } finally {
         await cron.delete(job.id, profile: job.profile);
       }
