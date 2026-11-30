@@ -360,6 +360,7 @@ class _PaletteOverlayState extends State<PaletteOverlay> {
         button: true,
         enabled: result.enabled,
         label: label,
+        onTap: result.enabled ? () => widget.onSelect(index) : null,
         excludeSemantics: true,
         child: Material(
           color: selected ? scheme.surfaceContainerHighest : Colors.transparent,

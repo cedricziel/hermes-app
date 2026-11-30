@@ -43,6 +43,7 @@ import '../macos/mac_app.dart';
 import '../macos/mac_window.dart';
 import '../macos/mac_commands.dart';
 import '../navigation/desktop_navigation_history.dart';
+import '../navigation/modal_route_observer.dart';
 import '../navigation/keyboard_shortcuts.dart';
 import '../macos/mac_sidebar.dart';
 import '../settings/account_actions.dart';

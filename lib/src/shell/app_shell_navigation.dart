@@ -46,8 +46,9 @@ extension _AppShellNavigation on _AppShellState {
     }
     if (!mounted) return;
     if (_maybeRead<AppLockController>()?.covered ?? false) return;
-    final route = ModalRoute.of(context);
-    if (route != null && !route.isCurrent) return;
+    // A dialog, sheet or menu blocks it; a page pushed over the chat does not
+    // (the palette still acts in the main window).
+    if (isModalBlocking(null)) return;
     final registry = MacCommandScope.registryOf(context);
     if (registry == null) return;
     final l10n = context.l10n;
