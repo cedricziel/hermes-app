@@ -1,8 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/platform_hint/platform_hint_offer.dart';
+import 'package:hermes_app/src/platform_hint/platform_hint_repository.dart';
+import 'package:hermes_app/src/platform_hint/show_platform_hint_prompt.dart';
 import 'package:hermes_app/src/platform_hint/widgets/platform_hint_prompt.dart';
+import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import 'support/accessibility.dart';
+import 'support/fake_hermes_server.dart';
+import 'support/test_localizations.dart';
 
 void main() {
   final taps = <String>[];
@@ -15,14 +23,17 @@ void main() {
     List<String> failed = const [],
     Set<String>? selected,
     Set<String> saved = const {},
+    String keyName = 'hermes_app',
   }) async {
     taps.clear();
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
         home: Scaffold(
           body: PlatformHintPrompt(
             profiles: profiles,
             text: 'the note',
+            keyName: keyName,
             update: update,
             busy: busy,
             failed: failed,
@@ -129,6 +140,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('the note'), findsOneWidget);
+  });
+
+  testWidgets('the disclosure names the key the repository writes', (
+    tester,
+  ) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final server = FakeHermesServer();
+    final repository = PlatformHintRepository(
+      server.client().raw,
+      key: 'desktop',
+    );
+    final offer = PlatformHintOffer(
+      repository: repository,
+      profileList: HermesProfilesRepository(server.client().raw),
+      server: 'server',
+    );
+    offer.profiles = ['default'];
+    offer.selected = {'default'};
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showPlatformHintPrompt(context, offer),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show the note'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('platform_hints.desktop'), findsOneWidget);
   });
 
   testWidgets('no button answers while saving', (tester) async {

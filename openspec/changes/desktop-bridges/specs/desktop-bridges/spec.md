@@ -8,12 +8,17 @@ Gives the app the parts of Hermes' desktop surface it can actually serve: window
 
 ### Requirement: Desktop session surface
 
-On macOS, Windows and Linux the system SHALL create and resume chat sessions with the Hermes source `desktop`, so the backend offers the `desktop_ui` toolset. On iOS and Android it SHALL keep the source `hermes_app`. A backend that does not offer the toolset SHALL keep ordinary chat usable, and the system SHALL NOT change the source of a session another client created.
+On macOS, Windows and Linux the system SHALL create and resume chat sessions, and create a Bot Chat, with the Hermes source `desktop`, so the backend offers the `desktop_ui` toolset. On iOS and Android it SHALL keep the source `hermes_app`. A backend that does not offer the toolset SHALL keep ordinary chat usable, and the system SHALL NOT change the source of a session another client created.
 
 #### Scenario: Desktop platform creates a chat
 
 - **WHEN** a chat is created on macOS, Windows or Linux
 - **THEN** `session.create` carries `source: desktop` and the reply works as before
+
+#### Scenario: Desktop platform creates a Bot Chat
+
+- **WHEN** a Bot Chat is created on macOS, Windows or Linux
+- **THEN** its `session.create` carries `source: desktop`
 
 #### Scenario: Mobile platform creates a chat
 
@@ -27,7 +32,7 @@ On macOS, Windows and Linux the system SHALL create and resume chat sessions wit
 
 ### Requirement: Window below the app
 
-The system SHALL answer a `window.read` request for the chat it is showing with `value`, a JSON string holding `window`, `frontmost` and `platform`. `window` SHALL be the first window of another process behind the app that overlaps the app window, and `frontmost` the first window of another process in front-to-back order, or null. Each window SHALL hold `app`, `bounds`, `id`, `pid` and `title`. The system SHALL read metadata only and SHALL never capture pixels.
+The system SHALL answer a `window.read` request for the chat it is showing with `value`, a JSON string holding `window`, `frontmost` and `platform`. `window` SHALL be the first window of another process behind the app's main window that overlaps it, and `frontmost` the first window of another process in front-to-back order, or null. Each window SHALL hold `app`, `bounds`, `id`, `pid` and `title`. The system SHALL read metadata only and SHALL never capture pixels.
 
 #### Scenario: Another app sits behind Hermes
 
@@ -43,6 +48,20 @@ The system SHALL answer a `window.read` request for the chat it is showing with 
 
 - **WHEN** the nearest other-process window does not overlap the app window
 - **THEN** `window` is null while `frontmost` still names that window
+
+### Requirement: The main window is the reference
+
+The system SHALL identify the app's main window by its OS window id and use its bounds as the reference. A conversation window or another window of the same process SHALL NOT stand in for it. When the main window is hidden, minimized or missing from the on-screen list, `window.read` SHALL answer `{error, platform}` rather than another window's geometry.
+
+#### Scenario: A conversation window sits above the main window
+
+- **WHEN** a conversation window of the app is in front and the main window is behind it
+- **THEN** the overlap is measured from the main window, not the conversation window
+
+#### Scenario: The main window is hidden
+
+- **WHEN** the main window is minimized or hidden
+- **THEN** the answer is `{error, platform}` and no other window's geometry is sent
 
 ### Requirement: Window enumeration failure
 
@@ -60,7 +79,7 @@ The system SHALL answer `{error, platform}` when it cannot enumerate windows, an
 
 ### Requirement: Bridge scope and declines
 
-The system SHALL answer a window-owned bridge only for a chat the main window is showing, while the app is in front and unlocked. Any other request SHALL be answered at once with JSON-RPC error `4404` and no result, so another attached desktop client can answer; the backend settles when every client declined. A `window.read` answer SHALL be sent only to the requesting session and SHALL NOT be recorded by the app.
+The system SHALL answer a window-owned bridge only for a chat the main window shows, while the app is in front, unlocked and on the visible detail page. It SHALL recheck that state and connection ownership after the native enumeration, before sending metadata. Any other request SHALL be answered at once with `4404` and no result, so another attached desktop can answer; the backend settles when every client declined. A phone, conversation window or quick panel SHALL decline.
 
 #### Scenario: Chat not on screen
 
@@ -79,7 +98,7 @@ The system SHALL answer a window-owned bridge only for a chat the main window is
 
 ### Requirement: Bridges without a pane
 
-The system SHALL answer `terminal.read`, `preview.read`, `preview.act`, `tour`, `theme.pick` and `setup_beat` for a shown chat at once with `{success: false, error}` naming what this app lacks, and SHALL NOT invent terminal text, page text, tour state or onboarding answers. It SHALL create no terminal pane, browser preview, tour overlay or onboarding card.
+The system SHALL answer `terminal.read`, `preview.read`, `preview.act` and `tour` for a shown chat at once with `{success: false, error}` naming what this app lacks, SHALL answer `theme.pick` with `{cancelled: true}`, and SHALL leave `setup_beat` refused with JSON-RPC error `-32601`. It SHALL NOT invent terminal text, page text, tour state or onboarding answers, and SHALL create no terminal pane, browser preview, tour overlay or onboarding card.
 
 #### Scenario: Agent reads the terminal
 
@@ -91,9 +110,19 @@ The system SHALL answer `terminal.read`, `preview.read`, `preview.act`, `tour`, 
 - **WHEN** `preview.act` arrives for the shown chat
 - **THEN** the tool receives a failure saying this app has no in-app browser preview
 
+#### Scenario: Agent asks for a theme card
+
+- **WHEN** `theme.pick` arrives for the shown chat
+- **THEN** the response is `{cancelled: true}` and no picker is drawn
+
+#### Scenario: Agent asks for onboarding
+
+- **WHEN** `setup_beat` arrives
+- **THEN** the response is JSON-RPC error `-32601` and no onboarding card is drawn
+
 ### Requirement: Desktop bridge privacy
 
-Window metadata, app names and titles SHALL appear only in the bridge response for the requesting session. They SHALL NOT be written to preferences, logs, spans, breadcrumbs or crash reports, and SHALL NOT be shown in the app's own UI. The app SHALL NOT store a window history or read windows at any other time.
+Window metadata, app names and titles SHALL appear only in the bridge response for the requesting session. They SHALL NOT be written to preferences, logs, spans, breadcrumbs or crash reports, and SHALL NOT be shown in the app's own UI: the tool card for `read_window_below` SHALL show a fixed sentence instead of the input or result, live and from stored history. The app SHALL NOT store a window history or read windows at any other time.
 
 #### Scenario: Bridge answered
 

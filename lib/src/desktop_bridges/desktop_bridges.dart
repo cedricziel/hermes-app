@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_otel/flutter_otel.dart' show Span;
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
@@ -16,6 +18,7 @@ bool showsDesktopBridgeSession({
   required bool foreground,
   required bool visible,
   required bool routeVisible,
+  required bool detailVisible,
   required bool covered,
 }) =>
     runtimeSession != null &&
@@ -23,6 +26,7 @@ bool showsDesktopBridgeSession({
     foreground &&
     visible &&
     routeVisible &&
+    detailVisible &&
     !covered;
 
 /// Answers the desktop bridges for the chat this window shows, and declines
@@ -40,13 +44,13 @@ class DesktopBridges {
 
   Future<Map<String, Object?>> answer(
     GatewayServerRequest request, {
-    required bool shown,
+    required bool Function() stillShown,
   }) async {
     final bridge = _slug(request.method);
     final span = _startSpan(bridge);
     var outcome = 'failed';
     try {
-      if (!shown) {
+      if (!stillShown()) {
         outcome = 'declined';
         throw const GatewayRpcException(
           kDesktopBridgeNotShownCode,
@@ -54,15 +58,9 @@ class DesktopBridges {
         );
       }
       final (answer, answerOutcome) = switch (request.method) {
-        'window.read' => (await _windowBelow(), 'answered'),
-        'theme.apply' => await _theme(request.params),
-        'theme.pick' => (
-          _unsupported(
-            'Theme picking is not available here. Call set_theme with mode '
-            'light, dark or system instead.',
-          ),
-          'unsupported',
-        ),
+        'window.read' => (await _windowBelow(stillShown), 'answered'),
+        'theme.apply' => await _theme(request.params, stillShown),
+        'theme.pick' => (const {'cancelled': true}, 'answered'),
         'terminal.read' => (
           _unsupported(
             'This app has no in-app terminal pane. Terminal output appears in '
@@ -98,14 +96,30 @@ class DesktopBridges {
     }
   }
 
-  Future<Map<String, Object?>> _windowBelow() async {
+  Future<Map<String, Object?>> _windowBelow(bool Function() stillShown) async {
     final enumeration = await windows.read();
+    // The user may have switched chats, locked the app or lost the connection
+    // while the OS was enumerating. Never send window metadata for a chat that
+    // stopped being the one on screen.
+    if (!stillShown()) {
+      throw const GatewayRpcException(
+        kDesktopBridgeNotShownCode,
+        kDesktopBridgeNotShownMessage,
+      );
+    }
     return {'value': jsonEncode(windowReadAnswer(enumeration))};
   }
 
   Future<(Map<String, Object?>, String)> _theme(
     Map<String, Object?> params,
+    bool Function() stillShown,
   ) async {
+    if (!stillShown()) {
+      throw const GatewayRpcException(
+        kDesktopBridgeNotShownCode,
+        kDesktopBridgeNotShownMessage,
+      );
+    }
     if (params['accent'] != null || params['layout'] != null) {
       return (
         _unsupported(
@@ -149,7 +163,11 @@ class DesktopBridges {
     try {
       return tracer.startSpan(
         'desktop.bridge',
-        attributes: {...telemetry.serverAttributes, 'bridge': bridge},
+        attributes: {
+          ...telemetry.serverAttributes,
+          'bridge': bridge,
+          'platform': _platformName(),
+        },
       );
     } on Object {
       return null;
@@ -174,6 +192,15 @@ class DesktopBridges {
       // Telemetry must never break the answer.
     }
   }
+
+  String _platformName() => switch (defaultTargetPlatform) {
+    TargetPlatform.macOS => 'macos',
+    TargetPlatform.windows => 'windows',
+    TargetPlatform.linux => 'linux',
+    TargetPlatform.iOS => 'ios',
+    TargetPlatform.android => 'android',
+    _ => 'other',
+  };
 
   static String _slug(String method) => switch (method) {
     'window.read' => 'window.read',

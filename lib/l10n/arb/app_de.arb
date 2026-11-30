@@ -475,6 +475,8 @@
   "@@x-area-chat/todo_plan": "",
 
   "@@x-area-chat/widgets": "",
+  "chatWidgetsWindowDetailsHidden": "Fensterdaten gehen an den Agenten und werden in diesem Chat nicht angezeigt.",
+
   "chatWidgetsApprovalAnswered": "Beantwortet",
   "chatWidgetsBranchNoticeDeleted": "Der ursprüngliche Chat wurde gelöscht.",
   "chatWidgetsBranchNoticeFrom": "Verzweigt von {title}",
@@ -1225,6 +1227,8 @@
   "notificationsReplyFootnote": "Auf iPhone, iPad und Mac kannst du direkt in der Mitteilung auf eine fertige Antwort antworten. Nicht, solange die App-Sperre aktiv ist.",
 
   "@@x-area-platform_hint": "",
+  "platformHintStoredAs": "Gespeichert als platform_hints.{key} in der Profilkonfiguration. Neue Chats nutzen ihn; du kannst ihn dort bearbeiten oder entfernen.",
+
 
   "@@x-area-plugins": "",
   "pluginsInstall": "Installieren",

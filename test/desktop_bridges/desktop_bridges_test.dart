@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -9,6 +10,9 @@ import 'package:hermes_app/src/desktop_bridges/desktop_bridges.dart';
 import 'package:hermes_app/src/desktop_bridges/window_below.dart';
 import 'package:hermes_app/src/settings/theme_controller.dart';
 import 'package:hermes_app/src/telemetry/telemetry.dart';
+
+import '../support/recording_tracer.dart';
+
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -53,6 +57,7 @@ void main() {
       return {
         'platform': 'macos',
         'selfPid': 7,
+        'selfWindowId': 1,
         'windows': [
           {
             'app': 'Hermes',
@@ -91,7 +96,7 @@ void main() {
     test('answers the window below for the shown chat', () async {
       final result = await bridges().answer(
         _request('window.read'),
-        shown: true,
+        stillShown: () => true,
       );
 
       final answer = _answer(result);
@@ -105,7 +110,7 @@ void main() {
       'declines with 4404 when this window does not show the chat',
       () async {
         await expectLater(
-          bridges().answer(_request('window.read'), shown: false),
+          bridges().answer(_request('window.read'), stillShown: () => false),
           throwsA(
             isA<GatewayRpcException>().having(
               (error) => error.code,
@@ -124,13 +129,134 @@ void main() {
 
       final result = await bridges().answer(
         _request('window.read'),
-        shown: true,
+        stillShown: () => true,
       );
 
       expect(_answer(result), {
         'error': 'Could not enumerate windows.',
         'platform': 'macos',
       });
+    });
+
+    test('a chat switched during enumeration is declined', () async {
+      final gate = Completer<void>();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        await gate.future;
+        return {
+          'platform': 'macos',
+          'selfPid': 7,
+          'selfWindowId': 1,
+          'windows': [
+            {
+              'app': 'Browser',
+              'title': 'Docs',
+              'bounds': {'x': 0.0, 'y': 0.0, 'width': 100.0, 'height': 100.0},
+              'id': 2,
+              'pid': 9,
+            },
+          ],
+        };
+      });
+      var shown = true;
+
+      final answer = bridges().answer(
+        _request('window.read'),
+        stillShown: () => shown,
+      );
+      shown = false;
+      gate.complete();
+
+      await expectLater(
+        answer,
+        throwsA(
+          isA<GatewayRpcException>().having(
+            (error) => error.code,
+            'code',
+            kDesktopBridgeNotShownCode,
+          ),
+        ),
+      );
+    });
+
+    test(
+      'the main window, not a conversation window, decides the geometry',
+      () async {
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          return {
+            'platform': 'macos',
+            'selfPid': 7,
+            'selfWindowId': 1,
+            'windows': [
+              {
+                'app': 'Hermes',
+                'title': 'Conversation',
+                'bounds': {
+                  'x': 500.0,
+                  'y': 500.0,
+                  'width': 100.0,
+                  'height': 100.0,
+                },
+                'id': 3,
+                'pid': 7,
+              },
+              {
+                'app': 'Browser',
+                'title': 'Docs',
+                'bounds': {
+                  'x': 20.0,
+                  'y': 20.0,
+                  'width': 200.0,
+                  'height': 200.0,
+                },
+                'id': 2,
+                'pid': 9,
+              },
+              {
+                'app': 'Hermes',
+                'title': 'Main',
+                'bounds': {'x': 0.0, 'y': 0.0, 'width': 100.0, 'height': 100.0},
+                'id': 1,
+                'pid': 7,
+              },
+            ],
+          };
+        });
+
+        final answer = _answer(
+          await bridges().answer(
+            _request('window.read'),
+            stillShown: () => true,
+          ),
+        );
+
+        expect((answer['window'] as Map)['app'], 'Browser');
+      },
+    );
+
+    test('a main window missing from the list answers unavailable', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        return {
+          'platform': 'macos',
+          'selfPid': 7,
+          'selfWindowId': 9,
+          'windows': [
+            {
+              'app': 'Hermes',
+              'title': 'Conversation',
+              'bounds': {'x': 0.0, 'y': 0.0, 'width': 100.0, 'height': 100.0},
+              'id': 3,
+              'pid': 7,
+            },
+          ],
+        };
+      });
+
+      final answer = _answer(
+        await bridges().answer(_request('window.read'), stillShown: () => true),
+      );
+
+      expect(answer['error'], isA<String>());
+      expect(answer['window'], isNull);
     });
 
     test('a platform without the channel answers unavailable', () async {
@@ -146,7 +272,7 @@ void main() {
     test('applies and persists a known mode', () async {
       final result = await bridges().answer(
         _request('theme.apply', params: {'mode': 'dark'}),
-        shown: true,
+        stillShown: () => true,
       );
 
       expect(theme.modes, [ThemeMode.dark]);
@@ -156,7 +282,7 @@ void main() {
     test('refuses an accent without touching the appearance', () async {
       final result = await bridges().answer(
         _request('theme.apply', params: {'accent': '#ff0000'}),
-        shown: true,
+        stillShown: () => true,
       );
 
       expect(theme.modes, isEmpty);
@@ -166,7 +292,7 @@ void main() {
     test('refuses an unknown mode', () async {
       final result = await bridges().answer(
         _request('theme.apply', params: {'mode': 'sepia'}),
-        shown: true,
+        stillShown: () => true,
       );
 
       expect(theme.modes, isEmpty);
@@ -180,10 +306,12 @@ void main() {
       'preview.read',
       'preview.act',
       'tour',
-      'theme.pick',
     ]) {
       test('$method answers a structured failure', () async {
-        final result = await bridges().answer(_request(method), shown: true);
+        final result = await bridges().answer(
+          _request(method),
+          stillShown: () => true,
+        );
 
         final answer = _answer(result);
         expect(answer['success'], isFalse);
@@ -192,9 +320,18 @@ void main() {
       });
     }
 
+    test('theme.pick answers a cancel the pinned schema accepts', () async {
+      final result = await bridges().answer(
+        _request('theme.pick', params: {'picker': 'mode'}),
+        stillShown: () => true,
+      );
+
+      expect(result, const {'cancelled': true});
+    });
+
     test('an unknown method is not found', () async {
       await expectLater(
-        bridges().answer(_request('window.write'), shown: true),
+        bridges().answer(_request('window.write'), stillShown: () => true),
         throwsA(
           isA<GatewayRpcException>().having(
             (error) => error.code,
@@ -213,6 +350,7 @@ void main() {
       bool foreground = true,
       bool visible = true,
       bool routeVisible = true,
+      bool detailVisible = true,
       bool covered = false,
     }) => showsDesktopBridgeSession(
       requestSession: request,
@@ -220,6 +358,7 @@ void main() {
       foreground: foreground,
       visible: visible,
       routeVisible: routeVisible,
+      detailVisible: detailVisible,
       covered: covered,
     );
 
@@ -230,12 +369,33 @@ void main() {
       expect(shown(foreground: false), isFalse);
       expect(shown(visible: false), isFalse);
       expect(shown(routeVisible: false), isFalse);
+      expect(shown(detailVisible: false), isFalse);
       expect(shown(covered: true), isFalse);
     });
   });
 
+  test('the span carries the bridge, outcome and a bounded platform', () async {
+    final tracer = RecordingTracer();
+    final bridges = DesktopBridges(
+      theme: theme,
+      windows: WindowBelowChannel(channel: channel),
+      telemetry: ConnectionTelemetry(tracer: tracer),
+    );
+
+    await bridges.answer(_request('window.read'), stillShown: () => true);
+
+    final span = tracer.spans.single;
+    expect(span.name, 'desktop.bridge');
+    expect(span.attributes['bridge'], 'window.read');
+    expect(span.attributes['outcome'], 'answered');
+    expect(
+      span.attributes['platform'],
+      isIn(['macos', 'windows', 'linux', 'ios', 'android', 'other']),
+    );
+  });
+
   test('the log event carries only a bridge slug and an outcome', () async {
-    await bridges().answer(_request('window.read'), shown: true);
+    await bridges().answer(_request('window.read'), stillShown: () => true);
 
     expect(events, hasLength(1));
     expect(events.single.$1, 'desktop.bridge');

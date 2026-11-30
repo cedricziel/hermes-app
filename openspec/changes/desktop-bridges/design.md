@@ -11,15 +11,15 @@ macOS, Windows, Linux, iOS and Android.
 
 ## Where the pieces live
 
-- `lib/src/api/session_source.dart` gains `desktopGatewaySessionSource = 'desktop'` and a `gatewaySessionSourceFor(TargetPlatform)` or equivalent that returns `desktop` on macOS, Windows and Linux and `hermes_app` on iOS and Android. The transport calls it where it builds `session.create`, `session.resume` and the branch/agent-work creates. Tests override the platform the same way the existing platform tests do.
-- `lib/src/platform_hint/platform_hint_repository.dart` takes the hint key (default: the same platform-aware source) and uses it in `state` and `write`; the prompt shows that key instead of the fixed `hermes_app`. This is the only way to replace Hermes' built-in desktop hint, which describes the Electron app and its `::preview` widgets.
+- `lib/src/api/session_source.dart` gains `desktopGatewaySessionSource = 'desktop'` and a `gatewaySessionSourceFor(TargetPlatform)` or equivalent that returns `desktop` on macOS, Windows and Linux and `hermes_app` on iOS and Android. The transport calls it where it builds `session.create`, `session.resume`, the branch and agent-work creates, and `BotModeChatRepository` calls it for a Bot Chat create. Tests override the platform the same way the existing platform tests do.
+- `lib/src/platform_hint/platform_hint_repository.dart` takes the hint key (default: the same platform-aware source) and uses it in `state` and `write`; the prompt shows that key through `platformHintStoredAs` in `app_en.arb` and `app_de.arb`, with the key as a placeholder, instead of a hard-coded English line. This is the only way to replace Hermes' built-in desktop hint, which describes the Electron app and its `::preview` widgets.
 - New `lib/src/desktop_bridges/`:
   - `window_below.dart`: the `MethodChannel('hermes_app/window_below')`, the `WindowSnapshot` model and `pickWindowBelow(...)`, a pure function over the front-to-back list, this process's pid and its bounds. Port of `apps/desktop/electron/window-below.ts` (`pickWindowBelow`): walk past every window of this process, then take the first other-process window whose bounds overlap ours; `frontmost` is the first other-process window in the list.
   - `desktop_bridges.dart`: the handler for the window-owned bridge methods, the `4404` decline, the unavailable results for panes this app does not have, and the `theme.apply` mode write.
 - `lib/src/settings/theme_controller.dart` is called with `ThemeMode.values.asNameMap()[mode]`; no new persistence path.
 - `lib/src/chat/gateway/`:
   - `registrableServerRequests` (or a parallel set) gains `window.read`, `theme.apply`, `theme.pick`, `terminal.read`, `preview.read`, `preview.act` and `tour`. `setup_beat` stays refused: this app never opens the desktop onboarding chat.
-  - The transport declines any bridge whose session is not the one its registered handler says is shown, with `4404`. When no handler is registered at all, a bridge for a session this connection holds open is declined with `4404` rather than `-32601`; `4404` is the protocol's "no window here shows this chat" and lets another attached desktop answer.
+  - The transport declines any bridge whose session is not the one its registered handler says is shown, with `4404`. When no handler is registered at all, a delivered bridge is declined with `4404` rather than `-32601`: the gateway sends a session's requests only to clients attached to it, so receiving one means this client is attached. `4404` is the protocol's "no window here shows this chat" and lets another attached desktop answer.
   - `registerServerRequestHandler` stays the only registration path; the bot screen's `display.install.sudo` keeps working unchanged.
 - `lib/src/chat/chat_screen.dart` registers the bridges when it mounts and unregisters when it disposes. The handler answers only while `_foreground && widget.visible && _routeVisible` and the app is unlocked, and only when `request.sessionId` is the runtime session of `_chat.selectedThread`. A conversation window and the quick panel run their own `ChatController` and transport but register no bridge handler, so a request they receive for their chat is declined with `4404`; the main window is the one window that answers. `HermesGatewayTransport` gains a small public lookup (`runtimeSessionOf(ChatThread)`) backed by its existing `_runtimeOf`; a `ChatController` getter exposes the selected thread's runtime id so the screen does not reach into the transport's map. The same gate that stops active polling when the shell is hidden or covered by a route is reused, so App Lock, a pushed page and a backgrounded app all decline.
 - `macos/Runner/WindowBelow.swift`: the channel implementation. Returns `{platform, selfPid, windows: [...], note?}`, or `{platform, error}`. Windows are on-screen, layer 0, non-empty bounds, front to back, with `app` (`kCGWindowOwnerName`), `title` (`kCGWindowName`, empty when Screen Recording is not preflight-granted), `bounds`, `id` (`kCGWindowNumber`) and `pid` (`kCGWindowOwnerPID`). Withheld titles carry `note: "Window titles need Screen Recording permission."`. Bounds come from `CGRectMakeWithDictionaryRepresentation`.
@@ -44,6 +44,8 @@ macOS, Windows, Linux, iOS and Android.
 
 or `{platform, window: null, frontmost: null}` when nothing else is on screen, or `{error, platform}` when enumeration cannot run. `window` and `frontmost` are null-safe; the backend tolerates null (`WindowBelowResult`).
 
+`theme.pick` answers `{cancelled: true}`, the pinned `ThemePickResult` shape for a dismissed card; a `value` string is not that schema and the backend drops it.
+
 `theme.apply` params are `{accent?, mode?, layout?}`. Only `mode` in `light|dark|system` is applied. An `accent` or `layout` present, or a mode outside the three, answers `{value: jsonEncode({"success": false, "error": "..."})}` and changes nothing. A valid mode answers `{value: jsonEncode({"success": true, "mode": "<mode>"})}` after `ThemeController.setMode` returns.
 
 The other bridges answer `{value: jsonEncode({"success": false, "error": "<what this app lacks>"})}` for a shown chat: terminal, in-app browser preview, tour and theme picker. `setup_beat` remains an unhandled method and is refused with `-32601`; the app never runs Hermes' desktop onboarding chat.
@@ -55,6 +57,16 @@ A desktop session's agent platform is `desktop`, and `agent.prompt_builder.platf
 The offer is unchanged: the repository reads the key, the prompt asks before writing, names the key it will store, and the app writes `{replace: appPlatformHint}`. Declining leaves the entry alone, so the agent keeps the built-in desktop hint; the prompt says what the hint is for, and the user can accept.
 
 `platform_hints.desktop` is profile-wide, not per client. A profile also used in Hermes Desktop or the web dashboard's HTML chat gets this app's text instead of the built-in widget guidance, because all three resolve the same key. That is the accepted tradeoff of this change: the alternative is leaving the model with a hint that promises widgets this app cannot draw. The hint's own text says "graphical chat, Markdown, MEDIA: files, no inline HTML previews or widgets", which is true for this app's chat surface; the Electron app and the web dashboard can draw widgets, so the loss is bounded to that capability and only on a profile shared with them.
+
+## Window identity and the visibility recheck
+
+`window.read` does not trust the answer it started with. The native bridge names the main window (`selfWindowId`) and refuses when the main window is hidden or minimized, so a conversation window of the same process, which may sit above it, cannot lend its geometry to the main chat. Dart picks the window whose id is `selfWindowId`; when that window is not in the on-screen list the answer is `{error, platform}`.
+
+The handler captures the shown state, awaits the native enumeration, then asks the same predicate again before it sends anything: still mounted, the same connection, still the selected runtime, still in front, unlocked and on the visible detail page. A change in that window is a `4404` decline, never a late answer with window metadata. `theme.apply` rechecks before it writes.
+
+## The tool card
+
+`read_window_below`'s result is a tool result like any other: Hermes echoes it in `tool.complete` and stores it with the transcript, and the generic card would paint the app names, titles and bounds. A `WindowToolBody` entry (one body in `standardToolBodyEntries`) replaces that view with a fixed sentence and no data, for the live call and for a call read from history; the card's raw-arguments disclosure stays empty because the tool takes no arguments. A test builds the card from both `result` text and `resultData` and finds neither.
 
 ## The 4404 decline
 
@@ -78,6 +90,6 @@ The pinned gateway (`openrpc/HERMES_REF`, `a428f534`) declares window-owned brid
 
 ## Observability
 
-- Span `desktop.bridge` in the handler, attributes `bridge` (`window.read`, `theme.apply`, `terminal.read`, `preview.read`, `preview.act`, `theme.pick`), `outcome` (`answered`, `declined`, `unsupported`, `failed`) and `platform`. It fits because the answer crosses a socket and, for windows, a native call.
+- Span `desktop.bridge` in the handler, attributes `bridge` (`window.read`, `theme.apply`, `terminal.read`, `preview.read`, `preview.act`, `theme.pick`), `outcome` (`answered`, `declined`, `unsupported`, `failed`) and `platform` (a bounded `macos`, `windows`, `linux`, `ios`, `android` or `other`, from `defaultTargetPlatform`). It fits because the answer crosses a socket and, for windows, a native call.
 - Log event `desktop.bridge` with `bridge` and `outcome`, for counting which bridges the agent actually uses.
 - No breadcrumb: the user does not take a step here; the agent does. No names, titles, bounds, ids, pids or chat ids in any signal.

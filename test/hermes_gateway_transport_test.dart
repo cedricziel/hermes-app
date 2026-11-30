@@ -1949,7 +1949,7 @@ void main() {
     test('an unhandled request of a session nobody here replies in is left '
         'alone', () async {
       gateway.turn = (g, sid) {
-        g.serverRequest('srq-9', 'terminal.read', 'someone-else');
+        g.serverRequest('srq-9', 'setup_beat', 'someone-else');
         g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
       };
 

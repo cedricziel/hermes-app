@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/focus_ring.dart';
 import '../../widgets/disclosure_tile.dart';
@@ -301,11 +302,7 @@ class _Note extends StatelessWidget {
             child: SelectableText(text, style: theme.textTheme.bodySmall),
           ),
           const SizedBox(height: 8),
-          Text(
-            'Stored as platform_hints.$keyName in the profile config. New '
-            'chats use it; you can edit or remove it there.',
-            style: muted,
-          ),
+          Text(context.l10n.platformHintStoredAs(keyName), style: muted),
         ],
       ),
     );

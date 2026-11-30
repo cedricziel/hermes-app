@@ -393,7 +393,7 @@ style.string:
   lib/src/messaging/telegram_pairing_screen.dart: 10
   lib/src/notifications/background_check_section.dart: 5
   lib/src/notifications/notifications_dialog.dart: 5
-  lib/src/platform_hint/widgets/platform_hint_prompt.dart: 10
+  lib/src/platform_hint/widgets/platform_hint_prompt.dart: 9
   lib/src/plugins/catalog_detail.dart: 5
   lib/src/plugins/catalog_tab.dart: 7
   lib/src/plugins/git_install_dialog.dart: 10

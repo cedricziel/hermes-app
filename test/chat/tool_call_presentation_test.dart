@@ -13,6 +13,7 @@ import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
 
 import '../support/fake_hermes_server.dart';
+import '../support/test_localizations.dart';
 
 ChatEvent event(String type, Map<String, Object?> payload) => mapGatewayEvent(
   GatewayEvent(type: type, sessionId: 'runtime', payload: payload),
@@ -158,6 +159,48 @@ void main() {
       );
     },
   );
+
+  testWidgets('the window bridge result is never painted', (tester) async {
+    const call = ToolCall(
+      name: 'read_window_below',
+      summary: 'unused',
+      args: {},
+      result:
+          '{"window":{"app":"Browser","title":"Private tab","bounds":{"x":1}}}',
+      resultData: {
+        'window': {
+          'app': 'Browser',
+          'title': 'Private tab',
+          'bounds': {'x': 1, 'y': 2, 'width': 3, 'height': 4},
+          'id': 2,
+          'pid': 9,
+        },
+        'frontmost': {'app': 'Browser', 'title': 'Private tab'},
+        'platform': 'macos',
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: const Scaffold(
+          body: SizedBox(
+            width: 320,
+            child: ToolCallCard(call: call, initiallyOpen: true),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text(
+        'Window details are sent to the agent and are not shown in this chat.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Browser'), findsNothing);
+    expect(find.textContaining('Private tab'), findsNothing);
+    expect(find.textContaining('"bounds"'), findsNothing);
+  });
 
   testWidgets('batch cards name every target on expansion and keep raw input', (
     tester,

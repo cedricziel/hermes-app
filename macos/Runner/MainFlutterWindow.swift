@@ -710,6 +710,11 @@ enum WindowBelowBridge {
 
   private static func read() -> [String: Any] {
     let platform = "macos"
+    guard let mainWindow = MainFlutterWindow.shared,
+      mainWindow.isVisible, !mainWindow.isMiniaturized
+    else {
+      return ["platform": platform, "error": "The Hermes main window is not on screen."]
+    }
     guard
       let listed = CGWindowListCopyWindowInfo(
         [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID
@@ -746,6 +751,7 @@ enum WindowBelowBridge {
     var answer: [String: Any] = [
       "platform": platform,
       "selfPid": Int(ProcessInfo.processInfo.processIdentifier),
+      "selfWindowId": mainWindow.windowNumber,
       "windows": rows,
     ]
     if !canReadTitles {

@@ -141,6 +141,7 @@ import 'chat_transport.dart';
 import 'gateway/gateway_connection.dart';
 import 'gateway/hermes_gateway_transport.dart';
 import 'gateway/gateway_rpc_client.dart';
+import '../api/session_source.dart';
 import 'hermes_chat_repository.dart';
 import '../voice/composer_dictation.dart';
 import '../voice/read_aloud.dart';
@@ -989,6 +990,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   void _registerDesktopBridges(HermesRepositories? repositories) {
     final transport = _chat.transport;
     if (transport is! HermesGatewayTransport) return;
+    // Only a desktop build answers these. A phone that resumes a desktop
+    // session is a bystander and must decline, not win the answer.
+    if (gatewaySessionSourceFor() != desktopGatewaySessionSource) return;
     _desktopBridges = DesktopBridges(
       theme: _maybeRead<ThemeController>(),
       telemetry: repositories?.telemetry ?? const ConnectionTelemetry(),
@@ -1009,13 +1013,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     Object connection,
   ) {
     final bridges = _desktopBridges;
-    if (bridges == null) {
+    final transport = _chat.transport;
+    if (bridges == null || transport is! HermesGatewayTransport) {
       throw const GatewayRpcException(
         kDesktopBridgeNotShownCode,
         kDesktopBridgeNotShownMessage,
       );
     }
-    return bridges.answer(request, shown: _showsSession(request.sessionId));
+    return bridges.answer(
+      request,
+      stillShown: () =>
+          mounted &&
+          transport.ownsGatewayConnection(connection) &&
+          _showsSession(request.sessionId),
+    );
   }
 
   /// Whether this window is showing [sessionId] with nothing covering it.
@@ -1031,6 +1042,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       foreground: _foreground,
       visible: widget.visible,
       routeVisible: _routeVisible,
+      detailVisible: _wide || _mac || _detailOpen,
       covered: _appLock?.covered ?? false,
     );
   }

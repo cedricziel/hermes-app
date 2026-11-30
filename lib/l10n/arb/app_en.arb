@@ -2243,6 +2243,11 @@
   "@@x-area-chat/todo_plan": "",
 
   "@@x-area-chat/widgets": "",
+  "chatWidgetsWindowDetailsHidden": "Window details are sent to the agent and are not shown in this chat.",
+  "@chatWidgetsWindowDetailsHidden": {
+    "description": "Body of an opened read_window_below tool card. The card never shows the window titles, app names or bounds the bridge sent."
+  },
+
   "chatWidgetsApprovalAnswered": "Answered",
   "@chatWidgetsApprovalAnswered": {
     "description": "Note on an approval card that was answered, when the answer is not one the app knows."
@@ -5835,6 +5840,17 @@
   },
 
   "@@x-area-platform_hint": "",
+  "platformHintStoredAs": "Stored as platform_hints.{key} in the profile config. New chats use it; you can edit or remove it there.",
+  "@platformHintStoredAs": {
+    "description": "Under the shown hint text. The placeholder is the platform_hints key the app writes, such as hermes_app or desktop.",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "desktop"
+      }
+    }
+  },
+
 
   "@@x-area-plugins": "",
   "pluginsInstall": "Install",

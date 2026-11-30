@@ -76,11 +76,16 @@ class WindowsEnumerated extends WindowEnumeration {
     required super.platform,
     required this.selfPid,
     required this.windows,
+    this.selfWindowId,
     this.note,
   });
 
   /// Every on-screen window this app owns shares this process id.
   final int selfPid;
+
+  /// The main window's OS id. Other windows of this process (conversation
+  /// windows) may sit above it, so the process id alone is not enough.
+  final int? selfWindowId;
 
   /// Front to back, as the OS returned them.
   final List<WindowInfo> windows;
@@ -133,11 +138,21 @@ Map<String, Object?> windowReadAnswer(WindowEnumeration enumeration) {
     case WindowsEnumerated(
       :final platform,
       :final selfPid,
+      :final selfWindowId,
       :final windows,
       :final note,
     ):
-      final own = windows.where((window) => window.pid == selfPid);
-      final bounds = own.isEmpty ? null : own.first.bounds;
+      final own = selfWindowId == null
+          ? windows.where((window) => window.pid == selfPid)
+          : windows.where((window) => window.id == selfWindowId);
+      final main = own.isEmpty ? null : own.first;
+      if (selfWindowId != null && main == null) {
+        return {
+          'error': 'The Hermes main window is not on screen.',
+          'platform': platform,
+        };
+      }
+      final bounds = main?.bounds;
       final others = windows.where((window) => window.pid != selfPid);
       final (below, frontmost) = bounds == null
           ? (null, others.isEmpty ? null : others.first)
@@ -205,6 +220,7 @@ class WindowBelowChannel {
       );
     }
     final note = raw['note'];
+    final selfWindowId = raw['selfWindowId'];
     final windows = <WindowInfo>[];
     for (final row in rows) {
       if (row is! Map) continue;
@@ -215,6 +231,7 @@ class WindowBelowChannel {
       platform: platform,
       selfPid: selfPid,
       windows: windows,
+      selfWindowId: selfWindowId is int ? selfWindowId : null,
       note: note is String && note.isNotEmpty ? note : null,
     );
   }

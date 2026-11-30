@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../files/widgets/safe_path_text.dart' show wellFormedText;
+import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../bot_mode/widgets/bot_handoff_body.dart';
 import '../../theme/hermes_theme.dart';
@@ -30,6 +31,7 @@ const standardToolBodyEntries = <ToolBodyEntry>[
   ToolBodyEntry(names: {'browser_get_images'}, build: ToolImagesBody.getImages),
   ToolBodyEntry(names: {'image_generate'}, build: ToolImagesBody.generate),
   ToolBodyEntry(names: {'browser_vision'}, build: ToolImagesBody.vision),
+  ToolBodyEntry(names: {'read_window_below'}, build: WindowToolBody.of),
   // Last: a list of flat rows from a tool with no view of its own.
   ToolBodyEntry(fallback: true, build: RowsToolBody.of),
 ];
@@ -99,6 +101,18 @@ class ToolBodyFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The window bridge's answer goes to the agent only. The card never paints
+/// the app names, titles or bounds the bridge sent, live or from history.
+class WindowToolBody extends StatelessWidget {
+  const WindowToolBody({super.key});
+
+  static Widget? of(ToolCall call) => const WindowToolBody();
+
+  @override
+  Widget build(BuildContext context) =>
+      ToolBodyFrame(child: Text(context.l10n.chatWidgetsWindowDetailsHidden));
 }
 
 /// A shell command: the command line, what it printed, why Hermes refused or

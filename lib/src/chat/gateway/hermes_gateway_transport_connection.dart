@@ -128,22 +128,17 @@ extension _Connection on HermesGatewayTransport {
             return;
           }
           if (desktopBridgeMethods.contains(request.method)) {
-            // A bridge reaches only the clients attached to its session. This
-            // connection holds an attached session but no window shows the
-            // chat, so decline: another attached desktop may still answer and
-            // the backend settles once every client did.
-            final attached =
-                _replying.containsKey(request.sessionId) ||
-                _ownedBindings.values.any(
-                  (binding) => binding.runtimeId == request.sessionId,
-                );
-            if (attached) {
-              client.respondError(
-                request.id,
-                kDesktopBridgeNotShownCode,
-                kDesktopBridgeNotShownMessage,
-              );
-            }
+            // A bridge reaches only the clients attached to its session. No
+            // handler means this window does not show the chat, so decline:
+            // another attached desktop may still answer, and the backend
+            // settles once every attached client did. Declining even for a
+            // session this connection only attached to keeps a silent
+            // bystander from holding the unanimous decline to its timeout.
+            client.respondError(
+              request.id,
+              kDesktopBridgeNotShownCode,
+              kDesktopBridgeNotShownMessage,
+            );
             return;
           }
           _reportUnmapped(request.method, serverRequest: true, on: unmapped);
