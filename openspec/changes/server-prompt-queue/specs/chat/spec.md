@@ -70,7 +70,7 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 
 ### Requirement: A queued prompt is not a transcript row
 
-While an admission is queued, its prompt SHALL be listed above the composer and not drawn as a transcript row. When its pending row reads `started` and is not steering — read in the session answer that follows a `message.start` in that chat — it SHALL become the pending turn with a thinking placeholder; a steering row keeps its place above the composer and adds no placeholder. A stored row carrying the pending admission's `input_id` SHALL be drawn once, never matched on text.
+While an admission is queued, its prompt SHALL be listed above the composer and not drawn as a transcript row. When the session answer after a `message.start` reports one pending row as `started`, not steering, that prompt SHALL become the pending turn with a thinking placeholder; a steering row keeps its place, and with two started rows both stay above the composer, the transcript from history. A stored row carrying the admission's `input_id` SHALL be drawn once, never matched on text.
 
 #### Scenario: Queued row
 
@@ -79,8 +79,13 @@ While an admission is queued, its prompt SHALL be listed above the composer and 
 
 #### Scenario: Moved into the transcript
 
-- **WHEN** `message.start` arrives and the session read that follows reports that admission as `started`, not steering
+- **WHEN** `message.start` arrives and the session read after it reports that admission as the only `started` row, not steering
 - **THEN** "next" leaves the queue list, appears in the transcript with a thinking placeholder, and its reply streams there
+
+#### Scenario: Two turns race
+
+- **WHEN** a read triggered by a `message.start` is answered after the next turn started, so it reports two `started` rows
+- **THEN** both keep a row above the composer, no prompt is bound to a reply, and the transcript comes from the history read
 
 #### Scenario: Never twice
 
