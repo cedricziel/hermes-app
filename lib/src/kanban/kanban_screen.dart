@@ -16,6 +16,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../auth/auth_controller.dart';
 import '../chat/widgets/new_chat_fab.dart';
+import '../command_palette/content_palette_source.dart';
+import '../command_palette/palette_sources.dart';
 import '../macos/mac_commands.dart';
 import '../navigation/keyboard_shortcuts.dart';
 import '../navigation/desktop_navigation_history.dart';
@@ -28,12 +30,14 @@ import '../widgets/named_icon_button.dart';
 import '../widgets/platform_refresh.dart';
 import 'kanban_board_controller.dart';
 import 'kanban_boards_screen.dart';
+import 'kanban_clipboard.dart';
 import 'kanban_create_screen.dart';
 import 'kanban_errors.dart';
 import 'kanban_events_connection.dart';
 import 'kanban_files.dart';
 import 'kanban_inspector.dart';
 import 'kanban_models.dart';
+import 'kanban_palette_source.dart';
 import 'kanban_repository.dart';
 import 'kanban_workers_screen.dart';
 import 'widgets/kanban_board_menu.dart';
@@ -41,6 +45,7 @@ import 'widgets/kanban_board_toolbar.dart';
 import 'widgets/kanban_bulk_bar.dart';
 import 'widgets/kanban_card.dart';
 import 'widgets/kanban_card_drag.dart';
+import 'widgets/kanban_card_menu.dart';
 import 'widgets/kanban_drop_strip.dart';
 import 'widgets/kanban_inspector_layout.dart';
 import 'widgets/kanban_mac_toolbar.dart';
@@ -48,6 +53,8 @@ import 'widgets/kanban_new_board_dialog.dart';
 import 'widgets/kanban_status_chips.dart';
 import 'kanban_orchestration_dialog.dart';
 import 'widgets/kanban_quick_add.dart';
+import 'widgets/kanban_task_choice_dialog.dart';
+import 'widgets/kanban_task_model_picker.dart';
 import 'widgets/kanban_task_panel.dart';
 import 'widgets/new_task_fab.dart';
 
@@ -97,6 +104,23 @@ class _KanbanScreenState extends State<KanbanScreen> {
 
   /// The card a phone is dragging by its handle, while it is.
   String? _dragId;
+
+  ContentPaletteSource? _paletteSourceValue;
+
+  ContentPaletteSource get _paletteSource =>
+      _paletteSourceValue ??= kanbanPaletteSource(
+        board: () => _controller.board,
+        // A failed first read is settled, not still loading.
+        loaded: () =>
+            _controller.board != null ||
+            (_controller.error != null && !_controller.loading),
+        changes: _controller,
+        open: _open,
+        loadingHint: _paletteLoadingHint,
+      );
+
+  String _paletteLoadingHint() =>
+      mounted ? context.l10n.commandPaletteContentLoading : '';
 
   @override
   void initState() {
@@ -351,71 +375,75 @@ class _KanbanScreenState extends State<KanbanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([_controller, _inspector]),
-      builder: (context, _) => Scaffold(
-        appBar: _controller.selecting
-            ? AppBar(
-                leading: ShellMenu.clearOfWindowControls(
-                  context,
-                  NamedIconButton(
-                    label: context.l10n.kanbanSelectionCancel,
-                    icon: AppIcons.close,
-                    onPressed: _controller.stopSelecting,
+    return ProvidesPaletteSource(
+      source: _paletteSource,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_controller, _inspector]),
+        builder: (context, _) => Scaffold(
+          appBar: _controller.selecting
+              ? AppBar(
+                  leading: ShellMenu.clearOfWindowControls(
+                    context,
+                    NamedIconButton(
+                      label: context.l10n.kanbanSelectionCancel,
+                      icon: AppIcons.close,
+                      onPressed: _controller.stopSelecting,
+                    ),
                   ),
-                ),
-                title: Text(
-                  context.l10n.kanbanSelectionCount(
-                    _controller.selected.length,
+                  title: Text(
+                    context.l10n.kanbanSelectionCount(
+                      _controller.selected.length,
+                    ),
                   ),
-                ),
-              )
-            : _mac
-            ? _macToolbar()
-            : AppBar(
-                leading: ShellMenu.button(context),
-                title: Text(context.l10n.kanbanTitle),
-                actions: [
-                  KanbanBoardMenu(
-                    boards: _controller.boards,
-                    selected: _controller.boardSlug,
-                    onSelected: _selectBoard,
-                    onNewBoard: _newBoard,
-                    onManage: _manageBoards,
-                  ),
-                  KanbanLiveDot(live: _controller.live),
-                  if (_controller.board != null) _moreMenu(),
-                  const SizedBox(width: 4),
-                ],
-              ),
-        bottomNavigationBar: _controller.selecting
-            ? KanbanBulkBar(
-                selectedCount: _controller.selected.length,
-                assignees: _controller.board?.assignees ?? const [],
-                onMove: (status) => unawaited(_bulk(status: status)),
-                onAssign: (assignee) => unawaited(_bulk(assignee: assignee)),
-                onPriority: (priority) => unawaited(_bulk(priority: priority)),
-                onEffort: (effort) => unawaited(
-                  effort.isEmpty
-                      ? _bulk(clearEffort: true)
-                      : _bulk(effort: effort),
-                ),
-                onArchive: () => unawaited(_bulk(archive: true)),
-              )
-            : null,
-        body: MacCommandScope(
-          commands: _menuCommands(),
-          child: _mac
-              ? KanbanInspectorLayout(
-                  board: _body(context),
-                  shown: _inspector.shown,
-                  inspector: _inspectorPanel(),
                 )
-              : _body(context),
+              : _mac
+              ? _macToolbar()
+              : AppBar(
+                  leading: ShellMenu.button(context),
+                  title: Text(context.l10n.kanbanTitle),
+                  actions: [
+                    KanbanBoardMenu(
+                      boards: _controller.boards,
+                      selected: _controller.boardSlug,
+                      onSelected: _selectBoard,
+                      onNewBoard: _newBoard,
+                      onManage: _manageBoards,
+                    ),
+                    KanbanLiveDot(live: _controller.live),
+                    if (_controller.board != null) _moreMenu(),
+                    const SizedBox(width: 4),
+                  ],
+                ),
+          bottomNavigationBar: _controller.selecting
+              ? KanbanBulkBar(
+                  selectedCount: _controller.selected.length,
+                  assignees: _controller.board?.assignees ?? const [],
+                  onMove: (status) => unawaited(_bulk(status: status)),
+                  onAssign: (assignee) => unawaited(_bulk(assignee: assignee)),
+                  onPriority: (priority) =>
+                      unawaited(_bulk(priority: priority)),
+                  onEffort: (effort) => unawaited(
+                    effort.isEmpty
+                        ? _bulk(clearEffort: true)
+                        : _bulk(effort: effort),
+                  ),
+                  onArchive: () => unawaited(_bulk(archive: true)),
+                )
+              : null,
+          body: MacCommandScope(
+            commands: _menuCommands(),
+            child: _mac
+                ? KanbanInspectorLayout(
+                    board: _body(context),
+                    shown: _inspector.shown,
+                    inspector: _inspectorPanel(),
+                  )
+                : _body(context),
+          ),
+          floatingActionButton: !_fabShown
+              ? null
+              : NewTaskFab(onPressed: _newTask),
         ),
-        floatingActionButton: !_fabShown
-            ? null
-            : NewTaskFab(onPressed: _newTask),
       ),
     );
   }
@@ -484,7 +512,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
     final taskId = _inspector.taskId;
     if (taskId == null) return null;
     return KanbanTaskPanel(
-      key: ValueKey((_controller.boardSlug, taskId)),
+      key: ValueKey((_controller.boardSlug, taskId, _inspector.revision)),
       repository: _repository,
       files: widget.files,
       taskId: taskId,
@@ -506,10 +534,217 @@ class _KanbanScreenState extends State<KanbanScreen> {
           onChanged: _controller.refresh,
         );
 
-  Future<void> _move(KanbanTask task, String status) async {
+  /// What a card's context menu asks for.
+  Future<void> _cardAction(KanbanTask task, KanbanCardAction action) async {
+    switch (action) {
+      case KanbanCardAction.open:
+        _open(task);
+      case KanbanCardAction.select:
+        _controller.startSelecting(task.id);
+      case KanbanCardAction.moveTo:
+        await _pickStatus(task);
+      case KanbanCardAction.assign:
+        await _assign(task);
+      case KanbanCardAction.priority:
+        await _prioritise(task);
+      case KanbanCardAction.model:
+        await _editModel(task);
+      case KanbanCardAction.complete:
+        await _moveWithNote(task, 'done');
+      case KanbanCardAction.block:
+        await _moveWithNote(task, 'blocked');
+      case KanbanCardAction.archive:
+        await _confirmThen(
+          task,
+          context.l10n.kanbanTaskArchiveTitle,
+          context.l10n.kanbanArchive,
+          () => _repository.archiveTask(task.id, board: _controller.boardSlug),
+        );
+      case KanbanCardAction.delete:
+        await _confirmThen(
+          task,
+          context.l10n.kanbanTaskDeleteTitle,
+          context.l10n.kanbanDelete,
+          () => _repository.deleteTask(task.id, board: _controller.boardSlug),
+        );
+      case KanbanCardAction.copyId:
+        await _copyId(task);
+    }
+  }
+
+  /// Sends a change that went through to the board, which rereads it, and to
+  /// the Mac inspector when it shows the same task.
+  Future<void> _write(KanbanTask task, Future<void> Function() action) async {
+    if (!await runKanbanAction(context, action)) return;
+    if (!mounted) return;
+    if (_inspector.taskId == task.id) _inspector.reload();
+    unawaited(_controller.refresh());
+  }
+
+  Future<void> _confirmThen(
+    KanbanTask task,
+    String title,
+    String confirm,
+    Future<void> Function() action,
+  ) async {
+    if (!await confirmKanban(context, title: title, confirm: confirm) ||
+        !mounted) {
+      return;
+    }
+    if (!await runKanbanAction(context, action) || !mounted) return;
+    if (_inspector.taskId == task.id) _inspector.close();
+    unawaited(_controller.refresh());
+  }
+
+  Future<void> _pickStatus(KanbanTask task) async {
+    final status = await showKanbanDialog<String>(
+      context,
+      builder: (dialog) => KanbanTaskChoiceDialog<String>(
+        title: dialog.l10n.kanbanTaskMoveTo,
+        options: [
+          for (final s in kanbanSettableStatuses)
+            if (s != task.status) s,
+        ],
+        selected: null,
+        labelOf: (s) => kanbanStatusLabel(dialog.l10n, s),
+        // Cancel, not the header's Done: Move to has a status named Done.
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(dialog.l10n.widgetsCancel),
+          ),
+        ],
+        onPicked: (value) => Navigator.pop(dialog, value),
+      ),
+    );
+    if (status == null || !mounted) return;
+    await _moveWithNote(task, status);
+  }
+
+  Future<void> _assign(KanbanTask task) async {
+    final names = _controller.board?.assignees ?? const <String>[];
+    final picked = await showKanbanDialog<String>(
+      context,
+      builder: (dialog) => KanbanTaskChoiceDialog<String>(
+        title: dialog.l10n.kanbanBulkAssignTitle,
+        options: ['', ...names],
+        selected: task.assignee ?? '',
+        labelOf: (name) => name.isEmpty ? dialog.l10n.kanbanBulkNobody : name,
+        onPicked: (value) => Navigator.pop(dialog, value),
+      ),
+    );
+    if (picked == null || picked == (task.assignee ?? '') || !mounted) return;
+    await _write(
+      task,
+      () => _repository.updateTask(
+        task.id,
+        assignee: picked,
+        board: _controller.boardSlug,
+      ),
+    );
+  }
+
+  Future<void> _prioritise(KanbanTask task) async {
+    final picked = await showKanbanDialog<int>(
+      context,
+      builder: (dialog) => KanbanTaskChoiceDialog<int>(
+        title: dialog.l10n.kanbanBulkPriorityTitle,
+        options: const [0, 1, 2, 3],
+        selected: task.priority,
+        labelOf: (priority) => priority == 0
+            ? dialog.l10n.kanbanBulkPriorityNormal
+            : dialog.l10n.kanbanTaskPriorityLevel(priority),
+        onPicked: (value) => Navigator.pop(dialog, value),
+      ),
+    );
+    if (picked == null || picked == task.priority || !mounted) return;
+    await _write(
+      task,
+      () => _repository.updateTask(
+        task.id,
+        priority: picked,
+        board: _controller.boardSlug,
+      ),
+    );
+  }
+
+  Future<void> _editModel(KanbanTask task) => pickKanbanTaskModel(
+    context,
+    task: task,
+    loadOptions: _repository.loadModelOptions,
+    onChoice: (choice) => _write(
+      task,
+      () => choice == null
+          ? _repository.updateTask(
+              task.id,
+              clearModel: true,
+              clearEffort: true,
+              board: _controller.boardSlug,
+            )
+          : _repository.updateTask(
+              task.id,
+              model: choice,
+              board: _controller.boardSlug,
+            ),
+    ),
+    onName: (name) => _write(
+      task,
+      () => name.isEmpty
+          ? _repository.updateTask(
+              task.id,
+              clearModel: true,
+              board: _controller.boardSlug,
+            )
+          : _repository.updateTask(
+              task.id,
+              modelName: name,
+              board: _controller.boardSlug,
+            ),
+    ),
+  );
+
+  Future<void> _copyId(KanbanTask task) => copyKanbanTaskId(context, task.id);
+
+  /// Moves the task, asking for the note Blocked and Done take first.
+  Future<void> _moveWithNote(KanbanTask task, String status) async {
+    String? reason;
+    String? result;
+    if (status == 'blocked') {
+      reason = await askKanbanText(
+        context,
+        title: context.l10n.kanbanTaskBlockedTitle,
+        hint: context.l10n.kanbanTaskOptional,
+        confirm: context.l10n.kanbanTaskBlock,
+      );
+      if (reason == null) return;
+    } else if (status == 'done') {
+      result = await askKanbanText(
+        context,
+        title: context.l10n.kanbanTaskResult,
+        hint: context.l10n.kanbanTaskResultHint,
+        confirm: context.l10n.kanbanTaskComplete,
+        multiline: true,
+      );
+      if (result == null) return;
+    }
+    if (!mounted) return;
+    await _move(task, status, reason: reason, result: result);
+  }
+
+  Future<void> _move(
+    KanbanTask task,
+    String status, {
+    String? reason,
+    String? result,
+  }) async {
     setState(() => _dragId = null);
     if (task.status == status) return;
-    await runKanbanAction(context, () => _controller.moveTask(task, status));
+    final ok = await runKanbanAction(
+      context,
+      () => _controller.moveTask(task, status, reason: reason, result: result),
+    );
+    if (!mounted) return;
+    if (ok && _inspector.taskId == task.id) _inspector.reload();
     unawaited(_controller.refresh());
   }
 
@@ -607,38 +842,48 @@ class _KanbanScreenState extends State<KanbanScreen> {
     );
   }
 
-  Widget _card(KanbanTask task, {bool longPressSelects = false}) {
+  Widget _card(KanbanTask task, {bool handleDrag = false}) {
     final selecting = _controller.selecting;
-    return KanbanCard(
+    return KanbanCardMenu(
       task: task,
-      selected: selecting
-          ? _controller.isSelected(task.id)
-          : _mac && _inspector.shown && _inspector.taskId == task.id,
-      onTap: selecting
-          ? () => _controller.toggleSelected(task.id)
-          : () => _open(task),
-      onLongPress: longPressSelects && !selecting
-          ? () => _controller.startSelecting(task.id)
-          : null,
-      handle: longPressSelects && !selecting
-          ? KanbanDragHandle(
-              task: task,
-              onDragStarted: () => setState(() => _dragId = task.id),
-              onDragEnd: () => setState(() => _dragId = null),
-            )
-          : null,
+      selecting: selecting,
+      onAction: (action) => unawaited(_cardAction(task, action)),
+      child: KanbanCard(
+        task: task,
+        selected: selecting
+            ? _controller.isSelected(task.id)
+            : _mac && _inspector.shown && _inspector.taskId == task.id,
+        onTap: selecting
+            ? () => _controller.toggleSelected(task.id)
+            : () => _open(task),
+        handle: handleDrag && !selecting
+            ? KanbanDragHandle(
+                task: task,
+                onDragStarted: () => setState(() => _dragId = task.id),
+                onDragEnd: () => setState(() => _dragId = null),
+              )
+            : null,
+      ),
     );
   }
 
   /// A card in a list or a column. Its key follows the task, so a card that
   /// a refetch moved here is a new widget and can arrive with an animation.
-  Widget _item(KanbanTask task, {required bool narrow}) => KanbanArrival(
-    key: ValueKey(task.id),
-    animate: _controller.arrived(task.id),
-    child: narrow
-        ? _card(task, longPressSelects: true)
-        : KanbanDraggableCard(task: task, child: _card(task)),
-  );
+  /// Every board but the Mac's shows the handle, since the long press opens the
+  /// card's menu there; a mouse or trackpad still drags the card at once.
+  Widget _item(KanbanTask task, {required bool narrow}) {
+    final handle = platformChromeOf(context) != PlatformChrome.macos;
+    return KanbanArrival(
+      key: ValueKey(task.id),
+      animate: _controller.arrived(task.id),
+      child: narrow
+          ? _card(task, handleDrag: true)
+          : KanbanDraggableCard(
+              task: task,
+              child: _card(task, handleDrag: handle),
+            ),
+    );
+  }
 
   Widget _body(BuildContext context) {
     final board = _controller.board;

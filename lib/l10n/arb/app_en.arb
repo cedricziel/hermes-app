@@ -349,6 +349,55 @@
   "@chatComposerHoldRestoring": {
     "description": "Line above the message box while files are restored from a checkpoint; Send is off until it finishes, typing is not."
   },
+  "chatDataPartEmpty": "Nothing to show",
+  "@chatDataPartEmpty": {
+    "description": "Shown under a tool call whose structured result is valid but holds nothing to draw."
+  },
+  "chatDataPartOptionUnavailable": "This choice can't be sent as a message.",
+  "@chatDataPartOptionUnavailable": {
+    "description": "Caption under a structured result's option whose label cannot be sent as a chat message, such as one that reads as a slash command."
+  },
+  "chatDataPartOptionsSent": "Sent",
+  "@chatDataPartOptionsSent": {
+    "description": "Read-only line beside the label of the choice the user already sent from a structured result."
+  },
+  "chatDataPartOptionsUnavailable": "A choice can't be sent from here.",
+  "@chatDataPartOptionsUnavailable": {
+    "description": "Line under a structured result's choices where the app cannot send a message, such as the component catalog or a read-only window."
+  },
+  "chatDataPartProgressPercent": "{percent}%",
+  "@chatDataPartProgressPercent": {
+    "description": "Percentage beside a structured progress bar.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "chatDataPartStepActive": "In progress",
+  "@chatDataPartStepActive": {
+    "description": "Spoken state of the step a structured progress part is working on."
+  },
+  "chatDataPartStepDone": "Done",
+  "@chatDataPartStepDone": {
+    "description": "Spoken state of a finished step of a structured progress part."
+  },
+  "chatDataPartStepPending": "Not started",
+  "@chatDataPartStepPending": {
+    "description": "Spoken state of a step of a structured progress part that has not begun."
+  },
+  "chatDataPartTableLabel": "{columns, plural, =1{Table, 1 column, {rows, plural, =1{1 row} other{{rows} rows}}} other{Table, {columns} columns, {rows, plural, =1{1 row} other{{rows} rows}}}}",
+  "@chatDataPartTableLabel": {
+    "description": "Accessible summary of a structured table.",
+    "placeholders": {
+      "columns": {
+        "type": "int"
+      },
+      "rows": {
+        "type": "int"
+      }
+    }
+  },
   "chatNewMessageTitle": "New message",
   "@chatNewMessageTitle": {
     "description": "Title in the phone chat bar of a chat that has no title yet."
@@ -1980,6 +2029,115 @@
 
   "@@x-area-chat/reactions": "",
 
+  "@@x-area-chat/renderers": "",
+  "chatRenderersChartNoData": "No chart data",
+  "@chatRenderersChartNoData": {
+    "description": "Empty state of a chart when the result holds no points. Drawn instead of axes."
+  },
+  "chatRenderersChartSemantics": "{names}: {points, plural, =1{1 point} other{{points} points}}. Values from {min} to {max}.",
+  "@chatRenderersChartSemantics": {
+    "description": "Accessible summary of a chart. It names every series and the real smallest and largest value; it never adds an average or a trend.",
+    "placeholders": {
+      "names": {"type": "String", "example": "Revenue, Costs"},
+      "points": {"type": "int", "example": "12"},
+      "min": {"type": "String", "example": "10"},
+      "max": {"type": "String", "example": "90"}
+    }
+  },
+  "chatRenderersChartSemanticsUnit": "{names}: {points, plural, =1{1 point} other{{points} points}}. Values from {min} to {max} {unit}.",
+  "@chatRenderersChartSemanticsUnit": {
+    "description": "Accessible summary of a chart with a value-axis unit, such as USD. It names every series, the real smallest and largest value and the unit; it never adds an average or a trend.",
+    "placeholders": {
+      "names": {"type": "String", "example": "Revenue, Costs"},
+      "points": {"type": "int", "example": "12"},
+      "min": {"type": "String", "example": "10"},
+      "max": {"type": "String", "example": "90"},
+      "unit": {"type": "String", "example": "USD"}
+    }
+  },
+  "chatRenderersChartSeriesName": "Series {index}",
+  "@chatRenderersChartSeriesName": {
+    "description": "Fallback name of a chart series that arrived without a label. The index starts at 1.",
+    "placeholders": {
+      "index": {"type": "int", "example": "2"}
+    }
+  },
+  "chatRenderersFilesAdded": "{count} added",
+  "@chatRenderersFilesAdded": {
+    "description": "Accessible label of the added-line count of a changed file, read where the row shows +N.",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
+  },
+  "chatRenderersFilesEmpty": "No changed files",
+  "@chatRenderersFilesEmpty": {
+    "description": "Empty state of a changed-files result that holds no paths."
+  },
+  "chatRenderersFilesOmitted": "{count, plural, =1{1 path not shown} other{{count} paths not shown}} (over the 300-path or 12-level limit).",
+  "@chatRenderersFilesOmitted": {
+    "description": "Line under a file tree saying how many paths were left out because the result holds more than 300 changed paths or a path deeper than 12 levels.",
+    "placeholders": {
+      "count": {"type": "int", "example": "20"}
+    }
+  },
+  "chatRenderersFilesRemoved": "{count} removed",
+  "@chatRenderersFilesRemoved": {
+    "description": "Accessible label of the removed-line count of a changed file, read where the row shows −N.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"}
+    }
+  },
+  "chatRenderersFilesSummary": "{files, plural, =0{No files changed} =1{1 file changed} other{{files} files changed}}, +{added} −{removed}.",
+  "@chatRenderersFilesSummary": {
+    "description": "Summary above a changed-file tree: how many paths changed and the total added and removed lines. The minus sign is part of the design.",
+    "placeholders": {
+      "files": {"type": "int", "example": "12"},
+      "added": {"type": "int", "example": "120"},
+      "removed": {"type": "int", "example": "40"}
+    }
+  },
+  "chatRenderersFilesUnnamed": "Unnamed path",
+  "@chatRenderersFilesUnnamed": {
+    "description": "Name of an unsafe path row whose path text is empty, so the row is not blank."
+  },
+  "chatRenderersFilesUntrusted": "{count, plural, =1{1 unsafe path} other{{count} unsafe paths}}",
+  "@chatRenderersFilesUntrusted": {
+    "description": "Header above paths that are absolute, start with ~ or a drive letter, or contain '..', so they are shown outside the file tree instead of becoming folders.",
+    "placeholders": {
+      "count": {"type": "int", "example": "1"}
+    }
+  },
+  "chatRenderersMermaidEdges": "Edges: {names}",
+  "@chatRenderersMermaidEdges": {
+    "description": "Accessible label of the non-empty edge labels of a drawn Mermaid flowchart, appended to its summary. {names} is a comma-separated list of the labels the diagram shows.",
+    "placeholders": {
+      "names": {"type": "String", "example": "yes, no"}
+    }
+  },
+  "chatRenderersMermaidEmpty": "This diagram is empty",
+  "@chatRenderersMermaidEmpty": {
+    "description": "Empty state of a Mermaid flowchart whose header is valid but that declares no nodes."
+  },
+  "chatRenderersMermaidFallback": "This diagram couldn't be drawn. Showing the Mermaid source.",
+  "@chatRenderersMermaidFallback": {
+    "description": "Line above the original Mermaid source when the diagram uses syntax the app does not draw."
+  },
+  "chatRenderersMermaidNodes": "Nodes: {names}",
+  "@chatRenderersMermaidNodes": {
+    "description": "Accessible label of the node labels of a drawn Mermaid flowchart, appended to its summary. {names} is a comma-separated list of the labels the diagram shows.",
+    "placeholders": {
+      "names": {"type": "String", "example": "Start, Ready?, Ship it"}
+    }
+  },
+  "chatRenderersMermaidSemantics": "Flowchart: {nodes, plural, =1{1 node} other{{nodes} nodes}}, {edges, plural, =1{1 edge} other{{edges} edges}}.",
+  "@chatRenderersMermaidSemantics": {
+    "description": "Accessible summary of a drawn Mermaid flowchart. It gives the counts only, never node or edge text.",
+    "placeholders": {
+      "nodes": {"type": "int", "example": "5"},
+      "edges": {"type": "int", "example": "6"}
+    }
+  },
+
   "@@x-area-chat/session_usage": "",
 
   "@@x-area-chat/side_results": "",
@@ -3364,6 +3522,10 @@
   },
 
   "@@x-area-command_palette": "",
+  "commandPaletteContentLoading": "Still loading…",
+  "@commandPaletteContentLoading": {
+    "description": "One line in the command palette while a screen's cards, schedules, skills or profiles are still loading."
+  },
   "commandPaletteCount": "{count, plural, =1{1 result} other{{count} results}}",
   "@commandPaletteCount": {
     "description": "How many rows the command palette shows; a polite live region.",
@@ -4206,6 +4368,22 @@
   "kanbanCardInProgress": "In progress",
   "@kanbanCardInProgress": {
     "description": "Accessibility label of the thin progress bar on a running task card."
+  },
+  "kanbanCardMenuCopyId": "Copy ID",
+  "@kanbanCardMenuCopyId": {
+    "description": "Item of a task card's context menu that copies the task's id."
+  },
+  "kanbanCardMenuIdCopied": "Task ID copied",
+  "@kanbanCardMenuIdCopied": {
+    "description": "Message after Copy ID put the task's id on the clipboard."
+  },
+  "kanbanCardMenuOpen": "Open",
+  "@kanbanCardMenuOpen": {
+    "description": "First item of a task card's context menu: opens the task as a tap does."
+  },
+  "kanbanCardMenuSelect": "Select",
+  "@kanbanCardMenuSelect": {
+    "description": "Item of a task card's context menu that starts selection mode with this task."
   },
   "kanbanCardProgress": "{done} of {total} done",
   "@kanbanCardProgress": {
