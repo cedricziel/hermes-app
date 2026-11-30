@@ -123,7 +123,7 @@ The system SHALL answer `terminal.read`, `preview.read`, `preview.act` and `tour
 
 ### Requirement: Desktop bridge privacy
 
-Window metadata, app names and titles SHALL appear only in the bridge response for the requesting session. They SHALL NOT be written to preferences, logs, spans, breadcrumbs or crash reports, and SHALL NOT be shown in the app's own UI: the tool card for `read_window_below` SHALL show a fixed sentence instead of the input or result, live and from stored history. The app SHALL NOT store a window history or read windows at any other time.
+Window metadata, app names and titles SHALL be sent only in the bridge response for the requesting session. The app SHALL NOT write them to preferences, logs, spans, breadcrumbs or crash reports, nor show them in its UI: the `read_window_below` card SHALL show a fixed sentence instead of its input or result, live and from history. The backend may echo and store the result with the conversation, outside the app's state. The app SHALL NOT keep a window history.
 
 #### Scenario: Bridge answered
 
