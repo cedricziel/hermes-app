@@ -8,6 +8,7 @@ import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
 import 'package:hermes_app/src/skills/hermes_skills_hub_repository.dart';
 import 'package:hermes_app/src/skills/hermes_skills_repository.dart';
 import 'package:hermes_app/src/skills/skill_detail_screen.dart';
+import 'package:hermes_app/src/command_palette/palette_sources.dart';
 import 'package:hermes_app/src/skills/skills_controller.dart';
 import 'package:hermes_app/src/skills/skills_screen.dart';
 import 'package:hermes_app/src/theme/material_ui_bridge.dart';
@@ -87,37 +88,41 @@ void main() {
     bool withHub = false,
     ValueChanged<String?>? onPopped,
     Locale? locale,
+    PaletteSources? paletteSources,
   }) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        locale: locale,
-        localizationsDelegates: kTestLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        builder: (_, child) => AppThemeScopes(child: child!),
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () async {
-                final draft = await Navigator.of(context).push<String>(
-                  MaterialPageRoute(
-                    builder: (_) => SkillsScreen(
-                      repository: HermesSkillsRepository(server.client().raw),
-                      hubRepository: withHub
-                          ? HermesSkillsHubRepository(server.client().raw)
-                          : null,
-                      profiles: withProfiles
-                          ? HermesProfilesRepository(server.client().raw)
-                          : null,
-                      chatProfile: chatProfile,
+      PaletteSourceScope(
+        sources: paletteSources ?? PaletteSources(),
+        child: MaterialApp(
+          locale: locale,
+          localizationsDelegates: kTestLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (_, child) => AppThemeScopes(child: child!),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  final draft = await Navigator.of(context).push<String>(
+                    MaterialPageRoute(
+                      builder: (_) => SkillsScreen(
+                        repository: HermesSkillsRepository(server.client().raw),
+                        hubRepository: withHub
+                            ? HermesSkillsHubRepository(server.client().raw)
+                            : null,
+                        profiles: withProfiles
+                            ? HermesProfilesRepository(server.client().raw)
+                            : null,
+                        chatProfile: chatProfile,
+                      ),
                     ),
-                  ),
-                );
-                onPopped?.call(draft);
-              },
-              child: const Text('open'),
+                  );
+                  onPopped?.call(draft);
+                },
+                child: const Text('open'),
+              ),
             ),
           ),
         ),
@@ -128,6 +133,21 @@ void main() {
   }
 
   group('installed list', () {
+    testWidgets('the palette source lists every skill the screen holds', (
+      tester,
+    ) async {
+      final sources = PaletteSources();
+      addTearDown(sources.dispose);
+      await pumpSkills(tester, paletteSources: sources);
+
+      await tester.enterText(find.byType(TextField), 'review');
+      await tester.pump();
+      expect(find.text('apple-notes'), findsNothing);
+
+      final source = sources.sources.single;
+      expect(source.search('review'), hasLength(greaterThanOrEqualTo(3)));
+    });
+
     testWidgets('lists skills grouped, with source badge and usage', (
       tester,
     ) async {
