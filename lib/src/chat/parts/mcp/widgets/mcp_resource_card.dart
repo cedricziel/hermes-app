@@ -11,6 +11,7 @@ import '../../../report_chat_bug.dart';
 import '../../widgets/chat_data_part_frame.dart';
 import '../../../widgets/tool_value_view.dart'
     show ToolValueCopyButton, ToolValuePanel;
+import '../mcp_content.dart' show mcpAddressText;
 
 /// The card of an MCP resource the app cannot load here, such as one named by
 /// a `ui://` address: it names the address, copies it on request, and says it
@@ -37,7 +38,7 @@ class _McpResourceCardState extends State<McpResourceCard> {
 
   Future<void> _copy() async {
     try {
-      await Clipboard.setData(ClipboardData(text: widget.uri));
+      await Clipboard.setData(ClipboardData(text: mcpAddressText(widget.uri)));
     } on Object catch (error, stack) {
       reportChatBug(error, stack, 'an MCP resource copy');
       return;
@@ -57,6 +58,7 @@ class _McpResourceCardState extends State<McpResourceCard> {
     final text = Theme.of(context).textTheme;
     final caption = chatDataPartCaption(context);
     final mime = widget.mimeType.trim();
+    final address = mcpAddressText(widget.uri);
     return ChatDataPartFrame(
       semanticsLabel: l10n.chatMcpResourceUnavailable,
       child: Column(
@@ -73,7 +75,7 @@ class _McpResourceCardState extends State<McpResourceCard> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  safePathText(widget.uri),
+                  safePathText(address),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: text.bodySmall?.copyWith(color: scheme.onSurface),

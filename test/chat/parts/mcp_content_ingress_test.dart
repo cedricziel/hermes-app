@@ -73,6 +73,19 @@ void main() {
       expect(result, isNotNull);
     });
 
+    test('a deep payload keeps its failed parse instead of retrying', () {
+      final deep = '${'[' * 40000}0${']' * 40000}';
+      final call = _call(
+        mcpCallResult([mcpResource(mimeType: 'application/json', text: deep)]),
+      );
+
+      final first = resolveMcpContent(call);
+      final second = resolveMcpContent(call);
+
+      expect(first, isNotNull);
+      expect(identical(first, second), isTrue);
+    });
+
     test('the parse is kept for the same call object', () {
       final call = _call(mcpCallResult([mcpText('Done')]));
 

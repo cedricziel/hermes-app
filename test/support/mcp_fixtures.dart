@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// A one-pixel PNG, as an MCP image item carries it: `data` is this string.
 const mcpOnePixelPngBase64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mPI798PAAMuAb5fTCJj'
@@ -14,6 +16,43 @@ const mcpCatalogPngBase64 =
     'MGBgwMBgYMDAgIEBA4OBAQMDBgYDAwYGDAwYGAwMGBgwMBhYBTAwYGDAwGBgwMCAgQEDg4EBAwMG'
     'BgMDBgYMDBgYDAwYGDAwYGAwMGBgwMBgYMDAgIEBA4OBAQMDBgYMDAYGDAwYGAwMGBgwMGBgMDBg'
     'YMDAYGDAwICBAQODgQEDAwYGDAwGBgwMXCz7pRWEN0V6+AAAAABJRU5ErkJggg==';
+
+/// A PNG signature and IHDR that claim [width] × [height], without pixels:
+/// enough for the app's header-only image size check.
+String mcpPngHeaderBase64(int width, int height) {
+  return base64Encode([
+    0x89,
+    0x50,
+    0x4E,
+    0x47,
+    0x0D,
+    0x0A,
+    0x1A,
+    0x0A,
+    0,
+    0,
+    0,
+    13,
+    0x49,
+    0x48,
+    0x44,
+    0x52,
+    ..._be32(width),
+    ..._be32(height),
+    8,
+    2,
+    0,
+    0,
+    0,
+  ]);
+}
+
+List<int> _be32(int value) => [
+  value >> 24 & 0xFF,
+  value >> 16 & 0xFF,
+  value >> 8 & 0xFF,
+  value & 0xFF,
+];
 
 /// A CallToolResult with [content], and `isError` when given.
 Map<String, Object?> mcpCallResult(

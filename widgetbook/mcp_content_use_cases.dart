@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:hermes_app/src/chat/parts/mcp/mcp_content.dart';
 import 'package:hermes_app/src/chat/parts/mcp/widgets/mcp_app_card.dart';
 import 'package:hermes_app/src/chat/parts/mcp/widgets/mcp_content_view.dart';
@@ -23,10 +21,7 @@ const _resource = McpResourceItem(
   mimeType: 'text/html',
 );
 
-final _image = McpImageItem(
-  bytes: base64Decode(mcpCatalogPngBase64),
-  mimeType: 'image/png',
-);
+const _image = McpImageItem(data: mcpCatalogPngBase64, mimeType: 'image/png');
 
 /// One result at 320 pt with 2x text, as a small phone shows it.
 class _Narrow extends StatelessWidget {

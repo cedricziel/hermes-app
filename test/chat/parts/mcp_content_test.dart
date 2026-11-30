@@ -127,30 +127,30 @@ void main() {
   });
 
   group('image', () {
-    test('decodes an inline PNG', () {
+    test('keeps an inline PNG as base64, not as decoded bytes', () {
       final result = parseMcpContent(
         mcpCallResult([mcpImage(mcpOnePixelPngBase64)]),
       );
 
       final image = result!.items.single as McpImageItem;
-      expect(image.bytes, isNotEmpty);
+      expect(image.data, mcpOnePixelPngBase64);
       expect(image.mimeType, 'image/png');
     });
 
-    test('decodes base64 that carries whitespace', () {
-      final spaced = mcpOnePixelPngBase64.replaceAllMapped(
-        RegExp('.{20}'),
-        (match) => '${match[0]}\n',
+    test('keeps malformed base64 for the mounted view to refuse', () {
+      // The parse decodes nothing: a malformed image is one the view draws as
+      // its failure state, so a collapsed card never decodes anything.
+      final result = parseMcpContent(
+        mcpCallResult([mcpImage('not base64 !!!')]),
       );
 
-      final result = parseMcpContent(mcpCallResult([mcpImage(spaced)]));
-
       expect(result!.items.single, isA<McpImageItem>());
+      expect(result.omitted, 0);
+      expect(decodeMcpImage('not base64 !!!'), isNull);
     });
 
-    test('omits malformed base64 and a non-image MIME type', () {
+    test('omits a non-image MIME type', () {
       for (final json in <Map<String, Object?>>[
-        mcpCallResult([mcpImage('not base64 !!!')]),
         mcpCallResult([mcpImage(mcpOnePixelPngBase64, mimeType: 'audio/mpeg')]),
         mcpCallResult([mcpImage(mcpOnePixelPngBase64, mimeType: 'text/html')]),
       ]) {
@@ -160,31 +160,42 @@ void main() {
       }
     });
 
-    test('omits bytes that are not an image with a size header', () {
-      final result = parseMcpContent(
-        mcpCallResult([mcpImage(base64Encode(List.filled(64, 7)))]),
-      );
-
-      expect(result!.items, isEmpty);
-      expect(result.omitted, 1);
-    });
-
-    test('omits an image over 5 MB decoded', () {
-      final over = base64Encode(Uint8List(kMcpMaxImageBytes + 1));
-
-      final result = parseMcpContent(mcpCallResult([mcpImage(over)]));
-
-      expect(result!.items, isEmpty);
-      expect(result.omitted, 1);
-    });
-
     test('omits an image whose encoded form is over the cap', () {
+      // Bites on its own: without the pre-decode bound the item would be kept
+      // (the parse no longer decodes it) and only the view would refuse it.
       final result = parseMcpContent(
         mcpCallResult([mcpImage('A' * (kMcpMaxImageBytes * 2))]),
       );
 
       expect(result!.items, isEmpty);
       expect(result.omitted, 1);
+    });
+
+    test('decodeMcpImage refuses a payload without an image header', () {
+      expect(decodeMcpImage(base64Encode(List.filled(64, 7))), isNull);
+    });
+
+    test('decodeMcpImage refuses an image over 5 MB decoded', () {
+      expect(
+        decodeMcpImage(base64Encode(Uint8List(kMcpMaxImageBytes + 1))),
+        isNull,
+      );
+    });
+
+    test('decodeMcpImage refuses an image claiming more than 25 MP', () {
+      // 6000 x 5000 = 30 MP, under 5 MB as a header and inside the encoded
+      // cap: only the pixel check refuses it.
+      expect(decodeMcpImage(mcpPngHeaderBase64(6000, 5000)), isNull);
+      expect(decodeMcpImage(mcpPngHeaderBase64(500, 500)), isNotNull);
+    });
+
+    test('decodeMcpImage accepts base64 that carries whitespace', () {
+      final spaced = mcpOnePixelPngBase64.replaceAllMapped(
+        RegExp('.{20}'),
+        (match) => '${match[0]}\n',
+      );
+
+      expect(decodeMcpImage(spaced), isNotNull);
     });
   });
 
@@ -242,7 +253,9 @@ void main() {
         ]),
       );
 
-      expect((result!.items.single as McpImageItem).mimeType, 'image/png');
+      final image = result!.items.single as McpImageItem;
+      expect(image.mimeType, 'image/png');
+      expect(image.data, mcpOnePixelPngBase64);
     });
 
     test('a JSON resource is the JSON body', () {
@@ -307,6 +320,44 @@ void main() {
       );
 
       expect((result!.items.single as McpUnsupportedItem).label, 'resource');
+    });
+
+    test('a deeply nested JSON resource is one line, quickly', () {
+      final deep = '${'[' * 40000}0${']' * 40000}';
+      final stopwatch = Stopwatch()..start();
+
+      final result = parseMcpContent(
+        mcpCallResult([mcpResource(mimeType: 'application/json', text: deep)]),
+      );
+      stopwatch.stop();
+
+      expect(
+        (result!.items.single as McpUnsupportedItem).label,
+        'application/json',
+      );
+      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
+    });
+
+    test('an unsupported resource label never shows credentials', () {
+      final result = parseMcpContent(
+        mcpCallResult([
+          mcpResource(uri: 'https://user:secret@example.com/report', text: 'x'),
+        ]),
+      );
+
+      final label = (result!.items.single as McpUnsupportedItem).label;
+      expect(label, contains('example.com'));
+      expect(label, isNot(contains('secret')));
+      expect(label, isNot(contains('user')));
+    });
+
+    test('a ui resource card address never shows credentials', () {
+      final result = parseMcpContent(
+        mcpCallResult([mcpResource(uri: 'ui://user:secret@checkout/cart')]),
+      );
+
+      final item = result!.items.single as McpResourceItem;
+      expect(item.uri, 'ui://checkout/cart');
     });
   });
 

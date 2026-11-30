@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../image_size.dart' show claimedPixels;
+import '../../page_link.dart';
+import '../../tool_value_language.dart'
+    show jsonNestingDepth, kToolJsonTreeMaxDepth;
 
 /// The most content items of one MCP call result that are drawn.
 const int kMcpMaxContentItems = 20;
@@ -37,11 +40,15 @@ class McpTextItem extends McpContentItem {
   final String text;
 }
 
-/// An image: its bytes, decoded in memory and never written anywhere.
+/// An image: its base64 `data`, drawn by the view that decodes it while it is
+/// mounted. The parse never holds the decoded bytes.
 class McpImageItem extends McpContentItem {
-  const McpImageItem({required this.bytes, this.mimeType = ''});
+  const McpImageItem({required this.data, this.mimeType = ''});
 
-  final Uint8List bytes;
+  /// The base64 the result carried, unchanged: the tool result already holds
+  /// it, so the card does not keep a second copy of the picture.
+  final String data;
+
   final String mimeType;
 }
 
@@ -205,15 +212,15 @@ McpContentItem? _textItem(Map<String, Object?> map) {
 McpContentItem? _imageItem(Map<String, Object?> map) {
   final mime = _mimeHead(map['mimeType']);
   if (mime.isNotEmpty && !mime.startsWith('image/')) return null;
-  final bytes = _imageBytes(map['data']);
-  if (bytes == null) return null;
-  return McpImageItem(bytes: bytes, mimeType: mime);
+  final data = map['data'];
+  if (data is! String || !_withinEncodedImageCap(data)) return null;
+  return McpImageItem(data: data, mimeType: mime);
 }
 
 McpContentItem? _resourceItem(Map<String, Object?> item) {
   final resource = _mapOrNull(item['resource']);
   if (resource == null) return const McpUnsupportedItem(label: 'resource');
-  final uri = _trimmed(resource['uri']);
+  final uri = mcpAddressText(_trimmed(resource['uri']));
   final mime = _mimeHead(resource['mimeType']);
   final text = resource['text'];
   final blob = resource['blob'];
@@ -233,9 +240,9 @@ McpContentItem? _resourceItem(Map<String, Object?> item) {
     );
   }
   if (mime.startsWith('image/')) {
-    final bytes = _imageBytes(hasBlob ? blob : text);
-    if (bytes == null) return null;
-    return McpImageItem(bytes: bytes, mimeType: mime);
+    final data = hasBlob ? blob : text;
+    if (data is! String || !_withinEncodedImageCap(data)) return null;
+    return McpImageItem(data: data, mimeType: mime);
   }
   if (mime == 'application/json') {
     final raw = hasText ? text : _textOfBlob(blob);
@@ -246,11 +253,23 @@ McpContentItem? _resourceItem(Map<String, Object?> item) {
   return McpUnsupportedItem(label: _shorten(mime.isEmpty ? uri : mime));
 }
 
+/// A JSON resource's text as the JSON body, or one generic line when it cannot
+/// be read or nests deeper than the app decodes anywhere else.
 McpContentItem? _jsonItem(String raw) {
+  // Checked before anything is decoded: a payload of tens of thousands of
+  // nested arrays overflows `jsonDecode`'s stack, which is an `Error`, not a
+  // `FormatException`.
+  if (jsonNestingDepth(raw) > kToolJsonTreeMaxDepth) {
+    return const McpUnsupportedItem(label: 'application/json');
+  }
   final Object? decoded;
   try {
     decoded = jsonDecode(raw);
   } on FormatException {
+    return const McpUnsupportedItem(label: 'application/json');
+  } on StackOverflowError {
+    // The depth check should have caught it; a payload it misreads must not
+    // take the card down.
     return const McpUnsupportedItem(label: 'application/json');
   }
   final String pretty;
@@ -259,17 +278,22 @@ McpContentItem? _jsonItem(String raw) {
   } on JsonUnsupportedObjectError {
     // A number JSON cannot write, such as a non-finite one.
     return const McpUnsupportedItem(label: 'application/json');
+  } on StackOverflowError {
+    return const McpUnsupportedItem(label: 'application/json');
   }
   if (pretty.length > kMcpMaxJsonLength) return null;
   return McpJsonItem(pretty);
 }
 
-/// The decoded bytes of an inline image, or null for a payload that is too
-/// large, is not base64, or does not claim a size in the app's pixel cap.
-Uint8List? _imageBytes(Object? data) {
-  if (data is! String) return null;
+/// The decoded bytes of an inline MCP image, or null when it is too large, is
+/// not base64, or does not claim a size in the app's pixel cap.
+///
+/// The parse keeps only the base64 text; the view that draws an image calls
+/// this while it is mounted, so a collapsed card decodes nothing.
+Uint8List? decodeMcpImage(String data) {
+  if (!_withinEncodedImageCap(data)) return null;
   final cleaned = _withoutWhitespace(data);
-  if (cleaned.isEmpty || cleaned.length > _maxImageBase64Chars) return null;
+  if (cleaned.isEmpty) return null;
   final Uint8List bytes;
   try {
     bytes = base64Decode(cleaned);
@@ -280,6 +304,25 @@ Uint8List? _imageBytes(Object? data) {
   final pixels = claimedPixels(bytes);
   if (pixels == null || pixels > kMcpMaxImagePixels) return null;
   return bytes;
+}
+
+/// Whether [data]'s encoded form can hold at most [kMcpMaxImageBytes] decoded
+/// bytes, so an oversized image is refused before anything is decoded.
+bool _withinEncodedImageCap(String data) => data.length <= _maxImageBase64Chars;
+
+/// An address from an MCP resource as the card may show and copy it:
+/// [PageLink] decides what is safe, and an address of another scheme loses a
+/// user name or password rather than showing it.
+String mcpAddressText(String address) {
+  final text = address.trim();
+  final link = PageLink.parse(text);
+  if (link.kind == PageLinkKind.web) return link.copyText ?? text;
+  if (link.kind == PageLinkKind.withCredentials) return link.host;
+  final uri = Uri.tryParse(text);
+  if (uri != null && uri.userInfo.isNotEmpty) {
+    return uri.replace(userInfo: '').toString().trim();
+  }
+  return text;
 }
 
 String? _textOfBlob(Object? blob) {

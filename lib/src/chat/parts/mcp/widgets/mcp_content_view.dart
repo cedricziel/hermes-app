@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +18,10 @@ import '../mcp_content.dart';
 import '../mcp_content_ingress.dart';
 import 'mcp_app_card.dart';
 import 'mcp_resource_card.dart';
+
+/// The results whose breadcrumb was already recorded, so a card remounted by
+/// the chat list does not count the same result again.
+final _recorded = Expando<bool>();
 
 /// What one tool call's MCP result shows in its opened card: each text, image,
 /// HTML app, JSON, unavailable resource and unknown item in order, the
@@ -41,8 +48,6 @@ class McpContentView extends StatefulWidget {
 }
 
 class _McpContentViewState extends State<McpContentView> {
-  Object? _recordedFor;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -57,8 +62,8 @@ class _McpContentViewState extends State<McpContentView> {
 
   void _record() {
     final result = widget.result;
-    if (identical(_recordedFor, result)) return;
-    _recordedFor = result;
+    if (_recorded[result] ?? false) return;
+    _recorded[result] = true;
     _crumbs()('chat.mcp.rendered', {
       'items': result.items.length,
       'omitted': result.omitted,
@@ -119,19 +124,14 @@ class _McpContentViewState extends State<McpContentView> {
           ),
         ),
       ),
-      McpImageItem(:final bytes) => Center(
+      McpImageItem() => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
-          child: ToolImageTile(
-            state: ToolImageState.loaded,
+          child: _McpImage(
+            item: item,
             name: l10n.chatWidgetsImageNumbered(
               index + 1,
               widget.result.items.length,
-            ),
-            image: (width) => ResizeImage.resizeIfNeeded(
-              decodeWidthStep(width),
-              null,
-              MemoryImage(bytes),
             ),
           ),
         ),
@@ -155,5 +155,85 @@ class _McpContentViewState extends State<McpContentView> {
         ),
       ),
     };
+  }
+}
+
+/// One MCP image, decoded while this widget is mounted: a collapsed card keeps
+/// no bytes, and closing the card drops them again. The base64 itself comes
+/// from the tool result, so the model does not hold a second copy of it.
+class _McpImage extends StatefulWidget {
+  const _McpImage({required this.item, required this.name});
+
+  final McpImageItem item;
+  final String name;
+
+  @override
+  State<_McpImage> createState() => _McpImageState();
+}
+
+class _McpImageState extends State<_McpImage> {
+  Uint8List? _bytes;
+
+  /// The provider the tile drew, so closing the card can drop its frames too.
+  ImageProvider? _provider;
+
+  @override
+  void initState() {
+    super.initState();
+    _bytes = decodeMcpImage(widget.item.data);
+  }
+
+  @override
+  void didUpdateWidget(_McpImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.item, widget.item)) return;
+    _release();
+    _bytes = decodeMcpImage(widget.item.data);
+  }
+
+  @override
+  void dispose() {
+    _release();
+    super.dispose();
+  }
+
+  void _release() {
+    final provider = _provider;
+    _bytes = null;
+    _provider = null;
+    if (provider != null) {
+      unawaited(provider.evict(cache: PaintingBinding.instance.imageCache));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = _bytes;
+    if (bytes == null) {
+      // Nothing to retry (the same bytes cannot decode), so this is a note
+      // rather than the gallery's failed tile, which offers a tap.
+      return Semantics(
+        label: '${widget.name}. ${context.l10n.chatWidgetsImageCouldntLoad}',
+        child: CodeNoteView(
+          CodeNote(
+            CodeNoteTone.warning,
+            context.l10n.chatWidgetsImageCouldntLoad,
+          ),
+        ),
+      );
+    }
+    return ToolImageTile(
+      state: ToolImageState.loaded,
+      name: widget.name,
+      image: (width) {
+        final provider = ResizeImage.resizeIfNeeded(
+          decodeWidthStep(width),
+          null,
+          MemoryImage(bytes),
+        );
+        _provider = provider;
+        return provider;
+      },
+    );
   }
 }

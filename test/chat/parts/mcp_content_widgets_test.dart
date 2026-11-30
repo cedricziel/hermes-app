@@ -95,13 +95,12 @@ void main() {
     tester,
   ) async {
     final probe = _NoNetwork();
-    final bytes = base64Decode(mcpOnePixelPngBase64);
     await _withoutNetwork(probe, () async {
       await tester.pumpWidget(
         _host(
           McpContentView(
             result: _result([
-              McpImageItem(bytes: bytes, mimeType: 'image/png'),
+              McpImageItem(data: mcpOnePixelPngBase64, mimeType: 'image/png'),
             ]),
           ),
         ),
@@ -114,6 +113,46 @@ void main() {
     final image = tester.widget<Image>(find.byType(Image));
     expect(image.image, isA<ResizeImage>());
     expect((image.image as ResizeImage).imageProvider, isA<MemoryImage>());
+  });
+
+  testWidgets('an image that cannot be decoded shows the tile failure', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        McpContentView(
+          result: _result([
+            const McpImageItem(data: 'not base64 !!!', mimeType: 'image/png'),
+          ]),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text("Couldn't load"), findsOneWidget);
+    expect(find.byType(ToolImageTile), findsNothing);
+    expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('records the breadcrumb once per result, not per mount', (
+    tester,
+  ) async {
+    final trail = BreadcrumbTrail();
+    final result = _result([const McpTextItem('Once')]);
+
+    await tester.pumpWidget(
+      _host(McpContentView(result: result), breadcrumbs: Breadcrumbs.of(trail)),
+    );
+    await tester.pump();
+    await tester.pumpWidget(
+      _host(const SizedBox(), breadcrumbs: Breadcrumbs.of(trail)),
+    );
+    await tester.pumpWidget(
+      _host(McpContentView(result: result), breadcrumbs: Breadcrumbs.of(trail)),
+    );
+    await tester.pump();
+
+    expect(trail.recent, hasLength(1));
   });
 
   testWidgets('a JSON resource uses the existing JSON body', (tester) async {
@@ -167,6 +206,37 @@ void main() {
       ),
       findsOneWidget,
     );
+    await tester.tap(find.byType(ToolValueCopyButton));
+    await tester.pump();
+    expect(copied, 'ui://checkout/cart');
+  });
+
+  testWidgets('a resource card never shows or copies credentials', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.pumpWidget(
+      _host(const McpResourceCard(uri: 'ui://user:secret@checkout/cart')),
+    );
+
+    expect(find.textContaining('secret'), findsNothing);
+    expect(find.textContaining('user'), findsNothing);
+    expect(find.text('ui://checkout/cart'), findsOneWidget);
     await tester.tap(find.byType(ToolValueCopyButton));
     await tester.pump();
     expect(copied, 'ui://checkout/cart');
@@ -275,8 +345,8 @@ void main() {
         McpContentView(
           result: _result([
             const McpTextItem('A long line of text that has to wrap.'),
-            McpImageItem(
-              bytes: base64Decode(mcpOnePixelPngBase64),
+            const McpImageItem(
+              data: mcpOnePixelPngBase64,
               mimeType: 'image/png',
             ),
             const McpAppItem(html: '<p>x</p>'),
