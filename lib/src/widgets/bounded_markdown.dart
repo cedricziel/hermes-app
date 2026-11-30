@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 
-import '../chat/artifacts/artifact_card.dart';
 import '../chat/artifacts/artifact_index.dart';
 import 'hermes_code_block.dart';
 
@@ -116,6 +115,7 @@ class BoundedMarkdown extends StatefulWidget {
     this.checkboxBuilder,
     this.radioOptionBuilder,
     this.artifacts = false,
+    this.artifactBuilder,
   });
 
   final String data;
@@ -129,6 +129,15 @@ class BoundedMarkdown extends StatefulWidget {
   /// Whether a long fence of this document may be drawn as an artifact card.
   /// Off for everything that is not an assistant reply.
   final bool artifacts;
+
+  /// Draws [artifact] with [versions] of it; null shows the plain code block.
+  /// The caller supplies it so this shared widget pulls in no chat UI.
+  final Widget Function(
+    BuildContext context,
+    Artifact artifact,
+    List<Artifact> versions,
+  )?
+  artifactBuilder;
 
   @override
   State<BoundedMarkdown> createState() => _BoundedMarkdownState();
@@ -156,11 +165,9 @@ class _BoundedMarkdownState extends State<BoundedMarkdown> {
   Widget _code(BuildContext context, String name, String code, bool closed) {
     final index = _artifacts();
     final artifact = closed ? index?.artifactFor(code) : null;
-    if (artifact != null) {
-      return ArtifactCard(
-        artifact: artifact,
-        versions: index!.versionsOf(artifact),
-      );
+    final builder = widget.artifactBuilder;
+    if (artifact != null && builder != null) {
+      return builder(context, artifact, index!.versionsOf(artifact));
     }
     const config = GptMarkdownConfig();
     final style =

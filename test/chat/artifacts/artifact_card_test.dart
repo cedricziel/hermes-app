@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/artifacts/artifact_card.dart';
@@ -91,6 +92,24 @@ void main() {
     await tester.tap(find.byType(ArtifactCard).last);
     await tester.pumpAndSettle();
     expect(find.text('3 of 3'), findsOneWidget);
+  });
+
+  testWidgets('an open fence stays code, even when it is long', (tester) async {
+    final text = '$_fence html\n${_page(140)}\n'; // never closed
+    await _pump(tester, text);
+    expect(find.byType(ArtifactCard), findsNothing);
+    expect(find.byType(HermesCodeBlock), findsOneWidget);
+  });
+
+  testWidgets('the card is a button a screen reader can activate', (
+    tester,
+  ) async {
+    await _pump(tester, _artifactFence(120));
+    final data = tester
+        .getSemantics(find.byType(ArtifactCard))
+        .getSemanticsData();
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    expect(data.hint, isNotEmpty);
   });
 
   testWidgets('a code artifact is a card and is not coloured', (tester) async {

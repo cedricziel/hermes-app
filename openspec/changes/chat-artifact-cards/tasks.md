@@ -28,8 +28,8 @@ One PR, `feat(chat): artifact cards and viewer`. Every behaviour task starts wit
 - [x] 2.1 Add the Widgetbook use cases first — each kind, a derived title, a very long title,
       several cards in one reply, a streaming reply beside a card — in both themes at phone and
       desktop width, and make them build in `test/widgetbook_test.dart`
-- [x] 2.2 Render the card from `BoundedMarkdown`'s `codeBuilder` when the index's block at that
-      ordinal matches the body it was given, and as plain code when it does not; tests: an HTML
+- [x] 2.2 Render the card from `BoundedMarkdown`'s `codeBuilder` when the renderer reports the fence
+      closed and its body is one the index read, and as plain code when it is not; tests: an HTML
       fence becomes a card, a small fence stays code, a reply without an artifact is unchanged, a
       user message is unchanged, a mismatch falls back to code, and a card is not syntax-coloured
       and is not charged against the highlight budget
@@ -48,15 +48,16 @@ One PR, `feat(chat): artifact cards and viewer`. Every behaviour task starts wit
       or `share_plus` by path) and delete the temp file as soon as the sheet returns; a test asserts
       the name comes from the title slug and the extension from the kind
 - [x] 3.4 App Lock coverage comes from `AppLockGate`, which wraps the navigator; the viewer holds
-      nothing across the close but its route and its temp file, both dropped in `dispose`
+      nothing across the close — the temp file is gone when the sheet returns
 - [x] 3.5 Add the strings to `app_en.arb` and `app_de.arb` under the chat area anchor, run
       `flutter gen-l10n`, and keep the widget tests green
 
 ## 4. Telemetry
 
 - [x] 4.1 Record the breadcrumbs `artifact.opened`, `artifact.source_opened` and the log events
-      `artifact.copied`, `artifact.saved`, with only kind and how; a test asserts no title, text,
-      size, path, id, server or profile reaches any of them
+      `artifact.copied`, `artifact.saved`, with only kind and how; a test drives the card and the
+      copy action and asserts no title, text, size, path, id, server or profile reaches them (the
+      save and share paths need the platform sheets and are not unit-tested)
 
 ## 5. Docs and finish
 

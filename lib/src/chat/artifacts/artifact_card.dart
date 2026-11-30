@@ -34,14 +34,16 @@ class ArtifactCard extends StatelessWidget {
     final kind = artifactKindLabel(context, artifact.kind);
     final lines = l10n.chatArtifactCardLines(artifact.lineCount);
     final language = artifact.language;
-    final meta = language.isEmpty || language == artifact.kind.name
-        ? '$kind · $lines'
-        : '$kind · ${language.toUpperCase()} · $lines';
+    final meta = _showsLanguage(artifact)
+        ? '$kind · ${language.toUpperCase()} · $lines'
+        : '$kind · $lines';
     return Semantics(
       container: true,
       button: true,
       excludeSemantics: true,
       label: l10n.chatArtifactCardLabel(title, kind, lines),
+      hint: l10n.chatArtifactCardOpen,
+      onTap: () => _open(context),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Material(
@@ -103,6 +105,19 @@ class ArtifactCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Whether the fence's language adds anything to the kind: `htm`, `xhtml`
+  /// and `xml` say nothing the card's kind label does not.
+  static bool _showsLanguage(Artifact artifact) {
+    final language = artifact.language;
+    if (language.isEmpty) return false;
+    const synonyms = {
+      'html': {'html', 'htm', 'xhtml'},
+      'svg': {'svg', 'xml'},
+      'code': {'code'},
+    };
+    return !(synonyms[artifact.kind.name]?.contains(language) ?? false);
   }
 
   Future<void> _open(BuildContext context) async {
