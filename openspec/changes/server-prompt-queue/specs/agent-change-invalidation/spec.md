@@ -4,6 +4,8 @@
 
 Removes the local prompt queue from the stored-thread refresh rules, which described a protected enqueue, preparation, dispatch and review barrier that no longer exists.
 
+The retained scenario "A complete list omits a target while protected preparation is pending" keeps its current title: a MODIFIED requirement replaces the whole block, and `openspec validate` refuses a block that renames a scenario the current spec has ("omits scenario(s) the current spec still has"). Its body is the authority and reads the pending admissions; the title is renamed with the requirement the next time this capability is rewritten.
+
 ## MODIFIED Requirements
 
 ### Requirement: Refresh does not overwrite user edits

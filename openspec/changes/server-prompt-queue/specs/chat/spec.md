@@ -312,7 +312,7 @@ When the user sends, the app SHALL submit the message as an admission and SHALL 
 
 ### Requirement: Submit outcome
 
-The app SHALL read the answer to `prompt.submit`. On `queued`, from a legacy status or a receipt, the prompt waits above the composer; on `streaming` or `started` its reply waits for the turn's events; on a legacy `steered` or `redirected`, or a terminal receipt with outcome `steered`, the text was folded into the running turn, so no placeholder stays. An answer with neither an admission nor a legacy status it knows SHALL be reported as a version mismatch and not resubmitted.
+The app SHALL read the answer to `prompt.submit`. On `queued` (legacy status or receipt) the prompt waits above the composer; on `streaming` or `started` its reply waits for the turn's events; on `steered` or `redirected` (legacy) or a terminal receipt with outcome `steered`, the text was folded into the running turn, so no placeholder stays. A `voice_stopped` answer stands; any other answer with neither an admission nor a known legacy status SHALL be a version mismatch, not resubmitted.
 
 #### Scenario: Folded into the running turn
 
