@@ -77,14 +77,15 @@ characters are drawn as placeholders instead of reordering the row.
 
 ### The surface is a widget in the transcript column, not an overlay
 
-`ChatThreadView` gains an optional `findBar`, drawn between the header and the activity
-line. It scrolls nothing by itself, leaves the composer in its own `Positioned` slot, and
-dismisses with Escape (through `CallbackShortcuts` above the field) or its close button. A
-sheet or dialog would take the composer and the transcript behind it away, which the
-request forbids. The field owns its text and caret: a keystroke only resets the active hit,
-so typing in the middle of a query or an input method's composition is left alone. Picking
-a match makes a row a button a screen reader can activate (`Semantics.onTap`, not a button
-flag alone).
+`ChatThreadView` gains an optional `findBar`, drawn in the transcript's own slot below the
+header, the activity line, any branch or workspace notice and the Bot Chat banner, and
+above the transcript. It scrolls nothing by itself, leaves the composer in its own
+`Positioned` slot, and dismisses with Escape (through `CallbackShortcuts` above the field)
+or its close button. A sheet or dialog would take the composer and the transcript behind it
+away, which the request forbids. The field owns its text and caret: a keystroke only resets
+the active hit, so typing in the middle of a query or an input method's composition is left
+alone. Picking a match makes a row a button a screen reader can activate
+(`Semantics.onTap`, not a button flag alone).
 
 The panel keeps the last search and recomputes it only when the query or the messages'
 text changed (keyed by the query, the count, and the last message's identity and text
