@@ -1,3 +1,4 @@
+import 'artifact_use_cases.dart';
 import 'files_use_cases.dart';
 import 'markdown_use_cases.dart';
 import 'desktop_menu_bar_use_cases.dart';
@@ -244,4 +245,5 @@ final List<WidgetbookNode> directories = [
   soulNode(),
   whatsappNode(),
   markdownNode(),
+  artifactNode(),
 ];

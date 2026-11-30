@@ -205,6 +205,102 @@
   "@chatActionStopReading": {
     "description": "Tooltip and accessible name of the button that takes the place of Read aloud while the reply is being fetched or played, and stops it."
   },
+  "chatArtifactCardLabel": "{title}, {kind}, {lines}",
+  "@chatArtifactCardLabel": {
+    "description": "Accessible name of an artifact card: its title, kind and size.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "lines": {
+        "type": "String"
+      }
+    }
+  },
+  "chatArtifactCardLines": "{lines, plural, =1{1 line} other{{lines} lines}}",
+  "@chatArtifactCardLines": {
+    "description": "Size line of an artifact card, counted in lines.",
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      }
+    }
+  },
+  "chatArtifactCardOpen": "Open artifact",
+  "@chatArtifactCardOpen": {
+    "description": "Accessible name of the card that opens a reply's artifact."
+  },
+  "chatArtifactKindCode": "Code",
+  "@chatArtifactKindCode": {
+    "description": "Kind label of an artifact that is a long block of code."
+  },
+  "chatArtifactKindHtml": "HTML",
+  "@chatArtifactKindHtml": {
+    "description": "Kind label of an artifact that is an HTML page."
+  },
+  "chatArtifactKindSvg": "SVG",
+  "@chatArtifactKindSvg": {
+    "description": "Kind label of an artifact that is an SVG graphic."
+  },
+  "chatArtifactSaveFailed": "Couldn't save the artifact",
+  "@chatArtifactSaveFailed": {
+    "description": "Message shown when writing an artifact's source to a file failed."
+  },
+  "chatArtifactUntitledCode": "Untitled code",
+  "@chatArtifactUntitledCode": {
+    "description": "Card title of a code artifact that starts with no filename comment."
+  },
+  "chatArtifactUntitledHtml": "Untitled page",
+  "@chatArtifactUntitledHtml": {
+    "description": "Card title of an HTML artifact whose document names no title or heading."
+  },
+  "chatArtifactUntitledSvg": "Untitled graphic",
+  "@chatArtifactUntitledSvg": {
+    "description": "Card title of an SVG artifact that names no title or heading."
+  },
+  "chatArtifactViewerClose": "Close",
+  "@chatArtifactViewerClose": {
+    "description": "Button that closes the artifact viewer."
+  },
+  "chatArtifactViewerCopied": "Copied",
+  "@chatArtifactViewerCopied": {
+    "description": "Confirmation that an artifact's source was copied."
+  },
+  "chatArtifactViewerCopy": "Copy",
+  "@chatArtifactViewerCopy": {
+    "description": "Button that copies an artifact's source text."
+  },
+  "chatArtifactViewerNext": "Next version",
+  "@chatArtifactViewerNext": {
+    "description": "Button that shows the next version of an artifact."
+  },
+  "chatArtifactViewerPrevious": "Previous version",
+  "@chatArtifactViewerPrevious": {
+    "description": "Button that shows the previous version of an artifact."
+  },
+  "chatArtifactViewerSave": "Save",
+  "@chatArtifactViewerSave": {
+    "description": "Button that saves an artifact's source to a file."
+  },
+  "chatArtifactViewerShare": "Share",
+  "@chatArtifactViewerShare": {
+    "description": "Button that hands an artifact's source to the system share sheet."
+  },
+  "chatArtifactViewerVersion": "{index} of {total}",
+  "@chatArtifactViewerVersion": {
+    "description": "Which of a reply's versions of one artifact the viewer shows.",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "chatComposerHoldHandedBack": "Your last message is back in the box.",
   "@chatComposerHoldHandedBack": {
     "description": "Line above the message box after restoring files removed the user's last message and put it back into the box, unsent. Disappears on the next edit."
