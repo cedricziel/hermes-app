@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +53,16 @@ class _RecordingTransport extends HermesGatewayTransport {
       release();
     };
   }
+}
+
+class _Profiles extends HermesProfilesRepository {
+  _Profiles(super.api);
+
+  @override
+  Future<List<HermesProfile>> list({CancelToken? cancelToken}) async => const [
+    HermesProfile(name: 'default'),
+    HermesProfile(name: 'work'),
+  ];
 }
 
 void main() {
@@ -193,18 +204,7 @@ void main() {
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     try {
-      final profilesServer = FakeHermesServer()
-        ..on(
-          'GET',
-          '/api/profiles',
-          profileListBody([
-            profileRow(name: 'default', isDefault: true),
-            profileRow(name: 'work'),
-          ]),
-        );
-      final profiles = ChatProfiles(
-        HermesProfilesRepository(profilesServer.client().raw),
-      );
+      final profiles = ChatProfiles(_Profiles(FakeHermesServer().client().raw));
       addTearDown(profiles.dispose);
       await profiles.load();
       final transport = _RecordingTransport(connect: FakeGateway().connect);
@@ -226,6 +226,9 @@ void main() {
           ),
         ),
       );
+      // Let the profile's thread list read finish before the tree goes.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

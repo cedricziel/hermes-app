@@ -73,6 +73,9 @@ class ToolCallCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: ApprovalCard(request: approval, onAnswer: onAnswerApproval),
           );
+    final body = isWindowBridge(call)
+        ? const WindowToolBody()
+        : registry.bodyFor(call);
     final details = [
       if (call.isToolBridge) ...[
         if (call.argumentGroups.isEmpty && call.displayTools.isNotEmpty)
@@ -82,7 +85,7 @@ class ToolCallCard extends StatelessWidget {
       ],
       if (call.outputRisk != null)
         _Section(call: call, kind: _SectionKind.outputRisk),
-      ...switch (registry.bodyFor(call)) {
+      ...switch (body) {
         final Widget body => [
           body,
           if (call.name == 'terminal' &&

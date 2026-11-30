@@ -32,14 +32,15 @@ const standardToolBodyEntries = <ToolBodyEntry>[
   ToolBodyEntry(names: {'browser_get_images'}, build: ToolImagesBody.getImages),
   ToolBodyEntry(names: {'image_generate'}, build: ToolImagesBody.generate),
   ToolBodyEntry(names: {'browser_vision'}, build: ToolImagesBody.vision),
-  ToolBodyEntry(matches: _isWindowBridge, build: WindowToolBody.of),
   // Last: a list of flat rows from a tool with no view of its own.
   ToolBodyEntry(fallback: true, build: RowsToolBody.of),
 ];
 
 /// A deferred `tool_call` keeps the window tool's name in its arguments, and
-/// its result is the window metadata. Both shapes must hide it.
-bool _isWindowBridge(ToolCall call) =>
+/// its result is the window metadata. Both shapes must hide it. The card picks
+/// this body before the registry, so a deferred call never falls into the rows
+/// table with the metadata.
+bool isWindowBridge(ToolCall call) =>
     call.name == 'read_window_below' ||
     (call.isToolBridge &&
         call.displayTools.any((tool) => tool.name == 'read_window_below'));

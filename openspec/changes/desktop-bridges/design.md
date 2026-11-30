@@ -66,7 +66,7 @@ The handler captures the shown state, awaits the native enumeration, then asks t
 
 ## The tool card
 
-`read_window_below`'s result is a tool result like any other: Hermes echoes it in `tool.complete` and stores it with the transcript, and the generic card would paint the app names, titles and bounds. A `WindowToolBody` entry (one body in `standardToolBodyEntries`) replaces that view with a fixed sentence and no data, for the live call and for a call read from history; the card's raw-arguments disclosure stays empty because the tool takes no arguments. A test builds the card from both `result` text and `resultData` and finds neither.
+`read_window_below`'s result is a tool result like any other: Hermes echoes it in `tool.complete` and stores it with the transcript, and the generic card would paint the app names, titles and bounds. `ToolCallCard` chooses a `WindowToolBody` before the body registry when the call is `read_window_below` or a deferred `tool_call` whose inner name is `read_window_below` (the pinned backend's deferred desktop tools keep that outer name and the inner name in the arguments). The body is a fixed sentence and no data, for the live call and for a call read from history; the card's raw-arguments disclosure stays empty because the tool takes no arguments. A test builds the card from both `result` text and `resultData` and finds neither.
 
 ## The 4404 decline
 
