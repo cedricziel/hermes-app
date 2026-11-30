@@ -44,6 +44,7 @@ class _KanbanOrchestrationDialogState extends State<KanbanOrchestrationDialog> {
   bool _saving = false;
   bool _reloadFailed = false;
   final Set<String> _pendingProfiles = {};
+  int _rosterReads = 0;
   String? _descriptionError;
   late bool _autoDecompose;
   late bool _autoPromote;
@@ -98,8 +99,12 @@ class _KanbanOrchestrationDialogState extends State<KanbanOrchestrationDialog> {
   /// be read; the caller tells the user and offers a reload that sends
   /// nothing.
   Future<bool> _reloadProfiles() async {
+    final read = ++_rosterReads;
     final roster = await _loadRoster();
     if (!mounted) return false;
+    // A newer read owns the list; an older answer must not overwrite it with
+    // a description the next save already replaced.
+    if (read != _rosterReads) return true;
     if (roster == null) {
       setState(() => _reloadFailed = true);
       return false;

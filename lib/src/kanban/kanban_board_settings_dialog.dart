@@ -83,7 +83,8 @@ class _KanbanBoardSettingsDialogState extends State<KanbanBoardSettingsDialog> {
     if (_saving) return;
     final l10n = context.l10n;
     final board = widget.board;
-    final name = _name.text.trim();
+    final nameText = _name.text;
+    final name = nameText.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.kanbanBoardsNameInvalid)));
@@ -100,7 +101,7 @@ class _KanbanBoardSettingsDialogState extends State<KanbanBoardSettingsDialog> {
       // plugin filled in from a project.
       () => widget.repository.renameBoard(
         board.slug,
-        name: name == board.name ? null : name,
+        name: nameText == board.name ? null : name,
         description: descriptionText == board.description
             ? null
             : descriptionText.trim(),
@@ -110,11 +111,13 @@ class _KanbanBoardSettingsDialogState extends State<KanbanBoardSettingsDialog> {
         projectId: _projectId == board.projectId ? null : _projectId,
       ),
     );
-    if (!mounted) return;
-    setState(() => _saving = false);
+    if (mounted) setState(() => _saving = false);
     if (!ok) return;
+    // The list is refreshed even when the dialog was dismissed while the
+    // write was on its way, so a board list that is still on screen does not
+    // keep the old values.
     widget.onSaved?.call();
-    dismissRoute(context);
+    if (mounted) dismissRoute(context);
   }
 
   @override

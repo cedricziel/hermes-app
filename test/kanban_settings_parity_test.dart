@@ -574,5 +574,40 @@ void main() {
         hasLength(1),
       );
     });
+
+    testWidgets('a save that lands after the dialog closed still refreshes', (
+      tester,
+    ) async {
+      final pending = Completer<FakeResponse>();
+      var saved = 0;
+      final server = FakeHermesServer()
+        ..on('GET', '/api/plugins/kanban/projects', {'projects': <Object>[]})
+        ..onRequest(
+          'PATCH',
+          '/api/plugins/kanban/boards/ops',
+          (_) => pending.future,
+        );
+      await open(
+        tester,
+        () =>
+            () => showKanbanBoardSettingsDialog(
+              context,
+              repository: KanbanRepository(server.client()),
+              board: const KanbanBoardInfo(slug: 'ops', name: 'Ops'),
+              onSaved: () => saved++,
+            ),
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Board settings'), findsNothing);
+
+      pending.complete((status: 200, body: {'board': {}}));
+      await tester.pumpAndSettle();
+
+      expect(saved, 1);
+    });
   });
 }
