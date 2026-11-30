@@ -8,7 +8,7 @@ task starts with a failing test.
 - [x] 1.1 Add `webview_flutter` pinned to the current release, with a comment naming why it and not
       `flutter_inappwebview`; verify `flutter pub get` and that Android, iOS and macOS still build
 - [x] 1.2 Test the platform gate as a pure function: iOS, Android and macOS support preview;
-      Windows, Linux, Fuchsia and watchOS do not; widget tests use
+      Windows, Linux and Fuchsia do not (there is no watchOS `TargetPlatform`); widget tests use
       `debugDefaultTargetPlatformOverride` to cover both branches
 
 ## 2. Policy

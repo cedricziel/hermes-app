@@ -297,7 +297,7 @@ class ScheduleRunsSection extends StatelessWidget {
           for (final (i, run) in runs.indexed)
             _RunRow(
               run: run,
-              failed: i == 0 && job.isFailing && !run.isActive,
+              failed: i == 0 && job.isFailing && !run.isLive,
               onTap: () => onOpenRun(run),
             ),
         if (onShowMore != null)
@@ -321,7 +321,7 @@ class _RunRow extends StatelessWidget {
     final size = GroupedMetrics.of(context).leadingSize;
     final outcome = runOutcomeText(run);
     final (Widget icon, String label) = switch (run) {
-      CronRun(isActive: true) => (
+      _ when run.isLive => (
         SizedBox.square(
           dimension: size - 4,
           child: const CircularProgressIndicator.adaptive(strokeWidth: 2),

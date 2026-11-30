@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hermes_app/src/widgets/adaptive_dialog.dart';
 
+import '../../l10n/l10n.dart';
 import '../api/hermes_repositories.dart';
 import '../models/hermes_models_repository.dart';
 import '../widgets/grouped_form.dart';
@@ -232,6 +233,17 @@ class _JobFormScreenState extends State<JobFormScreen> {
                           _loadModels();
                         },
                       ),
+                    GroupedSwitchRow(
+                      key: const Key('job-catch-up'),
+                      title: context.l10n.schedulesCatchUpTitle,
+                      subtitle: context.l10n.schedulesCatchUpSubtitle,
+                      subtitleMaxLines: 2,
+                      value: _draft.catchesUp,
+                      onChanged: (v) {
+                        _draft.catchUp = v;
+                        _form.changed();
+                      },
+                    ),
                     if (!_form.isEditing)
                       GroupedSwitchRow(
                         key: const Key('job-paused'),

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../api/hermes_repositories.dart';
 import '../auth/auth_controller.dart';
+import '../auth/auth_session_binding.dart';
 import '../messaging/messaging_screen.dart';
 import '../chat/gateway_connection_transport.dart';
 import '../macos/mac_toolbar.dart';
@@ -31,6 +32,7 @@ import 'soul/open_soul.dart';
 import 'soul/soul_telemetry.dart';
 import 'widgets/mac_profiles_view.dart';
 import 'widgets/new_profile_dialog.dart';
+import 'widgets/profile_create_failure_banner.dart';
 
 /// The Profiles page of a Mac window: every profile on the server, and what
 /// the selected one's home holds, each part opening the screen that manages
@@ -44,6 +46,7 @@ class MacProfilesPage extends StatefulWidget {
     required this.profiles,
     this.changeSource,
     this.transport,
+    this.isShown,
   });
 
   final ChatProfiles profiles;
@@ -52,6 +55,11 @@ class MacProfilesPage extends StatefulWidget {
   /// Runs the commands that count the changes waiting in a profile; the
   /// count is left out without one.
   final ChatTransport? transport;
+
+  /// Whether this page is the destination the Mac shell shows; the shell's
+  /// destinations share one route, so only it knows. Null when nothing else
+  /// can come in front of the page.
+  final bool Function()? isShown;
 
   @override
   State<MacProfilesPage> createState() => _MacProfilesPageState();
@@ -73,6 +81,12 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
   ToolsAvailability? _availability;
 
   final _toolsReading = <String>{};
+
+  /// Why the last create failed, shown in the page that asked for it.
+  String? _createFailure;
+
+  /// The create whose answer may still change the banner.
+  Object? _createSubmission;
   int _generation = 0;
 
   /// False once the server answered 404 to its model options.
@@ -145,8 +159,22 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
     final names = [for (final p in _profiles.profiles) p.name];
     final selected = _selected;
     if (selected == null || !names.contains(selected)) {
-      final next = _profiles.current ?? names.firstOrNull;
+      final reported = _profiles.current;
+      // The chat still names a profile the list no longer has: the page would
+      // show nothing, so it takes one that is still there.
+      final next = reported != null && names.contains(reported)
+          ? reported
+          : names.firstOrNull;
       if (next != null) return _select(next);
+    }
+    // A create publishes its row before the list that follows answers, so the
+    // selected row's skills can start at none and change under the same name.
+    final listed = _profiles.profiles
+        .where((p) => p.name == selected)
+        .firstOrNull;
+    final cached = _counts[selected];
+    if (listed != null && cached != null) {
+      cached[ProfileSection.skills] = listed.skillCount;
     }
     if (mounted) setState(() {});
   }
@@ -256,6 +284,7 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
       ProfileSection.skills => SkillsScreen(
         repository: repositories.skills,
         chatProfile: name,
+        changeSource: widget.changeSource,
       ),
       ProfileSection.messaging => MessagingScreen(
         repository: repositories.messaging.forProfile(name),
@@ -334,10 +363,39 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
                 key: const Key('profiles-new'),
                 label: 'New Profile',
                 icon: AppIcons.add,
-                onPressed: () => createProfile(context, _profiles.create),
+                onPressed: () {
+                  final auth = _maybeRead<AuthController>();
+                  unawaited(
+                    createProfile(
+                      context,
+                      _profiles.create,
+                      isShown: widget.isShown,
+                      session: auth == null ? null : AuthSessionBinding(auth),
+                      onSubmitted: (submission) =>
+                          _createSubmission = submission,
+                      // An answer belongs to the create that is still the latest: an older
+                      // one cannot clear a newer failure or report itself late.
+                      isCurrent: (submission) =>
+                          identical(submission, _createSubmission),
+                      onFailure: (message) {
+                        if (!mounted) return;
+                        setState(() => _createFailure = message);
+                      },
+                      onSuccess: () {
+                        if (!mounted) return;
+                        setState(() => _createFailure = null);
+                      },
+                    ),
+                  );
+                },
               ),
             ],
           ),
+          if (_createFailure case final failure?)
+            ProfileCreateFailureBanner(
+              message: failure,
+              onDismissed: () => setState(() => _createFailure = null),
+            ),
           Expanded(
             child: _profiles.failed && profiles.isEmpty
                 ? StateMessage(
@@ -351,6 +409,8 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
                     profiles: profiles,
                     selected: _selected,
                     onSelect: _select,
+                    refreshFailed: _profiles.failed && profiles.isNotEmpty,
+                    onRetry: _profiles.load,
                     counts: _counts[_selected] ?? const {},
                     memoryWaiting: _waiting[_selected],
                     toolsCount: _tools[_selected],

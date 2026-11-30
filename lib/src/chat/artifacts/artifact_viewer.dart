@@ -38,6 +38,7 @@ class ArtifactViewer extends StatefulWidget {
     required this.versions,
     required this.initialIndex,
     this.previewHostFactory,
+    this.initiallyPreviewing = false,
   });
 
   /// Every version of one artifact, in document order.
@@ -48,6 +49,10 @@ class ArtifactViewer extends StatefulWidget {
   /// Builds the preview host; the tests and the catalog pass a fake, so no
   /// engine is needed.
   final ArtifactPreviewHost Function()? previewHostFactory;
+
+  /// Opens on Preview instead of Source. The catalog uses it to show the
+  /// preview state; the app always opens on Source.
+  final bool initiallyPreviewing;
 
   @override
   State<ArtifactViewer> createState() => _ArtifactViewerState();

@@ -157,6 +157,7 @@ const _noPlural = <String, _Reason>{
   'chatContextBarLabel': _Reason('a percentage'),
   'chatContextBarLabelEstimated': _Reason('a percentage'),
   'chatContextPercent': _Reason('a percentage'),
+  'chatWidgetsToolProgressPercent': _Reason('a percentage'),
   'chatSubagentsNoteCounter': _Reason('a limit "3 / 10", no word'),
   'chatWidgetsCodeCutShortLines': _Reason('line numbers, no noun after them'),
   'chatWidgetsCodeCutShortLinesNoTotal': _Reason('line numbers, no noun after'),
@@ -198,6 +199,7 @@ const _noPlural = <String, _Reason>{
   'memoryEntryWaiting': _Reason(
     '"n waiting", "n wartend": the word after the count does not change',
   ),
+  'profilesCreateRefused': _Reason('an HTTP status code takes no inflection'),
   'providersConnectedCount': _Reason('"n connected": a participle'),
   'providersDetailShowAll': _Reason('"Show all n": no noun after the number'),
   'serverCareChannelsConnected': _Reason('"n of m connected": participles'),

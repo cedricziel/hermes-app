@@ -34,6 +34,8 @@ void main() {
   const catalog = '/api/dashboard/plugins/catalog';
   const agent = '/api/dashboard/agent-plugins';
   const install = '$agent/install';
+  const updateAll = '$agent/update-all';
+  const autoUpdate = '/api/dashboard/plugins/auto-update';
   const saveProviders = '/api/dashboard/plugin-providers';
   const brvInstall = 'curl -fsSL https://byterover.dev/install.sh | sh';
 
@@ -123,6 +125,7 @@ void main() {
         ]),
       )
       ..on('PUT', saveProviders, {'ok': true})
+      ..on('GET', autoUpdate, {'auto_apply': false, 'check_hours': 24})
       ..on('POST', '$agent/netbox/disable', {'ok': true})
       ..on('POST', '$agent/netbox/update', {'ok': true, 'sha': 'abc'});
   });
@@ -209,6 +212,82 @@ void main() {
       await closeDetail(tester, size);
     });
 
+    testWidgets('$name: update all and auto-update', (tester) async {
+      final shots = ScreenshotRecorder('plugins-updates-$name');
+      final gate = Completer<FakeResponse>();
+      server.onRequest('POST', updateAll, (_) => gate.future);
+      await pumpPlugins(tester, shots, size: size);
+      await shots.capture(tester, 'updates-idle');
+
+      await tester.tap(find.byKey(const Key('plugins-update-all')));
+      await tester.pumpAndSettle();
+      await shots.capture(tester, 'update-confirm');
+
+      await tester.tap(find.widgetWithText(TextButton, 'Update all'));
+      await frames(tester);
+      await shots.capture(tester, 'update-running');
+
+      server.on('GET', hub, {
+        ...hubBody([
+          hubRow('netbox', status: 'enabled', canUpdate: true),
+          hubRow('kanban', source: 'bundled', canRemove: false),
+          hubRow('spotify', authRequired: true),
+          hubRow('gmail-triage', status: 'disabled'),
+          hubRow('idle-plugin', status: 'inactive'),
+          hubRow('old', removedReason: 'unsafe network call'),
+          hubRow(
+            'a-plugin-with-a-really-long-name-for-the-list-to-cope-with',
+            description: 'Short.',
+          ),
+        ]),
+        'providers': providers()['providers'],
+      });
+      gate.complete((
+        status: 200,
+        body: {
+          'results': [
+            {'name': 'netbox', 'status': 'updated', 'detail': ''},
+            {
+              'name': 'spotify',
+              'status': 'needs_review',
+              'detail': 'The new version widens access to the network.',
+            },
+            {
+              'name': 'gmail-triage',
+              'status': 'failed',
+              'detail': 'No such repository.',
+            },
+            {'name': 'kanban', 'status': 'current', 'detail': ''},
+          ],
+          'skipped': [
+            {'name': 'idle-plugin', 'reason': 'Pinned with --ref.'},
+          ],
+          'current': 2,
+        },
+      ));
+      await tester.pumpAndSettle();
+      await shots.capture(tester, 'update-summary');
+      await drain(tester);
+
+      final autoSwitch = find.descendant(
+        of: find.byKey(const Key('plugins-auto-update')),
+        matching: find.byType(Switch),
+      );
+      server.on('PUT', autoUpdate, {'auto_apply': true, 'check_hours': 24});
+      await tester.ensureVisible(autoSwitch);
+      await tester.tap(autoSwitch);
+      await tester.pumpAndSettle();
+      await shots.capture(tester, 'switch-on');
+
+      server.on('PUT', autoUpdate, {
+        'detail': 'Managed by a package manager.',
+      }, status: 400);
+      await tester.tap(autoSwitch);
+      await tester.pumpAndSettle();
+      await shots.capture(tester, 'switch-refused');
+      await drain(tester);
+    });
+
     testWidgets('$name: bundled, disabled and removed plugins', (tester) async {
       final shots = ScreenshotRecorder('plugins-installed-kinds-$name');
       await pumpPlugins(tester, shots, size: size);
@@ -228,6 +307,10 @@ void main() {
       await shots.capture(tester, 'login-without-command');
       await closeDetail(tester, size);
 
+      await tester.ensureVisible(
+        listRow('a-plugin-with-a-really-long-name-for-the-list-to-cope-with'),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         listRow('a-plugin-with-a-really-long-name-for-the-list-to-cope-with'),
       );

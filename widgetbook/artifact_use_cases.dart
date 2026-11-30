@@ -116,6 +116,15 @@ WidgetbookNode artifactNode() => WidgetbookFolder(
           ),
         ),
         WidgetbookUseCase(
+          name: 'Preview on, source one tap away',
+          builder: (_) => ArtifactViewer(
+            versions: [_artifact()],
+            initialIndex: 0,
+            initiallyPreviewing: true,
+            previewHostFactory: _CatalogHost.new,
+          ),
+        ),
+        WidgetbookUseCase(
           name: 'Long source',
           builder: (_) => ArtifactViewer(
             versions: [

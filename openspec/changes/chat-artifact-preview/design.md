@@ -69,7 +69,8 @@ lifetime — it disposes it on close, App Lock, leaving the foreground, a switch
 failure and Try again — while `ArtifactPreview` only loads the document and reports ready and
 failed. That split is what lets the unload happen inside the lifecycle observer, where no frame will
 run. The real host is a thin `webview_flutter` wrapper; loading, failure, retry and teardown are
-tested against a fake, and the wrapper itself is proven by `verify-in-app`.
+tested against a fake, and the wrapper itself is to be proven by `verify-in-app` (task 5.2, not yet
+run).
 
 **Telemetry.** Breadcrumb `artifact.preview_requested` (`kind`) at the tap; log event
 `artifact.preview.failed` (`reason` `load_error`, `kind`) from the host's failure path. A refused
@@ -92,8 +93,9 @@ so the API-layering invariant is untouched.
 - **Some artifacts render incompletely** (a CDN outside the list, a `file://` asset). → Static note,
   Source one tap away; the list grows by editing one const.
 - **Web view platform quirks** (Android's `loadData` encoding, WKWebView's null origin handling with
-  CSP). → Content is passed as a UTF-8 string with `loadHtmlString`; the three platforms are checked
-  by hand in `verify-in-app`, and a load that never reports ready times out to Source.
+  CSP). → Content is passed as a UTF-8 string with `loadHtmlString`; the three platforms are to be checked
+  by hand in `verify-in-app` (task 5.2, not yet run), and a load that never reports ready times out
+  to Source.
 - **`webview_flutter` has no destroy call.** → Teardown unloads the page with a blank document
   (scripts and timers stop) and clears cache, storage and cookies before the widget goes; the
   platform view is released with it, and the spec says exactly that rather than claiming a

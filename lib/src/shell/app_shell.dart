@@ -14,6 +14,7 @@ import '../agent_messages/agent_message_watcher.dart';
 import '../api/hermes_repositories.dart';
 import '../app_lock/app_lock_controller.dart';
 import '../auth/auth_controller.dart';
+import '../auth/auth_session_binding.dart';
 import '../handoff/handoff_controller.dart';
 import '../bot_mode/bot_mode_chat_repository.dart';
 import '../bot_mode/bot_chat_context.dart';
@@ -459,7 +460,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (supported == _careSupported || !mounted) return;
     setState(() {
       _careSupported = supported;
-      // The row the person is on is leaving the sidebar: go back to Chat.
+      // The row the person is on is leaving the sidebar: go back to Chat, and
+      // leave its notices the way a dropped destination does.
       if (!supported && _current == _Destination.server) {
         _current = _Destination.chat;
       }
@@ -620,6 +622,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _updateRun?.appResumed();
       _serverCheck?.resumed();
       _installs?.resumed();
+      // The server sends no profile change event, so a profile made elsewhere
+      // (the CLI, the web dashboard) is only read again here — and only on the
+      // Mac, whose switcher and Profiles page are the surfaces of this list.
+      final profiles = _chatProfiles;
+      if (platformChromeOf(context) == PlatformChrome.macos &&
+          profiles != null) {
+        unawaited(profiles.load());
+      }
       _refreshTools();
       _detect();
     }
@@ -852,6 +862,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               profiles: _chatProfiles!,
               changeSource: _gateway,
               transport: _gateway,
+              // The destinations share one route, so the page cannot tell
+              // from its own context that Chat came in front — and a session
+              // that ended must not show this page's answers either.
+              isShown: () =>
+                  _current == _Destination.profiles && _authorizedOwner,
             ),
             _Destination.server => const ServerScreen(source: 'sidebar'),
           };

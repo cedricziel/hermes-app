@@ -1,12 +1,20 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/auth/auth_controller.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import 'package:hermes_app/src/models/hermes_models_repository.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
 import 'package:hermes_app/src/profiles/profiles_screen.dart';
+import 'package:hermes_app/src/widgets/app_banner.dart';
 
 import 'support/accessibility.dart';
 import 'support/fake_hermes_server.dart';
+import 'support/fake_session_auth.dart';
 
 /// The profiles screen against a fake dashboard, through the real generated
 /// client.
@@ -75,7 +83,7 @@ void main() {
   testWidgets('a new profile is created from the bar and listed', (
     tester,
   ) async {
-    server.on('POST', '/api/profiles', {'ok': true});
+    server.on('POST', '/api/profiles', {'ok': true, 'name': 'travel'});
     await pumpProfiles(tester);
     server.on(
       'GET',
@@ -98,6 +106,223 @@ void main() {
       containsPair('name', 'travel'),
     );
     expect(find.byKey(const ValueKey('profile-travel')), findsOneWidget);
+  });
+
+  testWidgets('a create stopped by an expiry says nothing', (tester) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final auth = FakeSessionAuth();
+    addTearDown(auth.dispose);
+    final post = Completer<FakeResponse>();
+    server.onRequest('POST', '/api/profiles', (_) => post.future);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [ChangeNotifierProvider<AuthController>.value(value: auth)],
+        child: MaterialApp(
+          home: ProfilesScreen(
+            repository: HermesProfilesRepository(server.client().raw),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    // The session expires while the create is out; the screen stays current.
+    auth.depart();
+    post.complete((status: 500, body: {'detail': 'Traceback'}));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.textContaining('Could not create the profile'), findsNothing);
+  });
+
+  testWidgets(
+    'a create the session expired under says nothing when it recovers',
+    (tester) async {
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthController>.value(value: auth),
+          ],
+          child: MaterialApp(
+            home: ProfilesScreen(
+              repository: HermesProfilesRepository(server.client().raw),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      // The same owner recovers before the cancelled request answers: allowed
+      // requests and the owner generation both look right again.
+      auth.expire();
+      auth.recover();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.textContaining('Could not create the profile'), findsNothing);
+    },
+  );
+
+  testWidgets('a create submitted after a recovery still says why', (
+    tester,
+  ) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final auth = FakeSessionAuth();
+    addTearDown(auth.dispose);
+    final post = Completer<FakeResponse>();
+    server.onRequest('POST', '/api/profiles', (_) => post.future);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [ChangeNotifierProvider<AuthController>.value(value: auth)],
+        child: MaterialApp(
+          home: ProfilesScreen(
+            repository: HermesProfilesRepository(server.client().raw),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
+    await tester.pump();
+
+    // The session expires and recovers while the form is open; the create is
+    // submitted afterwards, so its answer belongs to this session.
+    auth.expire();
+    auth.recover();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    post.complete((status: 500, body: {'detail': 'Traceback'}));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not create the profile: the server answered 500.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a failed create shows its banner, Dismiss clears it', (
+    tester,
+  ) async {
+    server.on('POST', '/api/profiles', {'detail': 'nope'}, status: 500);
+    await pumpProfiles(tester);
+
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    final message = find.text(
+      'Could not create the profile: the server answered 500.',
+    );
+    // In the page's own banner, not a notice of the app's.
+    expect(
+      find.descendant(of: find.byType(AppBanner), matching: message),
+      findsOneWidget,
+    );
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byKey(const ValueKey('profile-work')), findsOneWidget);
+
+    await tester.tap(find.text('Dismiss'));
+    await tester.pumpAndSettle();
+
+    expect(message, findsNothing);
+    expect(find.byKey(const ValueKey('profile-work')), findsOneWidget);
+  });
+
+  testWidgets('a successful retry clears the earlier failure', (tester) async {
+    server.on('POST', '/api/profiles', {'detail': 'nope'}, status: 500);
+    await pumpProfiles(tester);
+
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'travel');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not create the profile'), findsOneWidget);
+
+    server.on('POST', '/api/profiles', {'ok': true, 'name': 'travel'});
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([
+        profileRow(name: 'default', isDefault: true),
+        profileRow(name: 'work'),
+        profileRow(name: 'travel'),
+      ]),
+    );
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'travel');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not create the profile'), findsNothing);
+  });
+
+  testWidgets('a create that succeeds after the screen is gone is quiet', (
+    tester,
+  ) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final auth = FakeSessionAuth();
+    addTearDown(auth.dispose);
+    final post = Completer<FakeResponse>();
+    server.onRequest('POST', '/api/profiles', (_) => post.future);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [ChangeNotifierProvider<AuthController>.value(value: auth)],
+        child: MaterialApp(
+          home: ProfilesScreen(
+            repository: HermesProfilesRepository(server.client().raw),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    // The screen goes before the create answers, with a success.
+    await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+    post.complete((status: 200, body: {'ok': true, 'name': 'writer'}));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('marks only the active profile as active', (tester) async {

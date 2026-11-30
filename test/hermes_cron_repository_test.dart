@@ -132,6 +132,77 @@ void main() {
     },
   );
 
+  group('cancelRun', () {
+    test('names the job and its profile and reads the answer', () async {
+      server.onCronCancel('job1');
+
+      final answer = await repository.cancelRun('job1', profile: 'work');
+
+      expect(answer.cancelled, isTrue);
+      final request = server.requests.last;
+      expect(
+        '${request.method} ${request.path}',
+        'POST /api/cron/jobs/job1/cancel',
+      );
+      expect(request.queryParameters['profile'], 'work');
+    });
+
+    test('reads that nothing was in flight', () async {
+      server.onCronCancel('job1', cancelled: false);
+      expect(
+        (await repository.cancelRun('job1', profile: 'work')).cancelled,
+        isFalse,
+      );
+    });
+
+    test('an unreadable body is not read as nothing in flight', () async {
+      server.onCronCancel('job1', cancelled: null);
+      expect(
+        (await repository.cancelRun('job1', profile: 'work')).cancelled,
+        isNull,
+      );
+    });
+
+    test('a refusal carries the server reason and status', () async {
+      server.on('POST', '/api/cron/jobs/job1/cancel', {
+        'detail': 'Job is already running',
+      }, status: 409);
+
+      await expectLater(
+        repository.cancelRun('job1'),
+        throwsA(
+          isA<CronException>()
+              .having((e) => e.message, 'message', 'Job is already running')
+              .having((e) => e.status, 'status', 409),
+        ),
+      );
+    });
+
+    test('tells a missing job from a missing route', () async {
+      server.on('POST', '/api/cron/jobs/job1/cancel', {
+        'detail': 'Job not found',
+      }, status: 404);
+      await expectLater(
+        repository.cancelRun('job1'),
+        throwsA(
+          isA<CronException>().having((e) => e.isJobGone, 'isJobGone', isTrue),
+        ),
+      );
+
+      server.on('POST', '/api/cron/jobs/job1/cancel', {
+        'detail': 'Not Found',
+      }, status: 404);
+      await expectLater(
+        repository.cancelRun('job1'),
+        throwsA(
+          isA<CronException>()
+              .having((e) => e.isNotFound, 'isNotFound', isTrue)
+              .having((e) => e.isJobGone, 'isJobGone', isFalse),
+        ),
+      );
+    });
+  });
+
   test('listRuns reads the runs array and passes the limit', () async {
     server.on(
       'GET',

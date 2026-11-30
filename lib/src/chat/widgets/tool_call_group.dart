@@ -9,6 +9,7 @@ import '../../theme/platform_chrome.dart';
 import '../../widgets/disclosure_toggled.dart';
 import '../chat_models.dart';
 import '../tool_call_presentation.dart';
+import '../tool_progress.dart';
 import 'tool_call_card.dart';
 import 'tool_call_expansion.dart';
 
@@ -42,6 +43,7 @@ class ToolCallGroup extends StatefulWidget {
     this.preview,
     this.expansion,
     this.expansionScope = '',
+    this.toolProgress,
   });
 
   final List<ToolCall> calls;
@@ -64,6 +66,10 @@ class ToolCallGroup extends StatefulWidget {
 
   /// Tells this run from the others in [expansion]: the id of its message.
   final String expansionScope;
+
+  /// Where the running calls of the run report their progress; each card
+  /// listens for its own call. Null draws none.
+  final ToolProgressStore? toolProgress;
 
   @override
   State<ToolCallGroup> createState() => _ToolCallGroupState();
@@ -155,6 +161,7 @@ class _ToolCallGroupState extends State<ToolCallGroup> {
           if (widget.calls.length == 1) _store.setLoneOpened(_scope, open);
         },
         approval: approval,
+        toolProgress: widget.toolProgress,
         onAnswerApproval: approval == null || !answers
             ? null
             : (choice) => _answer(approval.requestId, choice),
@@ -295,6 +302,7 @@ class _ToolCallGroupState extends State<ToolCallGroup> {
       store: _store,
       scope: _scope,
       open: open,
+      toolProgress: widget.toolProgress,
       header: header,
       cards: cards,
     );
@@ -346,6 +354,7 @@ class _Pieces {
     required this.store,
     required this.scope,
     required this.open,
+    required this.toolProgress,
     required this.header,
     required this.cards,
   });
@@ -356,6 +365,7 @@ class _Pieces {
   final ToolCallExpansionStore store;
   final String scope;
   final bool open;
+  final ToolProgressStore? toolProgress;
   final Widget? header;
   final Widget? cards;
 
@@ -363,6 +373,7 @@ class _Pieces {
     if (!identical(this.store, store) ||
         scope != widget.expansionScope ||
         this.open != open ||
+        !identical(toolProgress, widget.toolProgress) ||
         answers != (widget.onAnswerApproval != null) ||
         calls.length != widget.calls.length ||
         approvals.length != widget.approvals.length) {

@@ -5,6 +5,7 @@ import 'package:hermes_app/src/schedules/schedule_picker.dart';
 import 'package:hermes_app/src/schedules/schedule_spec.dart';
 import 'package:hermes_app/src/schedules/widgets/job_group.dart';
 import 'package:hermes_app/src/schedules/widgets/schedule_detail_view.dart';
+import 'package:hermes_app/src/schedules/widgets/schedule_stop.dart';
 import 'package:hermes_app/src/schedules/widgets/job_model_field.dart';
 import 'package:hermes_app/src/schedules/widgets/run_history_empty.dart';
 import 'package:hermes_app/src/schedules/widgets/schedule_filter_menu.dart';
@@ -133,6 +134,8 @@ Widget _detail(
   List<CronRun>? runs,
   bool runsFailed = false,
   bool muted = false,
+  StopRunState? stopState,
+  String? stopError,
 }) {
   var mute = muted;
   return StatefulBuilder(
@@ -142,17 +145,29 @@ Widget _detail(
       runs: runs,
       runsFailed: runsFailed,
       muted: mute,
+      stopState: stopState,
+      stopError: stopError,
       onMutedChanged: (value) => setState(() => mute = value),
       onRunNow: () {},
       onEdit: () {},
       onTogglePaused: () {},
       onDelete: () {},
+      onStopRun: () {},
       onOpenRun: (_) {},
       onRetryRuns: () {},
       onShowMoreRuns: runs != null && runs.length > 3 ? () {} : null,
     ),
   );
 }
+
+List<WidgetbookUseCase> _stopRow(
+  String name,
+  StopRunState state, {
+  String? error,
+}) => onEachPlatform(
+  name,
+  (_) => frame(ScheduleStopRow(state: state, onStop: () {}, error: error)),
+);
 
 WidgetbookNode schedulesNode() => WidgetbookFolder(
   name: 'Schedules',
@@ -210,6 +225,65 @@ WidgetbookNode schedulesNode() => WidgetbookFolder(
         ...onEachPlatform(
           'Runs failed to load',
           (_) => _detail(_healthyJob, runsFailed: true),
+        ),
+        ...onEachPlatform(
+          'A run is going',
+          (_) => _detail(
+            _healthyJob,
+            runs: cronLiveRuns,
+            stopState: StopRunState.live,
+          ),
+        ),
+        ...onEachPlatform(
+          'A stop was lost',
+          (_) => _detail(
+            _healthyJob,
+            runs: cronLiveRuns,
+            stopState: StopRunState.live,
+            stopError:
+                "Couldn't confirm the stop. Check the run before trying again.",
+          ),
+        ),
+        ...onEachPlatform(
+          'A stop waits for the server',
+          (_) => _detail(
+            _healthyJob,
+            runs: cronLiveRuns,
+            stopState: StopRunState.stopping,
+          ),
+        ),
+      ],
+    ),
+    WidgetbookComponent(
+      name: 'ScheduleStopRow',
+      useCases: [
+        ..._stopRow('A run is going', StopRunState.live),
+        ..._stopRow('Stopping', StopRunState.stopping),
+        ..._stopRow(
+          'Unconfirmed',
+          StopRunState.live,
+          error:
+              "Couldn't confirm the stop. Check the run before trying again.",
+        ),
+      ],
+    ),
+    WidgetbookComponent(
+      name: 'StopRunDialog',
+      useCases: [
+        ...onEachPlatform(
+          'Confirmation',
+          (_) => Center(
+            child: StopRunDialog(
+              title: 'Stop this run?',
+              message:
+                  '“Nightly backup summary” stops at its next cancel check. '
+                  'The task keeps its schedule.',
+              cancelLabel: 'Keep running',
+              confirmLabel: 'Stop run',
+              onCancel: () {},
+              onConfirm: () {},
+            ),
+          ),
         ),
       ],
     ),
