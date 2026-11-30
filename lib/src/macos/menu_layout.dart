@@ -218,6 +218,14 @@ final menuLayout = <MenuSection>[
         shortcut: metaActivator(LogicalKeyboardKey.keyI, alt: true),
         platforms: _macOnly,
       ),
+      // Opens the command palette; its own route binds the chord again,
+      // because DesktopCommandShortcuts leaves every modal route alone.
+      MenuEntry(
+        MacCommand.commandPalette,
+        (l10n) => l10n.commandPaletteMenuTitle,
+        shortcut: metaActivator(LogicalKeyboardKey.keyK),
+        desktopShortcuts: [ctrlActivator(LogicalKeyboardKey.keyK)],
+      ),
       MenuEntry(
         MacCommand.showFiles,
         (l10n) => l10n.macosMenuShowFiles,

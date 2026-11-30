@@ -38,7 +38,14 @@ void main() {
       ],
       'File': ['New Chat ⌘N'],
       'Edit': ['Find in Conversation… ⌥⌘F'],
-      'View': ['Reload ⌘R', '-', 'Back ⌘[', 'Enclosing Folder'],
+      'View': [
+        'Reload ⌘R',
+        '-',
+        'Back ⌘[',
+        'Enclosing Folder',
+        '-',
+        'Command Palette… ⌘K',
+      ],
       'Chat': [
         'Find… ⌘F',
         '-',
