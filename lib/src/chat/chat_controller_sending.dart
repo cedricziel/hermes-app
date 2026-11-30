@@ -388,6 +388,7 @@ extension _ChatControllerSending on ChatController {
           () =>
               loss == null ? failReply(reply, error) : settleLost(reply, loss),
         );
+        _forgetSettledProgress(reply);
         if (!_currentActivity(epoch)) return;
         _announce(thread, const ReplyCompleted('', failed: true), profile);
         // A reply the server lost may still be picked up and read again: what

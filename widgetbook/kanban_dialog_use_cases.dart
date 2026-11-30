@@ -5,6 +5,7 @@ import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_export_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_import_dialog.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_new_board_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
 import 'package:widgetbook/widgetbook.dart';
@@ -24,6 +25,10 @@ Widget _text({String? initial}) => openOnShow(
     confirm: 'Rename',
   ),
 );
+
+/// The taken-slug source of the catalog's "Name already taken" case; the
+/// form reads it at validation time.
+Set<String> _takenOpsTeam() => const {'ops-team'};
 
 const _describedTask = KanbanTask(
   id: 't_1a2b3c',
@@ -52,6 +57,36 @@ WidgetbookNode kanbanDialogsNode() => WidgetbookFolder(
         'Open',
         (_) => openOnShow(showKanbanImportDialog),
       ),
+    ),
+    WidgetbookComponent(
+      name: 'New board',
+      useCases: onEachPlatform(
+        'Open',
+        (_) => openOnShow(showKanbanNewBoardDialog),
+      ),
+    ),
+    WidgetbookComponent(
+      name: 'KanbanNewBoardDialog',
+      useCases: [
+        ...onEachPlatform('Empty', (_) => frame(const KanbanNewBoardDialog())),
+        ...onEachPlatform(
+          'Typed',
+          (_) => frame(const KanbanNewBoardDialog(initialName: 'Ops team')),
+        ),
+        ...onEachPlatform(
+          'No slug possible',
+          (_) => frame(const KanbanNewBoardDialog(initialName: '日本語')),
+        ),
+        ...onEachPlatform(
+          'Name already taken',
+          (_) => frame(
+            const KanbanNewBoardDialog(
+              initialName: 'Ops team',
+              takenSlugs: _takenOpsTeam,
+            ),
+          ),
+        ),
+      ],
     ),
     // The two widgets the openers above build, in each state their options
     // can be in, without a route around them.

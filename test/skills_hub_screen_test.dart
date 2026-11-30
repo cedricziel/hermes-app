@@ -736,8 +736,19 @@ void main() {
       expect(find.text('Uninstall'), findsNothing);
     });
 
-    testWidgets('Check for updates starts an update job', (tester) async {
+    testWidgets('Check for updates reads the list; Update all runs the job', (
+      tester,
+    ) async {
       server
+        ..on('GET', '/api/skills/hub/updates', {
+          'updates': [
+            {
+              'name': 'compose',
+              'identifier': 'github/compose',
+              'source': 'github',
+            },
+          ],
+        })
         ..on('POST', '/api/skills/hub/update', {
           'pid': 2,
           'name': 'skills-update',
@@ -750,6 +761,19 @@ void main() {
       await pumpSkills(tester);
 
       await tester.tap(find.text('Check for updates'));
+      await tester.pumpAndSettle();
+
+      expect(
+        server
+            .requestsTo('GET', '/api/skills/hub/updates')
+            .single
+            .queryParameters,
+        {'profile': 'work'},
+      );
+      expect(find.text('1 update available'), findsOneWidget);
+      expect(server.requestsTo('POST', '/api/skills/hub/update'), isEmpty);
+
+      await tester.tap(find.text('Update all'));
       await tester.pumpAndSettle();
 
       expect(server.requestsTo('POST', '/api/skills/hub/update'), hasLength(1));

@@ -205,6 +205,102 @@
   "@chatActionStopReading": {
     "description": "Tooltip and accessible name of the button that takes the place of Read aloud while the reply is being fetched or played, and stops it."
   },
+  "chatArtifactCardLabel": "{title}, {kind}, {lines}",
+  "@chatArtifactCardLabel": {
+    "description": "Accessible name of an artifact card: its title, kind and size.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "lines": {
+        "type": "String"
+      }
+    }
+  },
+  "chatArtifactCardLines": "{lines, plural, =1{1 line} other{{lines} lines}}",
+  "@chatArtifactCardLines": {
+    "description": "Size line of an artifact card, counted in lines.",
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      }
+    }
+  },
+  "chatArtifactCardOpen": "Open artifact",
+  "@chatArtifactCardOpen": {
+    "description": "Accessible name of the card that opens a reply's artifact."
+  },
+  "chatArtifactKindCode": "Code",
+  "@chatArtifactKindCode": {
+    "description": "Kind label of an artifact that is a long block of code."
+  },
+  "chatArtifactKindHtml": "HTML",
+  "@chatArtifactKindHtml": {
+    "description": "Kind label of an artifact that is an HTML page."
+  },
+  "chatArtifactKindSvg": "SVG",
+  "@chatArtifactKindSvg": {
+    "description": "Kind label of an artifact that is an SVG graphic."
+  },
+  "chatArtifactSaveFailed": "Couldn't save the artifact",
+  "@chatArtifactSaveFailed": {
+    "description": "Message shown when writing an artifact's source to a file failed."
+  },
+  "chatArtifactUntitledCode": "Untitled code",
+  "@chatArtifactUntitledCode": {
+    "description": "Card title of a code artifact that starts with no filename comment."
+  },
+  "chatArtifactUntitledHtml": "Untitled page",
+  "@chatArtifactUntitledHtml": {
+    "description": "Card title of an HTML artifact whose document names no title or heading."
+  },
+  "chatArtifactUntitledSvg": "Untitled graphic",
+  "@chatArtifactUntitledSvg": {
+    "description": "Card title of an SVG artifact that names no title or heading."
+  },
+  "chatArtifactViewerClose": "Close",
+  "@chatArtifactViewerClose": {
+    "description": "Button that closes the artifact viewer."
+  },
+  "chatArtifactViewerCopied": "Copied",
+  "@chatArtifactViewerCopied": {
+    "description": "Confirmation that an artifact's source was copied."
+  },
+  "chatArtifactViewerCopy": "Copy",
+  "@chatArtifactViewerCopy": {
+    "description": "Button that copies an artifact's source text."
+  },
+  "chatArtifactViewerNext": "Next version",
+  "@chatArtifactViewerNext": {
+    "description": "Button that shows the next version of an artifact."
+  },
+  "chatArtifactViewerPrevious": "Previous version",
+  "@chatArtifactViewerPrevious": {
+    "description": "Button that shows the previous version of an artifact."
+  },
+  "chatArtifactViewerSave": "Save",
+  "@chatArtifactViewerSave": {
+    "description": "Button that saves an artifact's source to a file."
+  },
+  "chatArtifactViewerShare": "Share",
+  "@chatArtifactViewerShare": {
+    "description": "Button that hands an artifact's source to the system share sheet."
+  },
+  "chatArtifactViewerVersion": "{index} of {total}",
+  "@chatArtifactViewerVersion": {
+    "description": "Which of a reply's versions of one artifact the viewer shows.",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "chatComposerHoldHandedBack": "Your last message is back in the box.",
   "@chatComposerHoldHandedBack": {
     "description": "Line above the message box after restoring files removed the user's last message and put it back into the box, unsent. Disappears on the next edit."
@@ -3113,6 +3209,16 @@
   "@chatWidgetsToolArgumentsTitle": {
     "description": "Label above the arguments Hermes passed to a tool, in an expanded tool call."
   },
+  "chatWidgetsToolProgressPercent": "{percent}%",
+  "@chatWidgetsToolProgressPercent": {
+    "description": "The share a running tool call reported, beside its progress bar. {percent} is a whole number from 0 to 100.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
   "chatWidgetsToolValueCopied": "Copied",
   "@chatWidgetsToolValueCopied": {
     "description": "Shown for two seconds on the Copy button of a tool call's input or result after it was copied, and announced to screen readers."
@@ -3775,6 +3881,10 @@
   "@kanbanBoardManage": {
     "description": "Last item of the board switcher menu; opens the page that lists, creates and renames boards."
   },
+  "kanbanBoardNew": "New board…",
+  "@kanbanBoardNew": {
+    "description": "Menu item of the board switcher that opens the form that names a new board."
+  },
   "kanbanBoardReconnecting": "Reconnecting…",
   "@kanbanBoardReconnecting": {
     "description": "Tooltip of the dot in the Kanban app bar while the board’s event stream is not connected."
@@ -3790,6 +3900,10 @@
       "name": {"type": "String", "example": "Ops"}
     }
   },
+  "kanbanBoardsCheckFailed": "Couldn't check the board names. Try again.",
+  "@kanbanBoardsCheckFailed": {
+    "description": "Shown when the board list cannot be read, so the app cannot tell whether a board name is free; nothing is created."
+  },
   "kanbanBoardsCount": "{count, plural, =1{1 board} other{{count} boards}}",
   "@kanbanBoardsCount": {
     "description": "Subtitle of the boards page: how many boards there are.",
@@ -3800,6 +3914,10 @@
   "kanbanBoardsCreate": "Create",
   "@kanbanBoardsCreate": {
     "description": "Confirm button of the prompt that names a new Kanban board. Also the Create button of the new task form."
+  },
+  "kanbanBoardsCreateUnconfirmed": "Couldn't confirm the board was created. Check the board list before trying again.",
+  "@kanbanBoardsCreateUnconfirmed": {
+    "description": "Shown when a create's answer was lost or a 5xx came back, so the board may exist even though the app cannot tell."
   },
   "kanbanBoardsCurrent": "Current",
   "@kanbanBoardsCurrent": {
@@ -3848,7 +3966,19 @@
   },
   "kanbanBoardsNameInvalid": "Use letters or numbers in the board name.",
   "@kanbanBoardsNameInvalid": {
-    "description": "Snackbar when the typed board name has no letter or number the server could use for its short name."
+    "description": "Error under the field when the typed board name has no letter or number the server could use for its short name."
+  },
+  "kanbanBoardsNamePlaceholder": "Board name",
+  "@kanbanBoardsNamePlaceholder": {
+    "description": "Placeholder of the field that names a new Kanban board."
+  },
+  "kanbanBoardsNameTaken": "A board with this name already exists.",
+  "@kanbanBoardsNameTaken": {
+    "description": "Error under the name field of the new-board form when its short name belongs to an existing board."
+  },
+  "kanbanBoardsNameTooLong": "Use a shorter name: the board's short name can be at most 64 characters.",
+  "@kanbanBoardsNameTooLong": {
+    "description": "Error under the name field of the new-board form when the name derives a slug longer than the plugin accepts (64 characters)."
   },
   "kanbanBoardsNew": "New board",
   "@kanbanBoardsNew": {
@@ -3865,6 +3995,13 @@
   "kanbanBoardsRenameTitle": "Rename board",
   "@kanbanBoardsRenameTitle": {
     "description": "Title of the prompt that renames a Kanban board."
+  },
+  "kanbanBoardsSlug": "slug: {slug}",
+  "@kanbanBoardsSlug": {
+    "description": "Preview under the name field of the new-board form: the short name the plugin will use. {slug} is that name.",
+    "placeholders": {
+      "slug": {"type": "String", "example": "ops-team"}
+    }
   },
   "kanbanBoardsTaskCount": "{count, plural, =1{1 task} other{{count} tasks}}",
   "@kanbanBoardsTaskCount": {
@@ -5870,6 +6007,40 @@
   "@@x-area-platform_hint": "",
 
   "@@x-area-plugins": "",
+  "pluginsAutoUpdateLost": "Couldn't confirm the setting. Pull to refresh.",
+  "@pluginsAutoUpdateLost": {
+    "description": "Line under the auto-update switch when the PUT got no usable answer; the switch was put back and confirmed by reading."
+  },
+  "pluginsAutoUpdateReadFailed": "Couldn't read this setting.",
+  "@pluginsAutoUpdateReadFailed": {
+    "description": "Line where the auto-update switch would be when its read failed; the row offers Try again."
+  },
+  "pluginsAutoUpdateRefused": "Could not change auto-update",
+  "@pluginsAutoUpdateRefused": {
+    "description": "Line under the auto-update switch when the server refused the change without giving a reason."
+  },
+  "pluginsAutoUpdateSaving": "Saving…",
+  "@pluginsAutoUpdateSaving": {
+    "description": "Line under the auto-update switch while its PUT is out."
+  },
+  "pluginsAutoUpdateSubtitle": "Hermes installs the updates that need no review and holds back ones that would break your setup. Updated code loads in new sessions.",
+  "@pluginsAutoUpdateSubtitle": {
+    "description": "Line under the auto-update switch when the server gave no check interval."
+  },
+  "pluginsAutoUpdateSubtitleHours": "Hermes checks every {hours, plural, =1{hour} other{{hours} hours}} and installs the updates that need no review. Ones that would break your setup are held back. Updated code loads in new sessions.",
+  "@pluginsAutoUpdateSubtitleHours": {
+    "description": "Line under the auto-update switch, with how often the server checks (check_hours).",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "24"
+      }
+    }
+  },
+  "pluginsAutoUpdateTitle": "Update plugins automatically",
+  "@pluginsAutoUpdateTitle": {
+    "description": "Title of the switch that follows the profile's plugins.auto_apply setting."
+  },
   "pluginsInstall": "Install",
   "@pluginsInstall": {
     "description": "Button on a plugin catalog row that installs the plugin on the server."
@@ -5905,12 +6076,177 @@
   "@pluginsRefreshAction": {
     "description": "Name of the Mac toolbar button that reads the open Plugins tab again."
   },
+  "pluginsTryAgain": "Try again",
+  "@pluginsTryAgain": {
+    "description": "Button that reads the auto-update setting again after a failed read."
+  },
+  "pluginsUpdateAll": "Update all",
+  "@pluginsUpdateAll": {
+    "description": "Action that runs the unattended update of every plugin with an update; also its confirmation's button."
+  },
+  "pluginsUpdateAllCandidates": "{count, plural, =1{1 plugin can update.} other{{count} plugins can update.}}",
+  "@pluginsUpdateAllCandidates": {
+    "description": "Line under Update all naming how many installed plugins the server offers to update.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "pluginsUpdateAllCheckAll": "Hermes checks every installed plugin for updates.",
+  "@pluginsUpdateAllCheckAll": {
+    "description": "Line under Update all when the hub says no installed plugin can be updated."
+  },
+  "pluginsUpdateAllDone": "{count, plural, =1{Updated 1 plugin} other{Updated {count} plugins}}",
+  "@pluginsUpdateAllDone": {
+    "description": "Title of the banner after an update-all run, with how many plugins moved.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "pluginsUpdateAllFailed": "Could not update plugins",
+  "@pluginsUpdateAllFailed": {
+    "description": "Title of the banner when the server refused the update-all run without giving a reason."
+  },
+  "pluginsUpdateAllFailedCount": "{count, plural, =1{1 failed} other{{count} failed}}",
+  "@pluginsUpdateAllFailedCount": {
+    "description": "Part of the update-all banner's detail: plugins whose update failed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "pluginsUpdateAllFinished": "Update finished",
+  "@pluginsUpdateAllFinished": {
+    "description": "Title of the banner after an update-all run whose answer named no plugin; the list was refreshed."
+  },
+  "pluginsUpdateAllLostDetail": "It may still be running on the server. Pull the list down to check.",
+  "@pluginsUpdateAllLostDetail": {
+    "description": "Line under the lost update-all answer's title; the list was refreshed but the run's result is unknown."
+  },
+  "pluginsUpdateAllLostTitle": "Couldn't confirm the update",
+  "@pluginsUpdateAllLostTitle": {
+    "description": "Title of the banner when the update-all POST got no usable answer."
+  },
+  "pluginsUpdateAllNeedsReview": "{count, plural, =1{1 needs review} other{{count} need review}}",
+  "@pluginsUpdateAllNeedsReview": {
+    "description": "Part of the update-all banner's detail: plugins whose update was held back for review.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "pluginsUpdateAllNone": "No plugins needed an update",
+  "@pluginsUpdateAllNone": {
+    "description": "Title of the banner after an update-all run that moved nothing."
+  },
+  "pluginsUpdateAllQuestion": "{count, plural, =1{1 plugin can update.} other{{count} plugins can update.}} Hermes also checks the rest and holds back updates that would break your setup.",
+  "@pluginsUpdateAllQuestion": {
+    "description": "Confirmation body before the update-all POST, naming how many plugins can update.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "pluginsUpdateAllQuestionUnknown": "Hermes checks every installed plugin and updates the ones with an update. Updates that would break your setup are held back.",
+  "@pluginsUpdateAllQuestionUnknown": {
+    "description": "Confirmation body before the update-all POST when the app cannot name a count."
+  },
+  "pluginsUpdateAllResultsHeader": "This run",
+  "@pluginsUpdateAllResultsHeader": {
+    "description": "Header of the group listing each plugin the last update-all run named."
+  },
+  "pluginsUpdateAllReviewNote": "Updates that need review are held back. Use the plugin's own Update action to review one.",
+  "@pluginsUpdateAllReviewNote": {
+    "description": "Footer under the update-all results when at least one plugin needs review."
+  },
+  "pluginsUpdateAllRunning": "Updating plugins…",
+  "@pluginsUpdateAllRunning": {
+    "description": "Line the update-all action shows while the run is out."
+  },
+  "pluginsUpdateAllSkipped": "{count, plural, =1{1 skipped} other{{count} skipped}}",
+  "@pluginsUpdateAllSkipped": {
+    "description": "Part of the update-all banner's detail: plugins Hermes did not try to update.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "pluginsUpdateAllTitle": "Update all plugins?",
+  "@pluginsUpdateAllTitle": {
+    "description": "Title of the confirmation before the update-all POST."
+  },
   "pluginsUpdateFailed": "Could not update this plugin",
   "@pluginsUpdateFailed": {
     "description": "Snack bar when the server refused a change to a plugin and gave no reason."
   },
+  "pluginsUpdateStatusCurrent": "Already up to date",
+  "@pluginsUpdateStatusCurrent": {
+    "description": "Status word of a plugin the update-all run found current."
+  },
+  "pluginsUpdateStatusFailed": "Failed",
+  "@pluginsUpdateStatusFailed": {
+    "description": "Status word of a plugin whose update failed."
+  },
+  "pluginsUpdateStatusFinished": "Finished",
+  "@pluginsUpdateStatusFinished": {
+    "description": "Status word of a plugin whose update-all status the app does not know."
+  },
+  "pluginsUpdateStatusNeedsReview": "Needs review",
+  "@pluginsUpdateStatusNeedsReview": {
+    "description": "Status word of a plugin whose update was held back for review; nothing changed."
+  },
+  "pluginsUpdateStatusSkipped": "Skipped",
+  "@pluginsUpdateStatusSkipped": {
+    "description": "Status word of a plugin the update-all run did not try to update."
+  },
+  "pluginsUpdateStatusUpdated": "Updated",
+  "@pluginsUpdateStatusUpdated": {
+    "description": "Status word of a plugin the update-all run moved."
+  },
+  "pluginsUpdatesHeader": "Plugin updates",
+  "@pluginsUpdatesHeader": {
+    "description": "Header of the group on the Installed tab that holds the update-all action and the auto-update switch."
+  },
 
   "@@x-area-profiles": "",
+  "profilesCreateFailed": "Could not create the profile.",
+  "@profilesCreateFailed": {
+    "description": "Snack bar when a new profile could not be made and the server gave no reason."
+  },
+  "profilesCreateFailedTitle": "Could not create the profile",
+  "@profilesCreateFailedTitle": {
+    "description": "Title of the dialog that shows the dashboard's own reason for refusing a new profile."
+  },
+  "profilesCreateFailureDismiss": "Dismiss",
+  "@profilesCreateFailureDismiss": {
+    "description": "Action of the banner that says why a new profile could not be made."
+  },
+  "profilesCreateRefused": "Could not create the profile: the server answered {status}.",
+  "@profilesCreateRefused": {
+    "description": "Snack bar when a new profile could not be made and the server's answer held no reason of its own. {status} is the HTTP status code.",
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "profilesCreateUnconfirmed": "Couldn't confirm the profile was created. Check the profile list.",
+  "@profilesCreateUnconfirmed": {
+    "description": "Snack bar when the answer to a create never came back, so the profile may or may not exist. The app never sends the create again."
+  },
   "profilesRecipientChoose": "Choose a recipient",
   "@profilesRecipientChoose": {
     "description": "Label of the recipient chip in the composer when no profile is picked yet."
@@ -5968,6 +6304,10 @@
     "placeholders": {
       "recipient": {"type": "String", "example": "Research"}
     }
+  },
+  "profilesRefreshFailed": "Could not refresh the profiles.",
+  "@profilesRefreshFailed": {
+    "description": "Banner above a profile list that is still shown after its last refresh failed."
   },
   "profilesSectionHelperModelsDetail": "Models for side tasks",
   "@profilesSectionHelperModelsDetail": {
@@ -7571,6 +7911,14 @@
   },
 
   "@@x-area-schedules": "",
+  "schedulesCatchUpSubtitle": "Runs once after the server was off",
+  "@schedulesCatchUpSubtitle": {
+    "description": "Description under the job form's switch that catches up a scheduled run the server could not start on time."
+  },
+  "schedulesCatchUpTitle": "Catch up missed runs",
+  "@schedulesCatchUpTitle": {
+    "description": "Title of the job form's switch that decides whether a scheduled run missed while the server was off is caught up once."
+  },
   "schedulesDeliveryLocal": "Local",
   "@schedulesDeliveryLocal": {
     "description": "Where a schedule's result goes: it stays on the machine the agent runs on, with no message sent. Shown in a schedule's row and in its Deliver to fact."
@@ -7630,6 +7978,70 @@
   "schedulesRunRequested": "Run requested",
   "@schedulesRunRequested": {
     "description": "Snackbar after Run now when the server confirmed without a message."
+  },
+  "schedulesStopRun": "Stop run",
+  "@schedulesStopRun": {
+    "description": "Action in a task's detail that stops the run now in progress, and the confirm button of its question."
+  },
+  "schedulesStopRunAlreadyFinished": "That run already finished",
+  "@schedulesStopRunAlreadyFinished": {
+    "description": "Message when a stop request finds that nothing was running."
+  },
+  "schedulesStopRunConfirmMessage": "“{title}” stops at its next cancel check. The task keeps its schedule.",
+  "@schedulesStopRunConfirmMessage": {
+    "description": "Body of the question before a task's live run is stopped. {title} is the task's name.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Morning brief"
+      }
+    }
+  },
+  "schedulesStopRunConfirmTitle": "Stop this run?",
+  "@schedulesStopRunConfirmTitle": {
+    "description": "Title of the question before a task's live run is stopped."
+  },
+  "schedulesStopRunGone": "This task no longer exists",
+  "@schedulesStopRunGone": {
+    "description": "Message when a stop request finds that the task itself is gone."
+  },
+  "schedulesStopRunKeepRunning": "Keep running",
+  "@schedulesStopRunKeepRunning": {
+    "description": "Cancel button of the question before a task's live run is stopped."
+  },
+  "schedulesStopRunLive": "Stops the run in progress",
+  "@schedulesStopRunLive": {
+    "description": "Subtitle of the Stop row while a run can be stopped."
+  },
+  "schedulesStopRunRefused": "Could not stop “{title}”",
+  "@schedulesStopRunRefused": {
+    "description": "Message when the server refused to stop a task's run. {title} is the task's name.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Morning brief"
+      }
+    }
+  },
+  "schedulesStopRunRequested": "Stopping the run",
+  "@schedulesStopRunRequested": {
+    "description": "Message after the server accepted a stop request, before the run has actually stopped."
+  },
+  "schedulesStopRunStopping": "Stopping…",
+  "@schedulesStopRunStopping": {
+    "description": "Title of the Stop row while the stop request waits for the server."
+  },
+  "schedulesStopRunUnconfirmed": "Couldn't confirm the stop. Check the run before trying again.",
+  "@schedulesStopRunUnconfirmed": {
+    "description": "Line under the Stop row when a stop request got no answer, so the app cannot say whether it arrived."
+  },
+  "schedulesStopRunUnsupported": "This server can't stop runs",
+  "@schedulesStopRunUnsupported": {
+    "description": "Message when the server has no route for stopping a run, so the app does not offer Stop for that task again."
+  },
+  "schedulesStopRunWaiting": "Waiting for the server",
+  "@schedulesStopRunWaiting": {
+    "description": "Subtitle of the Stop row while the stop request waits for the server."
   },
   "schedulesToolbarScopeAll": "All profiles",
   "@schedulesToolbarScopeAll": {
@@ -8909,6 +9321,235 @@
   "@serverCareUpdatesRow": {
     "description": "Row label on the Server screen that opens the Update page."
   },
+  "serverCareUsageAllowances": "Allowances",
+  "@serverCareUsageAllowances": {
+    "description": "Header of the Usage page's allowance section when the plan has no name."
+  },
+  "serverCareUsageAllowancesDay": "Today",
+  "@serverCareUsageAllowancesDay": {
+    "description": "Title of the allowance the server calls day."
+  },
+  "serverCareUsageAllowancesEmptyDetail": "Hermes reported the plan without allowance figures. Refresh in a moment.",
+  "@serverCareUsageAllowancesEmptyDetail": {
+    "description": "Detail under a plan that reported no allowances."
+  },
+  "serverCareUsageAllowancesEmptyTitle": "No allowances reported",
+  "@serverCareUsageAllowancesEmptyTitle": {
+    "description": "Row title when the plan reports no allowances."
+  },
+  "serverCareUsageAllowancesFailed": "Allowances can't be loaded",
+  "@serverCareUsageAllowancesFailed": {
+    "description": "Row title when the allowance read failed while the chart loaded."
+  },
+  "serverCareUsageAllowancesFailedDetail": "Hermes didn't answer as expected.",
+  "@serverCareUsageAllowancesFailedDetail": {
+    "description": "Detail under the failed allowance row when the server sent no text of its own."
+  },
+  "serverCareUsageAllowancesFooter": "Bars fill as you use each allowance.",
+  "@serverCareUsageAllowancesFooter": {
+    "description": "Footer of the allowance section."
+  },
+  "serverCareUsageAllowancesKeepGoing": "Keep going on credits",
+  "@serverCareUsageAllowancesKeepGoing": {
+    "description": "Title of the switch that lets paid models continue on credits past a full allowance."
+  },
+  "serverCareUsageAllowancesKeepGoingConfirmOff": "When an allowance runs out, paid models stop until it resets.",
+  "@serverCareUsageAllowancesKeepGoingConfirmOff": {
+    "description": "Question body when turning the credits setting off."
+  },
+  "serverCareUsageAllowancesKeepGoingConfirmOn": "When an allowance runs out, paid models keep working on your credits.",
+  "@serverCareUsageAllowancesKeepGoingConfirmOn": {
+    "description": "Question body when turning the credits setting on."
+  },
+  "serverCareUsageAllowancesKeepGoingConfirmTitle": "Keep going on credits?",
+  "@serverCareUsageAllowancesKeepGoingConfirmTitle": {
+    "description": "Title of the question asked before the credits setting changes."
+  },
+  "serverCareUsageAllowancesKeepGoingFailed": "Couldn't change it. Try again in a moment.",
+  "@serverCareUsageAllowancesKeepGoingFailed": {
+    "description": "Error line under the credits switch after a refused change, which did not happen."
+  },
+  "serverCareUsageAllowancesKeepGoingNeedsApproval": "Hermes needs billing approval for this change. Approve it where you manage your plan, then try again.",
+  "@serverCareUsageAllowancesKeepGoingNeedsApproval": {
+    "description": "Error line under the credits switch when the server asks for the billing:manage scope."
+  },
+  "serverCareUsageAllowancesKeepGoingSubtitle": "When an allowance runs out, paid models keep working on your credits.",
+  "@serverCareUsageAllowancesKeepGoingSubtitle": {
+    "description": "Subtitle of the credits switch."
+  },
+  "serverCareUsageAllowancesKeepGoingTurningOff": "Turning off…",
+  "@serverCareUsageAllowancesKeepGoingTurningOff": {
+    "description": "Caption of the credits switch while the change is on its way."
+  },
+  "serverCareUsageAllowancesKeepGoingTurningOn": "Turning on…",
+  "@serverCareUsageAllowancesKeepGoingTurningOn": {
+    "description": "Caption of the credits switch while the change is on its way."
+  },
+  "serverCareUsageAllowancesKeepGoingUnconfirmed": "Hermes didn't answer. The setting may have changed; Refresh to check.",
+  "@serverCareUsageAllowancesKeepGoingUnconfirmed": {
+    "description": "Error line under the credits switch when the answer was lost or unreadable: the change may have landed, so it never says nothing changed."
+  },
+  "serverCareUsageAllowancesKeepGoingUnsupported": "This server can't change the setting.",
+  "@serverCareUsageAllowancesKeepGoingUnsupported": {
+    "description": "Error line under the credits switch when the server does not have the method."
+  },
+  "serverCareUsageAllowancesLargeCredits": "Large models continue on credits",
+  "@serverCareUsageAllowancesLargeCredits": {
+    "description": "Caption of an exhausted large-model allowance when the server says credits pay."
+  },
+  "serverCareUsageAllowancesLargePaused": "Large models paused until it resets",
+  "@serverCareUsageAllowancesLargePaused": {
+    "description": "Caption of an exhausted large-model allowance when credits do not pay."
+  },
+  "serverCareUsageAllowancesLargeUnknown": "Large models: Hermes didn't say whether they continue on credits.",
+  "@serverCareUsageAllowancesLargeUnknown": {
+    "description": "Caption of an exhausted large-model allowance when the server sends no credits_pay value: the app says the outcome is not reported rather than claiming it pauses."
+  },
+  "serverCareUsageAllowancesMonth": "This month",
+  "@serverCareUsageAllowancesMonth": {
+    "description": "Title of the allowance the server calls month."
+  },
+  "serverCareUsageAllowancesNotReported": "Not reported",
+  "@serverCareUsageAllowancesNotReported": {
+    "description": "Value of an allowance whose used share the server did not send; never a zero."
+  },
+  "serverCareUsageAllowancesOnPlan": "Allowances · {plan}",
+  "@serverCareUsageAllowancesOnPlan": {
+    "description": "Header of the allowance section with the plan's name.",
+    "placeholders": {
+      "plan": {
+        "type": "String",
+        "example": "Hermes Max"
+      }
+    }
+  },
+  "serverCareUsageAllowancesPaused": "Included usage is paused",
+  "@serverCareUsageAllowancesPaused": {
+    "description": "Caption of every allowance row while the plan is paused for a reason the app does not name."
+  },
+  "serverCareUsageAllowancesPausedPayment": "Included usage is paused: the plan's payment is past due",
+  "@serverCareUsageAllowancesPausedPayment": {
+    "description": "Caption of every allowance row while the plan is paused for a failed payment."
+  },
+  "serverCareUsageAllowancesResetDays": "{days}d",
+  "@serverCareUsageAllowancesResetDays": {
+    "description": "The compact time until an allowance refills: whole days.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetDaysHours": "{days}d {hours}h",
+  "@serverCareUsageAllowancesResetDaysHours": {
+    "description": "The compact time until an allowance refills: days and hours.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      },
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetHours": "{hours}h",
+  "@serverCareUsageAllowancesResetHours": {
+    "description": "The compact time until an allowance refills: whole hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "5"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetMinutes": "{minutes}m",
+  "@serverCareUsageAllowancesResetMinutes": {
+    "description": "The compact time until an allowance refills: whole minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "12"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetPassed": "Reset time passed",
+  "@serverCareUsageAllowancesResetPassed": {
+    "description": "Caption of an allowance whose reset instant is in the past: the payload is stale, and this is not 'soon'."
+  },
+  "serverCareUsageAllowancesResetUnknown": "Reset time not reported",
+  "@serverCareUsageAllowancesResetUnknown": {
+    "description": "Caption of an allowance whose reset instant the server did not send."
+  },
+  "serverCareUsageAllowancesResetsIn": "Resets in {duration}",
+  "@serverCareUsageAllowancesResetsIn": {
+    "description": "Caption of an allowance: the compact time until it refills.",
+    "placeholders": {
+      "duration": {
+        "type": "String",
+        "example": "2d 3h"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetsSoon": "Resets soon",
+  "@serverCareUsageAllowancesResetsSoon": {
+    "description": "Caption of an allowance that refills in under a minute."
+  },
+  "serverCareUsageAllowancesRowSpoken": "{title}. {value}. {resets}",
+  "@serverCareUsageAllowancesRowSpoken": {
+    "description": "Screen reader label of one allowance row; the value is already a sentence such as 62% used or Not reported.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "This week"
+      },
+      "value": {
+        "type": "String",
+        "example": "62% used"
+      },
+      "resets": {
+        "type": "String",
+        "example": "Resets in 5h"
+      }
+    }
+  },
+  "serverCareUsageAllowancesTopTier": "Large models",
+  "@serverCareUsageAllowancesTopTier": {
+    "description": "Title of the allowance the server calls top_tier, which only pays for large models."
+  },
+  "serverCareUsageAllowancesTurnOff": "Turn off",
+  "@serverCareUsageAllowancesTurnOff": {
+    "description": "Confirmation action that turns the credits setting off."
+  },
+  "serverCareUsageAllowancesTurnOn": "Turn on",
+  "@serverCareUsageAllowancesTurnOn": {
+    "description": "Confirmation action that turns the credits setting on."
+  },
+  "serverCareUsageAllowancesUsed": "{percent} used",
+  "@serverCareUsageAllowancesUsed": {
+    "description": "Value of an allowance row: the share of it that is gone.",
+    "placeholders": {
+      "percent": {
+        "type": "String",
+        "example": "62%"
+      }
+    }
+  },
+  "serverCareUsageAllowancesUsedUp": "Used up",
+  "@serverCareUsageAllowancesUsedUp": {
+    "description": "First part of an exhausted allowance's caption."
+  },
+  "serverCareUsageAllowancesWeek": "This week",
+  "@serverCareUsageAllowancesWeek": {
+    "description": "Title of the allowance the server calls week."
+  },
   "serverCareUsageBilled": "Billed {amount}",
   "@serverCareUsageBilled": {
     "description": "Usage totals line: what the provider billed for the window; the amount is a formatted dollar value.",
@@ -9437,6 +10078,10 @@
   "@@x-area-shell": "",
 
   "@@x-area-skills": "",
+  "skillsAskAgentToDelete": "Ask agent to delete",
+  "@skillsAskAgentToDelete": {
+    "description": "Row on an agent-authored skill that drafts a chat message asking the agent to delete it."
+  },
   "skillsCheckForUpdatesMac": "Check for Updates",
   "@skillsCheckForUpdatesMac": {
     "description": "Bordered button on the Hub skills row on a Mac. Starts the check for updates of the skills installed from the hub."
@@ -9905,6 +10550,18 @@
       }
     }
   },
+  "skillsEdit": "Edit",
+  "@skillsEdit": {
+    "description": "Row that opens the editor for an agent-authored skill."
+  },
+  "skillsEnabledSubtitle": "The agent may load this skill",
+  "@skillsEnabledSubtitle": {
+    "description": "Subtitle of the on/off switch on a skill's detail page."
+  },
+  "skillsEnabledTitle": "Enabled",
+  "@skillsEnabledTitle": {
+    "description": "Title of the on/off switch on a skill's detail page."
+  },
   "skillsHubInstallAnyway": "Install anyway",
   "@skillsHubInstallAnyway": {
     "description": "Confirm button of the dialog that asks before installing a hub skill whose security scan raised findings."
@@ -9967,6 +10624,29 @@
   "skillsJobFailedFallback": "It failed.",
   "@skillsJobFailedFallback": {
     "description": "Outcome line of a finished skill job that failed and has no error text."
+  },
+  "skillsLimitedSkillFooter": "Bundled and hub skills can be switched on or off, or locked against agent edits, here.",
+  "@skillsLimitedSkillFooter": {
+    "description": "Footer of a bundled or hub skill's actions: what this page can change about a skill the agent did not write."
+  },
+  "skillsLockFailed": "Could not change the lock on {name}",
+  "@skillsLockFailed": {
+    "description": "Snackbar when locking or unlocking a skill failed. {name} is the skill.",
+    "placeholders": {
+      "name": {"type": "String", "example": "pr-review"}
+    }
+  },
+  "skillsLockSubtitle": "The agent can no longer edit this skill. Your own edits still work.",
+  "@skillsLockSubtitle": {
+    "description": "Subtitle of the lock switch on a skill's detail page."
+  },
+  "skillsLockTitle": "Locked",
+  "@skillsLockTitle": {
+    "description": "Title of the lock switch on a skill's detail page."
+  },
+  "skillsLockedInList": "Locked",
+  "@skillsLockedInList": {
+    "description": "Part of an installed skill's subtitle when the agent may not edit it."
   },
   "skillsScanBlocked": "Blocked",
   "@skillsScanBlocked": {
@@ -10113,6 +10793,57 @@
   "skillsTrustTrusted": "Trusted",
   "@skillsTrustTrusted": {
     "description": "Trust badge of a hub skill from a publisher Hermes trusts; also the word before a hub skill's description. Keep it short."
+  },
+  "skillsUninstall": "Uninstall",
+  "@skillsUninstall": {
+    "description": "Row that removes a hub skill from the profile after a confirmation."
+  },
+
+  "skillsUpdatesAvailable": "{count, plural, =1{1 update available} other{{count} updates available}}",
+  "@skillsUpdatesAvailable": {
+    "description": "Header of the hub updates section on the Installed tab.",
+    "placeholders": {
+      "count": {"type": "int", "example": "2"}
+    }
+  },
+  "skillsUpdatesCheck": "Check for updates",
+  "@skillsUpdatesCheck": {
+    "description": "Row that reads which hub-installed skills have an upstream update."
+  },
+  "skillsUpdatesCheckAgain": "Check again",
+  "@skillsUpdatesCheckAgain": {
+    "description": "Row that runs the update check once more after the hub skills were up to date."
+  },
+  "skillsUpdatesCheckFailed": "Could not check for updates",
+  "@skillsUpdatesCheckFailed": {
+    "description": "Row shown when the hub update check failed; tapping retries."
+  },
+  "skillsUpdatesChecking": "Checking for updates…",
+  "@skillsUpdatesChecking": {
+    "description": "Row shown while the hub update check runs."
+  },
+  "skillsUpdatesFooter": "Updates the skills installed from the hub. Hermes applies the changes on the server.",
+  "@skillsUpdatesFooter": {
+    "description": "Footer under the hub updates section."
+  },
+  "skillsUpdatesFrom": "From {source}",
+  "@skillsUpdatesFrom": {
+    "description": "Source of one skill with an upstream update. {source} is the hub source id, for example github.",
+    "placeholders": {
+      "source": {"type": "String", "example": "github"}
+    }
+  },
+  "skillsUpdatesHubTitle": "Hub skills",
+  "@skillsUpdatesHubTitle": {
+    "description": "Title of the hub updates row on a Mac, beside its bordered button."
+  },
+  "skillsUpdatesUpToDate": "Up to date",
+  "@skillsUpdatesUpToDate": {
+    "description": "Row saying the last hub update check found nothing behind."
+  },
+  "skillsUpdatesUpdateAll": "Update all",
+  "@skillsUpdatesUpdateAll": {
+    "description": "Row that starts the hub update job for every hub skill with an update."
   },
 
   "@@x-area-spotlight": "",

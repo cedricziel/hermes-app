@@ -143,6 +143,101 @@ void main() {
     });
   });
 
+  group('catch up missed runs', () {
+    CronJob oneShot() => CronJob.fromJson(
+      cronJobRow(
+        schedule: {
+          'kind': 'once',
+          'run_at': '2026-10-01T09:00:00+00:00',
+          'display': 'once at 2026-10-01 09:00',
+        },
+      ),
+    )!;
+
+    test('create sends an override only when the switch was changed', () {
+      expect(JobDraft(prompt: 'x').toCreate().catchUp, isNull);
+      expect(JobDraft(prompt: 'x', catchUp: false).toCreate().catchUp, isFalse);
+      expect(JobDraft(prompt: 'x', catchUp: true).toCreate().catchUp, isTrue);
+    });
+
+    test('a job without an override follows the schedule kind', () {
+      expect(JobDraft.fromJob(stored()).catchUp, isNull);
+      expect(JobDraft.fromJob(stored()).catchesUp, isTrue);
+      expect(JobDraft.fromJob(oneShot()).catchesUp, isFalse);
+    });
+
+    test('a job with its own grace window reads off', () {
+      final draft = JobDraft.fromJob(
+        CronJob.fromJson(
+          cronJobRow(
+            schedule: {'kind': 'interval', 'minutes': 360},
+            graceMinutes: 120,
+          ),
+        )!,
+      );
+      expect(draft.catchUp, isNull);
+      expect(draft.graceMinutes, 120);
+      expect(draft.catchesUp, isFalse);
+    });
+
+    test('an explicit override wins over the grace window', () {
+      final draft = JobDraft.fromJob(
+        CronJob.fromJson(
+          cronJobRow(
+            schedule: {'kind': 'interval', 'minutes': 360},
+            graceMinutes: 120,
+            catchUp: true,
+          ),
+        )!,
+      );
+      expect(draft.catchesUp, isTrue);
+    });
+
+    test('a stored override wins over the schedule kind', () {
+      final off = JobDraft.fromJob(
+        CronJob.fromJson(cronJobRow(catchUp: false))!,
+      );
+      expect(off.catchUp, isFalse);
+      expect(off.catchesUp, isFalse);
+      final onceOn = JobDraft.fromJob(
+        CronJob.fromJson(
+          cronJobRow(
+            catchUp: true,
+            schedule: {'kind': 'once', 'run_at': '2026-10-01T09:00:00+00:00'},
+          ),
+        )!,
+      );
+      expect(onceOn.catchesUp, isTrue);
+    });
+
+    test('edit sends only a changed override, never a removal', () {
+      final job = stored();
+      final untouched = JobDraft.fromJob(job);
+      expect(
+        untouched.diff(JobDraft.fromJob(job), whenTouched: false),
+        isEmpty,
+      );
+
+      final on = JobDraft.fromJob(job)..catchUp = true;
+      expect(on.diff(JobDraft.fromJob(job), whenTouched: false), {
+        'catch_up': true,
+      });
+
+      final onJob = CronJob.fromJson(cronJobRow(catchUp: true))!;
+      final off = JobDraft.fromJob(onJob)..catchUp = false;
+      expect(off.diff(JobDraft.fromJob(onJob), whenTouched: false), {
+        'catch_up': false,
+      });
+
+      final cleared = JobDraft.fromJob(onJob)..catchUp = null;
+      expect(
+        cleared.diff(JobDraft.fromJob(onJob), whenTouched: false),
+        isEmpty,
+        reason: 'the client cannot send a null in the update payload',
+      );
+    });
+  });
+
   test('parseNames splits on commas and lines and trims', () {
     expect(JobDraft.parseNames('a, b\n c ,,\n'), ['a', 'b', 'c']);
     expect(JobDraft.parseNames('  '), isEmpty);

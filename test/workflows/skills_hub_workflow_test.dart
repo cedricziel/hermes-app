@@ -178,6 +178,15 @@ void main() {
         ],
       })
       ..on('GET', '/api/skills/hub/scan', hubScanBody())
+      ..on('GET', '/api/skills/hub/updates', {
+        'updates': [
+          {
+            'name': 'compose',
+            'identifier': 'github/compose',
+            'source': 'github',
+          },
+        ],
+      })
       ..on('POST', installPath, {
         'ok': true,
         'pid': 4242,
@@ -582,18 +591,43 @@ void main() {
       await tester.pumpAndSettle();
       await shots.capture(tester, 'row');
 
-      server.on(
-        'GET',
-        '/api/actions/skills-update/status',
-        jobStatusBody(
-          name: 'skills-update',
-          pid: 2,
-          running: true,
-          exitCode: null,
-          lines: ['Checking 2 skills…', 'compose: up to date'],
-        ),
-      );
       await tester.tap(tile);
+      await tester.pumpAndSettle();
+      await shots.capture(tester, 'updates-available');
+
+      Future<void> startUpdate() async {
+        final update = find.text('Update all');
+        await tester.ensureVisible(update);
+        await tester.pumpAndSettle();
+        await tester.tap(update);
+      }
+
+      server.on('POST', '/api/skills/hub/update', {
+        'detail': 'The hub is unreachable',
+      }, status: 502);
+      await startUpdate();
+      await frames(tester, 1000);
+      await shots.capture(tester, 'failed');
+      await tester.tap(find.text('Close'));
+      await frames(tester, 800);
+
+      server
+        ..on('POST', '/api/skills/hub/update', {
+          'pid': 2,
+          'name': 'skills-update',
+        })
+        ..on(
+          'GET',
+          '/api/actions/skills-update/status',
+          jobStatusBody(
+            name: 'skills-update',
+            pid: 2,
+            running: true,
+            exitCode: null,
+            lines: ['Checking 2 skills…', 'compose: up to date'],
+          ),
+        );
+      await startUpdate();
       await frames(tester, 1000);
       await shots.capture(tester, 'running');
 
@@ -610,17 +644,7 @@ void main() {
       await shots.capture(tester, 'done');
       await tester.tap(find.text('Close'));
       await frames(tester, 800);
-
-      server.on('POST', '/api/skills/hub/update', {
-        'detail': 'The hub is unreachable',
-      }, status: 502);
-      await tester.ensureVisible(tile);
-      await tester.pumpAndSettle();
-      await tester.tap(tile);
-      await frames(tester, 1000);
-      await shots.capture(tester, 'failed');
-      await tester.tap(find.text('Close'));
-      await frames(tester, 800);
+      await shots.capture(tester, 'after-update');
     });
   }
 

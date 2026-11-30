@@ -64,6 +64,24 @@
   "chatActionRetry": "Erneut versuchen",
   "chatActionRetrying": "Neuer Versuch …",
   "chatActionStopReading": "Vorlesen beenden",
+  "chatArtifactCardLabel": "{title}, {kind}, {lines}",
+  "chatArtifactCardLines": "{lines, plural, =1{1 Zeile} other{{lines} Zeilen}}",
+  "chatArtifactCardOpen": "Artefakt öffnen",
+  "chatArtifactKindCode": "Code",
+  "chatArtifactKindHtml": "HTML",
+  "chatArtifactKindSvg": "SVG",
+  "chatArtifactSaveFailed": "Artefakt konnte nicht gespeichert werden",
+  "chatArtifactUntitledCode": "Unbenannter Code",
+  "chatArtifactUntitledHtml": "Unbenannte Seite",
+  "chatArtifactUntitledSvg": "Unbenannte Grafik",
+  "chatArtifactViewerClose": "Schließen",
+  "chatArtifactViewerCopied": "Kopiert",
+  "chatArtifactViewerCopy": "Kopieren",
+  "chatArtifactViewerNext": "Nächste Version",
+  "chatArtifactViewerPrevious": "Vorherige Version",
+  "chatArtifactViewerSave": "Speichern",
+  "chatArtifactViewerShare": "Teilen",
+  "chatArtifactViewerVersion": "{index} von {total}",
   "chatComposerHoldHandedBack": "Deine letzte Nachricht ist wieder im Nachrichtenfeld.",
   "chatComposerHoldRestoring": "Dateien werden wiederhergestellt …",
   "chatNewMessageTitle": "Neue Nachricht",
@@ -623,6 +641,7 @@
   "chatWidgetsThreadMenuUnpin": "Nicht mehr anheften",
   "chatWidgetsThreadSidebarNotConnected": "Nicht verbunden",
   "chatWidgetsToolArgumentsTitle": "Eingabe",
+  "chatWidgetsToolProgressPercent": "{percent} %",
   "chatWidgetsToolValueCopied": "Kopiert",
   "chatWidgetsToolValueCopyError": "Fehlermeldung kopieren",
   "chatWidgetsToolValueCopyInput": "Eingabe kopieren",
@@ -761,11 +780,14 @@
   "kanbanBoardLive": "Live",
   "kanbanBoardLoadFailed": "Das Board konnte nicht geladen werden",
   "kanbanBoardManage": "Boards verwalten…",
+  "kanbanBoardNew": "Neues Board…",
   "kanbanBoardReconnecting": "Verbindung wird wiederhergestellt…",
   "kanbanBoardSwitch": "Board wechseln",
   "kanbanBoardsArchiveTitle": "„{name}“ archivieren?",
+  "kanbanBoardsCheckFailed": "Die Namen der Boards konnten nicht geprüft werden. Versuche es erneut.",
   "kanbanBoardsCount": "{count, plural, =1{1 Board} other{{count} Boards}}",
   "kanbanBoardsCreate": "Erstellen",
+  "kanbanBoardsCreateUnconfirmed": "Ob das Board angelegt wurde, konnte nicht bestätigt werden. Prüfe die Board-Liste, bevor du es erneut versuchst.",
   "kanbanBoardsCurrent": "Aktuell",
   "kanbanBoardsDeleteTitle": "„{name}“ endgültig löschen?",
   "kanbanBoardsExportMenu": "Exportieren…",
@@ -776,10 +798,14 @@
   "kanbanBoardsImportRenamed": "Der Name war schon vergeben, das Board heißt deshalb {board}.",
   "kanbanBoardsNameHint": "Name",
   "kanbanBoardsNameInvalid": "Verwende Buchstaben oder Zahlen im Namen des Boards.",
+  "kanbanBoardsNamePlaceholder": "Board-Name",
+  "kanbanBoardsNameTaken": "Ein Board mit diesem Namen gibt es schon.",
+  "kanbanBoardsNameTooLong": "Verwende einen kürzeren Namen: Der Kurzname des Boards darf höchstens 64 Zeichen lang sein.",
   "kanbanBoardsNew": "Neues Board",
   "kanbanBoardsPreviousTitle": "Kanban",
   "kanbanBoardsRename": "Umbenennen",
   "kanbanBoardsRenameTitle": "Board umbenennen",
+  "kanbanBoardsSlug": "Slug: {slug}",
   "kanbanBoardsTaskCount": "{count, plural, =1{1 Aufgabe} other{{count} Aufgaben}}",
   "kanbanBoardsTitle": "Boards",
   "kanbanBulkActionArchive": "Archivieren",
@@ -1235,6 +1261,13 @@
   "@@x-area-platform_hint": "",
 
   "@@x-area-plugins": "",
+  "pluginsAutoUpdateLost": "Die Einstellung konnte nicht bestätigt werden. Zieh zum Aktualisieren nach unten.",
+  "pluginsAutoUpdateReadFailed": "Diese Einstellung konnte nicht gelesen werden.",
+  "pluginsAutoUpdateRefused": "Die automatische Aktualisierung konnte nicht geändert werden",
+  "pluginsAutoUpdateSaving": "Wird gespeichert …",
+  "pluginsAutoUpdateSubtitle": "Hermes installiert die Updates, die keine Prüfung brauchen, und hält solche zurück, die dein Setup beschädigen würden. Aktualisierter Code lädt in neuen Sitzungen.",
+  "pluginsAutoUpdateSubtitleHours": "Hermes prüft {hours, plural, =1{jede Stunde} other{alle {hours} Stunden}} und installiert die Updates, die keine Prüfung brauchen. Solche, die dein Setup beschädigen würden, werden zurückgehalten. Aktualisierter Code lädt in neuen Sitzungen.",
+  "pluginsAutoUpdateTitle": "Plugins automatisch aktualisieren",
   "pluginsInstall": "Installieren",
   "pluginsInstallFailed": "Das Plugin konnte nicht installiert werden",
   "pluginsInstallMissingEnvTitle": "Auf dem Server festlegen",
@@ -1243,9 +1276,40 @@
   "pluginsInstalledNamed": "{pluginName} installiert",
   "pluginsProvidersSaveFailed": "Anbieter-Einstellungen konnten nicht gespeichert werden",
   "pluginsRefreshAction": "Aktualisieren",
+  "pluginsTryAgain": "Erneut versuchen",
+  "pluginsUpdateAll": "Alle aktualisieren",
+  "pluginsUpdateAllCandidates": "{count, plural, =1{1 Plugin kann aktualisiert werden.} other{{count} Plugins können aktualisiert werden.}}",
+  "pluginsUpdateAllCheckAll": "Hermes prüft alle installierten Plugins auf Updates.",
+  "pluginsUpdateAllDone": "{count, plural, =1{1 Plugin aktualisiert} other{{count} Plugins aktualisiert}}",
+  "pluginsUpdateAllFailed": "Plugins konnten nicht aktualisiert werden",
+  "pluginsUpdateAllFailedCount": "{count, plural, =1{1 fehlgeschlagen} other{{count} fehlgeschlagen}}",
+  "pluginsUpdateAllFinished": "Update abgeschlossen",
+  "pluginsUpdateAllLostDetail": "Es läuft möglicherweise noch auf dem Server. Zieh die Liste nach unten, um es zu prüfen.",
+  "pluginsUpdateAllLostTitle": "Das Update konnte nicht bestätigt werden",
+  "pluginsUpdateAllNeedsReview": "{count, plural, =1{1 muss geprüft werden} other{{count} müssen geprüft werden}}",
+  "pluginsUpdateAllNone": "Keine Plugins mussten aktualisiert werden",
+  "pluginsUpdateAllQuestion": "{count, plural, =1{1 Plugin kann aktualisiert werden.} other{{count} Plugins können aktualisiert werden.}} Hermes prüft auch die übrigen und hält Updates zurück, die dein Setup beschädigen würden.",
+  "pluginsUpdateAllQuestionUnknown": "Hermes prüft alle installierten Plugins und aktualisiert die mit einem Update. Updates, die dein Setup beschädigen würden, werden zurückgehalten.",
+  "pluginsUpdateAllResultsHeader": "Dieser Lauf",
+  "pluginsUpdateAllReviewNote": "Updates, die geprüft werden müssen, werden zurückgehalten. Nutze die Update-Aktion des Plugins, um eines zu prüfen.",
+  "pluginsUpdateAllRunning": "Plugins werden aktualisiert …",
+  "pluginsUpdateAllSkipped": "{count, plural, =1{1 übersprungen} other{{count} übersprungen}}",
+  "pluginsUpdateAllTitle": "Alle Plugins aktualisieren?",
   "pluginsUpdateFailed": "Das Plugin konnte nicht geändert werden",
+  "pluginsUpdateStatusCurrent": "Bereits aktuell",
+  "pluginsUpdateStatusFailed": "Fehlgeschlagen",
+  "pluginsUpdateStatusFinished": "Abgeschlossen",
+  "pluginsUpdateStatusNeedsReview": "Muss geprüft werden",
+  "pluginsUpdateStatusSkipped": "Übersprungen",
+  "pluginsUpdateStatusUpdated": "Aktualisiert",
+  "pluginsUpdatesHeader": "Plugin-Updates",
 
   "@@x-area-profiles": "",
+  "profilesCreateFailed": "Das Profil konnte nicht erstellt werden.",
+  "profilesCreateFailedTitle": "Das Profil konnte nicht erstellt werden",
+  "profilesCreateFailureDismiss": "Ausblenden",
+  "profilesCreateRefused": "Das Profil konnte nicht erstellt werden: Der Server antwortete mit {status}.",
+  "profilesCreateUnconfirmed": "Das Profil konnte nicht bestätigt werden. Prüfe die Profilliste, ob es angelegt wurde.",
   "profilesRecipientChoose": "Empfänger wählen",
   "profilesRecipientFallbackName": "Empfänger",
   "profilesRecipientLoadFailed": "Empfänger konnten nicht geladen werden",
@@ -1258,6 +1322,7 @@
   "profilesRecipientTitle": "Neue Nachricht",
   "profilesRecipientTo": "An: {recipient}",
   "profilesRecipientUnavailable": "{recipient} nicht verfügbar",
+  "profilesRefreshFailed": "Die Profile konnten nicht aktualisiert werden.",
   "profilesSectionHelperModelsDetail": "Modelle für Nebenaufgaben",
   "profilesSectionMcpDetail": "Werkzeuge von MCP-Servern",
   "profilesSectionMcpTitle": "MCP-Server",
@@ -1563,6 +1628,8 @@
   "quickPanelTitleFallback": "Hermes fragen",
 
   "@@x-area-schedules": "",
+  "schedulesCatchUpSubtitle": "Einmal nachholen, wenn der Server aus war",
+  "schedulesCatchUpTitle": "Verpasste Läufe nachholen",
   "schedulesDeliveryLocal": "Lokal",
   "schedulesDeliveryOrigin": "Ursprungschat",
   "schedulesFormAdvanced": "Erweitert",
@@ -1578,6 +1645,19 @@
   "schedulesPickerUnit": "Einheit",
   "schedulesRefreshAction": "Aktualisieren",
   "schedulesRunRequested": "Ausführung angefordert",
+  "schedulesStopRun": "Lauf stoppen",
+  "schedulesStopRunAlreadyFinished": "Dieser Lauf ist bereits beendet",
+  "schedulesStopRunConfirmMessage": "„{title}“ stoppt beim nächsten Prüfpunkt. Der Zeitplan bleibt erhalten.",
+  "schedulesStopRunConfirmTitle": "Diesen Lauf stoppen?",
+  "schedulesStopRunGone": "Diese Aufgabe gibt es nicht mehr",
+  "schedulesStopRunKeepRunning": "Weiterlaufen lassen",
+  "schedulesStopRunLive": "Stoppt den gerade laufenden Durchlauf",
+  "schedulesStopRunRefused": "„{title}“ konnte nicht gestoppt werden",
+  "schedulesStopRunRequested": "Lauf wird gestoppt",
+  "schedulesStopRunStopping": "Wird gestoppt…",
+  "schedulesStopRunUnconfirmed": "Stopp nicht bestätigt. Prüfe den Lauf, bevor du es erneut versuchst.",
+  "schedulesStopRunUnsupported": "Dieser Server kann Läufe nicht stoppen",
+  "schedulesStopRunWaiting": "Warten auf den Server",
   "schedulesToolbarScopeAll": "Alle Profile",
   "schedulesToolbarScopeThis": "Dieses Profil",
   "schedulesToolbarTitle": "Zeitpläne",
@@ -1827,6 +1907,235 @@
   "serverCareUpdateUpToDate": "Aktuell",
   "serverCareUpdateWhatsNew": "Neuigkeiten",
   "serverCareUpdatesRow": "Updates",
+  "serverCareUsageAllowances": "Kontingente",
+  "@serverCareUsageAllowances": {
+    "description": "Header of the Usage page's allowance section when the plan has no name."
+  },
+  "serverCareUsageAllowancesDay": "Heute",
+  "@serverCareUsageAllowancesDay": {
+    "description": "Title of the allowance the server calls day."
+  },
+  "serverCareUsageAllowancesEmptyDetail": "Hermes hat den Plan ohne Kontingentangaben gemeldet. Lade in einem Moment neu.",
+  "@serverCareUsageAllowancesEmptyDetail": {
+    "description": "Detail under a plan that reported no allowances."
+  },
+  "serverCareUsageAllowancesEmptyTitle": "Keine Kontingente gemeldet",
+  "@serverCareUsageAllowancesEmptyTitle": {
+    "description": "Row title when the plan reports no allowances."
+  },
+  "serverCareUsageAllowancesFailed": "Kontingente können nicht geladen werden",
+  "@serverCareUsageAllowancesFailed": {
+    "description": "Row title when the allowance read failed while the chart loaded."
+  },
+  "serverCareUsageAllowancesFailedDetail": "Hermes hat nicht wie erwartet geantwortet.",
+  "@serverCareUsageAllowancesFailedDetail": {
+    "description": "Detail under the failed allowance row when the server sent no text of its own."
+  },
+  "serverCareUsageAllowancesFooter": "Die Balken füllen sich, während du ein Kontingent nutzt.",
+  "@serverCareUsageAllowancesFooter": {
+    "description": "Footer of the allowance section."
+  },
+  "serverCareUsageAllowancesKeepGoing": "Mit Guthaben weitermachen",
+  "@serverCareUsageAllowancesKeepGoing": {
+    "description": "Title of the switch that lets paid models continue on credits past a full allowance."
+  },
+  "serverCareUsageAllowancesKeepGoingConfirmOff": "Wenn ein Kontingent aufgebraucht ist, pausieren bezahlte Modelle bis zur Zurücksetzung.",
+  "@serverCareUsageAllowancesKeepGoingConfirmOff": {
+    "description": "Question body when turning the credits setting off."
+  },
+  "serverCareUsageAllowancesKeepGoingConfirmOn": "Wenn ein Kontingent aufgebraucht ist, arbeiten bezahlte Modelle mit deinem Guthaben weiter.",
+  "@serverCareUsageAllowancesKeepGoingConfirmOn": {
+    "description": "Question body when turning the credits setting on."
+  },
+  "serverCareUsageAllowancesKeepGoingConfirmTitle": "Mit Guthaben weitermachen?",
+  "@serverCareUsageAllowancesKeepGoingConfirmTitle": {
+    "description": "Title of the question asked before the credits setting changes."
+  },
+  "serverCareUsageAllowancesKeepGoingFailed": "Konnte nicht geändert werden. Versuche es gleich noch einmal.",
+  "@serverCareUsageAllowancesKeepGoingFailed": {
+    "description": "Error line under the credits switch after a refused change, which did not happen."
+  },
+  "serverCareUsageAllowancesKeepGoingNeedsApproval": "Hermes verlangt eine Freigabe für Abrechnungsänderungen. Erteile sie dort, wo du deinen Plan verwaltest, und versuche es dann erneut.",
+  "@serverCareUsageAllowancesKeepGoingNeedsApproval": {
+    "description": "Error line under the credits switch when the server asks for the billing:manage scope."
+  },
+  "serverCareUsageAllowancesKeepGoingSubtitle": "Wenn ein Kontingent aufgebraucht ist, arbeiten bezahlte Modelle mit deinem Guthaben weiter.",
+  "@serverCareUsageAllowancesKeepGoingSubtitle": {
+    "description": "Subtitle of the credits switch."
+  },
+  "serverCareUsageAllowancesKeepGoingTurningOff": "Wird ausgeschaltet…",
+  "@serverCareUsageAllowancesKeepGoingTurningOff": {
+    "description": "Caption of the credits switch while the change is on its way."
+  },
+  "serverCareUsageAllowancesKeepGoingTurningOn": "Wird eingeschaltet…",
+  "@serverCareUsageAllowancesKeepGoingTurningOn": {
+    "description": "Caption of the credits switch while the change is on its way."
+  },
+  "serverCareUsageAllowancesKeepGoingUnconfirmed": "Hermes hat nicht geantwortet. Die Einstellung wurde vielleicht geändert; mit „Aktualisieren“ prüfen.",
+  "@serverCareUsageAllowancesKeepGoingUnconfirmed": {
+    "description": "Error line under the credits switch when the answer was lost or unreadable: the change may have landed, so it never says nothing changed."
+  },
+  "serverCareUsageAllowancesKeepGoingUnsupported": "Dieser Server kann die Einstellung nicht ändern.",
+  "@serverCareUsageAllowancesKeepGoingUnsupported": {
+    "description": "Error line under the credits switch when the server does not have the method."
+  },
+  "serverCareUsageAllowancesLargeCredits": "Große Modelle laufen weiter über Guthaben",
+  "@serverCareUsageAllowancesLargeCredits": {
+    "description": "Caption of an exhausted large-model allowance when the server says credits pay."
+  },
+  "serverCareUsageAllowancesLargePaused": "Große Modelle pausieren bis zur Zurücksetzung",
+  "@serverCareUsageAllowancesLargePaused": {
+    "description": "Caption of an exhausted large-model allowance when credits do not pay."
+  },
+  "serverCareUsageAllowancesLargeUnknown": "Große Modelle: Hermes hat nicht gesagt, ob sie über Guthaben weiterlaufen.",
+  "@serverCareUsageAllowancesLargeUnknown": {
+    "description": "Caption of an exhausted large-model allowance when the server sends no credits_pay value: the app says the outcome is not reported rather than claiming it pauses."
+  },
+  "serverCareUsageAllowancesMonth": "Dieser Monat",
+  "@serverCareUsageAllowancesMonth": {
+    "description": "Title of the allowance the server calls month."
+  },
+  "serverCareUsageAllowancesNotReported": "Nicht gemeldet",
+  "@serverCareUsageAllowancesNotReported": {
+    "description": "Value of an allowance whose used share the server did not send; never a zero."
+  },
+  "serverCareUsageAllowancesOnPlan": "Kontingente · {plan}",
+  "@serverCareUsageAllowancesOnPlan": {
+    "description": "Header of the allowance section with the plan's name.",
+    "placeholders": {
+      "plan": {
+        "type": "String",
+        "example": "Hermes Max"
+      }
+    }
+  },
+  "serverCareUsageAllowancesPaused": "Inklusivnutzung pausiert",
+  "@serverCareUsageAllowancesPaused": {
+    "description": "Caption of every allowance row while the plan is paused for a reason the app does not name."
+  },
+  "serverCareUsageAllowancesPausedPayment": "Inklusivnutzung pausiert: Die Zahlung für den Plan ist überfällig",
+  "@serverCareUsageAllowancesPausedPayment": {
+    "description": "Caption of every allowance row while the plan is paused for a failed payment."
+  },
+  "serverCareUsageAllowancesResetDays": "{days} Tg.",
+  "@serverCareUsageAllowancesResetDays": {
+    "description": "The compact time until an allowance refills: whole days.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetDaysHours": "{days} Tg. {hours} Std.",
+  "@serverCareUsageAllowancesResetDaysHours": {
+    "description": "The compact time until an allowance refills: days and hours.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      },
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetHours": "{hours} Std.",
+  "@serverCareUsageAllowancesResetHours": {
+    "description": "The compact time until an allowance refills: whole hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "5"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetMinutes": "{minutes} Min.",
+  "@serverCareUsageAllowancesResetMinutes": {
+    "description": "The compact time until an allowance refills: whole minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "12"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetPassed": "Zurücksetzung überfällig",
+  "@serverCareUsageAllowancesResetPassed": {
+    "description": "Caption of an allowance whose reset instant is in the past: the payload is stale, and this is not 'soon'."
+  },
+  "serverCareUsageAllowancesResetUnknown": "Zurücksetzung nicht gemeldet",
+  "@serverCareUsageAllowancesResetUnknown": {
+    "description": "Caption of an allowance whose reset instant the server did not send."
+  },
+  "serverCareUsageAllowancesResetsIn": "Zurücksetzung in {duration}",
+  "@serverCareUsageAllowancesResetsIn": {
+    "description": "Caption of an allowance: the compact time until it refills.",
+    "placeholders": {
+      "duration": {
+        "type": "String",
+        "example": "2d 3h"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetsSoon": "Wird bald zurückgesetzt",
+  "@serverCareUsageAllowancesResetsSoon": {
+    "description": "Caption of an allowance that refills in under a minute."
+  },
+  "serverCareUsageAllowancesRowSpoken": "{title}. {value}. {resets}",
+  "@serverCareUsageAllowancesRowSpoken": {
+    "description": "Screen reader label of one allowance row; the value is already a sentence such as 62% used or Not reported.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Diese Woche"
+      },
+      "value": {
+        "type": "String",
+        "example": "62% genutzt"
+      },
+      "resets": {
+        "type": "String",
+        "example": "Zurücksetzung in 5h"
+      }
+    }
+  },
+  "serverCareUsageAllowancesTopTier": "Große Modelle",
+  "@serverCareUsageAllowancesTopTier": {
+    "description": "Title of the allowance the server calls top_tier, which only pays for large models."
+  },
+  "serverCareUsageAllowancesTurnOff": "Ausschalten",
+  "@serverCareUsageAllowancesTurnOff": {
+    "description": "Confirmation action that turns the credits setting off."
+  },
+  "serverCareUsageAllowancesTurnOn": "Einschalten",
+  "@serverCareUsageAllowancesTurnOn": {
+    "description": "Confirmation action that turns the credits setting on."
+  },
+  "serverCareUsageAllowancesUsed": "{percent} genutzt",
+  "@serverCareUsageAllowancesUsed": {
+    "description": "Value of an allowance row: the share of it that is gone.",
+    "placeholders": {
+      "percent": {
+        "type": "String",
+        "example": "62%"
+      }
+    }
+  },
+  "serverCareUsageAllowancesUsedUp": "Aufgebraucht",
+  "@serverCareUsageAllowancesUsedUp": {
+    "description": "First part of an exhausted allowance's caption."
+  },
+  "serverCareUsageAllowancesWeek": "Diese Woche",
+  "@serverCareUsageAllowancesWeek": {
+    "description": "Title of the allowance the server calls week."
+  },
   "serverCareUsageBilled": "Abgerechnet: {amount}",
   "serverCareUsageByDay": "Nach Tag",
   "serverCareUsageByModel": "Nach Modell",
@@ -1917,6 +2226,7 @@
   "@@x-area-shell": "",
 
   "@@x-area-skills": "",
+  "skillsAskAgentToDelete": "Agenten bitten zu löschen",
   "skillsCheckForUpdatesMac": "Nach Updates suchen",
   "skillsCuratorAnnounceFinished": "Kurator-Durchlauf abgeschlossen",
   "skillsCuratorAnnounceResumed": "Fortgesetzt",
@@ -2010,6 +2320,9 @@
   "skillsCuratorUnconfirmed": "Es ließ sich nicht bestätigen, dass der Durchlauf abgeschlossen ist.",
   "skillsCuratorUnused": "Ungenutzte Skills",
   "skillsCuratorUnusedNote": "Nach {stale, plural, =1{1 Tag} other{{stale} Tagen}} als veraltet markiert, nach {archive} archiviert.",
+  "skillsEdit": "Bearbeiten",
+  "skillsEnabledSubtitle": "Der Agent kann diesen Skill laden",
+  "skillsEnabledTitle": "Aktiviert",
   "skillsHubInstallAnyway": "Trotzdem installieren",
   "skillsHubInstallCancel": "Abbrechen",
   "skillsHubInstallScanAsks": "Die Sicherheitsprüfung verlangt deine Bestätigung.",
@@ -2023,6 +2336,11 @@
   "skillsHubSkillPolicyAsk": "Richtlinie des Servers: nachfragen. Du wirst um Bestätigung gebeten.",
   "skillsHubSkillPolicyBlock": "Von der Richtlinie des Servers blockiert.",
   "skillsJobFailedFallback": "Es ist fehlgeschlagen.",
+  "skillsLimitedSkillFooter": "Mitgelieferte und Hub-Skills lassen sich hier ein- oder ausschalten und gegen Änderungen des Agenten sperren.",
+  "skillsLockFailed": "Die Sperre von {name} konnte nicht geändert werden",
+  "skillsLockSubtitle": "Der Agent kann diesen Skill nicht mehr bearbeiten. Deine eigenen Änderungen bleiben möglich.",
+  "skillsLockTitle": "Gesperrt",
+  "skillsLockedInList": "Gesperrt",
   "skillsScanBlocked": "Blockiert",
   "skillsScanCaution": "Achtung: Bestätigung erforderlich",
   "skillsScanFailed": "Die Sicherheitsprüfung konnte nicht ausgeführt werden.",
@@ -2054,6 +2372,17 @@
   "skillsTrustCommunity": "Community",
   "skillsTrustOfficial": "Offiziell",
   "skillsTrustTrusted": "Vertrauenswürdig",
+  "skillsUninstall": "Deinstallieren",
+  "skillsUpdatesAvailable": "{count, plural, =1{1 Update verfügbar} other{{count} Updates verfügbar}}",
+  "skillsUpdatesCheck": "Nach Updates suchen",
+  "skillsUpdatesCheckAgain": "Erneut prüfen",
+  "skillsUpdatesCheckFailed": "Updates konnten nicht geprüft werden",
+  "skillsUpdatesChecking": "Suche nach Updates …",
+  "skillsUpdatesFooter": "Aktualisiert die vom Hub installierten Skills. Hermes führt die Änderungen auf dem Server aus.",
+  "skillsUpdatesFrom": "Von {source}",
+  "skillsUpdatesHubTitle": "Hub-Skills",
+  "skillsUpdatesUpToDate": "Aktuell",
+  "skillsUpdatesUpdateAll": "Alle aktualisieren",
 
   "@@x-area-spotlight": "",
 

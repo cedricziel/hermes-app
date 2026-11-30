@@ -1,7 +1,15 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/server_refusal.dart';
+import '../profile_create_unconfirmed.dart';
+import '../session_binding.dart';
+import '../../telemetry/report_bug.dart';
+import '../../../l10n/l10n.dart';
 import '../../theme/platform_chrome.dart';
+import '../../widgets/adaptive_dialog.dart';
+import '../../widgets/dialog_presentation.dart';
 import '../../widgets/grouped_dialog.dart';
 import '../../widgets/grouped_form.dart';
 import '../../widgets/grouped_list.dart';
@@ -94,21 +102,105 @@ class _NewProfileDialogState extends State<_NewProfileDialog> {
 /// the dashboard refuses.
 Future<void> createProfile(
   BuildContext context,
-  Future<void> Function(String name, {String? description}) create,
-) async {
+  Future<void> Function(String name, {String? description}) create, {
+  bool Function()? isShown,
+  SessionBinding? session,
+  ValueChanged<String>? onFailure,
+  VoidCallback? onSuccess,
+  void Function(Object submission)? onSubmitted,
+  bool Function(Object submission)? isCurrent,
+}) async {
   final created = await showNewProfileDialog(context);
   if (created == null || !context.mounted) return;
-  final messenger = ScaffoldMessenger.maybeOf(context);
+  // The form was open for a while: the session this request belongs to is the
+  // one it is submitted under.
+  final stamp = session?.capture();
+  final submission = Object();
+  onSubmitted?.call(submission);
+  final l10n = context.l10n;
   try {
     await create(created.name, description: created.description);
-  } on Object catch (error) {
-    final detail = switch (error) {
-      DioException(response: Response(data: {'detail': final String d})) =>
-        ': $d',
-      _ => '',
-    };
-    messenger?.showSnackBar(
-      SnackBar(content: Text('Could not create the profile$detail')),
-    );
+    // The page that asked may be gone, or its session: then nothing changed
+    // for anyone still looking.
+    if (isCurrent != null && !isCurrent(submission)) return;
+    if (!context.mounted ||
+        (session != null && stamp != null && !session.holds(stamp)) ||
+        (isShown != null && !isShown()) ||
+        !(ModalRoute.isCurrentOf(context) ?? true)) {
+      return;
+    }
+    onSuccess?.call();
+  } on Object catch (error, stack) {
+    reportBug(error, stack, 'a profile create');
+    // The screen that asked may be gone, replaced, or behind another
+    // destination of the shell (those share one route): its message would
+    // land on what is in front now.
+    if (!context.mounted ||
+        (session != null && stamp != null && !session.holds(stamp)) ||
+        (isShown != null && !isShown()) ||
+        !(ModalRoute.isCurrentOf(context) ?? true) ||
+        !Visibility.of(context)) {
+      return;
+    }
+    if (isCurrent != null && !isCurrent(submission)) return;
+    final reason = serverRefusalDetail(error);
+    // The dashboard's own sentence can be a paragraph: a snack bar cuts it
+    // off at the largest text size, so it gets a dialog whose text scrolls.
+    if (reason != null) {
+      await showProfileCreateFailure(context, reason);
+      return;
+    }
+    final wording = _failedInWords(error, l10n);
+    if (onFailure != null) {
+      onFailure(wording);
+      return;
+    }
+    // A caller with no page of its own (the sidebar switcher) gets a dialog:
+    // it cannot queue behind another notice or follow the person elsewhere.
+    await showProfileCreateFailure(context, wording);
   }
 }
+
+/// Says why the dashboard refused a new profile, in its own words, where the
+/// whole of a long reason stays reachable at the largest text size.
+Future<void> showProfileCreateFailure(BuildContext context, String reason) {
+  final l10n = context.l10n;
+  return showAppDialog<void>(
+    context: context,
+    builder: (dialog) => CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.enter): () =>
+            Navigator.pop(dialog),
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): () =>
+            Navigator.pop(dialog),
+      },
+      child: Focus(
+        autofocus: true,
+        child: AppAlertDialog(
+          scrollable: true,
+          title: Text(l10n.profilesCreateFailedTitle),
+          content: Text(reason),
+          actions: [
+            AppDialogAction(
+              isDefault: true,
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(l10n.widgetsOk),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// What to say when the server gave no reason of its own: whether it answered,
+/// and with which status. A create that got no answer may still have been
+/// carried out, and it is never sent again.
+String _failedInWords(Object error, AppLocalizations l10n) => switch (error) {
+  DioException(:final response?) => l10n.profilesCreateRefused(
+    response.statusCode ?? 0,
+  ),
+  DioException() ||
+  ProfileCreateUnconfirmed() => l10n.profilesCreateUnconfirmed,
+  _ => l10n.profilesCreateFailed,
+};

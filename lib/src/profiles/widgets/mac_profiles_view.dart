@@ -4,6 +4,7 @@ import '../../../l10n/l10n.dart';
 import '../../macos/mac_source_list.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/hermes_theme.dart';
+import '../../widgets/app_banner.dart';
 import '../../widgets/grouped_list.dart';
 import '../hermes_profiles_repository.dart';
 import 'profile_avatar.dart';
@@ -72,6 +73,8 @@ class MacProfilesView extends StatelessWidget {
     this.memoryWaiting,
     this.hiddenSections = const {},
     this.toolsCount,
+    this.refreshFailed = false,
+    this.onRetry,
   });
 
   final List<HermesProfile> profiles;
@@ -93,10 +96,15 @@ class MacProfilesView extends StatelessWidget {
   /// none while unread.
   final ({int on, int total})? toolsCount;
 
+  /// Whether the last read failed while these rows were kept: a banner over
+  /// them offers Retry instead of a page of cached data with no word on it.
+  final bool refreshFailed;
+  final VoidCallback? onRetry;
+
   @override
   Widget build(BuildContext context) {
     final profile = profiles.where((p) => p.name == selected).firstOrNull;
-    return Row(
+    final rows = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
@@ -127,6 +135,24 @@ class MacProfilesView extends StatelessWidget {
                   toolsCount: toolsCount,
                 ),
         ),
+      ],
+    );
+    if (!refreshFailed) return rows;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: AppBanner(
+            tone: AppBannerTone.error,
+            title: context.l10n.profilesRefreshFailed,
+            action: TextButton(
+              onPressed: onRetry,
+              child: Text(context.l10n.commonRetry),
+            ),
+          ),
+        ),
+        Expanded(child: rows),
       ],
     );
   }
