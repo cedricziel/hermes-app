@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
 import 'package:hermes_app/src/chat/chat_screen.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
+import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart'
+    show GatewayRpcException;
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
 import 'package:hermes_app/src/share/share_controller.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
@@ -131,6 +133,24 @@ void main() {
     await tester.pump();
 
     expect(inTranscript(_failedText), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a completion does not fill a reply the server refused', (
+    tester,
+  ) async {
+    final send = await sendPrompt(tester, 'Any news?');
+    send.fail(const GatewayRpcException(4000, 'refused'));
+    await tester.pump();
+    expect(inTranscript(_failedText), findsOneWidget);
+
+    transport.followUpStreams['s1']!.emit(
+      const ReplyCompleted('An answer of another turn.'),
+    );
+    await tester.pump();
+
+    expect(inTranscript(_failedText), findsOneWidget);
+    expect(inTranscript('An answer of another turn.'), findsNothing);
     await tester.pump(const Duration(seconds: 1));
   });
 }

@@ -714,6 +714,12 @@ class ChatMessage {
   /// taken as final. A completion that arrives later still applies.
   bool settledWithoutCompletion = false;
 
+  /// The client settled this reply as failed on its own evidence — the stream
+  /// ended before a completion — so the turn may still finish and its
+  /// completion may fill this bubble later. Only such a reply is adopted by a
+  /// late completion (`_failedReply`); a failure the server answered never is.
+  bool lateCompletionExpected = false;
+
   /// An error event arrived for this reply and no completion has come yet.
   bool errorEventSeen = false;
 
