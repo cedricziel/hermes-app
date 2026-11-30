@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_chat_ui/flutter_chat_ui.dart' show ChatAnimatedList;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
+import 'package:hermes_app/src/chat/find/widgets/conversation_find_panel.dart';
 import 'package:hermes_app/src/chat/widgets/following_chat_list.dart';
 import 'package:hermes_app/src/chat/widgets/thread_sidebar.dart';
 import 'package:hermes_app/src/macos/mac_commands.dart';
@@ -365,25 +366,41 @@ void main() {
     expect(inTranscript(), findsOneWidget);
   });
 
-  for (final size in const [Size(375, 667), Size(320, 568)]) {
-    testWidgets('fits ${size.width.toInt()}x${size.height.toInt()} with the '
-        'keyboard up', (tester) async {
-      const inset = 300.0;
+  for (final (size, inset, scale, platform) in const [
+    (Size(375, 667), 300.0, 1.0, TargetPlatform.iOS),
+    (Size(320, 568), 300.0, 1.0, TargetPlatform.iOS),
+    // Material chrome moves the title below the bar at a large text size,
+    // which makes the bar taller still.
+    (Size(320, 568), 260.0, 2.0, TargetPlatform.android),
+  ]) {
+    testWidgets('fits ${size.width.toInt()}x${size.height.toInt()} at '
+        '${scale}x with the keyboard up', (tester) async {
       await pumpChatScreen(
         tester,
         server: server,
         commands: commands,
-        platform: TargetPlatform.iOS,
+        platform: platform,
         size: size,
         wrap: (app) => MediaQuery(
           data: MediaQueryData(
             size: size,
             padding: const EdgeInsets.only(top: 24),
-            viewInsets: const EdgeInsets.only(bottom: inset),
+            viewInsets: EdgeInsets.only(bottom: inset),
+            textScaler: TextScaler.linear(scale),
           ),
           child: app,
         ),
       );
+      // At a large text size the first row sits below the fold of the chat
+      // list, where the lazy list has not built it yet.
+      final row = find.descendant(
+        of: find.byType(ThreadSidebar),
+        matching: find.text('Synthetic'),
+      );
+      if (row.evaluate().isEmpty) {
+        await tester.drag(find.byType(ListView), const Offset(0, -240));
+        await tester.pumpAndSettle();
+      }
       await openThread(tester, 'Synthetic');
 
       commands.invoke(MacCommand.findInConversation);
@@ -393,16 +410,67 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      expect(findField(), findsOneWidget);
       expect(find.text('39 matches'), findsOneWidget);
-      final hit = find.byKey(const ValueKey('conversation-find-hit-0'));
-      expect(hit, findsOneWidget);
+      final panel = tester.getRect(find.byType(ConversationFindPanel));
+      expect(panel.top, greaterThanOrEqualTo(0));
       expect(
-        tester.getBottomLeft(hit).dy,
+        panel.bottom,
         lessThanOrEqualTo(size.height - inset),
-        reason: 'the first hit stays above the keyboard',
+        reason: 'the panel stays above the keyboard',
       );
     });
   }
+
+  testWidgets('fits a 3x landscape phone with the keyboard up', (tester) async {
+    // The largest accessibility text size on an iPhone in landscape, with the
+    // keyboard up. The chat list is opened at a roomier size first, because at
+    // 3x text its only row sits below the chat list's fold.
+    final media = ValueNotifier(
+      const MediaQueryData(
+        size: Size(667, 900),
+        padding: EdgeInsets.only(top: 24),
+        textScaler: TextScaler.linear(3),
+      ),
+    );
+    addTearDown(media.dispose);
+    await pumpChatScreen(
+      tester,
+      server: server,
+      commands: commands,
+      platform: TargetPlatform.iOS,
+      size: const Size(667, 900),
+      wrap: (app) => ValueListenableBuilder<MediaQueryData>(
+        valueListenable: media,
+        builder: (_, data, child) => MediaQuery(data: data, child: child!),
+        child: app,
+      ),
+    );
+    await openThread(tester, 'Synthetic');
+
+    media.value = const MediaQueryData(
+      size: Size(667, 375),
+      padding: EdgeInsets.only(top: 24),
+      viewInsets: EdgeInsets.only(bottom: 202),
+      textScaler: TextScaler.linear(3),
+    );
+    tester.view.physicalSize = const Size(667, 375);
+    await tester.pumpAndSettle();
+
+    commands.invoke(MacCommand.findInConversation);
+    await tester.pumpAndSettle();
+    await tester.enterText(findField(), 'line');
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(findField(), findsOneWidget);
+    final panel = tester.getRect(find.byType(ConversationFindPanel));
+    expect(
+      panel.bottom,
+      lessThanOrEqualTo(375 - 202),
+      reason: 'the panel stays above the keyboard',
+    );
+  });
 
   testWidgets('the composer still sends while Find is open', (tester) async {
     final transport = FakeChatTransport();

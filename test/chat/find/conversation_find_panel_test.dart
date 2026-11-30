@@ -92,7 +92,7 @@ void main() {
   testWidgets('a blank query lists nothing and shows no count', (tester) async {
     await _open(tester, _host());
     expect(find.byKey(const Key('conversation-find-count')), findsNothing);
-    expect(find.byKey(const Key('conversation-find-results')), findsNothing);
+    expect(find.byKey(const ValueKey('conversation-find-hit-0')), findsNothing);
   });
 
   testWidgets('picking a hit jumps to that message', (tester) async {
@@ -245,7 +245,10 @@ void main() {
     await _type(tester, 'apple');
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const Key('conversation-find-results')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('conversation-find-hit-0')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the field carries the hint', (tester) async {
