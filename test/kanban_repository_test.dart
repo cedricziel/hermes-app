@@ -402,7 +402,9 @@ void main() {
 
   test('creates, renames and removes boards', () async {
     server
-      ..on('POST', '/api/plugins/kanban/boards', {'board': {}})
+      ..on('POST', '/api/plugins/kanban/boards', {
+        'board': {'slug': 'ops'},
+      })
       ..on('PATCH', '/api/plugins/kanban/boards/ops', {'board': {}})
       ..on('DELETE', '/api/plugins/kanban/boards/ops', {'result': {}});
 
@@ -430,7 +432,9 @@ void main() {
 
   test('creates, renames and removes boards', () async {
     server
-      ..on('POST', '/api/plugins/kanban/boards', {'board': {}})
+      ..on('POST', '/api/plugins/kanban/boards', {
+        'board': {'slug': 'ops'},
+      })
       ..on('PATCH', '/api/plugins/kanban/boards/ops', {'board': {}})
       ..on('DELETE', '/api/plugins/kanban/boards/ops', {'result': {}});
 
@@ -454,6 +458,68 @@ void main() {
       '/api/plugins/kanban/boards/ops',
     );
     expect(deletes.map((r) => r.queryParameters['delete']), [false, true]);
+  });
+
+  test('a board list answer without the list is an error, not empty', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {});
+
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
+  test('a board row without a slug makes the list unreadable', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'boards': [
+        {'name': 'Default'},
+      ],
+    });
+
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
+  test('an empty board list is unreadable', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {'boards': <Object>[]});
+
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
+  test('a padded board slug makes the list unreadable', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'boards': [
+        {'slug': ' default '},
+      ],
+    });
+
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
+  test('the menu reserved value is not a board slug', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'boards': [
+        {'slug': '\u0000new'},
+      ],
+    });
+
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
+  });
+
+  test('a 64-character slug loads and a 65-character one does not', () async {
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'boards': [
+        {'slug': 'a' * 64},
+        {'slug': 'default'},
+      ],
+    });
+    expect((await repository.listBoards()).map((b) => b.slug), [
+      'a' * 64,
+      'default',
+    ]);
+
+    server.on('GET', '/api/plugins/kanban/boards', {
+      'boards': [
+        {'slug': 'a' * 65},
+      ],
+    });
+    expect(repository.listBoards(), throwsA(isA<KanbanException>()));
   });
 
   test('reads runs, attachments and diagnostics with the task', () async {

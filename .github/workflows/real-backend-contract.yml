@@ -104,7 +104,7 @@ jobs:
         with:
           node-version: ${{ steps.tools.outputs.node }}
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         if: steps.web.outputs.cache-hit != 'true'
         with:
           version: ${{ steps.tools.outputs.pnpm }}
