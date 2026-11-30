@@ -409,13 +409,29 @@ void main() {
     });
 
     test('a job that is already gone is dropped', () async {
-      server.on('POST', '/api/cron/jobs/job1/cancel', {}, status: 404);
+      server.on('POST', '/api/cron/jobs/job1/cancel', {
+        'detail': 'Job not found',
+      }, status: 404);
       expect(
         await controller.stopRun(controller.jobs.single),
         RunStopOutcome.gone,
       );
       expect(controller.jobs, isEmpty);
     });
+
+    test(
+      'a server without the cancel route keeps the job and says so',
+      () async {
+        server.on('POST', '/api/cron/jobs/job1/cancel', {
+          'detail': 'Not Found',
+        }, status: 404);
+        expect(
+          await controller.stopRun(controller.jobs.single),
+          RunStopOutcome.unsupported,
+        );
+        expect(controller.jobs, hasLength(1));
+      },
+    );
   });
 
   group('reload', () {

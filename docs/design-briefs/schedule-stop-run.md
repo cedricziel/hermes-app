@@ -56,7 +56,8 @@ sheet: it asks one short question and the task stays visible behind it.
 | accepted          | Stopping the run                         |
 | nothing in flight | That run already finished                |
 | error status      | Could not stop “<task>”                  |
-| 404               | This task no longer exists               |
+| 404 `Job not found` | This task no longer exists             |
+| other 404         | This server can't stop runs (Stop hidden) |
 | no answer         | the row's lost-answer line (no snackbar) |
 
 No message claims the run has stopped: Hermes stops it at the next cancel
@@ -73,7 +74,7 @@ and before Start paused, on create and edit:
   Shown off: skip to the next scheduled time.
 
 Which position it opens in: the stored `catch_up`, or, when the job has none,
-Hermes' effective policy — on for recurring tasks, off for a one-shot. The
+Hermes' shipped default — on for a recurring task with no grace window, off for a one-shot or a job with its own grace window. The server's global setting can turn it off; the app cannot read it. The
 brief asked for a two-state switch; the field is tri-state on the server
 (true/false/absent), and the pinned client cannot send a null back in an
 update, so the switch prints the effective value and writes an explicit

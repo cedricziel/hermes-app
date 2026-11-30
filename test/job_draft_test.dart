@@ -166,6 +166,33 @@ void main() {
       expect(JobDraft.fromJob(oneShot()).catchesUp, isFalse);
     });
 
+    test('a job with its own grace window reads off', () {
+      final draft = JobDraft.fromJob(
+        CronJob.fromJson(
+          cronJobRow(
+            schedule: {'kind': 'interval', 'minutes': 360},
+            graceMinutes: 120,
+          ),
+        )!,
+      );
+      expect(draft.catchUp, isNull);
+      expect(draft.graceMinutes, 120);
+      expect(draft.catchesUp, isFalse);
+    });
+
+    test('an explicit override wins over the grace window', () {
+      final draft = JobDraft.fromJob(
+        CronJob.fromJson(
+          cronJobRow(
+            schedule: {'kind': 'interval', 'minutes': 360},
+            graceMinutes: 120,
+            catchUp: true,
+          ),
+        )!,
+      );
+      expect(draft.catchesUp, isTrue);
+    });
+
     test('a stored override wins over the schedule kind', () {
       final off = JobDraft.fromJob(
         CronJob.fromJson(cronJobRow(catchUp: false))!,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/schedules/widgets/schedule_stop.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/widgets/adaptive_dialog.dart';
 
 Future<void> _pumpRow(
   WidgetTester tester,
@@ -36,6 +37,24 @@ Widget _questionHost(void Function(bool) onAnswer) => MaterialApp(
     ),
   ),
 );
+
+Future<void> _pumpDialog(WidgetTester tester, TargetPlatform platform) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildHermesLightTheme(platform: platform),
+      home: Scaffold(
+        body: StopRunDialog(
+          title: 'Stop this run?',
+          message: 'It keeps its schedule.',
+          cancelLabel: 'Keep running',
+          confirmLabel: 'Stop run',
+          onCancel: () {},
+          onConfirm: () {},
+        ),
+      ),
+    ),
+  );
+}
 
 void main() {
   testWidgets('a live run can be stopped', (tester) async {
@@ -112,5 +131,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(answer, isTrue);
+  });
+
+  testWidgets('Cancel is the default on Apple and the stop stays destructive', (
+    tester,
+  ) async {
+    await _pumpDialog(tester, TargetPlatform.iOS);
+
+    final actions = tester
+        .widgetList<AppDialogAction>(find.byType(AppDialogAction))
+        .toList();
+    expect(actions, hasLength(2));
+    expect(
+      actions.first.isDefault,
+      isTrue,
+      reason: 'Keep running is the safe answer',
+    );
+    expect(actions.first.isDestructive, isFalse);
+    expect(
+      actions.last.isDefault,
+      isFalse,
+      reason: 'the stop is never the default',
+    );
+    expect(actions.last.isDestructive, isTrue);
+  });
+
+  testWidgets('on Material neither button is the filled default', (
+    tester,
+  ) async {
+    await _pumpDialog(tester, TargetPlatform.android);
+
+    final actions = tester
+        .widgetList<AppDialogAction>(find.byType(AppDialogAction))
+        .toList();
+    expect(actions, hasLength(2));
+    expect(actions.every((action) => !action.isDefault), isTrue);
+    expect(actions.last.isDestructive, isTrue);
   });
 }

@@ -16,6 +16,7 @@ Map<String, Object?> cronJobRow({
   String? model,
   String? provider,
   bool? catchUp,
+  int? graceMinutes,
   String profile = 'work',
 }) => {
   'id': id,
@@ -36,6 +37,7 @@ Map<String, Object?> cronJobRow({
   'model': model,
   'provider': provider,
   'catch_up': catchUp,
+  'grace_minutes': graceMinutes,
   'repeat': {'times': null, 'completed': 0},
   'profile': profile,
   'profile_name': profile,

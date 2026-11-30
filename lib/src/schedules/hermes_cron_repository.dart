@@ -13,6 +13,12 @@ class CronException implements Exception {
 
   bool get isNotFound => status == 404;
 
+  /// The server answered 404 because this job does not exist, not because the
+  /// route does. Hermes answers "Job not found"; a missing route answers
+  /// FastAPI's "Not Found".
+  bool get isJobGone =>
+      isNotFound && message.trim().toLowerCase() == 'job not found';
+
   @override
   String toString() => message;
 }

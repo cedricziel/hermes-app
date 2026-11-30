@@ -4,7 +4,7 @@
 
 - `POST /api/cron/jobs/{job_id}/cancel?profile=` answers 200 with `{success, cancelled, execution_id, status, pid, detail}`. `cancelled` is `true` when a run was in flight and the cancel was requested; `false` when nothing was in flight (`detail: "No run of this job is in flight — nothing to cancel."`). The run stops at its next cancel check, not immediately; the schedule is untouched.
 - `GET /api/cron/jobs/{job_id}/runs?profile=&limit=` marks a session row `is_active` when it has no end and its last activity is under 300 seconds old, and `scheduler_owned` when the job's in-flight execution ledger attempt is held by a live process and this session is that attempt. A run inside a long tool call can be `is_active: false` and `scheduler_owned: true`; a session whose process died is neither. Script-only (`no_agent`) runs are rows with `ended_at` set and `is_active: false`.
-- `GET /api/cron/jobs` and `GET /api/cron/jobs/{id}` carry no running flag. `catch_up` is present only when the job overrides the server policy; absent means: recurring jobs follow `cron.catch_up_missed` (true by default), one-shots skip. `catch_up: null` is accepted by the update route but the pinned Dart client types `CronJobUpdate.updates` as `Map<String, Object>`, so this app cannot send null through it.
+- `GET /api/cron/jobs` and `GET /api/cron/jobs/{id}` carry no running flag. `catch_up` is present only when the job overrides the policy. Absent means: one-shots skip, a job with an explicit `grace_minutes` skips (the window is its own catch-up limit), and otherwise the server's `cron.catch_up_missed` decides (true as shipped). The job row carries `grace_minutes`, but not the global setting. `catch_up: null` is accepted by the update route but the pinned Dart client types `CronJobUpdate.updates` as `Map<String, Object>`, so this app cannot send null through it.
 - Both routes are already in the generated client (`cancelCronJobApiCronJobsJobIdCancelPost`, `CronJobCreate.catchUp`) and in the pinned backend contract. No dependency bump.
 
 ## Platforms
@@ -33,7 +33,7 @@ One plain widget, `ScheduleStopRow`, in the detail's status section under the st
 
 With no live run the row is absent, so a task at rest shows no dead control and the sections below it keep their place.
 
-The failed line is the row's `error` line in the error colour, one line short: "Couldn't confirm the stop. Check the run before trying again." A refused answer uses a message, not the row, and leaves the row available. A 404 drops the job and says it no longer exists, like the detail's other 404 handling.
+The failed line is the row's `error` line in the error colour, one line short: "Couldn't confirm the stop. Check the run before trying again." A refused answer uses a message, not the row, and leaves the row available. A 404 whose detail is `Job not found` drops the job and says it no longer exists, like the detail's other 404 handling. Any other 404 (FastAPI's `Not Found`, a proxy's page) means the server has no cancel route: the app says this server cannot stop runs and hides the Stop row for that task, without touching the task.
 
 ## Confirmation
 
@@ -51,7 +51,8 @@ The failed line is the row's `error` line in the error colour, one line short: "
 | 200, `cancelled: true`  | message "Stopping the run"                | read again                 |
 | 200, `cancelled: false` | message "That run already finished"       | read again                 |
 | error status            | message "Could not stop “<title>”"        | read again                 |
-| 404                     | job dropped, "This task no longer exists" | —                          |
+| 404 `Job not found`     | job dropped, "This task no longer exists" | —                          |
+| other 404               | message "This server can't stop runs", Stop row hidden | read again |
 | no answer               | row error "Couldn't confirm the stop…"    | read again, nothing resent |
 
 The cancel POST is never retried automatically. Only a new tap on Stop, after a new confirmation, sends it again. A new answer clears the row error.
@@ -61,7 +62,7 @@ The cancel POST is never retried automatically. Only a new tap on Stop, after a 
 A `GroupedSwitchRow` in the form's Delivery section, after the profile picker and before "Start paused", on create and edit:
 
 - `catchUp`: null = the job stores no override, true/false = explicit.
-- The switch shows the effective value: `catchUp ?? spec is not OnceSpec`. A recurring job with no override reads on (Hermes' default catches up once), a one-shot reads off (Hermes skips).
+- The switch shows `catchUp ?? !(spec is OnceSpec || graceMinutes != null)`: an override wins, a one-shot and a job with its own grace window read off, and otherwise it reads on, Hermes' shipped default. The server's global `cron.catch_up_missed` may be off while the switch reads on; the app cannot read it, so that is a recorded limitation beside the null one, not a claim about the server.
 - Flipping writes an explicit true or false. Create sends `catch_up` only when the switch was changed from the position it opened in; edit sends it only when the draft value differs from the stored job's value. An untouched switch sends nothing.
 - The app cannot put a job back to "absent" through the pinned client (a null cannot travel in `CronJobUpdate.updates`). That is a limitation of the client, not a hidden behaviour: the switch's two positions are real overrides once touched. `design.md` in the change says so, and the editor spec records it.
 - Subtitle: "Runs once if the server was off at a scheduled time".

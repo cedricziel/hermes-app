@@ -38,6 +38,9 @@ enum RunStopOutcome {
 
   /// The job no longer exists.
   gone,
+
+  /// The server has no cancel route (an older dashboard).
+  unsupported,
 }
 
 /// Owns the job list behind the Schedules destination: which profile it
@@ -482,12 +485,14 @@ class SchedulesController extends ChangeNotifier {
           : RunStopOutcome.requested;
     } on CronException catch (e) {
       _requireCurrent(epoch);
-      if (e.isNotFound) {
+      if (e.isJobGone) {
         _remove(job);
         _requireCurrent(epoch);
         return RunStopOutcome.gone;
       }
-      return RunStopOutcome.refused;
+      // A 404 from a server without the cancel route keeps the task and the
+      // request unsupported; any other error status is a refusal.
+      return e.isNotFound ? RunStopOutcome.unsupported : RunStopOutcome.refused;
     } on Object {
       _requireCurrent(epoch);
       return RunStopOutcome.unconfirmed;

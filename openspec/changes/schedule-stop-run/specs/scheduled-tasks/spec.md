@@ -38,8 +38,13 @@ The system SHALL offer a Stop action in a task's detail while the task's run his
 
 #### Scenario: Task gone
 
-- **WHEN** the cancel answers 404
+- **WHEN** the cancel answers 404 with `Job not found`
 - **THEN** the task is dropped from the list with a message
+
+#### Scenario: Server without the cancel route
+
+- **WHEN** the cancel answers 404 that is not `Job not found` (a route the server does not have)
+- **THEN** a message says the server cannot stop runs, the task stays, and Stop is no longer offered for it
 
 #### Scenario: Activity suspended
 

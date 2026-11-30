@@ -7662,6 +7662,10 @@
   "@schedulesStopRunUnconfirmed": {
     "description": "Line under the Stop row when a stop request got no answer, so the app cannot say whether it arrived."
   },
+  "schedulesStopRunUnsupported": "This server can't stop runs",
+  "@schedulesStopRunUnsupported": {
+    "description": "Message when the server has no route for stopping a run, so the app does not offer Stop for that task again."
+  },
   "schedulesStopRunWaiting": "Waiting for the server",
   "@schedulesStopRunWaiting": {
     "description": "Subtitle of the Stop row while the stop request waits for the server."

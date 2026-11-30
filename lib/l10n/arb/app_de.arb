@@ -1583,6 +1583,7 @@
   "schedulesStopRunRequested": "Lauf wird gestoppt",
   "schedulesStopRunStopping": "Wird gestoppt…",
   "schedulesStopRunUnconfirmed": "Stopp nicht bestätigt. Prüfe den Lauf, bevor du es erneut versuchst.",
+  "schedulesStopRunUnsupported": "Dieser Server kann Läufe nicht stoppen",
   "schedulesStopRunWaiting": "Warten auf den Server",
   "schedulesToolbarScopeAll": "Alle Profile",
   "schedulesToolbarScopeThis": "Dieses Profil",

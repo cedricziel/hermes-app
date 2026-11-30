@@ -60,6 +60,11 @@ void main() {
       expect(job(cronJobRow()).catchUp, isNull);
       expect(job(cronJobRow()..['catch_up'] = 'yes').catchUp, isNull);
     });
+
+    test('reads the job grace window', () {
+      expect(job(cronJobRow(graceMinutes: 60)).graceMinutes, 60);
+      expect(job(cronJobRow()).graceMinutes, isNull);
+    });
   });
 
   group('outcome', () {

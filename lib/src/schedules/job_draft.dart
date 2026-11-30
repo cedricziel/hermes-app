@@ -20,6 +20,7 @@ class JobDraft {
     this.workdir = '',
     this.paused = false,
     this.catchUp,
+    this.graceMinutes,
     this.profile,
   });
 
@@ -35,6 +36,7 @@ class JobDraft {
     contextFrom: job.contextFrom,
     workdir: job.workdir ?? '',
     catchUp: job.catchUp,
+    graceMinutes: job.graceMinutes,
     profile: job.profile,
   );
 
@@ -53,12 +55,18 @@ class JobDraft {
   /// Whether a missed run is caught up. Null means the job stores no
   /// override, so the server's policy applies.
   bool? catchUp;
+
+  /// The stored job's catch-up window, when it has one; the form does not
+  /// change it.
+  int? graceMinutes;
   String? profile;
 
-  /// The switch's position: the stored override, or what the server does
-  /// without one. A recurring task catches up once by default; a one-shot
-  /// skips.
-  bool get catchesUp => catchUp ?? spec is! OnceSpec;
+  /// The switch's position: the stored override, or what Hermes does without
+  /// one. It skips a one-shot and a job with its own grace window, and
+  /// otherwise catches up once, its shipped default. A server whose global
+  /// `cron.catch_up_missed` is off cannot be read here, so the switch shows
+  /// the shipped default.
+  bool get catchesUp => catchUp ?? !(spec is OnceSpec || graceMinutes != null);
 
   /// Names separated by commas or lines, as typed in the form.
   static List<String> parseNames(String text) => [

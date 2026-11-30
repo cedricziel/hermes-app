@@ -4,7 +4,7 @@
 
 ### Requirement: Catch up missed runs
 
-The job form SHALL offer a "Catch up missed runs" switch mapped to the job's `catch_up` field. It SHALL read a stored true or false as that value. A job without the field follows the server's policy and SHALL read as on for a recurring schedule and off for a one-shot, which is what Hermes does. Flipping the switch SHALL write an explicit true or false.
+The job form SHALL offer a "Catch up missed runs" switch mapped to the job's `catch_up` field. It SHALL read a stored true or false as that value. A job without the field SHALL read as off for a one-shot or with an explicit `grace_minutes`, and otherwise as on, Hermes' shipped default; the server's global setting is not read. Flipping the switch SHALL write an explicit true or false.
 
 #### Scenario: Stored override
 
@@ -13,13 +13,13 @@ The job form SHALL offer a "Catch up missed runs" switch mapped to the job's `ca
 
 #### Scenario: No override
 
-- **WHEN** a recurring job has no `catch_up` field
-- **THEN** the switch reads on
+- **WHEN** a recurring job has no `catch_up` field and no grace window
+- **THEN** the switch reads on, Hermes' shipped default
 
 #### Scenario: One-shot without override
 
-- **WHEN** a one-shot job has no `catch_up` field
-- **THEN** the switch reads off, because Hermes skips a missed one-shot
+- **WHEN** a one-shot job has no `catch_up` field, or a recurring job sets its own `grace_minutes`
+- **THEN** the switch reads off, because Hermes skips those missed runs
 
 ### Requirement: The catch-up write
 

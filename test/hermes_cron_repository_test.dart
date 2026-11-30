@@ -177,6 +177,30 @@ void main() {
         ),
       );
     });
+
+    test('tells a missing job from a missing route', () async {
+      server.on('POST', '/api/cron/jobs/job1/cancel', {
+        'detail': 'Job not found',
+      }, status: 404);
+      await expectLater(
+        repository.cancelRun('job1'),
+        throwsA(
+          isA<CronException>().having((e) => e.isJobGone, 'isJobGone', isTrue),
+        ),
+      );
+
+      server.on('POST', '/api/cron/jobs/job1/cancel', {
+        'detail': 'Not Found',
+      }, status: 404);
+      await expectLater(
+        repository.cancelRun('job1'),
+        throwsA(
+          isA<CronException>()
+              .having((e) => e.isNotFound, 'isNotFound', isTrue)
+              .having((e) => e.isJobGone, 'isJobGone', isFalse),
+        ),
+      );
+    });
   });
 
   test('listRuns reads the runs array and passes the limit', () async {

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/platform_chrome.dart';
 import '../../widgets/adaptive_dialog.dart';
 import '../../widgets/dialog_presentation.dart';
 import '../../widgets/grouped_list.dart';
@@ -78,22 +77,17 @@ class StopRunDialog extends StatelessWidget {
   final VoidCallback onConfirm;
 
   @override
-  Widget build(BuildContext context) => AppAlertDialog(
-    scrollable: true,
-    title: Text(title),
-    content: Text(message),
-    actions: [
-      AppDialogAction(
-        isDefault: platformChromeOf(context).isApple,
-        onPressed: onCancel,
-        child: Text(cancelLabel),
-      ),
-      AppDialogAction(
-        isDestructive: true,
-        onPressed: onConfirm,
-        child: Text(confirmLabel),
-      ),
-    ],
+  Widget build(BuildContext context) => confirmAlert(
+    context,
+    title: title,
+    message: message,
+    cancelLabel: cancelLabel,
+    confirmLabel: confirmLabel,
+    destructive: true,
+    filled: false,
+    cancelIsDefault: true,
+    onCancel: onCancel,
+    onConfirm: onConfirm,
   );
 }
 

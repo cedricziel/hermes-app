@@ -46,6 +46,10 @@ class _ScheduleDetailState extends State<ScheduleDetail> {
   bool _stopping = false;
   String? _stopProblem;
 
+  /// Set when the server has no cancel route, so the row is not offered again
+  /// for this task.
+  bool _stopUnsupported = false;
+
   SchedulesController get _controller => widget.controller;
 
   @override
@@ -63,6 +67,7 @@ class _ScheduleDetailState extends State<ScheduleDetail> {
       _limit = _pageSize;
       _stopping = false;
       _stopProblem = null;
+      _stopUnsupported = false;
       _refresh();
     }
   }
@@ -130,22 +135,24 @@ class _ScheduleDetailState extends State<ScheduleDetail> {
   bool get _live => _runs?.any((run) => run.isLive) ?? false;
 
   /// Asks, then stops the run in progress. Nothing is sent when the question
-  /// is dismissed, and a lost answer is not sent again.
+  /// is dismissed, and a lost answer is not sent again. The answer belongs to
+  /// the task the stop started on: a selection change ends the action quietly.
   Future<void> _stop() async {
     final l10n = context.l10n;
+    final job = widget.job;
     try {
       final epoch = _controller.captureActivity();
-      final confirmed = await confirmStopRun(context, widget.job.title);
+      final confirmed = await confirmStopRun(context, job.title);
       if (!confirmed) return;
       _controller.requireActivity(epoch);
-      if (!mounted) return;
+      if (!mounted || widget.job.key != job.key) return;
       setState(() {
         _stopping = true;
         _stopProblem = null;
       });
-      final outcome = await _controller.stopRun(widget.job);
+      final outcome = await _controller.stopRun(job);
       _controller.requireActivity(epoch);
-      if (!mounted) return;
+      if (!mounted || widget.job.key != job.key) return;
       setState(() => _stopping = false);
       switch (outcome) {
         case RunStopOutcome.requested:
@@ -153,9 +160,13 @@ class _ScheduleDetailState extends State<ScheduleDetail> {
         case RunStopOutcome.nothingRunning:
           _say(l10n.schedulesStopRunAlreadyFinished);
         case RunStopOutcome.refused:
-          _say(l10n.schedulesStopRunRefused(widget.job.title));
+          _say(l10n.schedulesStopRunRefused(job.title));
         case RunStopOutcome.unconfirmed:
           setState(() => _stopProblem = l10n.schedulesStopRunUnconfirmed);
+        case RunStopOutcome.unsupported:
+          setState(() => _stopUnsupported = true);
+          _say(l10n.schedulesStopRunUnsupported);
+          return;
         case RunStopOutcome.gone:
           _say(l10n.schedulesStopRunGone);
           return;
@@ -240,7 +251,7 @@ class _ScheduleDetailState extends State<ScheduleDetail> {
       onStopRun: _stop,
       stopState: _stopping
           ? StopRunState.stopping
-          : _live
+          : _live && !_stopUnsupported
           ? StopRunState.live
           : null,
       stopError: _stopProblem,

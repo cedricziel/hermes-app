@@ -31,6 +31,7 @@ class CronJob {
     this.repeatTimes,
     this.repeatCompleted = 0,
     this.catchUp,
+    this.graceMinutes,
     this.profile,
   });
 
@@ -65,6 +66,10 @@ class CronJob {
   /// Whether a missed run is caught up. Null when the job stores no override,
   /// so the server's own policy applies.
   final bool? catchUp;
+
+  /// The job's own catch-up window in minutes; with one set, Hermes skips a
+  /// missed run even without a `catch_up` override.
+  final int? graceMinutes;
   final String? profile;
 
   /// Unique across profiles: another profile can hold a job with this id.
@@ -149,6 +154,7 @@ class CronJob {
     repeatTimes: repeatTimes,
     repeatCompleted: repeatCompleted,
     catchUp: catchUp,
+    graceMinutes: graceMinutes,
     profile: profile,
   );
 
@@ -193,6 +199,7 @@ class CronJob {
       repeatTimes: (repeat['times'] as num?)?.toInt(),
       repeatCompleted: (repeat['completed'] as num?)?.toInt() ?? 0,
       catchUp: row['catch_up'] is bool ? row['catch_up'] as bool : null,
+      graceMinutes: (row['grace_minutes'] as num?)?.toInt(),
       profile: _text(row['profile_name']) ?? _text(row['profile']),
     );
   }
