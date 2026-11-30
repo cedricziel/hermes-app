@@ -262,16 +262,28 @@ class KanbanBoardController extends ChangeNotifier {
   }
 
   /// Moves [task] to [status], showing it there before the server answers.
+  /// [reason] is the note for blocking it, [result] the note for completing it.
   /// Throws what the server refused; the caller refreshes either way.
   /// Rejects with [StateError] if authenticated activity is suspended.
-  Future<void> moveTask(KanbanTask task, String status) async {
+  Future<void> moveTask(
+    KanbanTask task,
+    String status, {
+    String? reason,
+    String? result,
+  }) async {
     final generation = _generation;
     _requireCurrent(generation);
     if (task.status == status) return;
     previewMove(task.id, status);
     await _mutate(
       generation,
-      () => repository.updateTask(task.id, status: status, board: _boardSlug),
+      () => repository.updateTask(
+        task.id,
+        status: status,
+        blockReason: reason == null || reason.isEmpty ? null : reason,
+        result: result == null || result.isEmpty ? null : result,
+        board: _boardSlug,
+      ),
     );
   }
 

@@ -15,6 +15,7 @@ import 'package:hermes_app/src/chat/gateway/hermes_gateway_transport.dart';
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
 import 'package:hermes_app/src/chat/widgets/chat_branch_notice.dart';
 import 'package:hermes_app/src/chat/widgets/chat_composer.dart';
+import 'package:hermes_app/src/chat/widgets/chat_thread_view.dart';
 import 'package:hermes_app/src/share/shared_item.dart';
 import 'package:hermes_app/src/theme/app_icons.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
@@ -159,6 +160,14 @@ void main() {
     expect(link.calls, contains('present:Trip plan'));
   });
 
+  testWidgets('offers no prompt library action', (tester) async {
+    await pump(tester);
+
+    // The library belongs to the main window's composer; a window has none.
+    expect(find.byKey(const Key('composer-prompt-library')), findsNothing);
+    expect(find.byKey(chatComposerFieldKey), findsOneWidget);
+  });
+
   testWidgets('a branch shows no "Branched from" row, and so cannot navigate', (
     tester,
   ) async {
@@ -202,6 +211,21 @@ void main() {
     expect(send.profile, 'work');
     send.emit(const ReplyCompleted('Porto next'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('threads its own choice receipts into the transcript', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    final view = tester.widget<ChatThreadView>(find.byType(ChatThreadView));
+    final receipts = view.partReceipts!;
+    receipts.record('k', 'Retry');
+
+    // A window shows one chat for its whole life; a rebuild keeps the receipt.
+    link.keysIn.add(true);
+    await tester.pumpAndSettle();
+    expect(receipts.choiceFor('k'), 'Retry');
   });
 
   testWidgets('show in main window names the chat and its profile', (

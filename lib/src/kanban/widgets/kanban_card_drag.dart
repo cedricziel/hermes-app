@@ -1,6 +1,5 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
@@ -28,9 +27,8 @@ class KanbanDragFeedback extends StatelessWidget {
 }
 
 /// A card in a column that can be dragged to another. A mouse or trackpad
-/// drags at once; a finger has to hold first, or it could not scroll the
-/// column. Which one applies follows the pointer in use, not the platform: a
-/// tablet takes both.
+/// drags it at once; a finger drags it by the handle the card carries, so a
+/// long press is free for the card's menu.
 class KanbanDraggableCard extends StatelessWidget {
   const KanbanDraggableCard({
     super.key,
@@ -53,17 +51,14 @@ class KanbanDraggableCard extends StatelessWidget {
       data: task,
       feedback: KanbanDragFeedback(task: task),
       childWhenDragging: childWhenDragging,
-      child: _TouchDraggable(
-        data: task,
-        feedback: KanbanDragFeedback(task: task),
-        childWhenDragging: childWhenDragging,
-        child: child,
-      ),
+      child: child,
     );
   }
 }
 
-/// On a phone a long press selects, so the card is dragged by this handle.
+/// A phone's long press opens the card's menu, so the card is dragged by this
+/// handle; it also shows on a wide touch board, where the long press is the
+/// menu's too.
 class KanbanDragHandle extends StatelessWidget {
   const KanbanDragHandle({
     super.key,
@@ -122,32 +117,6 @@ class _PointerDraggable extends Draggable<KanbanTask> {
   ) => ImmediateMultiDragGestureRecognizer(
     supportedDevices: {PointerDeviceKind.mouse, PointerDeviceKind.trackpad},
   )..onStart = onStart;
-}
-
-/// A draggable that only a finger or stylus starts, after a long press.
-class _TouchDraggable extends LongPressDraggable<KanbanTask> {
-  const _TouchDraggable({
-    required super.data,
-    required super.feedback,
-    required super.childWhenDragging,
-    required super.child,
-  });
-
-  @override
-  DelayedMultiDragGestureRecognizer createRecognizer(
-    GestureMultiDragStartCallback onStart,
-  ) =>
-      DelayedMultiDragGestureRecognizer(
-          delay: delay,
-          supportedDevices: {PointerDeviceKind.touch, PointerDeviceKind.stylus},
-        )
-        ..onStart = (position) {
-          final drag = onStart(position);
-          if (drag != null && hapticFeedbackOnStart) {
-            HapticFeedback.selectionClick();
-          }
-          return drag;
-        };
 }
 
 /// Fades and grows its child in when it first appears, if [animate]: a card

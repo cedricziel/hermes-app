@@ -9,11 +9,14 @@ import '../../settings/report_bug_link.dart' show LinkOpener;
 import '../../theme/hermes_theme.dart';
 import '../../widgets/markdown_links.dart';
 import '../chat_message_kinds.dart';
+import '../chat_branch_family.dart';
 import '../chat_transport.dart' show ReplyStatusKind;
 import '../../../l10n/l10n.dart';
 import '../checkpoints/transcript_outcome.dart';
 import '../reactions/reaction_state.dart';
 import '../reactions/reaction_cards.dart';
+import '../parts/chat_data_part.dart' show ChatPartSend;
+import '../parts/chat_part_receipts.dart';
 import '../chat_models.dart'
     show
         ApprovalRequest,
@@ -34,6 +37,7 @@ import 'clarify_card.dart';
 import 'following_chat_list.dart';
 import 'transcript_jump.dart';
 import 'message_actions.dart';
+import 'prompt_actions.dart';
 import '../../macos/menu_selection_area.dart';
 import 'message_drag_grip.dart';
 import 'read_aloud_actions.dart';
@@ -111,8 +115,11 @@ Builders buildChatBuilders({
   String? assistantName,
   ValueListenable<String?>? latestReplyId,
   ValueListenable<TurnActionStatus>? turnActionStatus,
+  String? lastPromptId,
   VoidCallback? onRetry,
   VoidCallback? onEdit,
+  PromptEditPlan? Function(String messageId)? promptEditPlan,
+  void Function(String messageId, PromptEditPlan plan)? onEditPrompt,
   ValueChanged<String>? onBranch,
   Future<void> Function()? onLoadOlder,
   Future<void> Function(String requestId, String choice)? onAnswerApproval,
@@ -133,6 +140,9 @@ Builders buildChatBuilders({
   LinkOpener? openLink,
   ScreenPreviewBuilder? screenPreview,
   ValueChanged<String>? onShowAgentDetails,
+  ChatPartSend? onPartChoose,
+  ValueChanged<Uri>? onOpenLink,
+  ChatPartReceipts? partReceipts,
   Widget? topSliver,
   ToolCallExpansionStore? toolCallExpansion,
   ToolProgressStore? toolProgress,
@@ -160,6 +170,9 @@ Builders buildChatBuilders({
               turnActionStatus: turnActionStatus,
               onRetry: onRetry,
               onEdit: onEdit,
+              promptEditPlan: promptEditPlan,
+              onEditPrompt: onEditPrompt,
+              lastPromptId: lastPromptId,
               onBranch: onBranch,
               onLinkTap: onLinkTap,
               onCheckProviders: onCheckProviders,
@@ -194,6 +207,9 @@ Builders buildChatBuilders({
               onAnswerVault: onAnswerVault,
               screenPreview: screenPreview,
               onShowAgentDetails: onShowAgentDetails,
+              onPartChoose: onPartChoose,
+              onOpenLink: onOpenLink,
+              partReceipts: partReceipts,
               toolCallExpansion: toolCallExpansion,
               toolProgress: toolProgress,
             ),
@@ -269,6 +285,9 @@ Widget _buildText(
   ValueListenable<TurnActionStatus>? turnActionStatus,
   VoidCallback? onRetry,
   VoidCallback? onEdit,
+  PromptEditPlan? Function(String messageId)? promptEditPlan,
+  void Function(String messageId, PromptEditPlan plan)? onEditPrompt,
+  String? lastPromptId,
   ValueChanged<String>? onBranch,
   void Function(String url, String title)? onLinkTap,
   VoidCallback? onCheckProviders,
@@ -308,7 +327,30 @@ Widget _buildText(
     enabled: !streaming,
     child: bubble,
   );
-  if (isSentByMe || streaming) return draggable;
+  // A prompt Hermes counts as a turn offers Edit; a command line, a note or a
+  // steer does not. The action is shown only when the controller says it can
+  // be taken back now, and never on the last prompt: the latest reply's own
+  // action bar already edits that one.
+  final prompt =
+      isSentByMe &&
+      message.metadata?[kMetaPrompt] == true &&
+      message.id != lastPromptId;
+  final plan = prompt ? promptEditPlan?.call(message.id) : null;
+  final editPrompt = onEditPrompt;
+  final withPromptActions = prompt
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            draggable,
+            PromptActions(
+              onEdit: plan == null || editPrompt == null
+                  ? null
+                  : () => editPrompt(message.id, plan),
+            ),
+          ],
+        )
+      : draggable;
+  if (isSentByMe || streaming) return withPromptActions;
 
   Widget actions(bool latest, TurnActionStatus status) => ReadAloudActions(
     messageId: message.id,
@@ -428,6 +470,9 @@ Widget _buildCustom(
   onAnswerVault,
   ScreenPreviewBuilder? screenPreview,
   ValueChanged<String>? onShowAgentDetails,
+  ChatPartSend? onPartChoose,
+  ValueChanged<Uri>? onOpenLink,
+  ChatPartReceipts? partReceipts,
   ToolCallExpansionStore? toolCallExpansion,
   ToolProgressStore? toolProgress,
 }) {
@@ -443,6 +488,10 @@ Widget _buildCustom(
         expansion: toolCallExpansion,
         expansionScope: message.id,
         toolProgress: toolProgress,
+        onPartChoose: isSentByMe ? null : onPartChoose,
+        onOpenLink: onOpenLink,
+        partReceipts: partReceipts,
+        showParts: !isSentByMe,
         preview: switch (metadata[kMetaScreenPreview]) {
           final ScreenPreviewRun run => screenPreview?.call(run),
           _ => null,

@@ -69,6 +69,7 @@ class ChatComposer extends StatefulWidget {
     required this.onSend,
     required this.onRemoveAttachment,
     this.onAttach,
+    this.onOpenPromptLibrary,
     this.attachments = const [],
     this.replying = false,
     this.onStop,
@@ -90,6 +91,9 @@ class ChatComposer extends StatefulWidget {
   final FocusNode? focusNode;
   final ValueChanged<String> onSend;
   final VoidCallback? onAttach;
+
+  /// Opens the prompt library; without it there is no such button.
+  final VoidCallback? onOpenPromptLibrary;
   final List<SharedFile> attachments;
   final ValueChanged<SharedFile> onRemoveAttachment;
   final bool replying;
@@ -443,6 +447,17 @@ class _ChatComposerState extends State<ChatComposer>
                           style: tonal,
                           onPressed: onAttach,
                         ),
+                      if (!recordingActive && !dictating)
+                        if (widget.onOpenPromptLibrary
+                            case final openPromptLibrary?)
+                          NamedIconButton(
+                            key: const Key('composer-prompt-library'),
+                            label: context.l10n.chatPromptLibraryOpen,
+                            icon: AppIcons.memory,
+                            color: subtle,
+                            style: tonal,
+                            onPressed: openPromptLibrary,
+                          ),
                       Expanded(
                         child: recordingActive
                             ? VoiceRecordingStatus(recording: recording!)

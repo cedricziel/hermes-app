@@ -54,6 +54,7 @@ import 'context/context_controller.dart';
 import 'chat_controller_sync.dart';
 import 'chat_message_kinds.dart' show kMetaSources;
 import 'chat_message_mapper.dart';
+import 'chat_branch_family.dart';
 import 'chat_models.dart';
 import 'chat_reply.dart';
 import 'reply_diagnostics.dart';
@@ -260,6 +261,13 @@ class ChatController extends ChangeNotifier with SafeNotifier {
         recentStore: SharedPreferencesAsync(),
         canWork: () => active,
       );
+      // The palette searches on its own: sharing the sidebar's object would
+      // put the palette's query in the sidebar's field and replace its rows.
+      paletteSearch = ThreadSearch(
+        (query) => repository.searchThreads(query, profile: _profile),
+        searchAll: profiles == null ? null : _searchAllProfiles,
+        canWork: () => active,
+      );
     }
     queueChanges?.addListener(_queueIdentityChanged);
     _activeActivity = activity?.value ?? true;
@@ -269,6 +277,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     appLock?.addListener(_actionsLockChanged);
     _listenOwnedSessions();
     search?.setActivity(_activeActivity);
+    paletteSearch?.setActivity(_activeActivity);
     housekeeping?.setActivity(_activeActivity);
     if (!_activeActivity) return;
     // Whatever an earlier run left is old news now that the app is in front.
@@ -296,6 +305,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     _listenOwnedSessions();
     housekeeping?.setActivity(true);
     search?.setActivity(true);
+    paletteSearch?.setActivity(true);
     if (!_currentActivity(epoch)) return;
     unawaited(
       Future<void>.microtask(() {
@@ -309,6 +319,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     _ChatControllerSubagents(this)._clearSubagents();
     _stopHandBacks.clear();
     search?.setActivity(false);
+    paletteSearch?.setActivity(false);
     housekeeping?.setActivity(false);
     _loadGeneration++;
     _forgetQuietModelRead();
@@ -884,6 +895,10 @@ class ChatController extends ChangeNotifier with SafeNotifier {
 
   /// The sidebar's session search; null without a repository.
   ThreadSearch? search;
+
+  /// The command palette's session search; null without a repository. Its own
+  /// object, with no saved searches, so the sidebar's stays as it was.
+  ThreadSearch? paletteSearch;
 
   late List<ChatThread> _threads;
   List<ChatThread> get threads => _threads;
@@ -1669,9 +1684,9 @@ class ChatController extends ChangeNotifier with SafeNotifier {
   }
 
   /// Opens a chat the search found, on the profile it was found in.
-  void openSearchHit(ThreadSearchHit hit) {
+  void openSearchHit(ThreadSearchHit hit, {bool remember = true}) {
     if (!active) return;
-    search?.remember(search!.query);
+    if (remember && search != null) search!.remember(search!.query);
     open(
       NotificationTarget(threadId: hit.id, profile: hit.profile ?? _profile),
       fetchMissing: true,
@@ -1784,6 +1799,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     _stopFollowing();
     _cancelSettleWaits();
     search?.dispose();
+    paletteSearch?.dispose();
     _emptyController.dispose();
     for (final controller in _chatControllers.values) {
       controller.dispose();
@@ -2217,6 +2233,35 @@ class ChatController extends ChangeNotifier with SafeNotifier {
   /// in the composer. Its files are not put back.
   Future<void> editLastPrompt(ChatThread thread) =>
       _ChatControllerCommands(this)._editLastPromptImpl(thread);
+
+  /// What editing the prompt with the flyer id [messageId] would do, or null
+  /// when it cannot be done now (see [editPrompt]).
+  PromptEditPlan? promptEditPlan(ChatThread thread, String messageId) =>
+      _ChatControllerCommands(this)._promptEditPlanImpl(thread, messageId);
+
+  /// Takes back every turn after the prompt with the flyer id [messageId],
+  /// one `session.undo` at a time, then that prompt's own turn, and puts its
+  /// text in the composer (or keeps it for that chat). Nothing is sent and its
+  /// files are not put back. [confirmed] is the plan the user agreed to; when
+  /// the chat changed since, nothing is undone. A refusal at any step stops
+  /// there and is reported as the turn problem it is.
+  Future<void> editPrompt(
+    ChatThread thread,
+    String messageId, {
+    PromptEditPlan? confirmed,
+  }) =>
+      _ChatControllerCommands(this)
+          ._editPromptImpl(thread, messageId, confirmed: confirmed);
+
+  /// The branch family the loaded session rows prove for [thread], or null
+  /// when neither its parent nor a loaded child is known.
+  BranchFamily? branchFamilyOf(ChatThread thread) =>
+      _ChatControllerCommands(this)._branchFamilyOfImpl(thread);
+
+  /// Every loaded chat's branch family, built once from the loaded list so a
+  /// sidebar or menu pass does not scan the whole list per row.
+  Map<String, BranchFamily> branchFamilies() =>
+      _ChatControllerCommands(this)._branchFamiliesImpl();
 
   /// Whether [thread] can be copied into a new chat now.
   bool canBranch(ChatThread thread) =>

@@ -5,6 +5,7 @@ import '../../theme/app_icons.dart';
 import '../../bot_mode/widgets/bot_handoff_body.dart';
 import '../../theme/hermes_theme.dart';
 import '../chat_models.dart';
+import '../parts/chat_data_part_ingress.dart';
 import '../tool_result.dart';
 import '../web_search_result.dart';
 import 'code_tool_bodies.dart';
@@ -30,9 +31,18 @@ const standardToolBodyEntries = <ToolBodyEntry>[
   ToolBodyEntry(names: {'browser_get_images'}, build: ToolImagesBody.getImages),
   ToolBodyEntry(names: {'image_generate'}, build: ToolImagesBody.generate),
   ToolBodyEntry(names: {'browser_vision'}, build: ToolImagesBody.vision),
+  // A structured part is drawn under the call, not in its details: the empty
+  // body keeps the generic result and the rows table out of the way. Named
+  // views above keep their own result (a memory-full warning included); only
+  // a tool with no view of its own takes this entry.
+  ToolBodyEntry(matches: _hasChatDataPart, build: _noBody),
   // Last: a list of flat rows from a tool with no view of its own.
   ToolBodyEntry(fallback: true, build: RowsToolBody.of),
 ];
+
+bool _hasChatDataPart(ToolCall call) => resolveChatDataPart(call).hasPart;
+
+Widget? _noBody(ToolCall call) => const SizedBox.shrink();
 
 Widget? _diffBody(ToolCall call) {
   // Live calls carry Hermes' rendered diff; a patch read from history has

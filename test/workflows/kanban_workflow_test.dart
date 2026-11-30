@@ -182,6 +182,8 @@ void main() {
 
     await tester.longPress(find.text('Migrate webhooks'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Select'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Rotate staging certificates'));
     await tester.pumpAndSettle();
     await shots.capture(tester, 'selection');

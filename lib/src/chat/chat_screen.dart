@@ -32,7 +32,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:dio/dio.dart' show DioException;
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_otel/flutter_otel.dart' show noopAppEventLogger;
+import 'package:flutter_otel/flutter_otel.dart'
+    show AppEventLogger, noopAppEventLogger;
 import 'package:provider/provider.dart';
 import 'package:stream_channel/stream_channel.dart' show StreamChannel;
 
@@ -121,6 +122,7 @@ import '../telemetry/telemetry.dart';
 import '../theme/platform_chrome.dart';
 import '../theme/app_icons.dart';
 import '../widgets/named_icon_button.dart';
+import '../widgets/adaptive_sheet.dart';
 import '../profiles/profile_avatar_repository.dart';
 import '../profiles/widgets/profile_avatar.dart';
 import '../profiles/widgets/recipient_picker.dart';
@@ -130,6 +132,8 @@ import 'attachments/attachment_source.dart';
 import 'attachments/plugin_attachment_source.dart';
 import '../telemetry/report_bug.dart';
 import 'bound_branch_notice.dart';
+import '../command_palette/chat_palette_source.dart';
+import '../command_palette/palette_sources.dart';
 import 'chat_controller.dart';
 import 'queue_storage/queue_persistence.dart';
 import 'chat_models.dart';
@@ -143,6 +147,10 @@ import '../voice/composer_dictation.dart';
 import '../voice/read_aloud.dart';
 import '../voice/voice_support.dart';
 import 'media/media_store.dart';
+import 'prompt_library/prompt_insertion.dart';
+import 'prompt_library/prompt_library_scope.dart';
+import 'prompt_library/prompt_library_sheet.dart';
+import 'prompt_library/prompt_library_store.dart';
 import 'session_export_controller.dart';
 import 'session_export_flow.dart';
 import 'session_export_telemetry.dart';
@@ -165,9 +173,13 @@ import 'widgets/chat_app_bar.dart';
 import 'widgets/chat_header.dart';
 import 'widgets/mac_chat_toolbar.dart';
 import 'widgets/thread_actions_menu.dart';
+import 'widgets/prompt_edit_confirmation.dart';
+import 'widgets/branch_family_sheet.dart';
+import 'chat_branch_family.dart';
 import 'widgets/thread_sidebar.dart';
 import 'widgets/new_chat_fab.dart';
 import 'tool_value_budget.dart';
+import 'parts/chat_part_receipts.dart';
 import 'widgets/tool_call_expansion.dart';
 import '../kanban/widgets/task_panel/kanban_task_sheet.dart';
 import '../widgets/inspector_layout.dart';
@@ -229,6 +241,7 @@ class ChatScreen extends StatefulWidget {
     this.takeoverSetting,
     this.workspaces,
     this.onCompressConversation,
+    this.promptLibrary,
   });
 
   final HermesChatRepository? repository;
@@ -322,6 +335,10 @@ class ChatScreen extends StatefulWidget {
   /// item stays off without it.
   final CompressConversationEntry? onCompressConversation;
 
+  /// The prompts the user saved; the device's own store unless a test
+  /// supplies one.
+  final PromptLibraryStore? promptLibrary;
+
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -330,12 +347,21 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   late final ChatController _chat;
 
+  /// The palette's chat rows, registered while this screen is mounted. Made
+  /// once: it holds the palette's own search.
+  ChatPaletteSource? _paletteChatSource;
+
   /// The tool calls the reader opened in the open chat. Held here, above the
   /// list, so a row scrolled away and back or a list mounted anew keeps them;
   /// dropped when another chat or profile opens (`follow`) and with this
   /// screen, so on sign-out.
   final _toolCallExpansion = ToolCallExpansionStore();
   final _toolValueBudget = ToolValueBudget();
+
+  /// What the user chose from the open chat's structured results, so a row
+  /// rebuilt after scrolling away stays a receipt. Memory only; cleared when
+  /// another chat or profile opens.
+  final _partReceipts = ChatPartReceipts();
 
   /// Tells the update question how many replies this chat has running.
   RepliesInProgress? _repliesCount;
@@ -397,6 +423,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ({GatewayRequester requests, GatewayConnectionTransport events})?
   _screenGateway;
   AppLockController? _screenLock;
+  PromptLibraryStore? _promptLibrary;
+  PromptLibraryScope? _promptLibraryScope;
+  AuthController? _promptLibraryAuth;
+  StreamSubscription<void>? _promptLibrarySignedOut;
+  var _promptLibraryEvents = noopAppEventLogger;
+  var _ownsPromptLibrary = false;
+
+  /// App Lock, for the choices of a structured result: a covered screen has no
+  /// send path, so the part reads as unavailable until it lifts.
+  AppLockController? _appLock;
   StreamSubscription<bool>? _windowlessChanges;
   bool _windowless = false;
   SessionActivity? _sessionActivity;
@@ -526,7 +562,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _callSettings = _maybeRead<PortableCallSettings>()
       ?..addListener(_callSettingsChanged);
     final liveActivities = _maybeRead<LiveActivities?>();
-    final appLock = _maybeRead<AppLockController>();
+    final appLock = _maybeRead<AppLockController>()
+      ?..addListener(_appLockChanged);
+    _appLock = appLock;
     final auth = _maybeRead<AuthController>();
     _attention = AttentionNotifier(
       service: _maybeRead<NotificationService>(),
@@ -583,6 +621,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     final queues = _maybeRead<QueuePersistence>();
     final breadcrumbs = _maybeRead<Breadcrumbs>() ?? Breadcrumbs.none;
+    _initPromptLibrary(auth, repositories?.telemetry.events);
     // Only the main window reads folders: the repository needs the gateway
     // this screen owns.
     final workspaces =
@@ -1046,6 +1085,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _agentSelection.dispose();
     _disposeBotScreen();
     _windowlessChanges?.cancel();
+    _appLock?.removeListener(_appLockChanged);
     _listChanges?.controller.removeListener(_invalidationsChanged);
     _listChanges?.dispose();
     _menuBar?.disconnect(_chat);
@@ -1101,11 +1141,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _latestReply.dispose();
     _findJump.dispose();
     _searchFocus.dispose();
+    _promptLibraryAuth?.removeListener(_onPromptLibraryScope);
+    unawaited(_promptLibrarySignedOut?.cancel());
+    final promptLibrary = _promptLibrary;
+    final ownedPromptLibrary = _ownsPromptLibrary;
+    _promptLibrary = null;
+    _ownsPromptLibrary = false;
+    if (ownedPromptLibrary) promptLibrary?.dispose();
     super.dispose();
   }
 
   // Keep registered callbacks as instance methods: extension tear-offs do not
   // retain callback identity across addListener/removeListener calls.
+  void _onPromptLibraryScope() =>
+      _ChatScreenComposer(this)._applyPromptLibraryScope();
   void _checkAvatarOwner() => _ChatScreenRecipients(this)._checkAvatarOwner();
   void _onComposerText() => _ChatScreenComposer(this)._onComposerText();
   void _handBackFromRestore(String text) =>
@@ -1128,6 +1177,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   // State updates stay on the State instance, including those requested by parts.
   void _rebuild(VoidCallback update) => setState(update);
+
+  void _appLockChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _refreshReadAloud() =>
       unawaited(_ChatScreenReadAloud(this)._refreshReadAloud());
   void _followReadAloudProfile() {
@@ -1135,11 +1189,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => MacCommandScope(
-    commands: _menuCommands(
-      ios: platformChromeOf(context) == PlatformChrome.ios,
-      files: filesShown(context),
-    ),
-    child: _buildScreen(context),
-  );
+  Widget build(BuildContext context) {
+    final source = _paletteSource();
+    final screen = _buildScreen(context);
+    return MacCommandScope(
+      commands: _menuCommands(
+        ios: platformChromeOf(context) == PlatformChrome.ios,
+        files: filesShown(context),
+      ),
+      child: source == null
+          ? screen
+          : ProvidesPaletteSource(source: source, child: screen),
+    );
+  }
+
+  ChatPaletteSource? _paletteSource() {
+    final search = _chat.paletteSearch;
+    if (search == null) return null;
+    return _paletteChatSource ??= ChatPaletteSource(
+      threadSearch: search,
+      open: (hit) => _openHit(hit, remember: false),
+    );
+  }
 }

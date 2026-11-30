@@ -39,6 +39,10 @@ class FakeSessionAuth extends AuthController {
   bool get sessionExpired => expired;
   @override
   Stream<void> get signedOut => departures.stream;
+
+  /// Whether anything still listens to [AuthController]; a screen that is
+  /// disposed must remove its own listeners.
+  bool get anyListeners => hasListeners;
   void expire() {
     expiry++;
     expired = true;

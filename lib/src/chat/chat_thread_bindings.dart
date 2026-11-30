@@ -14,12 +14,15 @@ import 'activity/bound_needs_you_dock.dart';
 import 'activity/needs_you_queue.dart';
 import 'attachments/attachment_source.dart';
 import 'chat_controller.dart';
+import 'chat_branch_family.dart';
 import 'widgets/queued_prompts.dart';
 import 'chat_models.dart';
 import 'slash_command.dart';
 import 'starter_prompts.dart';
 import 'widgets/chat_thread_view.dart';
 import 'widgets/message_actions.dart' show TurnActionStatus;
+import 'parts/chat_data_part.dart' show ChatPartSend;
+import 'parts/chat_part_receipts.dart';
 import 'tool_value_budget.dart' show ToolValueBudget;
 import 'widgets/tool_call_expansion.dart';
 import 'widgets/transcript_jump.dart';
@@ -152,12 +155,14 @@ ChatThreadView boundChatThreadView({
   required AttachmentSource attachmentSource,
   required ValueChanged<List<SharedFile>> onAddAttachments,
   required ValueChanged<SharedFile> onRemoveAttachment,
+  VoidCallback? onOpenPromptLibrary,
   required ValueChanged<String> onSend,
   required LatestReply latestReply,
   bool welcome = true,
   bool showSources = true,
   bool editable = false,
   bool branchable = false,
+  void Function(String messageId, PromptEditPlan plan)? onEditPrompt,
   String? greetingName,
   Object? Function()? sendTarget,
   List<SlashCommand> slashCommands = const [],
@@ -182,6 +187,9 @@ ChatThreadView boundChatThreadView({
   Widget? branchNotice,
   ToolCallExpansionStore? toolCallExpansion,
   ToolValueBudget? toolValueBudget,
+  ChatPartSend? onPartChoose,
+  ValueChanged<Uri>? onOpenLink,
+  ChatPartReceipts? partReceipts,
 }) {
   final t = thread;
   return ChatThreadView(
@@ -201,6 +209,9 @@ ChatThreadView boundChatThreadView({
     toolCallExpansion: toolCallExpansion,
     toolProgress: chat.toolProgress,
     toolValueBudget: toolValueBudget,
+    onPartChoose: onPartChoose,
+    onOpenLink: onOpenLink,
+    partReceipts: partReceipts,
     screenPreview: screen == null
         ? null
         : (run) => BoundBotScreenPreview(
@@ -228,6 +239,7 @@ ChatThreadView boundChatThreadView({
     attachmentSource: attachmentSource,
     onAddAttachments: onAddAttachments,
     onRemoveAttachment: onRemoveAttachment,
+    onOpenPromptLibrary: onOpenPromptLibrary,
     onSend: onSend,
     slashCommands: slashCommands,
     commandRunning:
@@ -269,6 +281,10 @@ ChatThreadView boundChatThreadView({
         !editable || t == null || !chat.canEditLastPrompt(t, ignoringHold: true)
         ? null
         : () => chat.editLastPrompt(t),
+    onEditPrompt: !editable ? null : onEditPrompt,
+    promptEditPlan: !editable || t == null
+        ? null
+        : (id) => chat.promptEditPlan(t, id),
     onBranch: !branchable || t == null || !chat.canBranch(t)
         ? null
         : (id) => unawaited(chat.branch(t, fromMessageId: id)),

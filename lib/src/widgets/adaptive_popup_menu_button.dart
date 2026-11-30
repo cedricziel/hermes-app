@@ -9,8 +9,8 @@ import 'package:hermes_app/src/widgets/focusable_tap.dart';
 class AdaptiveMenuController {
   void Function(Offset? at)? _open;
 
-  /// Opens the menu at its button, or on macOS [at] a global position, as a
-  /// Mac context menu opens under the pointer.
+  /// Opens the menu at its button, or [at] a global position, as a context
+  /// menu does under the pointer; iOS opens its pull-down at its anchor.
   void open({Offset? at}) => _open?.call(at);
 }
 
@@ -266,14 +266,15 @@ class _AdaptivePopupMenuButtonState<T>
     controller?._open = _open;
   }
 
-  /// A menu opens under the pointer only on macOS; elsewhere at its button.
+  /// A menu opens under the pointer where one is given and the platform has a
+  /// pointer menu; iOS opens its pull-down at its anchor.
   void _open(Offset? at) {
     if (!mounted) return;
     final chrome = platformChromeOf(context);
     final popup = _popup.currentState;
     if (popup == null) {
       if (chrome == PlatformChrome.ios) _menu.open();
-    } else if (at != null && chrome == PlatformChrome.macos) {
+    } else if (at != null) {
       _openAt(popup.context, at);
     } else {
       popup.showButtonMenu();
