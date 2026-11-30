@@ -12,33 +12,47 @@ import 'kanban_models.dart';
 /// The plugin refused a request and said why (`{"detail": "..."}`), for
 /// example a task that cannot move to `ready` while a parent is open.
 class KanbanException implements Exception {
-  const KanbanException(this.message);
+  const KanbanException(this.message, {this.status});
 
   final String message;
 
+  /// The HTTP status of the refusal, when it came from a response. A 4xx is
+  /// the plugin's own decision; anything else (a proxy's 5xx or a lost
+  /// answer) may still have been applied.
+  final int? status;
+
   @override
   String toString() => message;
+}
+
+/// The plugin's reason for a refusal, from either a string `detail` or the
+/// first `msg` of a validation list.
+String? _refusalDetail(Object? data) {
+  // A download asks for raw bytes, so its error body arrives as bytes too.
+  if (data is List<int>) {
+    try {
+      data = jsonDecode(utf8.decode(data));
+    } on FormatException {
+      // Not JSON (a proxy's error page): there is no reason to read.
+    }
+  }
+  final detail = data is Map ? data['detail'] : null;
+  if (detail is String) return detail;
+  // A request the plugin could not validate lists what was wrong.
+  if (detail is List && detail.isNotEmpty && detail.first is Map) {
+    final message = (detail.first as Map)['msg'];
+    if (message is String) return message;
+  }
+  return null;
 }
 
 Future<T> _guard<T>(Future<T> Function() run) async {
   try {
     return await run();
   } on DioException catch (e) {
-    var data = e.response?.data;
-    // A download asks for raw bytes, so its error body arrives as bytes too.
-    if (data is List<int>) {
-      try {
-        data = jsonDecode(utf8.decode(data));
-      } on FormatException {
-        // Not JSON (a proxy's error page): there is no reason to read.
-      }
-    }
-    final detail = data is Map ? data['detail'] : null;
-    if (detail is String) throw KanbanException(detail);
-    // A request the plugin could not validate lists what was wrong.
-    if (detail is List && detail.isNotEmpty && detail.first is Map) {
-      final message = (detail.first as Map)['msg'];
-      if (message is String) throw KanbanException(message);
+    final detail = _refusalDetail(e.response?.data);
+    if (detail != null) {
+      throw KanbanException(detail, status: e.response?.statusCode);
     }
     rethrow;
   }
@@ -545,23 +559,40 @@ class KanbanRepository {
     ];
   }
 
+  /// Creates a board and throws [KanbanException] carrying the response's
+  /// status. The status is recorded before the body is decoded, so a truncated
+  /// or closed error body still says whether the plugin refused, while the
+  /// managed 401 path can still recover. Redirects are not followed, and a 2xx
+  /// only counts when its body acknowledges this board's slug.
   Future<void> createBoard({
     required String slug,
     String? name,
     String? description,
-    String? defaultWorkdir,
-    String? projectId,
-  }) => _guard(
-    () => _api.createBoardEndpointApiPluginsKanbanBoardsPost(
-      createBoardBody: CreateBoardBody(
-        slug: slug,
-        name: name,
-        description: description,
-        defaultWorkdir: defaultWorkdir,
-        projectId: projectId,
-      ),
-    ),
-  );
+  }) async {
+    final result = await client.createKanbanBoard(
+      slug: slug,
+      name: name,
+      description: description,
+    );
+    Object? body;
+    if (result.body != null) {
+      try {
+        body = jsonDecode(result.body!);
+      } on FormatException {
+        // An HTML sign-in page or a truncated body has no acknowledgement.
+      }
+    }
+    if (result.status >= 400) {
+      throw KanbanException(_refusalDetail(body) ?? '', status: result.status);
+    }
+    final board = body is Map ? body['board'] : null;
+    final acknowledged = board is Map ? board['slug'] : null;
+    if (acknowledged != slug) {
+      // A 2xx that does not name this board (a followed sign-in page, another
+      // board) cannot be taken as created; the caller keeps the name reserved.
+      throw KanbanException('', status: result.status);
+    }
+  }
 
   /// Changes the board's display metadata, folder and project. Null leaves a
   /// field as it is; an empty string clears it.
@@ -602,13 +633,32 @@ class KanbanRepository {
     ),
   );
 
+  /// The plugin's slug grammar, from `CreateBoardBody`'s validation: 1–64
+  /// lowercase alphanumerics, hyphens or underscores, not starting with a
+  /// hyphen or underscore.
+  static final _boardSlug = RegExp(r'^[a-z0-9][a-z0-9\-_]{0,63}$');
+
   Future<List<KanbanBoardInfo>> listBoards() async {
     final response = await _api.listBoardsApiPluginsKanbanBoardsGet();
     final boards = _map(response.data)['boards'];
+    // An answer without the list is not an empty board list: the plugin always
+    // has at least `default`, and treating a malformed body as empty would let
+    // a create reuse an existing slug.
+    if (boards is! List || boards.isEmpty) {
+      throw const KanbanException('the plugin sent no usable board list');
+    }
+    // Every row needs a canonical slug; the list is the evidence a create
+    // relies on, so a padded, reserved or otherwise unusable slug makes the
+    // whole answer unreadable instead of merely dropping the row.
+    for (final b in boards) {
+      final slug = b is Map ? b['slug'] : null;
+      if (slug is! String || !_boardSlug.hasMatch(slug)) {
+        throw const KanbanException('the plugin sent an unusable board slug');
+      }
+    }
     return [
-      if (boards is List)
-        for (final b in boards)
-          if (b is Map<String, dynamic>) KanbanBoardInfo.fromJson(b),
+      for (final b in boards)
+        if (b is Map<String, dynamic>) KanbanBoardInfo.fromJson(b),
     ];
   }
 }

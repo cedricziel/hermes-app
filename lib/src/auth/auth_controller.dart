@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/get_retry_interceptor.dart';
 import '../api/hermes_api_client.dart';
 import '../api/request_timeout.dart';
+import '../api/response_status.dart';
 import '../models/auth_provider_info.dart';
 import '../models/hermes_session.dart';
 import '../models/hermes_status.dart';
@@ -928,7 +929,11 @@ class AuthController extends ChangeNotifier {
           final options = error.requestOptions;
           if (!allowed(options)) return handler.next(cancelled(options));
           final session = _session;
-          if (error.response?.statusCode != 401 || session == null) {
+          final recorded = options.extra[kResponseStatusExtra];
+          final status =
+              error.response?.statusCode ??
+              (recorded is ResponseStatus ? recorded.value : null);
+          if (status != 401 || session == null) {
             return handler.next(error);
           }
           if (options.extra['hermes_retried'] == true) {
@@ -972,6 +977,9 @@ class AuthController extends ChangeNotifier {
           options
             ..headers['Authorization'] = 'Bearer ${current.accessToken}'
             ..extra['hermes_retried'] = true;
+          // The retry has its own answer; an earlier 401 must not stand in for
+          // a retry that never got one.
+          if (recorded is ResponseStatus) recorded.value = null;
           try {
             handler.resolve(await dio.fetch<dynamic>(options));
           } on DioException catch (e) {
