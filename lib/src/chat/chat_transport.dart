@@ -20,6 +20,7 @@ import 'connector_operation_state.dart';
 import 'billing_verification_controller.dart';
 import 'process_output_state.dart';
 import 'reactions/reaction_state.dart';
+import 'tool_progress.dart';
 
 sealed class ChatEvent {
   const ChatEvent();
@@ -494,6 +495,31 @@ final class ToolFinished extends ChatEvent {
   /// How long the call ran, when Hermes timed it.
   final Duration? duration;
   final List<ToolLabel> labels;
+}
+
+/// A running tool call reported its own progress (`tool.progress`): an MCP
+/// server's `notifications/progress`, relayed by Hermes at most once per
+/// 500 ms per call.
+///
+/// It never changes a reply: the controller writes it to the chat's
+/// [ToolProgressStore] and the running call's card draws it there.
+final class ToolProgressUpdated extends ChatEvent {
+  const ToolProgressUpdated({
+    required this.toolId,
+    required this.progress,
+    this.runtimeId = '',
+  });
+
+  /// Hermes' id for the call, the same one `tool.start` gave it.
+  final String toolId;
+
+  /// The server's own report, as the card shows it (see [ToolProgress]).
+  final ToolProgress progress;
+
+  final String runtimeId;
+
+  @override
+  String toString() => 'ToolProgressUpdated';
 }
 
 /// The dashboard named (or renamed) the thread.

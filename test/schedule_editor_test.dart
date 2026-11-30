@@ -147,6 +147,15 @@ void main() {
     await tester.pump();
   }
 
+  bool catchUpOn(WidgetTester tester) => tester
+      .widget<Switch>(
+        find.descendant(
+          of: find.byKey(const Key('job-catch-up')),
+          matching: find.byType(Switch),
+        ),
+      )
+      .value;
+
   group('gallery', () {
     testWidgets('offers a custom task and the server blueprints', (
       tester,
@@ -451,6 +460,12 @@ void main() {
       await save(tester);
 
       expect(find.text('script must be inside /x/scripts'), findsOneWidget);
+      // The refusal scrolls the form to its top; the advanced field is below.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('job-script')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('../evil.sh'), findsOneWidget);
       expect(find.text('New task'), findsOneWidget);
     });
@@ -475,6 +490,40 @@ void main() {
       await openCustom(tester);
 
       expect(find.byKey(const Key('job-profile')), findsOneWidget);
+    });
+
+    testWidgets('catch up opens on for a recurring task and sends an off', (
+      tester,
+    ) async {
+      server.on('POST', '/api/cron/jobs', cronJobRow(id: 'new'));
+      server.on('GET', '/api/cron/jobs/new', cronJobRow(id: 'new'));
+      server.on('GET', '/api/cron/jobs/new/runs', {'runs': []});
+      await openCustom(tester);
+
+      expect(catchUpOn(tester), isTrue);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('job-catch-up')),
+          matching: find.byType(Switch),
+        ),
+      );
+      await tester.pump();
+      expect(catchUpOn(tester), isFalse);
+      await type(tester, 'job-prompt', 'Check the price');
+      await save(tester);
+
+      final post = server.requests.lastWhere(
+        (r) => r.method == 'POST' && r.path == '/api/cron/jobs',
+      );
+      expect(jsonDecode(post.data as String), containsPair('catch_up', false));
+    });
+
+    testWidgets('catch up opens off for a one-shot', (tester) async {
+      await openCustom(tester);
+      await pickMode(tester, 'Once');
+      await tester.pump();
+
+      expect(catchUpOn(tester), isFalse);
     });
 
     testWidgets('asks before discarding entered text', (tester) async {
@@ -558,6 +607,42 @@ void main() {
       expect(find.text('*/7 9-17 * * 1-5'), findsOneWidget);
     });
 
+    testWidgets('catch up shows a stored override and sends only a change', (
+      tester,
+    ) async {
+      server.on('PUT', '/api/cron/jobs/job1', cronJobRow(catchUp: false));
+      await openEdit(tester, cronJobRow(catchUp: true));
+
+      expect(catchUpOn(tester), isTrue);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('job-catch-up')),
+          matching: find.byType(Switch),
+        ),
+      );
+      await tester.pump();
+      expect(catchUpOn(tester), isFalse);
+      await save(tester);
+
+      final put = server.requests.lastWhere((r) => r.method == 'PUT');
+      expect(jsonDecode(put.data as String), {
+        'updates': {'catch_up': false},
+      });
+    });
+
+    testWidgets('catch up opens on without an override and stays untouched', (
+      tester,
+    ) async {
+      server.on('PUT', '/api/cron/jobs/job1', cronJobRow());
+      await openEdit(tester, cronJobRow());
+
+      expect(catchUpOn(tester), isTrue);
+      await save(tester);
+
+      final put = server.requests.lastWhere((r) => r.method == 'PUT');
+      expect(jsonDecode(put.data as String), {'updates': <String, Object?>{}});
+    });
+
     testWidgets('has no profile choice and no paused switch', (tester) async {
       await openEdit(tester, cronJobRow());
 
@@ -582,6 +667,10 @@ void main() {
     await tester.pumpAndSettle();
     final advanced = find.text('Advanced');
     await tester.ensureVisible(advanced);
+    // The disclosure sits at the bottom edge after its own scroll; lift it
+    // clear so the tap lands on the row rather than the edge.
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -160));
+    await tester.pumpAndSettle();
     expect(tester.getSemantics(advanced), disclosure('Advanced', open: false));
     await tester.tap(advanced);
     await tester.pumpAndSettle();

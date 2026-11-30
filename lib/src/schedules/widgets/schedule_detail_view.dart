@@ -9,6 +9,7 @@ import '../../widgets/grouped_list.dart';
 import '../schedule_models.dart';
 import '../schedule_widgets.dart';
 import 'schedule_sections.dart';
+import 'schedule_stop.dart';
 
 /// One job in full as grouped sections: how it is doing, what can be done
 /// with it, what it does and its runs. A Mac pane leads with
@@ -28,6 +29,9 @@ class ScheduleDetailView extends StatelessWidget {
     required this.onDelete,
     required this.onOpenRun,
     required this.onRetryRuns,
+    required this.onStopRun,
+    this.stopState,
+    this.stopError,
     this.runsFailed = false,
     this.onShowMoreRuns,
     this.muted,
@@ -44,6 +48,13 @@ class ScheduleDetailView extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onTogglePaused;
   final VoidCallback onDelete;
+  final VoidCallback onStopRun;
+
+  /// Null while no run is live, when the detail shows no Stop row.
+  final StopRunState? stopState;
+
+  /// A stop whose answer was lost, under the Stop row.
+  final String? stopError;
   final ValueChanged<CronRun> onOpenRun;
   final VoidCallback onRetryRuns;
 
@@ -93,6 +104,12 @@ class ScheduleDetailView extends StatelessWidget {
         GroupedSection(
           children: [
             ScheduleStatusRow(job: job, now: now),
+            if (stopState case final state?)
+              ScheduleStopRow(
+                state: state,
+                onStop: onStopRun,
+                error: stopError,
+              ),
             if (!mac && muted != null && onMutedChanged != null)
               GroupedSwitchRow(
                 key: const Key('job-mute'),

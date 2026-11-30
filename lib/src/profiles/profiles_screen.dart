@@ -1,7 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
+
+import 'package:provider/provider.dart';
+
 import '../api/hermes_repositories.dart';
+import '../auth/auth_controller.dart';
+import '../auth/auth_session_binding.dart';
 import '../models/hermes_models_repository.dart';
 import '../models/model_provider_option.dart';
 import '../models/widgets/model_picker.dart';
@@ -11,6 +16,7 @@ import '../widgets/grouped_list.dart';
 import '../widgets/settings_scaffold.dart';
 import 'hermes_profiles_repository.dart';
 import 'widgets/new_profile_dialog.dart';
+import 'widgets/profile_create_failure_banner.dart';
 import 'widgets/profile_tile.dart';
 
 /// Lists Hermes profiles and lets the user select the local chat recipient.
@@ -175,10 +181,47 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     widget.onSwitched?.call(name);
   }
 
-  Future<void> _create() => createProfile(context, (name, {description}) async {
-    await _repository.create(name, description: description);
-    if (mounted) await _load();
-  });
+  /// Why the last create failed, shown in the page that asked for it.
+  String? _createFailure;
+
+  /// The create whose answer may still change the banner.
+  Object? _createSubmission;
+
+  Future<void> _create() {
+    final auth = _maybeRead<AuthController>();
+    return createProfile(
+      context,
+      (name, {description}) async {
+        await _repository.create(name, description: description);
+        if (mounted) await _load();
+      },
+      // An expiry closes protected requests before the session is gone, and a
+      // recovery reopens them under the same owner: only the stamp taken at
+      // submission tells this screen its create was cancelled on the way.
+      session: auth == null ? null : AuthSessionBinding(auth),
+      onSubmitted: (submission) => _createSubmission = submission,
+      // An answer belongs to the create that is still the latest: an older
+      // one cannot clear a newer failure or report itself late.
+      isCurrent: (submission) => identical(submission, _createSubmission),
+      onFailure: (message) {
+        if (!mounted) return;
+        setState(() => _createFailure = message);
+      },
+      onSuccess: () {
+        if (!mounted) return;
+        setState(() => _createFailure = null);
+      },
+    );
+  }
+
+  /// A provider this screen can do without, as in a widget test.
+  T? _maybeRead<T>() {
+    try {
+      return context.read<T>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +241,16 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
           onPressed: _create,
         ),
       ],
-      body: _body(),
+      body: Column(
+        children: [
+          if (_createFailure case final failure?)
+            ProfileCreateFailureBanner(
+              message: failure,
+              onDismissed: () => setState(() => _createFailure = null),
+            ),
+          Expanded(child: _body()),
+        ],
+      ),
     );
   }
 

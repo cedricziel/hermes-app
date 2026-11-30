@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hermes_app/src/plugins/hermes_plugin_manager_repository.dart';
 import 'package:hermes_app/src/plugins/installed_plugin.dart';
+import 'package:hermes_app/src/plugins/plugin_updates.dart';
 import 'package:hermes_app/src/plugins/plugins_controller.dart';
 
 import 'hermes_plugin_manager_repository_test.dart' show hubBody, hubRow;
@@ -230,6 +232,237 @@ void main() {
       await controller.update('netbox');
 
       expect(events.single.$1, 'plugins.update.ok');
+    });
+  });
+
+  group('auto-update', () {
+    const auto = '/api/dashboard/plugins/auto-update';
+
+    test('is not shown until a read carries a boolean', () async {
+      server.on('GET', auto, {'auto_apply': false, 'check_hours': 24});
+
+      expect(controller.autoUpdateLoad, PluginsAutoUpdateLoad.loading);
+      expect(controller.autoUpdate, isNull);
+
+      await controller.loadAutoUpdate();
+
+      expect(controller.autoUpdateLoad, PluginsAutoUpdateLoad.ready);
+      expect(controller.autoUpdate?.enabled, isFalse);
+      expect(controller.autoUpdate?.checkHours, 24);
+    });
+
+    test('a read without the flag is a failure, not a guess', () async {
+      server.on('GET', auto, {'check_hours': 24});
+
+      await controller.loadAutoUpdate();
+
+      expect(controller.autoUpdateLoad, PluginsAutoUpdateLoad.failed);
+      expect(controller.autoUpdate, isNull);
+    });
+
+    test('a 404 hides the switch', () async {
+      server.on('GET', auto, {'detail': 'Not Found'}, status: 404);
+
+      await controller.loadAutoUpdate();
+
+      expect(controller.autoUpdateLoad, PluginsAutoUpdateLoad.unsupported);
+    });
+
+    test('adopts the answer from the write', () async {
+      server.on('GET', auto, {'auto_apply': false, 'check_hours': 24});
+      await controller.loadAutoUpdate();
+      server.on('PUT', auto, {'auto_apply': true, 'check_hours': 24});
+
+      final result = await controller.setAutoUpdate(true);
+
+      expect(result, isA<PluginAutoUpdateWritten>());
+      expect(controller.autoUpdate?.enabled, isTrue);
+      expect(controller.autoUpdateSaving, isFalse);
+      expect(events.map((e) => e.$1), ['plugins.auto_update.on']);
+    });
+
+    test('a refusal rolls the switch back with the reason', () async {
+      server.on('GET', auto, {'auto_apply': false, 'check_hours': 24});
+      await controller.loadAutoUpdate();
+      server.on('PUT', auto, {
+        'detail': 'Managed by a package manager.',
+      }, status: 400);
+
+      await controller.setAutoUpdate(true);
+
+      expect(controller.autoUpdate?.enabled, isFalse);
+      expect(controller.autoUpdateProblem, 'Managed by a package manager.');
+      expect(controller.autoUpdateLost, isFalse);
+      expect(events.single.$1, 'plugins.auto_update.error');
+    });
+
+    test('a lost write rolls back, reads once and never resends', () async {
+      server.on('GET', auto, {'auto_apply': false, 'check_hours': 24});
+      await controller.loadAutoUpdate();
+      server.onRequest(
+        'PUT',
+        auto,
+        (request) => throw DioException.receiveTimeout(
+          timeout: const Duration(seconds: 30),
+          requestOptions: request,
+        ),
+      );
+      server.on('GET', auto, {'auto_apply': true, 'check_hours': 24});
+
+      await controller.setAutoUpdate(true);
+
+      expect(server.requestsTo('PUT', auto), hasLength(1));
+      expect(server.requestsTo('GET', auto), hasLength(2));
+      expect(controller.autoUpdate?.enabled, isTrue);
+      expect(controller.autoUpdateLost, isTrue);
+      expect(events.map((e) => e.$1), ['plugins.auto_update.lost']);
+    });
+
+    test('a lost write whose read fails keeps the last value', () async {
+      server.on('GET', auto, {'auto_apply': false, 'check_hours': 24});
+      await controller.loadAutoUpdate();
+      server.onRequest(
+        'PUT',
+        auto,
+        (request) => throw DioException.receiveTimeout(
+          timeout: const Duration(seconds: 30),
+          requestOptions: request,
+        ),
+      );
+      server.on('GET', auto, {'detail': 'boom'}, status: 500);
+
+      await controller.setAutoUpdate(true);
+
+      expect(controller.autoUpdate?.enabled, isFalse);
+      expect(controller.autoUpdateLost, isTrue);
+    });
+
+    test('a second change while saving sends nothing', () async {
+      server.on('GET', auto, {'auto_apply': false, 'check_hours': 24});
+      await controller.loadAutoUpdate();
+      final gate = Completer<FakeResponse>();
+      server.onRequest('PUT', auto, (_) => gate.future);
+
+      final first = controller.setAutoUpdate(true);
+      final second = await controller.setAutoUpdate(false);
+      gate.complete((
+        status: 200,
+        body: {'auto_apply': true, 'check_hours': 24},
+      ));
+      await first;
+
+      expect(second, isNull);
+      expect(server.requestsTo('PUT', auto), hasLength(1));
+      expect(controller.autoUpdate?.enabled, isTrue);
+    });
+  });
+
+  group('update all', () {
+    const updateAll = '/api/dashboard/agent-plugins/update-all';
+
+    setUp(() async {
+      await controller.load();
+      expect(controller.updateCandidateCount, 0);
+    });
+
+    test('names the plugins the server can update', () async {
+      server.on(
+        'GET',
+        hub,
+        hubBody([
+          hubRow('netbox', canUpdate: true),
+          hubRow('second', canUpdate: true),
+          hubRow('removable-only', canRemove: true, canUpdate: false),
+          hubRow('bundled', source: 'bundled', canRemove: false),
+        ]),
+      );
+
+      await controller.refresh();
+
+      expect(controller.updateCandidateCount, 2);
+    });
+
+    test('runs one POST, then refreshes once and keeps the summary', () async {
+      final gate = Completer<FakeResponse>();
+      server.onRequest('POST', updateAll, (_) => gate.future);
+
+      final run = controller.updateAll();
+      expect(controller.updateRunPhase, PluginsUpdateRunPhase.running);
+      expect(await controller.updateAll(), isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(server.requestsTo('POST', updateAll), hasLength(1));
+
+      server.on('GET', hub, hubBody([hubRow('netbox', canUpdate: true)]));
+      gate.complete((
+        status: 200,
+        body: {
+          'results': [
+            {'name': 'netbox', 'status': 'updated', 'detail': ''},
+            {'name': 'snap', 'status': 'needs_review', 'detail': 'review it'},
+          ],
+          'skipped': [
+            {'name': 'pinned', 'reason': 'pinned with --ref'},
+          ],
+          'current': 1,
+        },
+      ));
+      final answer = await run;
+
+      expect(answer, isA<PluginUpdateAllDone>());
+      expect(controller.updateRunPhase, PluginsUpdateRunPhase.done);
+      expect(controller.updateSummary?.updated, 1);
+      expect(controller.updateSummary?.needsReview, 1);
+      expect(controller.updateSummary?.skippedCount, 1);
+      expect(server.requestsTo('GET', hub), hasLength(2));
+      expect(events.last.$1, 'plugins.update_all.ok');
+      expect(events.last.$2, {
+        'updated': 1,
+        'needs_review': 1,
+        'skipped': 1,
+        'failed': 0,
+      });
+    });
+
+    test('a lost answer refreshes once and never resends', () async {
+      server.onRequest(
+        'POST',
+        updateAll,
+        (request) => throw DioException.receiveTimeout(
+          timeout: const Duration(minutes: 10),
+          requestOptions: request,
+        ),
+      );
+
+      await controller.updateAll();
+
+      expect(controller.updateRunPhase, PluginsUpdateRunPhase.unconfirmed);
+      expect(controller.updateSummary, isNull);
+      expect(server.requestsTo('POST', updateAll), hasLength(1));
+      expect(server.requestsTo('GET', hub), hasLength(2));
+      expect(events.single.$1, 'plugins.update_all.lost');
+    });
+
+    test('a refusal keeps the server text and does not refresh', () async {
+      server.on('POST', updateAll, {
+        'detail': 'Plugins are locked.',
+      }, status: 400);
+
+      await controller.updateAll();
+
+      expect(controller.updateRunPhase, PluginsUpdateRunPhase.refused);
+      expect(controller.updateProblem, 'Plugins are locked.');
+      expect(server.requestsTo('GET', hub), hasLength(1));
+      expect(events.single.$1, 'plugins.update_all.error');
+    });
+
+    test('a 404 hides the action for this visit', () async {
+      server.on('POST', updateAll, {'detail': 'Not Found'}, status: 404);
+
+      await controller.updateAll();
+
+      expect(controller.updateRunPhase, PluginsUpdateRunPhase.unsupported);
+      expect(controller.updateAllOffered, isFalse);
+      expect(events.single.$1, 'plugins.update_all.unsupported');
     });
   });
 

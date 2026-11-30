@@ -268,29 +268,56 @@ Future<bool?> showConfirmDialogOrDismissed(
     context: context,
     builder: (dialog) => _DismissWhen(
       when: dismissWhen,
-      child: AppAlertDialog(
-        // At a large text size the title and text scroll together and the
-        // actions stay in view.
-        scrollable: true,
-        title: Text(title),
-        content: message == null ? null : Text(message),
-        actions: [
-          AppDialogAction(
-            isDefault: cancelIsDefault && platformChromeOf(dialog).isApple,
-            onPressed: () => Navigator.pop(dialog, false),
-            child: Text(cancelText),
-          ),
-          AppDialogAction(
-            isDefault: filled && !cancelIsDefault,
-            isDestructive: destructive,
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(confirmLabel),
-          ),
-        ],
+      child: confirmAlert(
+        dialog,
+        title: title,
+        message: message,
+        confirmLabel: confirmLabel,
+        cancelLabel: cancelText,
+        destructive: destructive,
+        filled: filled,
+        cancelIsDefault: cancelIsDefault,
+        onCancel: () => Navigator.pop(dialog, false),
+        onConfirm: () => Navigator.pop(dialog, true),
       ),
     ),
   );
 }
+
+/// The alert [showConfirmDialog] shows, as a widget: a caller that keeps the
+/// plain widget for a catalog or its own host builds it here so the wording
+/// and the button policy cannot drift from every other confirmation.
+Widget confirmAlert(
+  BuildContext context, {
+  required String title,
+  String? message,
+  required String confirmLabel,
+  String? cancelLabel,
+  bool destructive = false,
+  bool filled = true,
+  bool cancelIsDefault = false,
+  required VoidCallback onCancel,
+  required VoidCallback onConfirm,
+}) => AppAlertDialog(
+  // At a large text size the title and text scroll together and the actions
+  // stay in view.
+  scrollable: true,
+  title: Text(title),
+  content: message == null ? null : Text(message),
+  actions: [
+    AppDialogAction(
+      isDefault: cancelIsDefault && platformChromeOf(context).isApple,
+      onPressed: onCancel,
+      child: Text(cancelLabel ?? context.l10n.widgetsCancel),
+    ),
+    AppDialogAction(
+      isDefault: filled && !cancelIsDefault,
+      isDestructive: destructive,
+      onPressed: onConfirm,
+      child: Text(confirmLabel),
+    ),
+  ],
+);
 
 /// Asks whether to go through with a destructive action: Cancel is the
 /// default (bold on Apple platforms, Return on the Mac) and [confirmLabel] is

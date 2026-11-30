@@ -139,6 +139,7 @@ const _noPlural = <String, _Reason>{
   ),
   'chatWidgetsImageNumbered': _Reason('a position "image 3 of 9", no noun'),
   'chatWidgetsImageShowAll': _Reason('a button over a number, no noun'),
+  'chatArtifactViewerVersion': _Reason('a position, "2 of 3", no noun'),
   'chatActivityLinePlanCounter': _Reason('a ratio, no word'),
   'chatActivityLinePlanCounterLabel': _Reason('a ratio read as "plan 2 of 5"'),
   'chatActivityLineReferencesCounter': _Reason('a ratio, no word'),
@@ -156,6 +157,7 @@ const _noPlural = <String, _Reason>{
   'chatContextBarLabel': _Reason('a percentage'),
   'chatContextBarLabelEstimated': _Reason('a percentage'),
   'chatContextPercent': _Reason('a percentage'),
+  'chatWidgetsToolProgressPercent': _Reason('a percentage'),
   'chatSubagentsNoteCounter': _Reason('a limit "3 / 10", no word'),
   'chatWidgetsCodeCutShortLines': _Reason('line numbers, no noun after them'),
   'chatWidgetsCodeCutShortLinesNoTotal': _Reason('line numbers, no noun after'),
@@ -197,6 +199,7 @@ const _noPlural = <String, _Reason>{
   'memoryEntryWaiting': _Reason(
     '"n waiting", "n wartend": the word after the count does not change',
   ),
+  'profilesCreateRefused': _Reason('an HTTP status code takes no inflection'),
   'providersConnectedCount': _Reason('"n connected": a participle'),
   'providersDetailShowAll': _Reason('"Show all n": no noun after the number'),
   'serverCareChannelsConnected': _Reason('"n of m connected": participles'),
