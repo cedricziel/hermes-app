@@ -99,6 +99,9 @@ class _ScheduleDetailState extends State<ScheduleDetail> {
       setState(() {
         _runs = runs;
         _runsFailed = false;
+        // A stop line belongs to the run that was going; once the history
+        // shows none, it would sit under whatever ran next.
+        if (!runs.any((run) => run.isLive)) _stopProblem = null;
       });
     } on SchedulesActivitySuspended {
       return;

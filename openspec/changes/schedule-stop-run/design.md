@@ -17,7 +17,7 @@ The only per-job live signal is the run history. The detail already loads it, so
 
 - `live = runs.any((run) => run.isActive || run.schedulerOwned)`.
 - `runs == null` (still loading, or failed to load) counts as no live run: the row is absent; a failure is not presented as "running".
-- The history is read again when the detail opens, after Run now, and after every Stop answer. The app never invents a live state and never polls while the detail is open beyond the existing reload.
+- The history is read again when the detail opens, after Run now, and after every Stop answer that leaves the task in place (a `gone` or `unsupported` answer returns first). The app never invents a live state and never polls while the detail is open beyond the existing reload.
 - A script-only (`no_agent`) run that is still in flight has no live session row yet (its ledger attempt is not terminal), so the detail cannot show it as live and offers no Stop. The app does not fall back to `last_run_at` or any other field to guess one.
 - The list rows keep no Stop action: they do not load each job's history.
 
@@ -37,7 +37,7 @@ The failed line is the row's `error` line in the error colour, one line short: "
 
 ## Confirmation
 
-`StopRunDialog`, built from `AppAlertDialog` and shown through `showAppDialog`, for both Apple and Material:
+`StopRunDialog`, built by the shared `confirmAlert` that `showConfirmDialog` draws and shown through `showAppDialog`, for both Apple and Material:
 
 - Title "Stop this run?".
 - Message: "“<title>” stops at its next cancel check. The task keeps its schedule."
@@ -52,10 +52,10 @@ The failed line is the row's `error` line in the error colour, one line short: "
 | 200, `cancelled: false` | message "That run already finished"       | read again                 |
 | error status            | message "Could not stop “<title>”"        | read again                 |
 | 404 `Job not found`     | job dropped, "This task no longer exists" | —                          |
-| other 404               | message "This server can't stop runs", Stop row hidden | read again |
+| other 404               | message "This server can't stop runs", Stop row hidden | —         |
 | no answer               | row error "Couldn't confirm the stop…"    | read again, nothing resent |
 
-The cancel POST is never retried automatically. Only a new tap on Stop, after a new confirmation, sends it again. A new answer clears the row error.
+The cancel POST is never retried automatically. Only a new tap on Stop, after a new confirmation, sends it again. A new answer, or a reload that shows no live run, clears the row error.
 
 ## Catch up missed runs
 
@@ -65,7 +65,7 @@ A `GroupedSwitchRow` in the form's Delivery section, after the profile picker an
 - The switch shows `catchUp ?? !(spec is OnceSpec || graceMinutes != null)`: an override wins, a one-shot and a job with its own grace window read off, and otherwise it reads on, Hermes' shipped default. The server's global `cron.catch_up_missed` may be off while the switch reads on; the app cannot read it, so that is a recorded limitation beside the null one, not a claim about the server.
 - Flipping writes an explicit true or false. Create sends `catch_up` only when the switch was changed from the position it opened in; edit sends it only when the draft value differs from the stored job's value. An untouched switch sends nothing.
 - The app cannot put a job back to "absent" through the pinned client (a null cannot travel in `CronJobUpdate.updates`). That is a limitation of the client, not a hidden behaviour: the switch's two positions are real overrides once touched. `design.md` in the change says so, and the editor spec records it.
-- Subtitle: "Runs once if the server was off at a scheduled time".
+- Subtitle: "Runs once after the server was off".
 
 ## Invariants
 

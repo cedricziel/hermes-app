@@ -727,6 +727,70 @@ void main() {
       );
     });
 
+    testWidgets('a lost stop line clears when no run is live', (tester) async {
+      jobs([healthy()]);
+      server
+        ..on('GET', '/api/cron/jobs/job1', cronJobRow())
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, active: true)],
+        })
+        ..onRequest(
+          'POST',
+          '/api/cron/jobs/job1/cancel',
+          (request) => throw DioException.connectionError(
+            requestOptions: request,
+            reason: 'down',
+          ),
+        );
+      await openJob(tester);
+
+      await tester.tap(find.text('Stop run'));
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StopRunDialog),
+          matching: find.text('Stop run'),
+        ),
+      );
+      await settle(tester);
+      expect(
+        find.text(
+          "Couldn't confirm the stop. Check the run before trying again.",
+        ),
+        findsOneWidget,
+      );
+
+      // The run ends before anything else runs, and a refresh sees that. The
+      // old line belongs to that run and must not wait for the next one.
+      server
+        ..on('GET', '/api/cron/jobs/job1/runs', {
+          'runs': [cronRunRow(id: 'run-live', startedAt: t - 60, endedAt: t)],
+        })
+        ..on('POST', '/api/cron/jobs/job1/trigger', {'ok': true});
+      await tester.tap(find.text('Run now'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+      expect(find.byKey(const Key('job-stop-run')), findsNothing);
+
+      // A later run starts; its Stop row returns without the old line.
+      server.on('GET', '/api/cron/jobs/job1/runs', {
+        'runs': [cronRunRow(id: 'run-new', startedAt: t, active: true)],
+      });
+      await tester.tap(find.text('Run now'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+
+      expect(find.byKey(const Key('job-stop-run')), findsOneWidget);
+      expect(
+        find.text(
+          "Couldn't confirm the stop. Check the run before trying again.",
+        ),
+        findsNothing,
+      );
+    });
+
     testWidgets('nothing in flight says the run already finished', (
       tester,
     ) async {

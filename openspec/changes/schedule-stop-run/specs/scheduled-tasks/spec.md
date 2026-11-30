@@ -4,7 +4,7 @@
 
 ### Requirement: Stop a live run
 
-The system SHALL offer a Stop action in a task's detail while the task's run history reports a live run, where a run is live when its history row is `is_active` or `scheduler_owned`. It SHALL ask first with a confirmation that names the task, then send `POST /api/cron/jobs/{id}/cancel` with the task's profile. The run history SHALL be read again after every answer. The cancel SHALL NOT be sent again by the app.
+The system SHALL offer a Stop action in a task's detail while the task's run history reports a live run, where a run is live when its history row is `is_active` or `scheduler_owned`. It SHALL ask first with a confirmation that names the task, then send `POST /api/cron/jobs/{id}/cancel` with the task's profile. The run history SHALL be read again after every answer that leaves the task in place. The cancel SHALL NOT be sent again by the app.
 
 #### Scenario: Live run
 
