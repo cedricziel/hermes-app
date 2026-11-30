@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 import '../../l10n/l10n.dart';
 import '../api/hermes_repositories.dart';
 import '../chat/gateway/gateway_connection.dart';
-import '../chat/gateway/hermes_gateway_transport.dart';
 import '../chat/media/media_source.dart';
 import '../chat/media/media_store.dart';
 import '../chat/reasoning_settings.dart';
@@ -20,6 +19,7 @@ import '../voice/voice_recorder.dart';
 import '../windows/conversation_window_args.dart';
 import '../windows/desktop_conversation_windows.dart';
 import '../windows/window_api_client.dart';
+import '../windows/window_chat_transport.dart';
 import '../windows/window_tool_image_loader.dart';
 import 'quick_panel_screen.dart';
 
@@ -33,13 +33,11 @@ Future<void> runQuickPanel(String windowId, QuickPanelLaunch launch) async {
   final repositories = HermesRepositories(api);
   final reasoning = ReasoningSettings();
   unawaited(reasoning.load());
-  final transport = HermesGatewayTransport(
-    connect: hermesGatewayConnect(
-      baseUrl: launch.baseUrl,
-      authRequired: launch.authRequired,
-      api: api,
-    ),
-    showReasoning: reasoning.streamChoice,
+  final transport = windowChatTransport(
+    baseUrl: launch.baseUrl,
+    authRequired: launch.authRequired,
+    api: api,
+    reasoning: reasoning,
   );
   final dictationSettings = DictationSettings();
   unawaited(dictationSettings.load());

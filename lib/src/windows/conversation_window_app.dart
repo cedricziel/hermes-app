@@ -8,8 +8,6 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/l10n.dart';
 import '../api/hermes_repositories.dart';
-import '../chat/gateway/gateway_connection.dart';
-import '../chat/gateway/hermes_gateway_transport.dart';
 import '../chat/media/media_source.dart';
 import '../chat/media/media_store.dart';
 import '../chat/media/quick_look.dart';
@@ -23,6 +21,7 @@ import 'conversation_window_args.dart';
 import 'conversation_window_screen.dart';
 import 'desktop_conversation_windows.dart';
 import 'window_api_client.dart';
+import 'window_chat_transport.dart';
 import 'window_tool_image_loader.dart';
 
 /// The conversation window [main] was started for: desktop_multi_window
@@ -60,13 +59,11 @@ Future<void> runConversationWindow(String windowId, String arguments) async {
   final repositories = HermesRepositories(api);
   final reasoning = ReasoningSettings();
   unawaited(reasoning.load());
-  final transport = HermesGatewayTransport(
-    connect: hermesGatewayConnect(
-      baseUrl: args.baseUrl,
-      authRequired: args.authRequired,
-      api: api,
-    ),
-    showReasoning: reasoning.streamChoice,
+  final transport = windowChatTransport(
+    baseUrl: args.baseUrl,
+    authRequired: args.authRequired,
+    api: api,
+    reasoning: reasoning,
   );
 
   runApp(

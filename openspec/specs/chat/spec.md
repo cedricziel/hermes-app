@@ -933,8 +933,8 @@ The system SHALL show the model's reasoning, when there is any, as blocks in the
 #### Scenario: The app asks for the reasoning it shows
 
 - **WHEN** the app creates or resumes a session for a send
-- **THEN** it reads that profile's reasoning display (`config.get key=reasoning`) and, only when it differs from the Settings switch, asks `config.set key=reasoning` for `show` or `hide` — the same display setting Hermes' own `/reasoning show|hide` writes — once per session and gateway epoch
-- **AND WHEN** the gateway refuses either call or does not answer it
+- **THEN** it asks `config.set key=reasoning` for `show` or `hide` — Hermes' own `/reasoning show|hide`, which sets the profile's display and that live session's flag in one call — once per session and connection, and again when the switch changes
+- **AND WHEN** the gateway refuses that call or does not answer it
 - **THEN** the send goes on and the reply shows whatever the session itself sends
 
 #### Scenario: Reasoning sent with the completion

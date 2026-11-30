@@ -89,40 +89,34 @@ extension _Turns on HermesGatewayTransport {
     }
   }
 
-  /// Asks the profile to show or hide the model's reasoning, as the app's
-  /// setting says, once per session: `config.get` reads the display state and,
-  /// only when it differs, `config.set key=reasoning` (Hermes' own
-  /// `/reasoning show|hide` — the one call both of its gateways understand)
-  /// changes it. A refusal or a server that does not answer is not the turn's
-  /// failure: reasoning is a display choice, so the send goes on without it.
+  /// Asks the profile's session [runtimeId] to show or hide the model's
+  /// reasoning, as the app's setting says, once per session and connection.
+  /// `config.set key=reasoning` is Hermes' own `/reasoning show|hide`: it sets
+  /// the profile's display setting and the live session's flag together, which
+  /// the display setting alone does not (a session keeps the flag it was given,
+  /// whatever another session wrote meanwhile). A refusal or a server that does
+  /// not answer is not the turn's failure: the send goes on without it.
   Future<void> _requestReasoning(
     GatewayRpcClient client,
     String runtimeId, {
-    String? profile,
+    required String? profile,
   }) async {
     final read = showReasoning;
     if (read == null) return;
     final wanted = await read();
-    final asked = (runtimeId, _connections, wanted);
-    if (_reasoningSent.contains(asked)) return;
+    final asked = (runtimeId, _connections);
+    if (_reasoningSent[asked] == wanted) return;
     try {
-      final shown = await client.requestWithin('config.get', {
+      await client.requestWithin('config.set', {
         'session_id': runtimeId,
         'profile': ?profile,
         'key': 'reasoning',
-      }, timeout: readTimeout);
-      if (shown['display'] != (wanted ? 'show' : 'hide')) {
-        await client.requestWithin('config.set', {
-          'session_id': runtimeId,
-          'profile': ?profile,
-          'key': 'reasoning',
-          'value': wanted ? 'show' : 'hide',
-        }, timeout: readTimeout);
-      }
+        'value': wanted ? 'show' : 'hide',
+      }, timeout: reasoningTimeout);
     } on Object {
       return;
     }
-    _reasoningSent.add(asked);
+    _reasoningSent[asked] = wanted;
   }
 
   /// Moves what is kept for the thread [from] to [to], after compression gave

@@ -176,6 +176,7 @@ class HermesGatewayTransport
     this.readTimeout = const Duration(seconds: 10),
     this.longTimeout = const Duration(seconds: 90),
     this.showReasoning,
+    this.reasoningTimeout = const Duration(seconds: 5),
     Random? random,
     this._sleep = _delay,
   }) : _random = random ?? Random();
@@ -239,10 +240,15 @@ class HermesGatewayTransport
   /// changes it only when it differs — never on every send.
   final Future<bool> Function()? showReasoning;
 
-  /// The (runtime session, connection, value) the transport last settled, so a
-  /// send neither reads nor repeats a display the session already has, and a
-  /// restarted gateway — a new connection — is asked again.
-  final _reasoningSent = <(String, int, bool)>{};
+  /// How long asking for the reasoning display may take before the send goes
+  /// on without it: a reply that waits on a display setting would delay its
+  /// prompt for a server that does not answer.
+  final Duration reasoningTimeout;
+
+  /// The value the transport last settled for a (runtime session, connection),
+  /// so a send repeats it only when the choice changed, and a restarted gateway
+  /// — a new connection — is asked again.
+  final _reasoningSent = <(String, int), bool>{};
 
   final GatewayConnect _connect;
   final MessagingConnectionTracer? _telemetry;

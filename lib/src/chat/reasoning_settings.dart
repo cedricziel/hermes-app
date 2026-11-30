@@ -29,6 +29,7 @@ class ReasoningSettings extends ChangeNotifier {
   var _enabled = true;
   var _loaded = false;
   var _edits = 0;
+  var _writing = false;
   Future<void> _lastWrite = Future.value();
 
   /// False until [load] has read the saved choice; [enabled] is the default
@@ -49,10 +50,11 @@ class ReasoningSettings extends ChangeNotifier {
   }
 
   /// The choice a send acts on: the saved value read now, so a switch flipped
-  /// in another window, or a save still landing, reaches the next turn. Nothing
-  /// saved yet falls back to [enabled], and a store that cannot be read to the
-  /// same on default [load] uses.
+  /// in another window reaches the next turn; a change whose write has not
+  /// landed yet, and nothing saved yet, are [enabled]; a store that cannot be
+  /// read is the same on default [load] uses.
   Future<bool> streamChoice() async {
+    if (_writing) return _enabled;
     final saved = await readSaved(
       () => _prefs.getBool(_prefsKey),
       'the saved reasoning choice',
@@ -65,10 +67,15 @@ class ReasoningSettings extends ChangeNotifier {
     _edits++;
     _enabled = value;
     _loaded = true;
+    _writing = true;
     breadcrumbs('chat.reasoning.toggled', {'enabled': value});
     notifyListeners();
     return _lastWrite = _lastWrite
         .catchError((_) {})
-        .then((_) => _prefs.setBool(_prefsKey, value));
+        .then((_) => _prefs.setBool(_prefsKey, value))
+        .whenComplete(() {
+          // A later edit still waiting keeps the flag on its own write.
+          if (_enabled == value) _writing = false;
+        });
   }
 }

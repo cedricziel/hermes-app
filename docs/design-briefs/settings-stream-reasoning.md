@@ -25,9 +25,10 @@ reasoning without touching that profile display setting.
   widget, no layout change to anything already there.
 - On by default, as Hermes' own default is. Kept on the device in preferences.
 - The choice is applied to Hermes' display, not to a hidden per-turn flag: a
-  send reads `config.get key=reasoning` and writes `show`/`hide` only when the
-  reported display differs, once per session and gateway epoch. A display that
-  already matches is never rewritten.
+  send asks `config.set key=reasoning` for `show`/`hide` once per session and
+  connection (the switch changing asks again). That one call is Hermes' own
+  `/reasoning show|hide`: it sets the profile display and the live session's
+  flag together, which the display setting alone does not.
 - Never a failed send: a refused or silent `config.get`/`config.set` leaves the
   reply as it is.
 - The footer says what the switch does and what turning it off leaves:
