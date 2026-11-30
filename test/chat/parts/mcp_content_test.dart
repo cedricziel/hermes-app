@@ -138,7 +138,7 @@ void main() {
 
     test('keeps malformed base64 for the mounted view to refuse', () {
       // The parse decodes nothing: a malformed image is one the view draws as
-      // its failure state, so a collapsed card never decodes anything.
+      // its couldn't-load note, so a collapsed card never decodes anything.
       final result = parseMcpContent(
         mcpCallResult([mcpImage('not base64 !!!')]),
       );

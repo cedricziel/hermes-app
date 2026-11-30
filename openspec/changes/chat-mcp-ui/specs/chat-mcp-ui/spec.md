@@ -131,8 +131,9 @@ is not an object SHALL be a generic one-line entry. It SHALL NOT crash or hide t
 ### Requirement: Caps and omission
 
 The app SHALL show at most 20 content items, at most 2 MB of text or HTML in one item, at most 5 MB
-of decoded image and at most 200 KB of JSON. Every item over a cap or unusable SHALL be omitted and
-a localized plural note SHALL say how many were not shown.
+of encoded image and at most 200 KB of JSON. An item the parse refuses — past the item cap, a text
+or HTML over 2 MB, a JSON over 200 KB, an image over 5 MB encoded, or a missing or invalid field —
+SHALL be omitted, and a localized plural note SHALL count how many were not shown.
 
 #### Scenario: Twenty-one items
 
@@ -143,6 +144,17 @@ a localized plural note SHALL say how many were not shown.
 
 - **WHEN** one text item holds more than 2 MB
 - **THEN** it is not drawn and the omission note counts it
+
+### Requirement: A note for an image the view refuses
+
+An image the mounted view cannot draw — malformed base64, a header it cannot read, more than 5 MB
+decoded, more than 25 megapixels, or a format it does not decode — SHALL draw the one-line
+couldn't-load note in its place. It SHALL NOT be counted as omitted, fetched or thrown on.
+
+#### Scenario: A view-refused image is noted, not counted
+
+- **WHEN** an image item's header claims 30 megapixels
+- **THEN** its place shows the couldn't-load note and no omission note is drawn
 
 ### Requirement: Precedence in the tool card
 

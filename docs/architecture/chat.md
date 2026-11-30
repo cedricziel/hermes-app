@@ -62,10 +62,11 @@
   MIME type or entry is one generic line. A MIME-less label and a card address use only
   `PageLink`'s safe text (a web one keeps host and path without its credentials; another scheme
   loses them; one `PageLink` cannot read shows nothing), so no credential is shown or copied.
-  Caps
-  (`kMcpMax*`): 20 items drawn, 2 MB of text or HTML, 5 MB of decoded image within 25 megapixels,
-  200 KB of JSON; an item over a cap or unreadable is dropped and a localized plural note counts
-  it. `resolveMcpContent` reads only a completed or warning call and keeps its parse per
+  Caps (`kMcpMax*`): 20 items drawn, 2 MB of text or HTML, 5 MB of encoded image (5 MB decoded
+  within 25 megapixels when the view decodes it), 200 KB of JSON; an item the parse refuses is
+  dropped and a localized plural note counts it, while an image the mounted view cannot decode
+  draws a one-line couldn't-load note in its place and is not counted.
+  `resolveMcpContent` reads only a completed or warning call and keeps its parse per
   `ToolCall`; `McpContentView.of` is a tool body entry after every named view and the structured
   part entry, before the rows fallback, so a Hermes tool with a body of its own keeps it. Nothing
   is fetched (`ui://` included), no content, URI, title, image bytes or base64 reaches a

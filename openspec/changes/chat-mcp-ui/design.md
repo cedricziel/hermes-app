@@ -53,6 +53,8 @@ existing header-only image size check.
   stripped, `base64Decode` in a `try`, the 5 MB and 25 MP checks through `claimedPixels`) while it
   is on screen and drops the bytes and their frames when the card closes. A collapsed card
   therefore decodes nothing, and up to 20 images cannot keep 100 MB alive for the life of a chat.
+  Opening the card does decode every image it shows, so a result with 20 images has a bounded peak
+  of about 100 MB while the card is open, not the at-rest figure; closing it drops them again.
   The parse itself is still cached per `ToolCall` in an `Expando`, so opening a card again does not
   re-read the result.
 - **JSON is bounded before it is decoded.** `jsonNestingDepth` (already used by the JSON tree)
@@ -67,8 +69,9 @@ existing header-only image size check.
   address `PageLink` cannot read (a second `@` in the authority) yields nothing — no raw fallback.
   A hostile `https://user:secret@host/x` therefore never reaches the "Unsupported content" line or
   the copy button.
-- **One body entry.** `ToolBodyEntry(matches: _hasMcpContent, build: McpContentView.of)` sits after
-  the structured part entry and before the rows fallback. Named views above keep their own result.
+- **One body entry.** `ToolBodyEntry(build: McpContentView.of)` sits after the structured part
+  entry and before the rows fallback, with no predicate of its own: `of` returns null when the
+  result is not an MCP one, so the registry moves on. Named views above keep their own result.
   This is the same placement rule the structured part already uses, so a tool with a body of its
   own is never taken over.
 - **Views in `lib/src/chat/parts/mcp/widgets/`.** `McpContentView` is a plain model widget
@@ -94,8 +97,9 @@ existing header-only image size check.
   the memory guard, the card is opened on purpose, and several such items in one result add up;
   a smaller display budget is a follow-up rather than a silent truncation now.
 - Only bitmap formats whose header states a size (PNG, GIF, JPEG, WebP) render as tiles; an SVG or
-  other `image/*` payload is omitted. An SVG preview would need a second sandbox use; it can follow
-  when one is asked for.
+  other `image/*` payload is kept as an item and its place draws the one-line couldn't-load note
+  when the view cannot decode it, so it is not counted as omitted. An SVG preview would need a
+  second sandbox use; it can follow when one is asked for.
 - The app card's artifact is a local model, so the viewer's Copy and Save write exactly the HTML
   the server sent, as the artifact feature already does for a fenced block.
 

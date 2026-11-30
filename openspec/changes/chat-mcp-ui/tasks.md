@@ -68,3 +68,10 @@
 - [x] 7.3 The 5 MB test pads a valid PNG header, so only the decoded byte cap can refuse it.
 - [x] 7.4 The spec, the test and chat.md say a malformed image draws a one-line couldn't-load note,
       as the view does.
+
+## 8. Third review fixes (documentation only)
+
+- [x] 8.1 The caps rule names the parse-time refusals only; a view-refused image draws the
+      couldn't-load note and is not counted (spec, chat.md, design).
+- [x] 8.2 The design names the body entry without a predicate and gives the mount-time decode
+      figure beside the at-rest one.
