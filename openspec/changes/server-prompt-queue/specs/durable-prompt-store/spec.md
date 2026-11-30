@@ -10,7 +10,7 @@ Removes the durable local prompt store, whose only content was a queue of prompt
 
 **Reason**: No local queue exists to record. A prompt is held by the gateway's admission FIFO as soon as it is accepted, and nothing is written to local storage.
 
-**Migration**: None. A store left on disk by an earlier version is never read, and its directory and key are wiped on every launch while the directory exists (see the chat spec, "A local prompt store is not read").
+**Migration**: None. A store left on disk by an earlier version is never read, its key is deleted first and its directory after it on every launch while either is still there (see the chat spec, "A local prompt store is not read").
 
 ### Requirement: Protected payload and retained attachments
 

@@ -52,7 +52,9 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 #### Scenario: Lost answer
 
 - **WHEN** the connection drops after `prompt.submit` was written and the answer never arrives
-- **THEN** the next snapshot read matches the admission by its `input_id`, and the prompt is not submitted again
+- **THEN** a pending admission carrying that `input_id` is adopted, and the prompt is not submitted again
+- **AND WHEN** no pending admission carries it, because the submit was never accepted or its admission already ended
+- **THEN** the reply follows the app's existing lost or unconfirmed handling: it is settled with that note, nothing is resubmitted
 
 #### Scenario: Gateway refuses the canonical parameters
 
@@ -85,7 +87,7 @@ While an admission is queued, its prompt SHALL be listed above the composer and 
 
 ### Requirement: Admission controls
 
-An admission SHALL offer the controls the gateway lists for it in `controls`: Edit… for `replace` and Steer now for `steer`. Remove SHALL be offered only while this launch holds the admission's receipt, and never on an `unknown` row. Edit… SHALL send `prompt.replace_queued` with a fresh `submission_id`, Steer now SHALL send `prompt.steer_queued`, and each control SHALL send one call, be disabled while it is in flight, and report a refusal without changing the row.
+An admission SHALL offer the controls the gateway lists for it in `controls`: Edit… for `replace` and Steer now for `steer`. Remove SHALL be offered only while this launch holds the admission's receipt — the submit's, or the `prompt.replace_queued` that made an edited row — and never on an `unknown` row. Edit… SHALL send `prompt.replace_queued` with a fresh `submission_id`, Steer now SHALL send `prompt.steer_queued`, and each control SHALL send one call and be disabled while it is in flight.
 
 #### Scenario: Edit
 
@@ -220,11 +222,11 @@ The queue SHALL use the gateway's admission methods over `/api/ws` — `prompt.s
 #### Scenario: Refusal read by code
 
 - **WHEN** a control is refused
-- **THEN** only the JSON-RPC error `code` decides what the app does, the server's error message is not shown, and the app shows its own localized message for that code
+- **THEN** only the JSON-RPC error `code` decides what the app does, the server's error message is not shown, and the app shows its own localized message for that code — a generic refusal for a code the control does not document, after reading the row again
 
 ### Requirement: A local prompt store is not read
 
-A prompt store left by an earlier version SHALL NOT be read, restored or submitted: the app SHALL start normally with one on disk and SHALL show no queue row for it. Its directory and key SHALL be deleted, silently, on every launch while the directory exists, and a deletion that fails SHALL be retried on the next launch. No drain, migration or notice SHALL exist for it.
+A prompt store left by an earlier version SHALL NOT be read, restored or submitted: the app SHALL start normally with one on disk and SHALL show no queue row for it. Its key SHALL be deleted first and its directory after it, silently, on every launch while either is still there, and whatever a launch cannot delete SHALL be retried on the next launch. No drain, migration or notice SHALL exist for it.
 
 #### Scenario: Stale store at startup
 
@@ -238,7 +240,7 @@ A prompt store left by an earlier version SHALL NOT be read, restored or submitt
 
 #### Scenario: Wipe until it succeeds
 
-- **WHEN** a launch cannot delete the store's directory, as a locked device can
+- **WHEN** a launch cannot delete the store's key or its directory, as a locked device can
 - **THEN** nothing is read or submitted, and the next launch tries again
 - **AND WHEN** a launch deletes it
 - **THEN** a later launch finds nothing to delete, with nothing submitted and no notice shown
