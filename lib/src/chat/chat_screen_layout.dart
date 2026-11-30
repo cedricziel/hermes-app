@@ -69,6 +69,7 @@ extension _ChatScreenLayout on _ChatScreenState {
           chat: selected,
           chatId: selected?.id,
         );
+        _partReceipts.follow(profile: chat.profile, chatId: chat.selectedId);
         final bot = selected?.botContext;
         // The server may lack the Personality routes; the first read that finds
         // them missing hides the entry for the connection.
@@ -166,6 +167,8 @@ extension _ChatScreenLayout on _ChatScreenState {
             onShowAgentDetails: _showAgentDetails,
             toolCallExpansion: _toolCallExpansion,
             toolValueBudget: _toolValueBudget,
+            onPartChoose: _partsSendable ? _sendPartChoice : null,
+            partReceipts: _partReceipts,
             needsYou: _needsYou,
             // The inspector lists the same items, so it replaces the line
             // (a phone's sheet covers the chat, so there the line stays); the
