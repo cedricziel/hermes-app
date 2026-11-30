@@ -14,12 +14,13 @@ extension _ChatScreenRecipients on _ChatScreenState {
     _recipientsFailed = false;
     _recipientRead++;
     _recipientIntent++;
-    _composerController.clear();
+    // What the composer held is not written for an account that is leaving.
+    _ChatScreenDrafts(this)._dropStoredDrafts();
     _attachments.clear();
     _drafts.clear();
     _draftFiles.clear();
-    _composerThread = null;
     _draftOwners.clear();
+    _composerThread = null;
     // Sign-out and Change Server: the draft folder, the catalogs and what is
     // open about them go with the account.
     _chat.clearWorkspaceState();

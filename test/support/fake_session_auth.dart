@@ -21,8 +21,12 @@ class FakeSessionAuth extends AuthController {
   var generation = 0;
   var currentState = HermesConnectionState.ready;
   VerifiedSessionOwner owner = testSessionOwner;
+
+  /// Change it to simulate a server switch, or null to simulate a cleared one.
+  String? server = testSessionOwner.server;
+
   @override
-  String get baseUrl => testSessionOwner.server;
+  String? get baseUrl => server;
   @override
   HermesConnectionState get state => currentState;
   @override

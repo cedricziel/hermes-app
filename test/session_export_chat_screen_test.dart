@@ -34,10 +34,9 @@ import 'support/tooltip_finder.dart';
 /// A session whose owner generation, server and sign-out can move one at a
 /// time.
 class _Auth extends FakeSessionAuth {
-  String server = 'https://one.test';
-
-  @override
-  String get baseUrl => server;
+  _Auth() {
+    server = 'https://one.test';
+  }
 
   void bumpOwner() {
     generation++;

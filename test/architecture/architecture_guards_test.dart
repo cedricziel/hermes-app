@@ -1624,6 +1624,34 @@ const _chatCatchAllSwallows = <String, ExactAllow>{
     1,
     'cleanup probe: unknown is not there',
   ),
+  'lib/src/chat/drafts/draft_autosave.dart#DraftAutosave._enqueue': ExactAllow(
+    1,
+    'the store records the failure it knows; the composer keeps its text',
+  ),
+  'lib/src/chat/drafts/draft_persistence.dart#DraftPersistence.read':
+      ExactAllow(
+        1,
+        'the store records a failed read; a draft that cannot be read is none',
+      ),
+  'lib/src/chat/drafts/draft_persistence.dart#DraftPersistence.delete':
+      ExactAllow(
+        1,
+        'the store records a failed delete; callers may fire one and forget it',
+      ),
+  'lib/src/chat/drafts/draft_persistence.dart#DraftPersistence._openFor':
+      ExactAllow(
+        1,
+        'optional telemetry must never affect saving; the error is reported just above',
+      ),
+  'lib/src/chat/drafts/draft_persistence.dart#DraftPersistence._clean':
+      ExactAllow(
+        1,
+        'the tombstone and the next operation keep the cleanup responsibility',
+      ),
+  'lib/src/chat/drafts/durable_draft_store.dart#DurableDraftStore._quiet':
+      ExactAllow(1, 'optional telemetry must never affect persistence'),
+  'lib/src/chat/drafts/durable_draft_store.dart#DurableDraftStore._failure':
+      ExactAllow(1, 'optional telemetry must never affect persistence'),
   'lib/src/chat/queue_storage/queue_persistence.dart#QueuePersistence._clean':
       ExactAllow(
         1,

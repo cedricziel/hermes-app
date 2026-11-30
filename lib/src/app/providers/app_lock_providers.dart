@@ -5,6 +5,8 @@ import '../../app_lock/app_lock_controller.dart';
 import '../../auth/auth_controller.dart';
 import '../../chat/media/files_lock_cleanup.dart';
 import '../../chat/media/media_store.dart';
+import '../../chat/drafts/draft_persistence.dart';
+import '../../chat/drafts/durable_draft_store.dart';
 import '../../chat/queue_storage/durable_queue_store.dart';
 import '../../chat/queue_storage/queue_persistence.dart';
 import '../../chat/tool_image_loader.dart';
@@ -33,6 +35,17 @@ List<SingleChildWidget> appLockProviders(Telemetry telemetry) => [
       auth: context.read<AuthController>(),
       lock: context.read<AppLockController>(),
       factory: () => DurableQueueStore.open(events: telemetry.events()),
+    )..start(),
+  ),
+  // The composer's unsent text, kept across launches under the queue's
+  // protection and gone on sign-out.
+  ChangeNotifierProvider<DraftPersistence>(
+    lazy: false,
+    create: (context) => DraftPersistence(
+      auth: context.read<AuthController>(),
+      lock: context.read<AppLockController>(),
+      factory: () => DurableDraftStore.open(events: telemetry.events()),
+      events: telemetry.events(),
     )..start(),
   ),
 ];
