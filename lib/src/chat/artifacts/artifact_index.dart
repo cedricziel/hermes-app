@@ -83,10 +83,11 @@ final class ArtifactIndex {
       if (!assistant || !block.closed) continue;
       final kind = _kindOf(block);
       final lines = _lineCount(block.body);
-      final qualifies = kind == ArtifactKind.code
-          ? lines >= kArtifactMinCodeLines ||
-                block.body.length >= kArtifactMinCodeChars
-          : block.body.length >= kArtifactMinDocumentChars;
+      final qualifies =
+          lines >= kArtifactMinCodeLines ||
+          block.body.length >= kArtifactMinCodeChars ||
+          (kind != ArtifactKind.code &&
+              block.body.length >= kArtifactMinDocumentChars);
       if (!qualifies) continue;
       artifacts.add(
         Artifact(

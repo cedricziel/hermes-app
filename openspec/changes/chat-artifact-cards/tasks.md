@@ -43,7 +43,8 @@ One PR, `feat(chat): artifact cards and viewer`. Every behaviour task starts wit
       long title) before the viewer exists
 - [x] 3.2 Build the viewer: full-screen, source through the markdown code pipeline, Copy, Save,
       Share (iOS and Android), close; the version stepper opens at the tapped card's version;
-      widget tests cover each control and the "2 of 3" label
+      widget tests cover Copy, close and the "2 of 3" label (Save and Share need the platform
+      sheets and are not unit-tested)
 - [x] 3.3 Save through the existing path-based blocks (temp file in the app cache, then `FileExport`
       or `share_plus` by path) and delete the temp file as soon as the sheet returns; a test asserts
       the name comes from the title slug and the extension from the kind
