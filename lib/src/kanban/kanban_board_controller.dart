@@ -280,8 +280,8 @@ class KanbanBoardController extends ChangeNotifier {
       () => repository.updateTask(
         task.id,
         status: status,
-        blockReason: reason,
-        result: result,
+        blockReason: reason == null || reason.isEmpty ? null : reason,
+        result: result == null || result.isEmpty ? null : result,
         board: _boardSlug,
       ),
     );

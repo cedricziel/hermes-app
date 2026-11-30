@@ -308,6 +308,32 @@ void main() {
     );
   });
 
+  testWidgets('a card menu completes the task without a result', (
+    tester,
+  ) async {
+    serveTasks();
+    server.on('PATCH', '/api/plugins/kanban/tasks/t_todo', {'ok': true});
+    await pumpBoard(
+      tester,
+      size: const Size(1400, 900),
+      platform: TargetPlatform.macOS,
+    );
+
+    await tester.tap(find.text('Write docs'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Complete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppDialogAction, 'Complete'));
+    await tester.pumpAndSettle();
+
+    final body = jsonBody(
+      server.requestsTo('PATCH', '/api/plugins/kanban/tasks/t_todo').single,
+    ) as Map;
+    expect(body['status'], 'done');
+    expect(body.containsKey('result'), isFalse);
+    expect(body.containsKey('block_reason'), isFalse);
+  });
+
   testWidgets('a card menu moves the task to the picked status', (
     tester,
   ) async {
@@ -615,7 +641,7 @@ void main() {
     );
   });
 
-  testWidgets('a card menu selects the task and copies its id', (tester) async {
+  testWidgets('a card menu selects the task', (tester) async {
     serveTasks();
     await pumpBoard(
       tester,
