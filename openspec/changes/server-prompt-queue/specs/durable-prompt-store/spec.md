@@ -1,0 +1,37 @@
+# Spec Delta
+
+## Purpose
+
+Removes the durable local prompt store, whose only content was a queue of prompts the app now submits to the gateway instead of holding on the device.
+
+## REMOVED Requirements
+
+### Requirement: Durable queue records
+
+**Reason**: No local queue exists to record. A prompt is held by the gateway's admission FIFO as soon as it is accepted, and nothing is written to local storage.
+
+**Migration**: None. A store left on disk by an earlier version is never read (see the chat spec, "A local prompt store is not read").
+
+### Requirement: Protected payload and retained attachments
+
+**Reason**: The store is deleted, so there is no payload to encrypt and no app-owned attachment copy to retain. Attachments of a draft stay in the composer as they are today.
+
+**Migration**: None. Stored attachment copies stay on disk, unread and unreferenced.
+
+### Requirement: Crash-safe submission state
+
+**Reason**: Submission is crash-safe through the gateway: `submission_id` and `input_id` on the admission, and the `input_id` match in the session snapshot after a lost answer. A local submission-started state and its claim are no longer needed.
+
+**Migration**: None. A record left in submission-started state is ignored and is not retried.
+
+### Requirement: Unavailable storage and deletion
+
+**Reason**: The app no longer reads or writes a local prompt store, so locked, unavailable or corrupt storage cannot affect the queue. The store's own cleanup on sign-out, server removal and conversation deletion has nothing left to clean.
+
+**Migration**: None. No cleanup runs, because nothing reads the store.
+
+### Requirement: Backend independence
+
+**Reason**: The queue now depends on the gateway's admission methods and the session snapshot's `pending` list, which the pinned contract carries; a gateway without them shows no queue at all.
+
+**Migration**: None.
