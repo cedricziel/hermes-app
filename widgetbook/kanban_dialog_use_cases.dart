@@ -5,8 +5,9 @@ import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_export_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_board_import_dialog.dart';
+import 'package:hermes_app/src/kanban/kanban_board_settings_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_new_board_dialog.dart';
-import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_dialog.dart';
+import 'package:hermes_app/src/kanban/kanban_orchestration_dialog.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
 import 'package:widgetbook/widgetbook.dart';
 
@@ -193,12 +194,39 @@ WidgetbookNode kanbanDialogsNode() => WidgetbookFolder(
                     'auto_decompose': false,
                     'auto_promote_children': true,
                     'active_profile': 'default',
+                    'resolved_orchestrator_profile': 'default',
+                    'resolved_default_assignee': 'coder',
                   }))
                   .client(),
             ),
           ),
         ),
       ),
+    ),
+    WidgetbookComponent(
+      name: 'Board settings',
+      useCases: [
+        for (final state in ['Bound project', 'Unbound'])
+          ...onEachPlatform(state, (_) {
+            final board = state == 'Bound project'
+                ? const KanbanBoardInfo(
+                    slug: 'ops',
+                    name: 'Ops',
+                    description: 'Deploys and keeps the servers in shape.',
+                    defaultWorkdir: '/srv/app',
+                    projectId: 'p_hermes',
+                    projectName: 'Hermes',
+                  )
+                : const KanbanBoardInfo(slug: 'scratch', name: 'Scratch');
+            return openOnShow(
+              (context) => showKanbanBoardSettingsDialog(
+                context,
+                repository: KanbanRepository(kanbanServer().client()),
+                board: board,
+              ),
+            );
+          }),
+      ],
     ),
   ],
 );
