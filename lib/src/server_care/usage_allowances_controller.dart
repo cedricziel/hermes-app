@@ -209,7 +209,10 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
   UsageAllowances? _withAcknowledged(UsageAllowances? plan) {
     final acknowledged = _acknowledged;
     if (plan == null || acknowledged == null) return plan;
-    if (plan.keepGoingOnCredits == acknowledged) {
+    // A plan the server does not offer the setting for is the server's word,
+    // not a stale snapshot: the switch goes.
+    if (plan.keepGoingOnCredits == null ||
+        plan.keepGoingOnCredits == acknowledged) {
       _acknowledged = null;
       return plan;
     }

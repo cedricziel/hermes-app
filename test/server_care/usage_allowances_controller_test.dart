@@ -414,6 +414,45 @@ void main() {
     controller.dispose();
   });
 
+  test(
+    'an acknowledgement does not follow the person to another profile',
+    () async {
+      gateway.state = (_) => windowState(keepGoing: false);
+      gateway.toggle = (_, _) => {'ok': true};
+      final controller = build('default');
+      await controller.load();
+      await controller.setKeepGoingOnCredits(true);
+      await _settle();
+      expect(controller.plan!.keepGoingOnCredits, isTrue);
+
+      controller.setProfile('work');
+      await _settle();
+      expect(controller.profile, 'work');
+      expect(controller.plan!.keepGoingOnCredits, isFalse);
+      controller.dispose();
+    },
+  );
+
+  test(
+    'an acknowledgement gives way when the server stops offering the setting',
+    () async {
+      var offered = true;
+      gateway.state = (_) => offered
+          ? windowState(keepGoing: false)
+          : windowState(keepGoing: null);
+      gateway.toggle = (_, _) {
+        offered = false;
+        return {'ok': true};
+      };
+      final controller = build('default');
+      await controller.load();
+      await controller.setKeepGoingOnCredits(true);
+      await _settle();
+      expect(controller.plan!.keepGoingOnCredits, isNull);
+      controller.dispose();
+    },
+  );
+
   test('a plan with no allowances is still a plan', () async {
     gateway.state = (_) => windowState(gauges: <Object?>[]);
     final controller = build('default');

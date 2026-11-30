@@ -24,7 +24,7 @@ Every allowance read and the switch write use the profile the page shows, over t
 
 ## Security and privacy impact
 
-Allowance figures, plan names and the setting are billing data of the operator's account. They live in the page's controller only, are never written to preferences, secure storage, logs, breadcrumbs or spans, and are dropped when the page closes, the profile changes or the app locks (the Usage page's existing lifecycle). Both RPCs carry the chat profile and nothing else about the person. No token or password is read or held. The response is parsed leniently and discarded on sign-out with the connection.
+Allowance figures, plan names and the setting are billing data of the operator's account. They live in the page's controller only, are never written to preferences, secure storage, logs, breadcrumbs or spans, and are dropped when the page closes or the profile changes. App Lock takes the whole app offstage (as it does the chart), so nothing is drawn while locked; like the chart's figures, they stay in the page's controller until the page goes. Both RPCs carry the chat profile and nothing else about the person. No token or password is read or held. The response is parsed leniently and discarded on sign-out with the connection.
 
 ## Observability
 

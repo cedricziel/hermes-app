@@ -79,6 +79,8 @@ Layout, top to bottom on the page:
 - Switch: "Keep going on credits"; subtitle "When an allowance runs out, paid models keep working on your credits."; busy "Turning on…" / "Turning off…"; four error lines: "Couldn't change it. Try again in a moment." (a refusal, which did not happen), "Hermes didn't answer. The setting may have changed; Refresh to check." (a lost or unreadable answer), "Hermes needs billing approval for this change. Approve it where you manage your plan, then try again." (a scope refusal), and "This server can't change the setting." (the method is missing).
 - Confirmation: title "Keep going on credits?"; turning on "When an allowance runs out, paid models keep working on your credits."; turning off "When an allowance runs out, paid models stop until it resets."; Cancel is the default; confirm "Turn on" / "Turn off".
 
+Decision: no user-facing line says the switch may lag a server-side reversal. The row already says "The setting may have changed; Refresh to check." when an answer was lost, and a reversal made elsewhere is what the person's next Refresh is for; a permanent "may be out of date" hint on every row would train people to ignore it. The catalog's "Large models used up, credits not reported" board shows the exact card an acknowledged-but-stale read produces.
+
 ## Accessibility
 
 - Each row is one semantic node: title, used percent, reset time, and the pause or used-up sentence when present. The bar is decorative (`ExcludeSemantics`) because the value already says the share.

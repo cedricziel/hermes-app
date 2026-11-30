@@ -519,6 +519,18 @@ List<WidgetbookNode> serverCareUsageNodes() => [
         ),
       ),
       WidgetbookUseCase(
+        name: 'Large models used up, credits not reported',
+        builder: (_) => _allowances(
+          _windowPlan(
+            creditsPay: null,
+            allowances: [
+              _allowance('day', left: 0.6),
+              _allowance('top_tier', left: 0, scope: 'top_tier'),
+            ],
+          ),
+        ),
+      ),
+      WidgetbookUseCase(
         name: 'Paused, payment past due',
         builder: (_) => _allowances(
           _windowPlan(paused: 'payment_past_due', keepGoing: null),

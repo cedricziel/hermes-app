@@ -448,6 +448,57 @@ void main() {
     expect(find.textContaining('needs billing approval'), findsOneWidget);
   });
 
+  testWidgets("Refresh lets a person's read correct an acknowledged switch", (
+    tester,
+  ) async {
+    // The server's snapshot keeps the old position after the write.
+    final gateway = FakeGatewayRequester(
+      (method, _) =>
+          method == 'billing.state' ? allowanceState() : {'ok': true},
+    );
+    await pump(tester, gateway: gateway);
+    await tester.tap(keepGoingSwitch());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(keepGoingSwitch()).value, isTrue);
+
+    await tester.tap(find.byKey(const Key('usage-refresh')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(keepGoingSwitch()).value, isFalse);
+  });
+
+  testWidgets("the row's Try again also corrects an acknowledged switch", (
+    tester,
+  ) async {
+    var readsFail = false;
+    final gateway = FakeGatewayRequester((method, _) {
+      if (method == 'billing.state') {
+        if (readsFail) throw const GatewayConnectionClosed();
+        return allowanceState();
+      }
+      // The read after the acknowledgement fails, so the row offers Try again.
+      readsFail = true;
+      return {'ok': true};
+    });
+    await pump(tester, gateway: gateway);
+    await tester.tap(keepGoingSwitch());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(find.text("Allowances can't be loaded"), findsOneWidget);
+
+    readsFail = false;
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('usage-allowances')),
+        matching: find.text('Try again'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(keepGoingSwitch()).value, isFalse);
+  });
+
   testWidgets('a failed allowance read leaves the chart and offers Try again', (
     tester,
   ) async {
