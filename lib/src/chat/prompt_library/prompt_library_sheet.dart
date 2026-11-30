@@ -43,10 +43,9 @@ Future<void> showPromptLibrary(
     context,
     builder: (sheet) {
       final platform = Theme.of(sheet).platform;
-      final dialog =
-          platform == TargetPlatform.macOS ||
-          isWideLayout(sheet) ||
-          MediaQuery.sizeOf(sheet).width > 640;
+      // The route `showAdaptiveSheet` picked: a Mac dialog, else a wide
+      // layout's dialog, else the bottom sheet.
+      final dialog = platform == TargetPlatform.macOS || isWideLayout(sheet);
       final height = MediaQuery.sizeOf(sheet).height;
       // A messenger of its own: a snack bar stays over the sheet instead of
       // also appearing in the Scaffold behind the modal.

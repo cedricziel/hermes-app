@@ -10,7 +10,7 @@ People type the same prompts again and again: a review checklist, a house style,
 - Prompts are saved on the device in the app's existing preferences store. Each has a title, a body, a created time and an updated time. There is no server route and nothing leaves the device.
 - Caps: at most 200 prompts, at most 20,000 characters per body, at most 120 characters per title. A save beyond a cap is refused with a localized message and changes nothing.
 - The list shows title, a one-line preview and when the prompt was last updated; a search field appears above eight rows (or while searching).
-- Tapping a prompt **inserts it into the composer** at the cursor, with a blank line between it and the text already there, and closes the sheet. It never sends, and it never replaces a non-empty draft.
+- Tapping a prompt **inserts it into the composer** at the cursor, with a blank line between it and the text already there, and closes the sheet. It never sends, and it puts the prompt at the selection (replacing a selection) without clearing the rest of the draft.
 - The current composer text can be saved as a new prompt from the sheet; its title comes from the first line and can be changed in the editor.
 - An editor page creates, renames and edits prompts. Delete asks first (Cancel is the default).
 - App Lock closes the sheet and the editor; nothing about a prompt goes to notifications, the surface snapshot or logs.

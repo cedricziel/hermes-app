@@ -64,7 +64,7 @@ Cancel first.
   editor is pushed inside the sheet's own navigator, so one close takes it
   down.
 - **iPad, wide Android, Windows, Linux, Mac.** The same content in a dialog
-  (a centred 520 pt dialog from 640 pt of window width, the Mac's dialog
+  (a centred 520 pt dialog from 900 pt of window width, 700 on an iPad, the Mac's dialog
   always), 640 pt tall at most. The Mac bar has no Cancel, so the dialog draws
   a Cancel at the foot, as the folder picker does.
 - **Rows.** Title, one-line preview of the body, updated time at the end. The

@@ -84,7 +84,7 @@ The list SHALL show each prompt's title, a one-line preview of its body and its 
 
 ### Requirement: Insert into composer
 
-Tapping a prompt SHALL insert its body into the composer at the cursor, separated from text that is already there by a blank line, and close the sheet. It SHALL append and SHALL NOT replace a non-empty draft, and it SHALL NOT send, queue or submit anything.
+Tapping a prompt SHALL insert its body into the composer at the selection, separated from text that is already there by a blank line, and close the sheet. The prompt goes in where the user pointed (a selection is replaced, as typing would) and the rest of the draft is kept; it SHALL NOT clear a non-empty draft wholesale, and SHALL NOT send, queue or submit anything.
 
 #### Scenario: Insert into an empty draft
 
@@ -95,6 +95,11 @@ Tapping a prompt SHALL insert its body into the composer at the cursor, separate
 
 - **WHEN** the field holds "First line" with the cursor at its end and the user taps a prompt
 - **THEN** the field holds "First line" followed by a blank line and the prompt, the cursor is after the prompt, and no prompt was sent
+
+#### Scenario: Insert over a selection
+
+- **WHEN** the field holds "Head OLD tail" with "OLD" selected and the user taps the prompt "New"
+- **THEN** the field holds "Head", a blank line, "New", a blank line and "tail", and no prompt was sent
 
 ### Requirement: Save the current composer text
 

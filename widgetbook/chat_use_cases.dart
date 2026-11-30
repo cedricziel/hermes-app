@@ -1538,6 +1538,16 @@ WidgetbookNode chatNode() => WidgetbookFolder(
         _composer('Replying with a queue', replying: true, queued: _queued),
         _composer('No model pill', pill: false),
         _composer('With the prompt library action', promptLibrary: true),
+        _composer(
+          'With the prompt library action, dictating',
+          promptLibrary: true,
+          dictation: DictationPhase.recording,
+        ),
+        _composer(
+          'With the prompt library action, recording',
+          promptLibrary: true,
+          recording: VoiceRecordingPhase.recording,
+        ),
         _composer('Dictation, idle', dictation: DictationPhase.idle),
         _composer('Dictation, recording', dictation: DictationPhase.recording),
         _composer(
