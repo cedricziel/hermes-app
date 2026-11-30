@@ -3354,6 +3354,128 @@ void main() {
       },
     );
   });
+
+  group('the app asks for the reasoning it shows', () {
+    HermesGatewayTransport withReasoning(
+      Future<bool> Function() showReasoning, {
+      Future<StreamChannel<String>> Function()? connect,
+    }) {
+      final owned = HermesGatewayTransport(
+        connect: connect ?? () async => gateway.channel,
+        showReasoning: showReasoning,
+      );
+      addTearDown(owned.close);
+      return owned;
+    }
+
+    Iterable<Map<String, Object?>> sets() => gateway.requests
+        .where((r) => r['method'] == 'config.set')
+        .map((r) => r['params'] as Map<String, Object?>)
+        .where((params) => params['key'] == 'reasoning');
+
+    test('a send asks for the display, with the chat profile', () async {
+      gateway.turn = plainReply;
+      final app = withReasoning(() async => true);
+
+      await app.send(text: 'hi', profile: 'work').toList();
+
+      expect(sets().single, {
+        'session_id': 'rt-1',
+        'profile': 'work',
+        'key': 'reasoning',
+        'value': 'show',
+      });
+      final methods = gateway.methods.toList();
+      expect(
+        methods.indexOf('config.set'),
+        lessThan(methods.indexOf('prompt.submit')),
+      );
+    });
+
+    test('a turned-off app hides the display', () async {
+      gateway.turn = plainReply;
+      final app = withReasoning(() async => false);
+
+      await app.send(text: 'hi').toList();
+
+      expect(sets().single['value'], 'hide');
+    });
+
+    test('the same session is asked once, and again when it changes', () async {
+      gateway
+        ..turn = plainReply
+        ..resumeResult = {'session_id': 'rt-1', 'session_key': 'stored-1'};
+      var show = true;
+      final app = withReasoning(() async => show);
+
+      await app.send(text: 'hi').toList();
+      await app.send(threadId: 'stored-1', text: 'again').toList();
+      expect(sets(), hasLength(1));
+
+      show = false;
+      await app.send(threadId: 'stored-1', text: 'off once').toList();
+      show = true;
+      await app.send(threadId: 'stored-1', text: 'on again').toList();
+      expect(sets().map((params) => params['value']), ['show', 'hide', 'show']);
+    });
+
+    test('a new connection asks again', () async {
+      gateway
+        ..turn = plainReply
+        ..resumeResult = {'session_id': 'rt-1', 'session_key': 'stored-1'};
+      final app = withReasoning(() async => true, connect: gateway.connect);
+
+      await app.send(text: 'hi').toList();
+      expect(sets(), hasLength(1));
+
+      gateway.drop();
+      await pumpEventQueue();
+      await app.send(threadId: 'stored-1', text: 'again').toList();
+
+      expect(sets(), hasLength(2));
+    });
+
+    test('a write nobody answers does not hold the prompt', () async {
+      gateway
+        ..turn = plainReply
+        ..silent.add('config.set');
+      final app = HermesGatewayTransport(
+        connect: () async => gateway.channel,
+        reasoningTimeout: const Duration(milliseconds: 50),
+        showReasoning: () async => true,
+      );
+      addTearDown(app.close);
+
+      final events = await app.send(text: 'hi').toList();
+
+      expect(events.whereType<ReplyCompleted>().single.text, 'Hello');
+      expect(gateway.methods, contains('prompt.submit'));
+    });
+
+    test('a refused display write does not fail the send', () async {
+      gateway
+        ..turn = plainReply
+        ..handlers['config.set'] = (params) {
+          if (params['key'] == 'reasoning') {
+            throw const FakeRpcError(4002, 'unknown config key: reasoning');
+          }
+          return <String, Object?>{};
+        };
+      final app = withReasoning(() async => true);
+
+      final events = await app.send(text: 'hi').toList();
+
+      expect(events.whereType<ReplyCompleted>().single.text, 'Hello');
+    });
+
+    test('a transport with no opinion leaves the display alone', () async {
+      gateway.turn = plainReply;
+
+      await transport.send(text: 'hi').toList();
+
+      expect(sets(), isEmpty);
+    });
+  });
 }
 
 void _reply(FakeGateway g, String sid) {

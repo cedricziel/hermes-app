@@ -89,6 +89,36 @@ extension _Turns on HermesGatewayTransport {
     }
   }
 
+  /// Asks the profile's session [runtimeId] to show or hide the model's
+  /// reasoning, as the app's setting says, once per session and connection.
+  /// `config.set key=reasoning` is Hermes' own `/reasoning show|hide`: it sets
+  /// the profile's display setting and the live session's flag together, which
+  /// the display setting alone does not (a session keeps the flag it was given,
+  /// whatever another session wrote meanwhile). A refusal or a server that does
+  /// not answer is not the turn's failure: the send goes on without it.
+  Future<void> _requestReasoning(
+    GatewayRpcClient client,
+    String runtimeId, {
+    required String? profile,
+  }) async {
+    final read = showReasoning;
+    if (read == null) return;
+    final wanted = await read();
+    final asked = (runtimeId, _connections);
+    if (_reasoningSent[asked] == wanted) return;
+    try {
+      await client.requestWithin('config.set', {
+        'session_id': runtimeId,
+        'profile': ?profile,
+        'key': 'reasoning',
+        'value': wanted ? 'show' : 'hide',
+      }, timeout: reasoningTimeout);
+    } on Object {
+      return;
+    }
+    _reasoningSent[asked] = wanted;
+  }
+
   /// Moves what is kept for the thread [from] to [to], after compression gave
   /// the thread a new stored id: the runtime session of its reply, its model,
   /// and the watch parked for its follow-ups.

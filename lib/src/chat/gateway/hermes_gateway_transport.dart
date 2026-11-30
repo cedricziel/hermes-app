@@ -175,6 +175,8 @@ class HermesGatewayTransport
     this.silenceProbe = const Duration(seconds: 45),
     this.readTimeout = const Duration(seconds: 10),
     this.longTimeout = const Duration(seconds: 90),
+    this.showReasoning,
+    this.reasoningTimeout = const Duration(seconds: 5),
     Random? random,
     this._sleep = _delay,
   }) : _random = random ?? Random();
@@ -230,12 +232,34 @@ class HermesGatewayTransport
   /// `session.active_list` is asked whether the turn still runs.
   final Duration silenceProbe;
 
+  /// Whether the app wants the model's reasoning shown, as its setting says,
+  /// or null to leave the profile's display setting alone. Read at every send
+  /// (as a future, so a save still landing or a switch flipped in another
+  /// window is seen), and applied with `config.set key=reasoning` (Hermes' own
+  /// `/reasoning show|hide`): one write per runtime session and connection, and
+  /// again when the choice changes.
+  final Future<bool> Function()? showReasoning;
+
+  /// How long asking for the reasoning display may take before the send goes
+  /// on without it: a reply that waits on a display setting would delay its
+  /// prompt for a server that does not answer.
+  final Duration reasoningTimeout;
+
+  /// The value the transport last settled for a (runtime session, connection),
+  /// so a send repeats it only when the choice changed, and a restarted gateway
+  /// — a new connection — is asked again.
+  final _reasoningSent = <(String, int), bool>{};
+
   final GatewayConnect _connect;
   final MessagingConnectionTracer? _telemetry;
 
   /// Where the `gateway.*` log events go. They carry fixed names and coarse
   /// values, never the text of a message.
   final AppEventLogger _events;
+
+  /// Counts the connections this transport opened, so what was settled on one
+  /// is not taken as the next one's state.
+  var _connections = 0;
 
   /// The frame types this connection showed nothing for, as far as they were
   /// reported.

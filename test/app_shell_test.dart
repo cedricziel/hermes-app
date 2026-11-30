@@ -10,6 +10,9 @@ import 'package:hermes_app/src/api/hermes_repositories.dart';
 import 'package:hermes_app/src/app_lock/app_lock_controller.dart';
 import 'package:hermes_app/src/app_lock/app_lock_gate.dart';
 import 'package:hermes_app/src/chat/chat_screen.dart';
+import 'package:hermes_app/src/chat/gateway/hermes_gateway_transport.dart'
+    show GatewayConnect;
+import 'package:hermes_app/src/chat/reasoning_settings.dart';
 import 'package:hermes_app/src/command_palette/widgets/palette_overlay.dart';
 import 'package:hermes_app/src/deep_links/deep_link_listener.dart';
 import 'package:hermes_app/src/kanban/hermes_plugins_repository.dart';
@@ -48,6 +51,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:stream_channel/stream_channel.dart';
 
 import 'support/cron_fixtures.dart';
+import 'support/fake_gateway.dart';
 import 'support/fake_hermes_server.dart';
 import 'support/fake_device_authenticator.dart';
 import 'support/fake_conversation_window_host.dart';
@@ -92,6 +96,8 @@ void main() {
     AuthController? auth,
     HermesRepositories? repositories,
     Key? shellKey,
+    GatewayConnect? gatewayConnect,
+    ReasoningSettings? reasoning,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -120,6 +126,8 @@ void main() {
             Provider<Breadcrumbs>.value(value: Breadcrumbs.of(trail)),
           if (settings != null)
             ChangeNotifierProvider<NotificationSettings>.value(value: settings),
+          if (reasoning != null)
+            ChangeNotifierProvider<ReasoningSettings>.value(value: reasoning),
         ],
         child: MaterialApp(
           theme: buildHermesLightTheme(platform: platform),
@@ -132,6 +140,7 @@ void main() {
           },
           home: AppShell(
             key: shellKey,
+            gatewayConnect: gatewayConnect,
             plugins: HermesPluginsRepository(server.client().raw),
             cron: HermesCronRepository(server.client().raw),
             kanbanBuilder: kanbanBuilder ?? (_) => _Board(boardLog),
@@ -151,6 +160,46 @@ void main() {
           ]
         : <Object?>[],
   );
+
+  testWidgets('the main window asks for the reasoning display', (tester) async {
+    server
+      ..on(
+        'GET',
+        '/api/profiles',
+        profileListBody([profileRow(name: 'default')]),
+      )
+      ..on('GET', '/api/profiles/active', activeProfileBody(active: 'default'))
+      ..on('GET', '/api/sessions', sessionListBody([]));
+    final gateway = FakeGateway()
+      ..turn = (g, sid) => g.event('message.complete', sid, {
+        'text': 'Hello',
+        'status': 'complete',
+      });
+    final auth = FakeSessionAuth();
+    addTearDown(auth.dispose);
+    await pumpShell(
+      tester,
+      size: const Size(1400, 900),
+      auth: auth,
+      repositories: HermesRepositories(server.client()),
+      gatewayConnect: gateway.connect,
+      reasoning: ReasoningSettings(),
+    );
+
+    // The transport the shell handed the chat, which is the one its sends go
+    // through.
+    final shellTransport = tester
+        .widget<ChatScreen>(find.byType(ChatScreen))
+        .transport;
+    await shellTransport!.send(text: 'hi').toList();
+
+    final set = gateway.requests.firstWhere(
+      (r) =>
+          r['method'] == 'config.set' &&
+          (r['params'] as Map)['key'] == 'reasoning',
+    );
+    expect((set['params'] as Map)['value'], 'show');
+  });
 
   /// Opens the drawer of a narrow layout: Chat's own, or the shell's on
   /// another page.
