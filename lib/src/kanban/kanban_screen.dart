@@ -106,6 +106,10 @@ class _KanbanScreenState extends State<KanbanScreen> {
   ContentPaletteSource get _paletteSource =>
       _paletteSourceValue ??= kanbanPaletteSource(
         board: () => _controller.board,
+        // A failed first read is settled, not still loading.
+        loaded: () =>
+            _controller.board != null ||
+            (_controller.error != null && !_controller.loading),
         changes: _controller,
         open: _open,
         loadingHint: _paletteLoadingHint,

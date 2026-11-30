@@ -22,6 +22,7 @@ List<PaletteResult> kanbanPaletteRows(
 /// The open board's tasks, while the board is on screen.
 ContentPaletteSource kanbanPaletteSource({
   required KanbanBoard? Function() board,
+  required bool Function() loaded,
   required void Function(KanbanTask task) open,
   required String Function() loadingHint,
   Listenable? changes,
@@ -32,7 +33,7 @@ ContentPaletteSource kanbanPaletteSource({
   loadedRows: () {
     final value = board();
     if (value == null) {
-      return (loaded: false, rows: const <PaletteResult>[]);
+      return (loaded: loaded(), rows: const <PaletteResult>[]);
     }
     return (loaded: true, rows: kanbanPaletteRows(value, open));
   },

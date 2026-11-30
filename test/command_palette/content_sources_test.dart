@@ -144,13 +144,19 @@ void main() {
   });
 
   test('a source that settles without data is loaded, not still loading', () {
+    var boardSettled = false;
     final kanban = kanbanPaletteSource(
       board: () => null,
+      loaded: () => boardSettled,
       open: (_) {},
       loadingHint: () => 'Still loading…',
     );
     expect(kanban.loaded, isFalse);
     expect(kanban.notLoadedHint(), 'Still loading…');
+    // A failed first read is settled: no "still loading" line.
+    boardSettled = true;
+    expect(kanban.loaded, isTrue);
+    expect(kanban.notLoadedHint(), isEmpty);
 
     var jobsLoaded = false;
     final schedules = schedulesPaletteSource(
