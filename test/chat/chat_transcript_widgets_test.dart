@@ -55,6 +55,23 @@ DateTime get _dayStart {
 
 void main() {
   group('day separators', () {
+    testWidgets('a separator is a heading for a screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildHermesLightTheme(platform: TargetPlatform.macOS),
+          localizationsDelegates: kTestLocalizationsDelegates,
+          home: const Scaffold(
+            body: Center(child: ChatDaySeparator(label: 'Today')),
+          ),
+        ),
+      );
+      final node = tester.getSemantics(find.byType(ChatDaySeparator));
+      expect(node.label, 'Today');
+      expect(node.flagsCollection.isHeader, isTrue);
+      semantics.dispose();
+    });
+
     testWidgets('one opens a day that follows another, and none the first', (
       tester,
     ) async {
