@@ -672,6 +672,21 @@
   "chatWidgetsToolValueViewText": "Text",
   "chatWidgetsToolValueViewTree": "Baum",
 
+  "@@x-area-command_palette": "",
+  "commandPaletteCount": "{count, plural, =1{1 Treffer} other{{count} Treffer}}",
+  "commandPaletteCut": "{shown, plural, =1{Die erste Zeile wird angezeigt} other{Die ersten {shown} werden angezeigt}}",
+  "commandPaletteFieldLabel": "Befehle und Inhalte durchsuchen",
+  "commandPaletteFooter": "↑↓ bewegen · Enter ausführen · Esc schließen",
+  "commandPaletteGroupChats": "Chats",
+  "commandPaletteGroupCommands": "Befehle",
+  "commandPaletteGroupContent": "Inhalte",
+  "commandPaletteGroupDestinations": "Bereiche",
+  "commandPaletteHint": "Befehl eingeben oder suchen",
+  "commandPaletteMenuTitle": "Befehlspalette…",
+  "commandPaletteNoResults": "Keine Treffer.",
+  "commandPaletteNoResultsHint": "Versuche einen Befehlsnamen, einen Chat oder eine Karte.",
+  "commandPaletteNotAvailable": "Hier nicht verfügbar",
+
   "@@x-area-core": "",
 
   "@@x-area-deep_links": "",
