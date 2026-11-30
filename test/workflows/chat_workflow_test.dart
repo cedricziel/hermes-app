@@ -10,6 +10,7 @@ import 'package:hermes_app/src/api/hermes_repositories.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/chat_screen.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
+import 'package:hermes_app/src/chat/tool_progress.dart';
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
 import 'package:hermes_app/src/chat/starter_context_loader.dart';
 import 'package:hermes_app/src/chat/thread_search.dart';
@@ -263,9 +264,28 @@ void main() {
       await emit(
         tester,
         reply,
-        const ToolStarted(name: 'read_file', summary: '/etc/backup/agent.toml'),
+        const ToolStarted(
+          id: 'read-1',
+          name: 'read_file',
+          summary: '/etc/backup/agent.toml',
+        ),
         settle: false,
       );
+      await emit(
+        tester,
+        reply,
+        const ToolProgressUpdated(
+          toolId: 'read-1',
+          progress: ToolProgress(
+            progress: 7,
+            total: 20,
+            percent: 35,
+            message: 'Reading /etc/backup/agent.toml',
+          ),
+        ),
+        settle: false,
+      );
+      await shots.capture(tester, 'tool-progress');
       await emit(
         tester,
         reply,

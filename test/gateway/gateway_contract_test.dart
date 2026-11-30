@@ -33,7 +33,10 @@ const notifications = <String, (Use, String)>{
   'tool.generating': (Use.shown, 'tool call being prepared'),
   'tool.start': (Use.shown, 'tool call card'),
   'tool.complete': (Use.shown, 'tool call result'),
-  'tool.progress': (Use.gap, 'live progress of a running tool call'),
+  'tool.progress': (
+    Use.shown,
+    'a running call card shows the reported percentage and line',
+  ),
   'session.title': (Use.shown, 'thread title'),
   'session.info': (
     Use.shown,
@@ -212,6 +215,14 @@ const samples = <String, Map<String, Object?>>{
     'risk': 'secret',
     'findings': ['Redacted'],
     'redacted': true,
+  },
+  'tool.progress': {
+    'tool_id': 'tool',
+    'name': 'index_repository',
+    'progress': 42,
+    'total': 100,
+    'percent': 42,
+    'message': 'Indexing files',
   },
   'notice': {'message': 'Session notice'},
   'notification.show': {

@@ -70,6 +70,14 @@ ToolCall timedToolCall({int seconds = 12}) => ToolCall(
   startedAt: DateTime.now().subtract(Duration(seconds: seconds)),
 );
 
+/// A running MCP call that reports its own progress, keyed by [id].
+const progressToolCall = ToolCall(
+  id: 'mcp-index-1',
+  name: 'mcp__index__index_repository',
+  summary: 'lib/src',
+  status: ToolCallStatus.running,
+);
+
 const preparingToolCall = ToolCall(
   name: 'terminal',
   summary: '',

@@ -15,6 +15,7 @@ import 'package:hermes_app/src/api/hermes_repositories.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
 import 'package:hermes_app/src/chat/chat_controller.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
+import 'package:hermes_app/src/chat/tool_progress.dart';
 import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart';
 import 'package:hermes_app/src/notifications/attention_notifier.dart';
 import 'package:hermes_app/src/chat/gateway/hermes_gateway_transport.dart';
@@ -420,6 +421,25 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       transport.sends.single
         ..emit(const ReplyStarted())
+        ..emit(
+          const ToolStarted(
+            id: 'call-1',
+            name: 'read_file',
+            runtimeId: 'runtime',
+          ),
+        )
+        ..emit(
+          ToolProgressUpdated(
+            toolId: 'call-1',
+            progress: ToolProgress(
+              progress: 1,
+              total: 2,
+              percent: 50,
+              message: 'Reading $_msg',
+            ),
+            runtimeId: 'runtime',
+          ),
+        )
         ..emit(ReplyDelta('reply with $_msg'))
         ..emit(ReplyCompleted('final reply with $_msg'));
       await tester.pumpAndSettle();
