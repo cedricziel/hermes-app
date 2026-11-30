@@ -184,13 +184,11 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   /// Why the last create failed, shown in the page that asked for it.
   String? _createFailure;
 
-  /// Which create the banner belongs to: an older answer cannot clear a newer
-  /// failure.
-  int _createAttempt = 0;
+  /// The create whose answer may still change the banner.
+  Object? _createSubmission;
 
   Future<void> _create() {
     final auth = _maybeRead<AuthController>();
-    final attempt = ++_createAttempt;
     return createProfile(
       context,
       (name, {description}) async {
@@ -201,12 +199,16 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       // recovery reopens them under the same owner: only the stamp taken at
       // submission tells this screen its create was cancelled on the way.
       session: auth == null ? null : AuthSessionBinding(auth),
+      onSubmitted: (submission) => _createSubmission = submission,
+      // An answer belongs to the create that is still the latest: an older
+      // one cannot clear a newer failure or report itself late.
+      isCurrent: (submission) => identical(submission, _createSubmission),
       onFailure: (message) {
-        if (!mounted || attempt != _createAttempt) return;
+        if (!mounted) return;
         setState(() => _createFailure = message);
       },
       onSuccess: () {
-        if (!mounted || attempt != _createAttempt) return;
+        if (!mounted) return;
         setState(() => _createFailure = null);
       },
     );

@@ -36,7 +36,7 @@ extension _AppShellBots on _AppShellState {
       });
     } on Object {
       if (mounted && current()) {
-        _shellMessenger.currentState?.showSnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Could not open the bot chat. Retry from Bots.'),
           ),

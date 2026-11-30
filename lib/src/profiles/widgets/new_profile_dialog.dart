@@ -107,20 +107,22 @@ Future<void> createProfile(
   SessionBinding? session,
   ValueChanged<String>? onFailure,
   VoidCallback? onSuccess,
+  void Function(Object submission)? onSubmitted,
+  bool Function(Object submission)? isCurrent,
 }) async {
   final created = await showNewProfileDialog(context);
   if (created == null || !context.mounted) return;
   // The form was open for a while: the session this request belongs to is the
   // one it is submitted under.
   final stamp = session?.capture();
-  // The messenger of the screen that asked, when it has no surface of its own
-  // to show a short wording in.
-  final messenger = ScaffoldMessenger.maybeOf(context);
+  final submission = Object();
+  onSubmitted?.call(submission);
   final l10n = context.l10n;
   try {
     await create(created.name, description: created.description);
     // The page that asked may be gone, or its session: then nothing changed
     // for anyone still looking.
+    if (isCurrent != null && !isCurrent(submission)) return;
     if (!context.mounted ||
         (session != null && stamp != null && !session.holds(stamp)) ||
         (isShown != null && !isShown()) ||
@@ -140,6 +142,7 @@ Future<void> createProfile(
         !Visibility.of(context)) {
       return;
     }
+    if (isCurrent != null && !isCurrent(submission)) return;
     final reason = serverRefusalDetail(error);
     // The dashboard's own sentence can be a paragraph: a snack bar cuts it
     // off at the largest text size, so it gets a dialog whose text scrolls.
@@ -152,7 +155,9 @@ Future<void> createProfile(
       onFailure(wording);
       return;
     }
-    messenger?.showSnackBar(SnackBar(content: Text(wording)));
+    // A caller with no page of its own (the sidebar switcher) gets a dialog:
+    // it cannot queue behind another notice or follow the person elsewhere.
+    await showProfileCreateFailure(context, wording);
   }
 }
 

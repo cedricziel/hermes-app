@@ -4,9 +4,9 @@ extension _AppShellProfiles on _AppShellState {
   Future<void> _switchProfile(String name) async {
     final switched = await _chatProfiles?.switchTo(name) ?? false;
     if (switched || !mounted) return;
-    _shellMessenger.currentState?.showSnackBar(
-      const SnackBar(content: Text('Could not switch profile')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Could not switch profile')));
   }
 
   /// The profile switcher above the destinations of a Mac sidebar.
