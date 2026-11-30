@@ -75,7 +75,7 @@ Draw every one of these on the canvas:
 - No results: "Nothing matches." / "Try a command name, a chat or a card."
 - Footer: "↑↓ to move · Enter to run · Esc to close"
 - Count: "{n} results" / "1 result"
-- Cut group: "Showing the first {n}"
+- Cut group: "Showing the first {n}" (and "Showing the first row" when one)
 - Not loaded: "Open Kanban to search its cards." / "Open Schedules to search your schedules." / "Open Skills to search your skills."
 - Disabled reasons: "Select a chat first", "Sign in to change this", "Not available here"
 
