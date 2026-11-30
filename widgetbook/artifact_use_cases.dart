@@ -1,4 +1,5 @@
 import 'package:hermes_app/src/chat/artifacts/artifact_card.dart';
+import 'package:hermes_app/src/chat/artifacts/artifact_preview_host.dart';
 import 'package:hermes_app/src/chat/artifacts/artifact_index.dart';
 import 'package:hermes_app/src/chat/artifacts/artifact_viewer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,8 +109,20 @@ WidgetbookNode artifactNode() => WidgetbookFolder(
       useCases: [
         WidgetbookUseCase(
           name: 'Source',
-          builder: (_) =>
-              ArtifactViewer(versions: [_artifact()], initialIndex: 0),
+          builder: (_) => ArtifactViewer(
+            versions: [_artifact()],
+            initialIndex: 0,
+            previewHostFactory: _CatalogHost.new,
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'Preview on, source one tap away',
+          builder: (_) => ArtifactViewer(
+            versions: [_artifact()],
+            initialIndex: 0,
+            initiallyPreviewing: true,
+            previewHostFactory: _CatalogHost.new,
+          ),
         ),
         WidgetbookUseCase(
           name: 'Long source',
@@ -130,6 +143,7 @@ WidgetbookNode artifactNode() => WidgetbookFolder(
           builder: (_) => ArtifactViewer(
             versions: [for (var i = 0; i < 3; i++) _artifact()],
             initialIndex: 1,
+            previewHostFactory: _CatalogHost.new,
           ),
         ),
       ],
@@ -150,4 +164,28 @@ class _CardDemo extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       ArtifactCard(artifact: _artifact(), versions: [_artifact()]);
+}
+
+/// A preview host for the catalog: the published catalog runs in a browser,
+/// where the plugin has no implementation, so a real host would fall back to
+/// Source with the failure banner instead of showing a rendered page. This one
+/// reports a page finish at once.
+class _CatalogHost implements ArtifactPreviewHost {
+  _CatalogHost();
+
+  @override
+  Widget build() => const ColoredBox(color: Color(0xFFF4F4F5));
+
+  @override
+  Future<void> load(
+    String document, {
+    required VoidCallback onReady,
+    required VoidCallback onFailed,
+    required ValueChanged<Uri> onExternalLink,
+  }) async {
+    onReady();
+  }
+
+  @override
+  void dispose() {}
 }

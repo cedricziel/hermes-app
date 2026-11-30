@@ -162,6 +162,7 @@ const _noPlural = <String, _Reason>{
   ),
   'chatRenderersFilesAdded': _Reason('"n added": a participle'),
   'chatRenderersFilesRemoved': _Reason('"n removed": a participle'),
+  'chatDataPartProgressPercent': _Reason('a percentage'),
   'chatWidgetsToolProgressPercent': _Reason('a percentage'),
   'chatSubagentsNoteCounter': _Reason('a limit "3 / 10", no word'),
   'chatWidgetsCodeCutShortLines': _Reason('line numbers, no noun after them'),

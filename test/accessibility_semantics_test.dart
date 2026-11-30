@@ -188,6 +188,7 @@ void main() {
         onAssign: () {},
         onPrioritise: () {},
         onMove: (_) {},
+        onCopyId: () {},
       ),
     );
 
