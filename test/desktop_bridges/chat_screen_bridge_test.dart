@@ -347,14 +347,16 @@ void main() {
           ),
         ),
       );
-      auth.expire();
-      auth.recover();
+      // The session expired and recovered while the OS enumerated: requests
+      // are allowed again, only the generation moved. Nothing else changed,
+      // so the captured generation is the only reason to decline.
+      auth.expired = true;
+      auth.allowed = false;
+      auth.expiry++;
+      auth.expired = false;
+      auth.allowed = true;
       gate.complete();
       await declined;
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await openThread(tester, 'Programs', settle: false);
-      await tester.pump(const Duration(milliseconds: 100));
 
       final next = await transport.handlers['window.read']!(
         request(_RecordingTransport.programsRuntime, id: 'srq-2'),
