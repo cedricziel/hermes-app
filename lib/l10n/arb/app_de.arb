@@ -1919,6 +1919,235 @@
   "serverCareUpdateUpToDate": "Aktuell",
   "serverCareUpdateWhatsNew": "Neuigkeiten",
   "serverCareUpdatesRow": "Updates",
+  "serverCareUsageAllowances": "Kontingente",
+  "@serverCareUsageAllowances": {
+    "description": "Header of the Usage page's allowance section when the plan has no name."
+  },
+  "serverCareUsageAllowancesDay": "Heute",
+  "@serverCareUsageAllowancesDay": {
+    "description": "Title of the allowance the server calls day."
+  },
+  "serverCareUsageAllowancesEmptyDetail": "Hermes hat den Plan ohne Kontingentangaben gemeldet. Lade in einem Moment neu.",
+  "@serverCareUsageAllowancesEmptyDetail": {
+    "description": "Detail under a plan that reported no allowances."
+  },
+  "serverCareUsageAllowancesEmptyTitle": "Keine Kontingente gemeldet",
+  "@serverCareUsageAllowancesEmptyTitle": {
+    "description": "Row title when the plan reports no allowances."
+  },
+  "serverCareUsageAllowancesFailed": "Kontingente können nicht geladen werden",
+  "@serverCareUsageAllowancesFailed": {
+    "description": "Row title when the allowance read failed while the chart loaded."
+  },
+  "serverCareUsageAllowancesFailedDetail": "Hermes hat nicht wie erwartet geantwortet.",
+  "@serverCareUsageAllowancesFailedDetail": {
+    "description": "Detail under the failed allowance row when the server sent no text of its own."
+  },
+  "serverCareUsageAllowancesFooter": "Die Balken füllen sich, während du ein Kontingent nutzt.",
+  "@serverCareUsageAllowancesFooter": {
+    "description": "Footer of the allowance section."
+  },
+  "serverCareUsageAllowancesKeepGoing": "Mit Guthaben weitermachen",
+  "@serverCareUsageAllowancesKeepGoing": {
+    "description": "Title of the switch that lets paid models continue on credits past a full allowance."
+  },
+  "serverCareUsageAllowancesKeepGoingConfirmOff": "Wenn ein Kontingent aufgebraucht ist, pausieren bezahlte Modelle bis zur Zurücksetzung.",
+  "@serverCareUsageAllowancesKeepGoingConfirmOff": {
+    "description": "Question body when turning the credits setting off."
+  },
+  "serverCareUsageAllowancesKeepGoingConfirmOn": "Wenn ein Kontingent aufgebraucht ist, arbeiten bezahlte Modelle mit deinem Guthaben weiter.",
+  "@serverCareUsageAllowancesKeepGoingConfirmOn": {
+    "description": "Question body when turning the credits setting on."
+  },
+  "serverCareUsageAllowancesKeepGoingConfirmTitle": "Mit Guthaben weitermachen?",
+  "@serverCareUsageAllowancesKeepGoingConfirmTitle": {
+    "description": "Title of the question asked before the credits setting changes."
+  },
+  "serverCareUsageAllowancesKeepGoingFailed": "Konnte nicht geändert werden. Versuche es gleich noch einmal.",
+  "@serverCareUsageAllowancesKeepGoingFailed": {
+    "description": "Error line under the credits switch after a refused change, which did not happen."
+  },
+  "serverCareUsageAllowancesKeepGoingNeedsApproval": "Hermes verlangt eine Freigabe für Abrechnungsänderungen. Erteile sie dort, wo du deinen Plan verwaltest, und versuche es dann erneut.",
+  "@serverCareUsageAllowancesKeepGoingNeedsApproval": {
+    "description": "Error line under the credits switch when the server asks for the billing:manage scope."
+  },
+  "serverCareUsageAllowancesKeepGoingSubtitle": "Wenn ein Kontingent aufgebraucht ist, arbeiten bezahlte Modelle mit deinem Guthaben weiter.",
+  "@serverCareUsageAllowancesKeepGoingSubtitle": {
+    "description": "Subtitle of the credits switch."
+  },
+  "serverCareUsageAllowancesKeepGoingTurningOff": "Wird ausgeschaltet…",
+  "@serverCareUsageAllowancesKeepGoingTurningOff": {
+    "description": "Caption of the credits switch while the change is on its way."
+  },
+  "serverCareUsageAllowancesKeepGoingTurningOn": "Wird eingeschaltet…",
+  "@serverCareUsageAllowancesKeepGoingTurningOn": {
+    "description": "Caption of the credits switch while the change is on its way."
+  },
+  "serverCareUsageAllowancesKeepGoingUnconfirmed": "Hermes hat nicht geantwortet. Die Einstellung wurde vielleicht geändert; mit „Aktualisieren“ prüfen.",
+  "@serverCareUsageAllowancesKeepGoingUnconfirmed": {
+    "description": "Error line under the credits switch when the answer was lost or unreadable: the change may have landed, so it never says nothing changed."
+  },
+  "serverCareUsageAllowancesKeepGoingUnsupported": "Dieser Server kann die Einstellung nicht ändern.",
+  "@serverCareUsageAllowancesKeepGoingUnsupported": {
+    "description": "Error line under the credits switch when the server does not have the method."
+  },
+  "serverCareUsageAllowancesLargeCredits": "Große Modelle laufen weiter über Guthaben",
+  "@serverCareUsageAllowancesLargeCredits": {
+    "description": "Caption of an exhausted large-model allowance when the server says credits pay."
+  },
+  "serverCareUsageAllowancesLargePaused": "Große Modelle pausieren bis zur Zurücksetzung",
+  "@serverCareUsageAllowancesLargePaused": {
+    "description": "Caption of an exhausted large-model allowance when credits do not pay."
+  },
+  "serverCareUsageAllowancesLargeUnknown": "Große Modelle: Hermes hat nicht gesagt, ob sie über Guthaben weiterlaufen.",
+  "@serverCareUsageAllowancesLargeUnknown": {
+    "description": "Caption of an exhausted large-model allowance when the server sends no credits_pay value: the app says the outcome is not reported rather than claiming it pauses."
+  },
+  "serverCareUsageAllowancesMonth": "Dieser Monat",
+  "@serverCareUsageAllowancesMonth": {
+    "description": "Title of the allowance the server calls month."
+  },
+  "serverCareUsageAllowancesNotReported": "Nicht gemeldet",
+  "@serverCareUsageAllowancesNotReported": {
+    "description": "Value of an allowance whose used share the server did not send; never a zero."
+  },
+  "serverCareUsageAllowancesOnPlan": "Kontingente · {plan}",
+  "@serverCareUsageAllowancesOnPlan": {
+    "description": "Header of the allowance section with the plan's name.",
+    "placeholders": {
+      "plan": {
+        "type": "String",
+        "example": "Hermes Max"
+      }
+    }
+  },
+  "serverCareUsageAllowancesPaused": "Inklusivnutzung pausiert",
+  "@serverCareUsageAllowancesPaused": {
+    "description": "Caption of every allowance row while the plan is paused for a reason the app does not name."
+  },
+  "serverCareUsageAllowancesPausedPayment": "Inklusivnutzung pausiert: Die Zahlung für den Plan ist überfällig",
+  "@serverCareUsageAllowancesPausedPayment": {
+    "description": "Caption of every allowance row while the plan is paused for a failed payment."
+  },
+  "serverCareUsageAllowancesResetDays": "{days} Tg.",
+  "@serverCareUsageAllowancesResetDays": {
+    "description": "The compact time until an allowance refills: whole days.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetDaysHours": "{days} Tg. {hours} Std.",
+  "@serverCareUsageAllowancesResetDaysHours": {
+    "description": "The compact time until an allowance refills: days and hours.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      },
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetHours": "{hours} Std.",
+  "@serverCareUsageAllowancesResetHours": {
+    "description": "The compact time until an allowance refills: whole hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "5"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetMinutes": "{minutes} Min.",
+  "@serverCareUsageAllowancesResetMinutes": {
+    "description": "The compact time until an allowance refills: whole minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "12"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetPassed": "Zurücksetzung überfällig",
+  "@serverCareUsageAllowancesResetPassed": {
+    "description": "Caption of an allowance whose reset instant is in the past: the payload is stale, and this is not 'soon'."
+  },
+  "serverCareUsageAllowancesResetUnknown": "Zurücksetzung nicht gemeldet",
+  "@serverCareUsageAllowancesResetUnknown": {
+    "description": "Caption of an allowance whose reset instant the server did not send."
+  },
+  "serverCareUsageAllowancesResetsIn": "Zurücksetzung in {duration}",
+  "@serverCareUsageAllowancesResetsIn": {
+    "description": "Caption of an allowance: the compact time until it refills.",
+    "placeholders": {
+      "duration": {
+        "type": "String",
+        "example": "2d 3h"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetsSoon": "Wird bald zurückgesetzt",
+  "@serverCareUsageAllowancesResetsSoon": {
+    "description": "Caption of an allowance that refills in under a minute."
+  },
+  "serverCareUsageAllowancesRowSpoken": "{title}. {value}. {resets}",
+  "@serverCareUsageAllowancesRowSpoken": {
+    "description": "Screen reader label of one allowance row; the value is already a sentence such as 62% used or Not reported.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Diese Woche"
+      },
+      "value": {
+        "type": "String",
+        "example": "62% genutzt"
+      },
+      "resets": {
+        "type": "String",
+        "example": "Zurücksetzung in 5h"
+      }
+    }
+  },
+  "serverCareUsageAllowancesTopTier": "Große Modelle",
+  "@serverCareUsageAllowancesTopTier": {
+    "description": "Title of the allowance the server calls top_tier, which only pays for large models."
+  },
+  "serverCareUsageAllowancesTurnOff": "Ausschalten",
+  "@serverCareUsageAllowancesTurnOff": {
+    "description": "Confirmation action that turns the credits setting off."
+  },
+  "serverCareUsageAllowancesTurnOn": "Einschalten",
+  "@serverCareUsageAllowancesTurnOn": {
+    "description": "Confirmation action that turns the credits setting on."
+  },
+  "serverCareUsageAllowancesUsed": "{percent} genutzt",
+  "@serverCareUsageAllowancesUsed": {
+    "description": "Value of an allowance row: the share of it that is gone.",
+    "placeholders": {
+      "percent": {
+        "type": "String",
+        "example": "62%"
+      }
+    }
+  },
+  "serverCareUsageAllowancesUsedUp": "Aufgebraucht",
+  "@serverCareUsageAllowancesUsedUp": {
+    "description": "First part of an exhausted allowance's caption."
+  },
+  "serverCareUsageAllowancesWeek": "Diese Woche",
+  "@serverCareUsageAllowancesWeek": {
+    "description": "Title of the allowance the server calls week."
+  },
   "serverCareUsageBilled": "Abgerechnet: {amount}",
   "serverCareUsageByDay": "Nach Tag",
   "serverCareUsageByModel": "Nach Modell",
