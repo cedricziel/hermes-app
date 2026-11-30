@@ -68,6 +68,32 @@ class _GatedWritePrefs extends SharedPreferencesAsync {
   }
 }
 
+class _ReadGate {
+  final entered = Completer<void>();
+  final gate = Completer<void>();
+  var calls = 0;
+}
+
+/// Holds the first read and returns the value it saw before the gate opened,
+/// as an in-memory store does for a read issued before a write landed.
+class _GatedReadPrefs extends SharedPreferencesAsync {
+  final state = _ReadGate();
+
+  Completer<void> get entered => state.entered;
+  Completer<void> get gate => state.gate;
+
+  @override
+  Future<String?> getString(String key) async {
+    final seen = await super.getString(key);
+    state.calls++;
+    if (state.calls == 1) {
+      state.entered.complete();
+      await state.gate.future;
+    }
+    return seen;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -111,6 +137,24 @@ void main() {
         await SharedPreferencesAsync().getString(library.storageKey),
         isNull,
       );
+    });
+
+    test('a save that lands during the first read survives it', () async {
+      final prefs = _GatedReadPrefs();
+      final library = store(prefs: prefs);
+      addTearDown(library.dispose);
+
+      final loading = library.load();
+      await prefs.entered.future;
+      expect(
+        await library.create(title: 'Made now', body: 'Body'),
+        PromptSaveResult.saved,
+      );
+      prefs.gate.complete();
+      await loading;
+
+      expect(library.loaded, isTrue);
+      expect(library.prompts.map((p) => p.title), ['Made now']);
     });
 
     test('round-trips a save into a fresh store', () async {
