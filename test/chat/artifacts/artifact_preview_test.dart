@@ -5,6 +5,7 @@ import 'package:hermes_app/src/chat/artifacts/artifact_preview_host.dart';
 import 'package:hermes_app/src/chat/artifacts/artifact_viewer.dart';
 import 'package:hermes_app/src/chat/artifacts/artifact_index.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:flutter_otel/flutter_otel.dart'
     show AppEventLogger, BreadcrumbTrail;
 import 'package:hermes_app/src/telemetry/breadcrumbs.dart';
@@ -63,6 +64,7 @@ Future<void> _pumpPreview(
   await tester.pumpWidget(
     MaterialApp(
       theme: buildHermesLightTheme(),
+      builder: (context, child) => AppThemeScopes(child: child!),
       home: Scaffold(
         body: ArtifactPreview(
           document: '<html></html>',
@@ -128,6 +130,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: buildHermesLightTheme(),
+          builder: (context, child) => AppThemeScopes(child: child!),
           home: ArtifactViewer(
             versions: [_artifact()],
             initialIndex: 0,
@@ -178,6 +181,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildHermesLightTheme(),
+        builder: (context, child) => AppThemeScopes(child: child!),
         home: ArtifactViewer(
           versions: [_artifact()],
           initialIndex: 0,
@@ -210,6 +214,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildHermesLightTheme(),
+        builder: (context, child) => AppThemeScopes(child: child!),
         home: ArtifactViewer(
           versions: [artifact],
           initialIndex: 0,
@@ -233,6 +238,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildHermesLightTheme(),
+        builder: (context, child) => AppThemeScopes(child: child!),
         home: ArtifactViewer(
           versions: [_artifact()],
           initialIndex: 0,
