@@ -3429,6 +3429,50 @@ void main() {
       expect(notice.hitTestable(), findsNothing);
     });
 
+    testWidgets('a notice leaves when the Server destination goes', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      server.on('GET', '/api/status', {
+        'version': '0.22.2',
+        'gateway_running': true,
+        'gateway_state': 'running',
+      });
+      await pumpProfilesShell(tester);
+      await openInSidebar(tester, 'Server');
+
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Profile…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+      final notice = find.text(
+        'Could not create the profile: the server answered 500.',
+      );
+      expect(notice, findsOneWidget);
+
+      // The server stops answering its status: the shell returns to Chat. The
+      // read on resume is throttled, so time passes first.
+      server.on('GET', '/api/status', {'detail': 'gone'}, status: 404);
+      await tester.pump(const Duration(minutes: 6));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(notice, findsNothing);
+    });
+
     testWidgets('a sidebar refusal leaves when the person navigates', (
       tester,
     ) async {

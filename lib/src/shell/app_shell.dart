@@ -463,9 +463,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (supported == _careSupported || !mounted) return;
     setState(() {
       _careSupported = supported;
-      // The row the person is on is leaving the sidebar: go back to Chat.
+      // The row the person is on is leaving the sidebar: go back to Chat, and
+      // leave its notices the way a dropped destination does.
       if (!supported && _current == _Destination.server) {
         _current = _Destination.chat;
+        _shellMessenger.currentState?.clearSnackBars();
       }
     });
   }

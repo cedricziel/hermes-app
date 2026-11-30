@@ -75,8 +75,6 @@ class MacProfilesView extends StatelessWidget {
     this.toolsCount,
     this.refreshFailed = false,
     this.onRetry,
-    this.createFailure,
-    this.onCreateFailureDismissed,
   });
 
   final List<HermesProfile> profiles;
@@ -102,11 +100,6 @@ class MacProfilesView extends StatelessWidget {
   /// them offers Retry instead of a page of cached data with no word on it.
   final bool refreshFailed;
   final VoidCallback? onRetry;
-
-  /// Why the last create failed, above the rows until it is dismissed or a
-  /// create succeeds.
-  final String? createFailure;
-  final VoidCallback? onCreateFailureDismissed;
 
   @override
   Widget build(BuildContext context) {
@@ -144,34 +137,21 @@ class MacProfilesView extends StatelessWidget {
         ),
       ],
     );
-    if (!refreshFailed && createFailure == null) return rows;
+    if (!refreshFailed) return rows;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (createFailure case final failure?)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: AppBanner(
-              tone: AppBannerTone.error,
-              title: failure,
-              action: TextButton(
-                onPressed: onCreateFailureDismissed,
-                child: Text(context.l10n.profilesCreateFailureDismiss),
-              ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: AppBanner(
+            tone: AppBannerTone.error,
+            title: context.l10n.profilesRefreshFailed,
+            action: TextButton(
+              onPressed: onRetry,
+              child: Text(context.l10n.commonRetry),
             ),
           ),
-        if (refreshFailed)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: AppBanner(
-              tone: AppBannerTone.error,
-              title: context.l10n.profilesRefreshFailed,
-              action: TextButton(
-                onPressed: onRetry,
-                child: Text(context.l10n.commonRetry),
-              ),
-            ),
-          ),
+        ),
         Expanded(child: rows),
       ],
     );

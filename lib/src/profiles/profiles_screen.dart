@@ -12,11 +12,11 @@ import '../models/model_provider_option.dart';
 import '../models/widgets/model_picker.dart';
 import '../theme/app_icons.dart';
 import '../widgets/adaptive_dialog.dart';
-import '../widgets/app_banner.dart';
 import '../widgets/grouped_list.dart';
 import '../widgets/settings_scaffold.dart';
 import 'hermes_profiles_repository.dart';
 import 'widgets/new_profile_dialog.dart';
+import 'widgets/profile_create_failure_banner.dart';
 import 'widgets/profile_tile.dart';
 
 /// Lists Hermes profiles and lets the user select the local chat recipient.
@@ -184,8 +184,13 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   /// Why the last create failed, shown in the page that asked for it.
   String? _createFailure;
 
+  /// Which create the banner belongs to: an older answer cannot clear a newer
+  /// failure.
+  int _createAttempt = 0;
+
   Future<void> _create() {
     final auth = _maybeRead<AuthController>();
+    final attempt = ++_createAttempt;
     return createProfile(
       context,
       (name, {description}) async {
@@ -196,8 +201,14 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       // recovery reopens them under the same owner: only the stamp taken at
       // submission tells this screen its create was cancelled on the way.
       session: auth == null ? null : AuthSessionBinding(auth),
-      onFailure: (message) => setState(() => _createFailure = message),
-      onSuccess: () => setState(() => _createFailure = null),
+      onFailure: (message) {
+        if (!mounted || attempt != _createAttempt) return;
+        setState(() => _createFailure = message);
+      },
+      onSuccess: () {
+        if (!mounted || attempt != _createAttempt) return;
+        setState(() => _createFailure = null);
+      },
     );
   }
 
@@ -231,16 +242,9 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       body: Column(
         children: [
           if (_createFailure case final failure?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: AppBanner(
-                tone: AppBannerTone.error,
-                title: failure,
-                action: TextButton(
-                  onPressed: () => setState(() => _createFailure = null),
-                  child: Text(context.l10n.profilesCreateFailureDismiss),
-                ),
-              ),
+            ProfileCreateFailureBanner(
+              message: failure,
+              onDismissed: () => setState(() => _createFailure = null),
             ),
           Expanded(child: _body()),
         ],

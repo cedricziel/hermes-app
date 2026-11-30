@@ -32,6 +32,7 @@ import 'soul/open_soul.dart';
 import 'soul/soul_telemetry.dart';
 import 'widgets/mac_profiles_view.dart';
 import 'widgets/new_profile_dialog.dart';
+import 'widgets/profile_create_failure_banner.dart';
 
 /// The Profiles page of a Mac window: every profile on the server, and what
 /// the selected one's home holds, each part opening the screen that manages
@@ -83,6 +84,10 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
 
   /// Why the last create failed, shown in the page that asked for it.
   String? _createFailure;
+
+  /// Which create the banner belongs to: an older answer cannot clear a newer
+  /// failure.
+  int _createAttempt = 0;
   int _generation = 0;
 
   /// False once the server answered 404 to its model options.
@@ -360,21 +365,32 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
                 icon: AppIcons.add,
                 onPressed: () {
                   final auth = _maybeRead<AuthController>();
+                  final attempt = ++_createAttempt;
                   unawaited(
                     createProfile(
                       context,
                       _profiles.create,
                       isShown: widget.isShown,
                       session: auth == null ? null : AuthSessionBinding(auth),
-                      onFailure: (message) =>
-                          setState(() => _createFailure = message),
-                      onSuccess: () => setState(() => _createFailure = null),
+                      onFailure: (message) {
+                        if (!mounted || attempt != _createAttempt) return;
+                        setState(() => _createFailure = message);
+                      },
+                      onSuccess: () {
+                        if (!mounted || attempt != _createAttempt) return;
+                        setState(() => _createFailure = null);
+                      },
                     ),
                   );
                 },
               ),
             ],
           ),
+          if (_createFailure case final failure?)
+            ProfileCreateFailureBanner(
+              message: failure,
+              onDismissed: () => setState(() => _createFailure = null),
+            ),
           Expanded(
             child: _profiles.failed && profiles.isEmpty
                 ? StateMessage(
@@ -390,9 +406,6 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
                     onSelect: _select,
                     refreshFailed: _profiles.failed && profiles.isNotEmpty,
                     onRetry: _profiles.load,
-                    createFailure: _createFailure,
-                    onCreateFailureDismissed: () =>
-                        setState(() => _createFailure = null),
                     counts: _counts[_selected] ?? const {},
                     memoryWaiting: _waiting[_selected],
                     toolsCount: _tools[_selected],

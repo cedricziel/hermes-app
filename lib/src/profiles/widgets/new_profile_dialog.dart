@@ -119,6 +119,14 @@ Future<void> createProfile(
   final l10n = context.l10n;
   try {
     await create(created.name, description: created.description);
+    // The page that asked may be gone, or its session: then nothing changed
+    // for anyone still looking.
+    if (!context.mounted ||
+        (session != null && stamp != null && !session.holds(stamp)) ||
+        (isShown != null && !isShown()) ||
+        !(ModalRoute.isCurrentOf(context) ?? true)) {
+      return;
+    }
     onSuccess?.call();
   } on Object catch (error, stack) {
     reportBug(error, stack, 'a profile create');

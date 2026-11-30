@@ -6,6 +6,7 @@ import 'package:hermes_app/src/auth/auth_controller.dart';
 import 'package:hermes_app/src/profiles/chat_profiles.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
 import 'package:hermes_app/src/profiles/mac_profiles_page.dart';
+import 'package:hermes_app/src/profiles/widgets/profile_create_failure_banner.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -119,6 +120,26 @@ void main() {
     await readProfiles(tester);
 
     expect(_skillsValue(tester, '58'), findsOneWidget);
+  });
+
+  testWidgets('a create failure shows beside an unreadable list', (
+    tester,
+  ) async {
+    server.on('GET', '/api/profiles', {'detail': 'no'}, status: 500);
+    server.on('POST', '/api/profiles', {'detail': 'nope'}, status: 500);
+    await pumpPage(tester);
+    await readProfiles(tester);
+    expect(find.text('Could not load profiles'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProfileCreateFailureBanner), findsOneWidget);
+    expect(find.text('Could not load profiles'), findsOneWidget);
   });
 
   testWidgets('a chat profile that left the list selects one that is there', (
