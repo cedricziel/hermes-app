@@ -1,0 +1,248 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/chat/renderers/chat_mermaid.dart';
+import 'package:hermes_app/src/widgets/hermes_code_block.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'renderer_host.dart';
+
+const _style = TextStyle(fontSize: 13);
+
+MermaidLayout _layout(MermaidDiagram diagram, {double scale = 1}) =>
+    layoutMermaid(
+      diagram,
+      textStyle: _style,
+      textScaler: TextScaler.linear(scale),
+    );
+
+void main() {
+  group('parseMermaid', () {
+    test('parses a top-down flow with shapes and a labelled edge', () {
+      final diagram = parseMermaid(
+        'flowchart TD\n'
+        'A[Start] -->|ok| B{Done?}\n'
+        'B --> C[End]\n',
+      );
+      expect(diagram, isNotNull);
+      expect(diagram!.direction, MermaidDirection.topDown);
+      expect(diagram.nodes.map((node) => node.id), ['A', 'B', 'C']);
+      expect(diagram.nodes.map((node) => node.label), [
+        'Start',
+        'Done?',
+        'End',
+      ]);
+      expect(diagram.nodes.map((node) => node.shape), [
+        MermaidNodeShape.rectangle,
+        MermaidNodeShape.diamond,
+        MermaidNodeShape.rectangle,
+      ]);
+      expect(diagram.edges, hasLength(2));
+      expect(diagram.edges.first.label, 'ok');
+    });
+
+    test('parses left to right, rounded and dashed forms', () {
+      final diagram = parseMermaid(
+        'graph LR\n'
+        'A(Yes) -.-> B\n'
+        'B --- C\n',
+      );
+      expect(diagram, isNotNull);
+      expect(diagram!.direction, MermaidDirection.leftRight);
+      expect(diagram.nodes.first.shape, MermaidNodeShape.rounded);
+      expect(diagram.edges.first.dashed, isTrue);
+      expect(diagram.edges.last.dashed, isFalse);
+    });
+
+    test('parses a chain into one edge per hop', () {
+      final diagram = parseMermaid('flowchart TB\nA --> B --> C');
+      expect(diagram, isNotNull);
+      expect(diagram!.nodes, hasLength(3));
+      expect(diagram.edges, hasLength(2));
+      expect(diagram.edges.first.from, 'A');
+      expect(diagram.edges.first.to, 'B');
+      expect(diagram.edges.last.from, 'B');
+      expect(diagram.edges.last.to, 'C');
+    });
+
+    test('ignores subgraphs, comments and styling', () {
+      final diagram = parseMermaid(
+        'flowchart TD\n'
+        '%% a comment\n'
+        'subgraph one\n'
+        'A --> B\n'
+        'end\n'
+        'style A fill:#fff\n'
+        'classDef big font-size:20px\n',
+      );
+      expect(diagram, isNotNull);
+      expect(diagram!.nodes, hasLength(2));
+      expect(diagram.edges, hasLength(1));
+    });
+
+    test('a bare node keeps its id as the label', () {
+      final diagram = parseMermaid('flowchart TD\nA');
+      expect(diagram, isNotNull);
+      expect(diagram!.nodes.single.id, 'A');
+      expect(diagram.nodes.single.label, 'A');
+    });
+
+    test('an empty header is a diagram with no nodes', () {
+      final diagram = parseMermaid('flowchart TD');
+      expect(diagram, isNotNull);
+      expect(diagram!.nodes, isEmpty);
+    });
+
+    test('refuses what it cannot draw', () {
+      expect(parseMermaid(''), isNull);
+      expect(parseMermaid('flowchart RL\nA --> B'), isNull);
+      expect(parseMermaid('sequenceDiagram\nA->>B: hi'), isNull);
+      expect(parseMermaid('flowchart TD\nA -->'), isNull);
+      expect(parseMermaid('flowchart TD\nA -- text --> B'), isNull);
+      expect(parseMermaid('flowchart TD\nA[[circle]]'), isNull);
+    });
+
+    test('caps a graph that is too large', () {
+      final tooManyNodes = [
+        'flowchart TD',
+        for (var i = 0; i < kMermaidMaxNodes; i++) 'N$i --> N${i + 1}',
+      ].join('\n');
+      expect(parseMermaid(tooManyNodes), isNull);
+      final tooManyEdges = [
+        'flowchart TD',
+        for (var i = 0; i <= kMermaidMaxEdges; i++) 'A --> B',
+      ].join('\n');
+      expect(parseMermaid(tooManyEdges), isNull);
+    });
+  });
+
+  group('layoutMermaid', () {
+    test('is deterministic for one source', () {
+      final diagram = parseMermaid(
+        'flowchart TD\nA --> B\nA --> C\nB --> D\nC --> D',
+      )!;
+      final first = _layout(diagram);
+      final second = _layout(diagram);
+      expect(first.size, second.size);
+      for (var i = 0; i < first.nodes.length; i++) {
+        expect(first.nodes[i].rect, second.nodes[i].rect);
+        expect(first.nodes[i].rank, second.nodes[i].rank);
+      }
+    });
+
+    test('lays a top-down flow out downwards and a left-right one across', () {
+      final down = _layout(parseMermaid('flowchart TD\nA --> B')!);
+      final across = _layout(parseMermaid('graph LR\nA --> B')!);
+      final downById = {for (final p in down.nodes) p.node.id: p.rect};
+      final acrossById = {for (final p in across.nodes) p.node.id: p.rect};
+      expect(downById['A']!.center.dy, lessThan(downById['B']!.center.dy));
+      expect(acrossById['A']!.center.dx, lessThan(acrossById['B']!.center.dx));
+    });
+
+    test('finishes on a cycle with each node once', () {
+      final layout = _layout(parseMermaid('flowchart TD\nA --> B\nB --> A')!);
+      expect(layout.nodes, hasLength(2));
+      expect(layout.size.width, greaterThan(0));
+      expect(layout.size.height, greaterThan(0));
+      expect(
+        layout.nodes.map((placement) => placement.rect).toSet(),
+        hasLength(2),
+      );
+    });
+
+    test('grows with a larger text scale', () {
+      final diagram = parseMermaid('flowchart LR\nA --> B')!;
+      final normal = _layout(diagram);
+      final doubled = _layout(diagram, scale: 2);
+      expect(doubled.size.width, greaterThan(normal.size.width));
+      expect(doubled.size.height, greaterThan(normal.size.height));
+    });
+  });
+
+  group('ChatMermaid', () {
+    testWidgets('draws a valid diagram and names it for a reader', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        rendererHost(
+          const ChatMermaid(
+            source: 'flowchart TD\nA[Start] -->|ok| B{Done?}\nB --> C',
+          ),
+          width: 320,
+          textScale: 2,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        find.descendant(
+          of: find.byType(ChatMermaid),
+          matching: find.byType(CustomPaint),
+        ),
+        findsWidgets,
+      );
+      try {
+        final label = tester.getSemantics(find.byType(ChatMermaid)).label;
+        expect(label, contains('Flowchart:'));
+        expect(label, contains('3 nodes'));
+        expect(label, contains('2 edges'));
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('falls back to the source with a note', (tester) async {
+      await tester.pumpWidget(
+        rendererHost(
+          const ChatMermaid(source: 'sequenceDiagram\nA->>B: hi'),
+          width: 320,
+          textScale: 2,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(
+          "This diagram couldn't be drawn. Showing the Mermaid source.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(HermesCodeBlock), findsOneWidget);
+    });
+
+    testWidgets('shows an empty state for a header with no nodes', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        rendererHost(const ChatMermaid(source: 'flowchart TD')),
+      );
+      expect(find.text('This diagram is empty'), findsOneWidget);
+    });
+
+    testWidgets('scrolls a wide diagram at 320 pt and 2x text', (tester) async {
+      final source = [
+        'graph LR',
+        for (var i = 0; i < 8; i++) 'N$i --> N${i + 1}',
+      ].join('\n');
+      await tester.pumpWidget(
+        rendererHost(ChatMermaid(source: source), width: 320, textScale: 2),
+      );
+      expect(tester.takeException(), isNull);
+      final scroll = tester.widget<SingleChildScrollView>(
+        find.descendant(
+          of: find.byType(ChatMermaid),
+          matching: find.byType(SingleChildScrollView),
+        ),
+      );
+      expect(scroll.scrollDirection, Axis.horizontal);
+    });
+
+    testWidgets('draws a cycle without failing', (tester) async {
+      await tester.pumpWidget(
+        rendererHost(
+          const ChatMermaid(source: 'flowchart TD\nA --> B\nB --> A'),
+          width: 320,
+          textScale: 2,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

@@ -1,0 +1,182 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/chat/renderers/chat_chart.dart';
+
+import 'renderer_host.dart';
+
+const _revenue = ChatChartSeries(label: 'Revenue', values: [10, 20, 30]);
+const _costs = ChatChartSeries(label: 'Costs', values: [5, 15, 25]);
+
+void main() {
+  group('ChatChartBounds', () {
+    test('has no data for an empty or non-finite series', () {
+      final empty = ChatChartBounds.fromSeries(const []);
+      expect(empty.hasData, isFalse);
+      final broken = ChatChartBounds.fromSeries(const [
+        ChatChartSeries(label: 'x', values: [double.nan, double.infinity]),
+      ]);
+      expect(broken.hasData, isFalse);
+    });
+
+    test('keeps a single point inside a padded axis', () {
+      final bounds = ChatChartBounds.fromSeries(const [
+        ChatChartSeries(label: 'one', values: [7]),
+      ]);
+      expect(bounds.hasData, isTrue);
+      expect(bounds.min, 7);
+      expect(bounds.max, 7);
+      expect(bounds.axisMin, 0);
+      expect(bounds.axisMax, greaterThan(7));
+    });
+
+    test('centres an all-zero series on the baseline', () {
+      final bounds = ChatChartBounds.fromSeries(const [
+        ChatChartSeries(label: 'flat', values: [0, 0, 0]),
+      ]);
+      expect(bounds.min, 0);
+      expect(bounds.max, 0);
+      expect(bounds.axisMin, lessThan(0));
+      expect(bounds.axisMax, greaterThan(0));
+      expect(bounds.yFor(0, 0, 100), closeTo(50, 0.001));
+    });
+
+    test('puts negative values below a zero baseline', () {
+      final bounds = ChatChartBounds.fromSeries(const [
+        ChatChartSeries(label: 'loss', values: [-4, -1, -9]),
+      ]);
+      expect(bounds.min, -9);
+      expect(bounds.max, -1);
+      expect(bounds.axisMax, 0);
+      expect(bounds.axisMin, lessThan(-9));
+      expect(bounds.yFor(0, 0, 100), lessThan(bounds.yFor(-9, 0, 100)));
+    });
+
+    test('handles 200 points', () {
+      final bounds = ChatChartBounds.fromSeries([
+        ChatChartSeries(
+          label: 'many',
+          values: [for (var i = 0; i < 200; i++) i * 2.5 - 100],
+        ),
+      ]);
+      expect(bounds.hasData, isTrue);
+      expect(bounds.min, -100);
+      expect(bounds.max, 397.5);
+    });
+  });
+
+  group('ChatChart', () {
+    testWidgets('bar, line and area build at 320 pt and 2x text', (
+      tester,
+    ) async {
+      for (final kind in ChatChartKind.values) {
+        await tester.pumpWidget(
+          rendererHost(
+            ChatChart(
+              kind: kind,
+              series: [_revenue, _costs],
+              xLabels: const ['Jan', 'Feb', 'Mar'],
+              valueAxisLabel: 'USD',
+            ),
+            width: 320,
+            textScale: 2,
+          ),
+        );
+        expect(tester.takeException(), isNull, reason: '$kind overflowed');
+        expect(find.byType(ChatChart), findsOneWidget);
+      }
+    });
+
+    testWidgets('draws 200 points without overflow', (tester) async {
+      await tester.pumpWidget(
+        rendererHost(
+          ChatChart(
+            kind: ChatChartKind.line,
+            series: [
+              ChatChartSeries(
+                label: 'requests',
+                values: [for (var i = 0; i < 200; i++) (i % 17) - 8],
+              ),
+            ],
+            xLabels: [for (var i = 0; i < 200; i++) 'p$i'],
+          ),
+          width: 320,
+          textScale: 2,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('draws one point and negative values', (tester) async {
+      await tester.pumpWidget(
+        rendererHost(
+          const ChatChart(
+            kind: ChatChartKind.area,
+            series: [
+              ChatChartSeries(label: 'loss', values: [-4]),
+            ],
+          ),
+          width: 320,
+          textScale: 2,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('shows the empty state with no data', (tester) async {
+      await tester.pumpWidget(
+        rendererHost(const ChatChart(kind: ChatChartKind.bar, series: [])),
+      );
+      expect(find.text('No chart data'), findsOneWidget);
+    });
+
+    testWidgets('names every series and the real range for a reader', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        rendererHost(
+          const ChatChart(
+            kind: ChatChartKind.line,
+            series: [
+              ChatChartSeries(label: 'Revenue', values: [10, 90]),
+              ChatChartSeries(label: 'Costs', values: [20, 40]),
+            ],
+          ),
+        ),
+      );
+      try {
+        final label = tester.getSemantics(find.byType(ChatChart)).label;
+        expect(label, contains('Revenue, Costs'));
+        expect(label, contains('2 points'));
+        expect(label, contains('Values from 10 to 90'));
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('keeps the series names when the legend is off', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        rendererHost(
+          const ChatChart(
+            kind: ChatChartKind.bar,
+            series: [
+              ChatChartSeries(label: 'Revenue', values: [10, 20]),
+            ],
+            showLegend: false,
+          ),
+        ),
+      );
+      try {
+        expect(find.text('Revenue'), findsNothing);
+        expect(
+          tester.getSemantics(find.byType(ChatChart)).label,
+          contains('Revenue'),
+        );
+      } finally {
+        semantics.dispose();
+      }
+    });
+  });
+}

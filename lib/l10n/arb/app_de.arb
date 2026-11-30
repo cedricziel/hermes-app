@@ -407,6 +407,21 @@
 
   "@@x-area-chat/reactions": "",
 
+  "@@x-area-chat/renderers": "",
+  "chatRenderersChartNoData": "Keine Diagrammdaten",
+  "chatRenderersChartSemantics": "{names}: {points, plural, =1{1 Datenpunkt} other{{points} Datenpunkte}}. Werte von {min} bis {max}.",
+  "chatRenderersChartSeriesName": "Datenreihe {index}",
+  "chatRenderersFilesAdded": "{count} hinzugefügt",
+  "chatRenderersFilesEmpty": "Keine geänderten Dateien",
+  "chatRenderersFilesOmitted": "{count, plural, =1{1 Pfad nicht angezeigt} other{{count} Pfade nicht angezeigt}} (über dem Listenlimit).",
+  "chatRenderersFilesRemoved": "{count} entfernt",
+  "chatRenderersFilesSummary": "{files, plural, =0{Keine Dateien geändert} =1{1 Datei geändert} other{{files} Dateien geändert}}, +{added} −{removed}.",
+  "chatRenderersFilesUnnamed": "Unbenannter Pfad",
+  "chatRenderersFilesUntrusted": "{count, plural, =1{1 unsicherer Pfad} other{{count} unsichere Pfade}}",
+  "chatRenderersMermaidEmpty": "Dieses Diagramm ist leer",
+  "chatRenderersMermaidFallback": "Dieses Diagramm konnte nicht gezeichnet werden. Der Mermaid-Quelltext wird angezeigt.",
+  "chatRenderersMermaidSemantics": "Flussdiagramm: {nodes, plural, =1{1 Knoten} other{{nodes} Knoten}}, {edges, plural, =1{1 Kante} other{{edges} Kanten}}.",
+
   "@@x-area-chat/session_usage": "",
 
   "@@x-area-chat/side_results": "",
