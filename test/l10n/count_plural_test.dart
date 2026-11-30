@@ -202,6 +202,16 @@ const _noPlural = <String, _Reason>{
   'profilesCreateRefused': _Reason('an HTTP status code takes no inflection'),
   'providersConnectedCount': _Reason('"n connected": a participle'),
   'providersDetailShowAll': _Reason('"Show all n": no noun after the number'),
+  'serverCareUsageAllowancesResetDays': _Reason('a unit abbreviation (d, Tg.)'),
+  'serverCareUsageAllowancesResetDaysHours': _Reason(
+    'two unit abbreviations (d and h, Tg. and Std.)',
+  ),
+  'serverCareUsageAllowancesResetHours': _Reason(
+    'a unit abbreviation (h, Std.)',
+  ),
+  'serverCareUsageAllowancesResetMinutes': _Reason(
+    'a unit abbreviation (m, Min.)',
+  ),
   'serverCareChannelsConnected': _Reason('"n of m connected": participles'),
   'serverCareCheckPassedTitle': _Reason('"n passed": a participle'),
   'serverCareDiskPercentUsed': _Reason('a percentage'),

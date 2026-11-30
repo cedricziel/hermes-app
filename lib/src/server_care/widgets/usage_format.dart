@@ -80,6 +80,47 @@ String formatShare(AppLocalizations l10n, double share) {
       : percent.format(whole / 100);
 }
 
+/// "62% used": the share of an allowance that is gone, the way every Hermes
+/// surface reads it — floored to a whole percent, "<1%" for a sliver, "100%"
+/// only once it is exhausted. [used] is 0 to 1.
+String formatUsedPercent(AppLocalizations l10n, double used) {
+  final percent = NumberFormat.percentPattern(l10n.localeName);
+  final basisPoints = (used.clamp(0.0, 1.0) * 10000).round();
+  if (basisPoints <= 0) return percent.format(0);
+  if (basisPoints < 100) {
+    return l10n.serverCareUsageShareLessThanOne(percent.format(0.01));
+  }
+  return percent.format(basisPoints ~/ 100 / 100);
+}
+
+/// "5h", "2d 3h", "12m" until an allowance refills, in the locale's own unit
+/// forms; "" when it is under a minute away, already past, or the server sent
+/// no instant, so a caller says "soon", "passed" or "not reported" instead.
+String formatAllowanceResetDuration(
+  AppLocalizations l10n,
+  DateTime? resetsAt, {
+  DateTime? now,
+}) {
+  if (resetsAt == null) return '';
+  final from = (now ?? DateTime.now()).toUtc();
+  final minutes = resetsAt.toUtc().difference(from).inMinutes;
+  if (minutes < 1) return '';
+  if (minutes < 60) return l10n.serverCareUsageAllowancesResetMinutes(minutes);
+  final hours = minutes ~/ 60;
+  if (hours < 24) return l10n.serverCareUsageAllowancesResetHours(hours);
+  final days = hours ~/ 24;
+  final rest = hours % 24;
+  return rest == 0
+      ? l10n.serverCareUsageAllowancesResetDays(days)
+      : l10n.serverCareUsageAllowancesResetDaysHours(days, rest);
+}
+
+/// Whether the instant an allowance refills is at or before [now]: a stale
+/// payload can name a window that already reset, which is not "soon".
+bool allowanceResetPassed(DateTime? resetsAt, {DateTime? now}) =>
+    resetsAt != null &&
+    !resetsAt.toUtc().isAfter((now ?? DateTime.now()).toUtc());
+
 /// The distance between the chart's three gridlines: the smallest round
 /// number (1, 2, 3, 4, 5, 6, 8 times a power of ten) at which three lines
 /// reach [maxValue], so 1.2M gives 400K and a top day of $1.77 gives $0.60.
