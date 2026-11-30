@@ -26,8 +26,7 @@ String allowanceTitle(AppLocalizations l10n, UsageAllowance allowance) =>
     };
 
 /// The detail under a failed allowance read: Hermes' own words, else the
-/// generic line. A refusal that answers with an error code carries no message
-/// (`UsageAllowancesRepository.read`): a code is not UI copy.
+/// generic line for an answer that carried none.
 String allowanceFailureDetail(AppLocalizations l10n, String? message) {
   final text = message?.trim();
   return text == null || text.isEmpty

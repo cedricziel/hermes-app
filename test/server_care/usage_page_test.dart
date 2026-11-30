@@ -468,21 +468,17 @@ void main() {
     expect(find.text('Today'), findsOneWidget);
   });
 
-  testWidgets('a refused read shows words, never a machine code', (
-    tester,
-  ) async {
-    // A result-level refusal carries a code, not copy.
-    var refusal = {'ok': false, 'error': 'insufficient_scope'};
+  testWidgets("a refused read shows Hermes' own text", (tester) async {
+    var refusal = {'ok': false, 'error': 'could not load billing state'};
     final gateway = FakeGatewayRequester(
       (_, _) => refusal.isEmpty
           ? throw const GatewayRpcException(4000, 'Not now')
           : refusal,
     );
     await pump(tester, gateway: gateway);
-    expect(find.text("Hermes didn't answer as expected."), findsOneWidget);
-    expect(find.textContaining('insufficient_scope'), findsNothing);
+    expect(find.text('could not load billing state'), findsOneWidget);
 
-    // A JSON-RPC message is the server's own words and is shown.
+    // A JSON-RPC message is the server's words too.
     refusal = {};
     await tester.tap(
       find.descendant(

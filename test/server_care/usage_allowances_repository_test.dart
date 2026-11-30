@@ -81,21 +81,18 @@ void main() {
       expect((result as CareOk<UsageAllowances?>).value, isNull);
     });
 
-    test(
-      "a server's false answer is a refusal whose code is not a message",
-      () async {
-        final repository = repositoryAnswering(
-          (_, _) => {'ok': false, 'error': 'insufficient_scope'},
-        );
-        final result = await repository.read(profile: 'default');
-        expect(result, isA<CareFailed<UsageAllowances?>>());
-        final failed = result as CareFailed<UsageAllowances?>;
-        expect(failed.kind, CareFailureKind.refused);
-        // A result-level `error` is a machine code; only a JSON-RPC message is
-        // the server's own words.
-        expect(failed.message, isNull);
-      },
-    );
+    test("a server's false answer keeps its own text", () async {
+      // `billing.state`'s `error` is Hermes' text for a failed read; the
+      // write's `error`/`code` are the kinds that carry codes.
+      final repository = repositoryAnswering(
+        (_, _) => {'ok': false, 'error': 'could not load billing state'},
+      );
+      final result = await repository.read(profile: 'default');
+      expect(result, isA<CareFailed<UsageAllowances?>>());
+      final failed = result as CareFailed<UsageAllowances?>;
+      expect(failed.kind, CareFailureKind.refused);
+      expect(failed.message, 'could not load billing state');
+    });
 
     test('a server without the method is unsupported, not an error', () async {
       final repository = repositoryAnswering(

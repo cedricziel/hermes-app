@@ -140,6 +140,11 @@ When `billing.state` reports `keep_going_on_credits` as a boolean, the page SHAL
 - **WHEN** the server acknowledges a change of the setting
 - **THEN** the app reads the plan again, and until that answer lands an exhausted large-model allowance says Hermes did not say what happens, never a stale claim
 
+#### Scenario: An account snapshot from before the change
+
+- **WHEN** a read that departs after the acknowledgement answers the position from before it, as the cached account snapshot can
+- **THEN** the switch keeps the acknowledged position, the large-model row still says Hermes did not say what credits do, and only a read the person asks for (Refresh, a pull, Try again) may correct both
+
 ### Requirement: Failure and retry
 
 A failed `billing.state` SHALL leave the chart as it is and draw one row that says allowances could not be loaded, with a way to try again. An unauthorized answer SHALL draw nothing.
@@ -154,10 +159,10 @@ A failed `billing.state` SHALL leave the chart as it is and draw one row that sa
 - **WHEN** the chart itself has no report because the server is unreachable
 - **THEN** the allowance failure is not drawn as well
 
-#### Scenario: A refused read that answers with a code
+#### Scenario: A refused read with its own words
 
-- **WHEN** `billing.state` is refused with a machine token such as `insufficient_scope` instead of a sentence
-- **THEN** the row shows the generic detail, and the token itself is never drawn
+- **WHEN** `billing.state` is refused and the server sends text of its own
+- **THEN** the row shows that text; an answer with no text shows the generic detail
 
 ### Requirement: The page's profile
 

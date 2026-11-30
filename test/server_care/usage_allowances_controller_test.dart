@@ -392,6 +392,28 @@ void main() {
     },
   );
 
+  test('a stale snapshot after a change keeps the acknowledgement', () async {
+    // The server's cached account snapshot still holds the old position.
+    gateway.state = (_) => windowState(keepGoing: false, creditsPay: false);
+    gateway.toggle = (_, _) => {'ok': true};
+    final controller = build('default');
+    await controller.load();
+    await controller.setKeepGoingOnCredits(true);
+    await _settle();
+
+    // The switch keeps the acknowledged position, and the old read's
+    // `credits_pay` is not paired with it.
+    expect(controller.plan!.keepGoingOnCredits, isTrue);
+    expect(controller.plan!.creditsPay, isNull);
+    expect(controller.keepGoingFailure, isNull);
+
+    // A read the person asks for may correct it.
+    await controller.load(recheck: true);
+    expect(controller.plan!.keepGoingOnCredits, isFalse);
+    expect(controller.plan!.creditsPay, isFalse);
+    controller.dispose();
+  });
+
   test('a plan with no allowances is still a plan', () async {
     gateway.state = (_) => windowState(gauges: <Object?>[]);
     final controller = build('default');

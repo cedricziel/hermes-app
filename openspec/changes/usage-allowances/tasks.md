@@ -34,6 +34,8 @@ One PR, `feat(server-care): show subscription allowances in the usage view`.
 
 - [x] 4.6 Fourth review: a read older than a *failed* write erased its notice (the write now drops reads when it leaves, not only when accepted); an accepted change re-reads the plan and says the large-model outcome is not reported until it lands, so `credits_pay` cannot contradict the switch (both reproduced red, then green). The design brief lists all four switch errors and the acknowledged/read-pending state; the architecture note records both rules; a result-level error code is no longer passed as a message (shape, not string guessing).
 
+- [x] 4.7 Fifth review: an internal read right after an acknowledgement could serve the cached account snapshot and flip the switch back with a contradicting `credits_pay` (the acknowledged position now outranks a disagreeing read, with `credits_pay` unknown, until a read the person asks for corrects it; reproduced red, then green). The read/write error shapes are aligned: a read's `error` and a JSON-RPC message are Hermes' text and are shown, the write's `error`/`code` are kinds the switch interprets and never displays; the facts table, brief, spec and architecture say so.
+
 ## Not verified
 
 The gateway payloads were verified against the pinned OpenRPC contract and the Hermes source at `a428f53`, not against a live usage-window account: no paid plan was read. The switch's confirmation and the whole page were checked in workflow tests with a fake socket, not against a real gateway; the German copy is a draft for the owner.

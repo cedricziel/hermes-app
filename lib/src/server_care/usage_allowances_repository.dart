@@ -37,9 +37,13 @@ class UsageAllowancesRepository {
         'profile': profile,
       }, timeout: kUsageAllowanceTimeout);
       if (readBool(result['ok']) == false) {
-        // `error` is a machine code (`insufficient_scope` and the like), not
-        // copy: a refusal's own words only come from a JSON-RPC message.
-        return const CareFailed(CareFailureKind.refused);
+        // `billing.state`'s `error` is Hermes' own text for a failed read
+        // (`str(exc)` or "could not load … state"), unlike the write's
+        // `error`/`code`, which are kinds the switch interprets.
+        return CareFailed(
+          CareFailureKind.refused,
+          message: readString(result['error']),
+        );
       }
       return CareOk(UsageAllowances.parse(result));
     } on GatewayRpcException catch (e) {

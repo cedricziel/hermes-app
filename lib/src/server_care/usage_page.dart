@@ -123,8 +123,10 @@ class _UsagePageState extends State<UsagePage> {
   }
 
   /// The chart and the allowances, together: Refresh and a pull read both.
+  /// The allowance read is one the person asked for, so it may correct a
+  /// position the server acknowledged earlier.
   Future<void> _refresh() async {
-    await Future.wait([_controller.load(), _allowances.load()]);
+    await Future.wait([_controller.load(), _allowances.load(recheck: true)]);
   }
 
   /// The reason under the failed allowance row.
@@ -232,7 +234,9 @@ class _UsagePageState extends State<UsagePage> {
           UsageAllowancesSection(
             plan: _allowances.plan,
             failure: _allowanceFailure(l10n),
-            onRetry: _allowances.loading ? null : _allowances.load,
+            onRetry: _allowances.loading
+                ? null
+                : () => _allowances.load(recheck: true),
             keepGoingBusy: _allowances.keepGoingBusy,
             keepGoingFailure: _allowances.keepGoingFailure,
             onKeepGoing: _askKeepGoing,

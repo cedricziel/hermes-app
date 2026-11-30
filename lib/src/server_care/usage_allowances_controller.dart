@@ -38,6 +38,12 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
   bool _loading = false;
   bool _keepGoingBusy = false;
   UsageAllowanceToggleOutcome? _keepGoingFailure;
+
+  /// The position the server acknowledged, while the account snapshot a read
+  /// serves may still be the one from before the write. Cleared by a read the
+  /// person asks for, and by a read that agrees.
+  bool? _acknowledged;
+
   int _generation = 0;
 
   String? get profile => _profile;
@@ -65,9 +71,14 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
       repository != null && !_hidden && (_plan != null || _failure != null);
 
   /// Reads the allowances for the page's profile. Nothing is read without one.
-  Future<void> load() async {
+  ///
+  /// [recheck] is a read the person asked for (Refresh, a pull, Try again): it
+  /// may correct the switch, so a position the server acknowledged before it
+  /// stops outranking the answer.
+  Future<void> load({bool recheck = false}) async {
     final repository = this.repository;
     if (disposed || repository == null) return;
+    if (recheck) _acknowledged = null;
     final profile = _profile;
     if (profile == null || profile.isEmpty) {
       _clear();
@@ -90,10 +101,10 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
       _loading = false;
       switch (result) {
         case CareOk(:final value):
-          _plan = value;
+          _plan = _withAcknowledged(value);
           _failure = null;
           _failureMessage = null;
-          _hidden = value == null;
+          _hidden = _plan == null;
           _keepGoingFailure = null;
           outcome = value == null
               ? 'none'
@@ -150,6 +161,7 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
     }
     _keepGoingBusy = true;
     _keepGoingFailure = null;
+    _acknowledged = null;
     // A read that left before this write cannot say what the write did: drop
     // it (and the loading flag it held) whether the answer is accepted or
     // lost, so an old plan cannot erase the line or reset the switch.
@@ -172,6 +184,7 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
       if (disposed || profile != _profile) return;
       outcome = result.name;
       if (result == UsageAllowanceToggleOutcome.applied) {
+        _acknowledged = enabled;
         _plan = _plan?.withKeepGoingOnCredits(enabled, creditsUnknown: true);
         // `credits_pay` moves with the setting; only a fresh read can say what
         // a full allowance now does, so one goes out after the acknowledgement.
@@ -189,6 +202,20 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
     }
   }
 
+  /// [plan] with the position the server acknowledged, while a read may serve
+  /// an account snapshot from before the write. A read that agrees clears the
+  /// acknowledgement; one that disagrees keeps it and forgets `credits_pay`,
+  /// so the switch and the large-model caption never come from two sources.
+  UsageAllowances? _withAcknowledged(UsageAllowances? plan) {
+    final acknowledged = _acknowledged;
+    if (plan == null || acknowledged == null) return plan;
+    if (plan.keepGoingOnCredits == acknowledged) {
+      _acknowledged = null;
+      return plan;
+    }
+    return plan.withKeepGoingOnCredits(acknowledged, creditsUnknown: true);
+  }
+
   void _clear() {
     _plan = null;
     _failure = null;
@@ -196,6 +223,7 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
     _hidden = false;
     _keepGoingFailure = null;
     _keepGoingBusy = false;
+    _acknowledged = null;
     // An answer still on its way belongs to what was replaced.
     _generation++;
     _loading = false;
