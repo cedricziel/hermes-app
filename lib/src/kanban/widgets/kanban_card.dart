@@ -14,13 +14,11 @@ class KanbanCard extends StatelessWidget {
     required this.task,
     this.onTap,
     this.selected = false,
-    this.onLongPress,
     this.handle,
   });
 
   final KanbanTask task;
   final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
   final bool selected;
 
   /// Something to grab the card by where a long press already means another
@@ -53,7 +51,6 @@ class KanbanCard extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(kHermesRadius),
           onTap: onTap,
-          onLongPress: onLongPress,
           child: Stack(
             fit: StackFit.passthrough,
             children: [

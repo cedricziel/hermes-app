@@ -255,7 +255,7 @@ List<Hit> _chipShapeHits() => [
 /// those keys without a Cmd, or a `ctrlActivator` call.
 final _chordActivator = RegExp(r'\b(?:SingleActivator|ctrlActivator)\(');
 final _commandKey = RegExp(
-  r'^\s*(?:LogicalKeyboardKey\.)?(?:f1|f5|f8|keyN|keyF|keyR|keyB|keyP|comma)\b',
+  r'^\s*(?:LogicalKeyboardKey\.)?(?:f1|f5|f8|keyN|keyF|keyR|keyB|keyP|keyK|comma)\b',
 );
 
 /// Alt with Left, Right or Up is Back, Forward and Enclosing Folder.
@@ -279,7 +279,11 @@ List<Hit> _menuChordHits() => [
     // The page keeps Alt+Up and Alt+Down for Android and iPad keyboards,
     // where no menu command owns them.
     if (file.path != 'lib/src/macos/menu_layout.dart' &&
-        file.path != 'lib/src/chat/checkpoints/pages/file_change_page.dart')
+        file.path != 'lib/src/chat/checkpoints/pages/file_change_page.dart' &&
+        // The palette overlay closes on the chord that opened it: a modal
+        // route is left alone by DesktopCommandShortcuts, so the overlay
+        // binds the chord the menu declares, and nothing else does.
+        file.path != 'lib/src/command_palette/widgets/palette_overlay.dart')
       ...menuChordHitsIn(file),
 ];
 
@@ -777,6 +781,11 @@ const _inkWellRingOwnedElsewhere = <String, String>{
       'the building block itself: it wraps the ink well it builds in a '
       'FocusRing in the same build (through a local, which the syntax tree '
       'does not follow), unless the row takes no focus or draws its own mark',
+  'lib/src/command_palette/widgets/palette_overlay.dart#_PaletteOverlayState':
+      'its rows take no focus (canRequestFocus: false): the palette field '
+      'above them owns keyboard focus, the arrow keys move its selection, and '
+      'the selected row is drawn by the overlay; a row is the pointer path '
+      'onto that same selection',
 };
 
 /// How a call reads in the parse tree (nothing is resolved): the type it names
@@ -992,6 +1001,7 @@ const _gestureDetectorKeyboardElsewhere = <String, String>{
   'lib/src/chat/checkpoints/widgets/checkpoint_row.dart#_CheckpointRowState': 'over a focusable control: a right-click opens the row menu, which the row\'s focusable trailing menu button opens for the keyboard, over a focusable GroupedRow',
   'lib/src/chat/widgets/attachment_views.dart#_AttachmentThumbnailState': 'over a focusable control: the thumbnail is built in a local that the syntax tree does not follow into the FocusableTap and FocusRing that wrap it; on a Mac the click only selects and Quick Look opens it with Space',
   'lib/src/files/widgets/file_previews.dart#_ImagePreviewState': 'over a focusable control: the double-tap zoom sits over the viewer, which ZoomKeyboardShortcuts zooms from the keyboard',
+  'lib/src/kanban/widgets/kanban_card_menu.dart#_KanbanCardMenuState': 'over a focusable control: the card\'s focusable, ringed InkWell opens the task with Enter, where every action the menu offers (Copy ID included) is also offered, and Select is in the board menu',
   'lib/src/macos/mac_sidebar.dart#MacSplitView': 'beside a focusable control: a click on the scrim closes the sidebar overlay, which the focusable sidebar toggle (and its chord) closes for the keyboard',
   'lib/src/macos/mac_window.dart#_MacWindowDragAreaState': 'beside a focusable control: the tap only keeps a window drag from starting on a click, and the double-click the layer counts does what the system title bar setting says, which the Window menu\'s Minimize (⌘M) and Zoom items do from the keyboard',
   'lib/src/macos/mac_source_list.dart#_MacSourceListTileState': 'over a focusable control: a right-click over the tile\'s focusable, ringed InkWell opens its menu; on a Mac the keyboard equivalent is the menu bar\'s Pin, Rename and Archive commands for the selected thread (the row\'s More and Archive buttons show only under the pointer and take no focus)',
@@ -3934,6 +3944,11 @@ void main() {
       );
       expect(chords('x = SingleActivator(LogicalKeyboardKey.f5);'), 1);
       expect(chords('x = ctrlActivator(LogicalKeyboardKey.keyB);'), 1);
+      // Ctrl+K is the palette's chord, declared in the layout like the rest.
+      expect(
+        chords('x = SingleActivator(LogicalKeyboardKey.keyK, control: true);'),
+        1,
+      );
       // A Mac chord, and keys no menu command uses, are not.
       expect(
         chords('x = SingleActivator(LogicalKeyboardKey.keyN, meta: true);'),
