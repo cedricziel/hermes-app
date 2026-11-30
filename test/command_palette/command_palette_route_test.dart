@@ -250,13 +250,15 @@ void main() {
       _command('New Chat', onRun: () => runs++),
     ]);
 
+    // The closing route ignores pointers, so take the row's callback while it
+    // is live and activate it as a tap would.
+    final row = find.ancestor(
+      of: find.text('New Chat'),
+      matching: find.byType(InkWell),
+    );
+    final onTap = tester.widget<InkWell>(row.first).onTap!;
     handle.close();
-    await tester.pump();
-    final row = find.text('New Chat');
-    // The row is still in the tree during the reverse transition.
-    if (row.evaluate().isNotEmpty) {
-      await tester.tap(row, warnIfMissed: false);
-    }
+    onTap();
     await tester.pumpAndSettle();
     expect(runs, 0);
   });
