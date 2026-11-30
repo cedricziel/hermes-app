@@ -156,14 +156,9 @@ extension _ChatControllerSending on ChatController {
   ChatMessage _addPlaceholder(ChatThread thread) {
     _queueTurnReady.remove(thread);
     _queueSettled.remove(thread);
-    // A new turn starts: a completion that comes now is its, not the reply
-    // settled before it.
-    for (final message in thread.messages.reversed) {
-      if (message.role != ChatRole.assistant) continue;
-      message.settledWithoutCompletion = false;
-      message.lateCompletionExpected = false;
-      break;
-    }
+    // A new turn starts: a completion that comes now is its, not the settled
+    // reply's before it.
+    _settledReply(thread)?.settledWithoutCompletion = false;
     // The queue waited for the session to settle after the turn before. This
     // one decides when it may go on.
     _settleTimers.remove(thread)?.cancel();

@@ -52,9 +52,8 @@ void main() {
       );
   });
 
-  /// Opens the stored chat and sends [text] through the composer, returning
-  /// its reply stream.
-  Future<FakeSend> sendPrompt(WidgetTester tester, String text) async {
+  /// Opens the stored chat, ready for a prompt.
+  Future<void> openChat(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -80,12 +79,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     await openThread(tester, 'Run failure');
+  }
 
+  /// Sends [text] through the composer and returns its reply stream.
+  Future<FakeSend> sendPrompt(WidgetTester tester, String text) async {
     await tester.enterText(composerField, text);
     await tester.pump();
     await tester.tap(find.byIcon(Icons.arrow_upward));
     await tester.pump();
-    return transport.sends.single;
+    return transport.sends.last;
   }
 
   /// Ends the reply's stream without a completion, which the client settles as
@@ -107,6 +109,7 @@ void main() {
 
   testWidgets('a failed reply that a later completion proves finished drops '
       'its failure note and keeps the answer', (tester) async {
+    await openChat(tester);
     final send = await sendPrompt(tester, 'Any news?');
     await failQuietly(tester, send);
     expect(inTranscript(_failedText), findsOneWidget);
@@ -124,21 +127,45 @@ void main() {
   testWidgets('a later failed completion does not add a second failure note', (
     tester,
   ) async {
+    await openChat(tester);
     final send = await sendPrompt(tester, 'Any news?');
     await failQuietly(tester, send);
 
     transport.followUpStreams['s1']!.emit(
-      const ReplyCompleted('', failed: true),
+      const ReplyCompleted('Boom', failed: true),
     );
     await tester.pump();
 
     expect(inTranscript(_failedText), findsOneWidget);
+    expect(inTranscript('Boom'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a withdrawn send gives its failed reply back its completion', (
+    tester,
+  ) async {
+    await openChat(tester);
+    final send = await sendPrompt(tester, 'Any news?');
+    await failQuietly(tester, send);
+
+    final stop = await sendPrompt(tester, 'stop');
+    stop
+      ..emit(const PromptAccepted(PromptAccepted.voiceStopped))
+      ..finish();
+    await tester.pump();
+
+    transport.followUpStreams['s1']!.emit(const ReplyCompleted('It finished.'));
+    await tester.pump();
+
+    expect(inTranscript(_failedText), findsNothing);
+    expect(inTranscript('It finished.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('a completion does not fill a reply the server refused', (
     tester,
   ) async {
+    await openChat(tester);
     final send = await sendPrompt(tester, 'Any news?');
     send.fail(const GatewayRpcException(4000, 'refused'));
     await tester.pump();
