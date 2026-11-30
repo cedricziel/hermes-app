@@ -149,7 +149,6 @@ class _SkillsScreenState extends State<SkillsScreen>
           },
           snapshotIsCurrent: (snapshot) =>
               mounted &&
-              _controller.status == SkillsStatus.ready &&
               snapshot.generation == _controller.generation &&
               snapshot.profile == _controller.profile,
           applySnapshot: (snapshot) => _controller.applyInvalidated(

@@ -118,6 +118,11 @@ The system SHALL read the gateway's `skills.changed` frame as an invalidation of
 - **WHEN** `skills.changed` arrives while the Skills page is open on the current connection and profile
 - **THEN** the page reads the installed skills again without a progress screen, keeping the search, filter and any write in flight, and a write that was already accepted no longer overrides the fresh catalog
 
+#### Scenario: A hint during the first load
+
+- **WHEN** `skills.changed` arrives while the page's first catalog read is still waiting
+- **THEN** the page reads again and the answer shows the list, ending the loading state
+
 #### Scenario: A stale connection
 
 - **WHEN** `skills.changed` arrives for a replaced connection, another profile, or a page that has been left

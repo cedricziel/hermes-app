@@ -48,7 +48,7 @@ void main() {
     await feed.close();
   });
 
-  Future<void> pumpSkills(WidgetTester tester) async {
+  Future<void> pumpSkills(WidgetTester tester, {bool settle = true}) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -68,7 +68,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
   }
 
   int reads() => server.requestsTo('GET', '/api/skills').length;
@@ -183,6 +183,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<Switch>(toggle).value, isTrue);
+  });
+
+  testWidgets('a hint during the first load still shows the list', (
+    tester,
+  ) async {
+    final gate = Completer<FakeResponse>();
+    server.onRequest(
+      'GET',
+      '/api/skills',
+      (_) => gate.future,
+      query: {'profile': 'work'},
+    );
+    await pumpSkills(tester, settle: false);
+
+    feed.hint('skills.changed');
+    await tester.pump();
+    gate.complete((
+      status: 200,
+      body: [skillRow(name: 'arrived', category: 'work')],
+    ));
+    await tester.pumpAndSettle();
+
+    expect(reads(), 2);
+    expect(find.text('arrived'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('a profile switch spans an invalidation read', (tester) async {

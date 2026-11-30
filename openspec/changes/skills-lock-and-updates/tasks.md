@@ -39,3 +39,9 @@ Status: code, tests, OpenSpec change and design record in one PR. Design canvas 
 - [x] R.5 A refused lock shows Hermes' `detail`; a lost write falls back to the generic message.
 - [x] R.6 `SkillDetailActions` labels are localized (`skillsEnabledTitle`, `skillsEnabledSubtitle`, `skillsEdit`, `skillsAskAgentToDelete`, `skillsUninstall`).
 - [x] R.7 A bare 404/405 on the lock route hides the switch and rolls the tap back; a detailed 404 stays a refusal. Repository, controller and screen tests.
+
+## Re-review fixes (a1337bef)
+
+- [x] RR.1 A `skills.changed` during the page's first load no longer strands the loading state: the snapshot no longer requires `status == ready`, so the invalidation answer sets `ready`. Test: `change_invalidation_skills_test.dart` "a hint during the first load still shows the list" (gated first GET, hint, release, list shown and no spinner); mutation-checked by restoring the ready clause (test fails).
+- [x] RR.2 The stale-answer guards in `checkForUpdates` are pinned: a gated 404 and a gated 502 landing after `reset()` leave `updatesSupported` and `updatesFailed` unchanged. The 404 test fails with the guard removed.
+- [x] RR.3 The stray blank line in `docs/architecture/settings-screens.md` between the Model providers paragraph and its bullets is gone; the diff against 90c113e2 adds only the Skills paragraph.

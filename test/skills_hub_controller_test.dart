@@ -451,6 +451,54 @@ void main() {
       expect(c.checkingUpdates, isFalse);
     });
 
+    test(
+      'a stale 404 after the profile changes does not hide the check',
+      () async {
+        final gate = Completer<FakeResponse>();
+        server.onRequest(
+          'GET',
+          '/api/skills/hub/updates',
+          (_) => gate.future,
+          query: {'profile': 'work'},
+        );
+        final c = hub();
+        await c.load();
+
+        final check = c.checkForUpdates();
+        await pumpEventQueue();
+        await c.reset();
+        gate.complete((status: 404, body: {'detail': 'Not Found'}));
+        await check;
+
+        expect(c.updatesSupported, isTrue);
+        expect(c.checkingUpdates, isFalse);
+      },
+    );
+
+    test(
+      'a stale 502 after the profile changes does not mark a failure',
+      () async {
+        final gate = Completer<FakeResponse>();
+        server.onRequest(
+          'GET',
+          '/api/skills/hub/updates',
+          (_) => gate.future,
+          query: {'profile': 'work'},
+        );
+        final c = hub();
+        await c.load();
+
+        final check = c.checkForUpdates();
+        await pumpEventQueue();
+        await c.reset();
+        gate.complete((status: 502, body: {'detail': 'x'}));
+        await check;
+
+        expect(c.updatesFailed, isFalse);
+        expect(c.checkingUpdates, isFalse);
+      },
+    );
+
     test('a successful update job clears the list and reloads', () async {
       server
         ..on('GET', '/api/skills', [
