@@ -61,6 +61,21 @@ class DesktopBridges {
           kDesktopBridgeNotShownMessage,
         );
       }
+      if (request.method != 'window.read' &&
+          !await windows.mainWindowVisible()) {
+        outcome = 'declined';
+        throw const GatewayRpcException(
+          kDesktopBridgeNotShownCode,
+          kDesktopBridgeNotShownMessage,
+        );
+      }
+      if (!stillShown()) {
+        outcome = 'declined';
+        throw const GatewayRpcException(
+          kDesktopBridgeNotShownCode,
+          kDesktopBridgeNotShownMessage,
+        );
+      }
       final (answer, answerOutcome) = switch (request.method) {
         'window.read' => (await _windowBelow(stillShown), 'answered'),
         'theme.apply' => await _theme(request.params, stillShown),

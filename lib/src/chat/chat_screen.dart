@@ -360,7 +360,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ProfileAvatarRepository? _avatars;
   AuthController? _avatarAuth;
   int? _avatarOwner;
-  int? _avatarExpiry;
+  int? _bridgeOwner;
   List<HermesProfile> _recipients = const [];
   bool _profilesUnsupported = false;
   bool _recipientsLoading = false;
@@ -574,7 +574,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     _avatarAuth = auth;
     _avatarOwner = auth?.ownerGeneration;
-    _avatarExpiry = auth?.sessionExpiryGeneration;
     auth?.addListener(_checkAvatarOwner);
     if (_profiles != null) unawaited(_loadRecipients());
     if (auth?.verifiedOwner != null) {
@@ -995,6 +994,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     // Only a desktop build answers these. A phone that resumes a desktop
     // session is a bystander and must decline, not win the answer.
     if (gatewaySessionSourceFor() != desktopGatewaySessionSource) return;
+    _bridgeOwner = _avatarAuth?.ownerGeneration;
     _desktopBridges = DesktopBridges(
       theme: _maybeRead<ThemeController>(),
       telemetry: repositories?.telemetry ?? const ConnectionTelemetry(),
@@ -1022,22 +1022,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         kDesktopBridgeNotShownMessage,
       );
     }
+    final expiry = _avatarAuth?.sessionExpiryGeneration;
     return bridges.answer(
       request,
       stillShown: () =>
           mounted &&
           transport.ownsGatewayConnection(connection) &&
-          _showsSession(request.sessionId),
+          _showsSession(request.sessionId, expiry: expiry),
     );
   }
 
   /// Whether this window is showing [sessionId] with nothing covering it.
-  bool _showsSession(String sessionId) {
+  bool _showsSession(String sessionId, {int? expiry}) {
     final thread = _chat.selectedThread;
     final transport = _chat.transport;
     final runtime = thread == null || transport is! HermesGatewayTransport
         ? null
         : transport.runtimeSessionOf(thread.id, profile: _chat.profile);
+    final auth = _avatarAuth;
     return showsDesktopBridgeSession(
       requestSession: sessionId,
       runtimeSession: runtime,
@@ -1052,9 +1054,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           _chat.selectedThread != null,
       covered: _appLock?.covered ?? false,
       authorized:
-          _avatarAuth == null ||
-          (_avatarAuth!.ownerGeneration == _avatarOwner &&
-              _avatarAuth!.sessionExpiryGeneration == _avatarExpiry),
+          auth == null ||
+          (auth.ownerGeneration == _bridgeOwner &&
+              auth.sessionExpiryGeneration == expiry),
     );
   }
 

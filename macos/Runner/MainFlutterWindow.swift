@@ -700,11 +700,15 @@ enum WindowBelowBridge {
   static func install(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
     channel.setMethodCallHandler { call, result in
-      guard call.method == "read" else {
+      switch call.method {
+      case "read":
+        result(read())
+      case "visible":
+        let window = MainFlutterWindow.shared
+        result(window?.isVisible == true && window?.isMiniaturized == false)
+      default:
         result(FlutterMethodNotImplemented)
-        return
       }
-      result(read())
     }
   }
 

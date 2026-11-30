@@ -178,6 +178,18 @@ class WindowBelowChannel {
 
   final MethodChannel _channel;
 
+  /// Whether the app's main window is on screen. A missing channel (Windows,
+  /// Linux, tests) counts as visible; macOS answers from the main window.
+  Future<bool> mainWindowVisible() async {
+    try {
+      return await _channel.invokeMethod<bool>('visible') ?? true;
+    } on MissingPluginException {
+      return true;
+    } on PlatformException {
+      return true;
+    }
+  }
+
   Future<WindowEnumeration> read() async {
     try {
       final raw = await _channel.invokeMapMethod<String, Object?>('read');

@@ -18,9 +18,12 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 class _RecordingTheme extends ThemeController {
   final modes = <ThemeMode>[];
+  Completer<void>? gate;
 
   @override
   Future<void> setMode(ThemeMode mode) async {
+    final gate = this.gate;
+    if (gate != null) await gate.future;
     modes.add(mode);
   }
 }
@@ -54,6 +57,7 @@ void main() {
     theme = _RecordingTheme();
     events = [];
     messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'visible') return true;
       return {
         'platform': 'macos',
         'selfPid': 7,
@@ -293,6 +297,41 @@ void main() {
     });
   });
 
+  test('a hidden main window declines every bridge', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'visible') return false;
+      return {
+        'platform': 'macos',
+        'selfPid': 7,
+        'selfWindowId': 1,
+        'windows': [
+          {
+            'app': 'Hermes',
+            'title': 'Main',
+            'bounds': {'x': 0.0, 'y': 0.0, 'width': 100.0, 'height': 100.0},
+            'id': 1,
+            'pid': 7,
+          },
+        ],
+      };
+    });
+
+    await expectLater(
+      bridges().answer(
+        _request('theme.apply', params: {'mode': 'dark'}),
+        stillShown: () => true,
+      ),
+      throwsA(
+        isA<GatewayRpcException>().having(
+          (error) => error.code,
+          'code',
+          kDesktopBridgeNotShownCode,
+        ),
+      ),
+    );
+    expect(theme.modes, isEmpty);
+  });
+
   group('theme.apply', () {
     test('applies and persists a known mode', () async {
       final result = await bridges().answer(
@@ -300,6 +339,28 @@ void main() {
         stillShown: () => true,
       );
 
+      expect(theme.modes, [ThemeMode.dark]);
+      expect(_answer(result), {'success': true, 'mode': 'dark'});
+    });
+
+    test('acknowledges only after the preference write', () async {
+      final gate = Completer<void>();
+      theme.gate = gate;
+      var done = false;
+      final answer = bridges().answer(
+        _request('theme.apply', params: {'mode': 'dark'}),
+        stillShown: () => true,
+      );
+      unawaited(answer.then((_) => done = true));
+      await pumpEventQueue();
+
+      expect(done, isFalse);
+      expect(theme.modes, isEmpty);
+
+      gate.complete();
+      final result = await answer;
+
+      expect(done, isTrue);
       expect(theme.modes, [ThemeMode.dark]);
       expect(_answer(result), {'success': true, 'mode': 'dark'});
     });

@@ -76,6 +76,7 @@ void main() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
     messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'visible') return true;
       return {
         'platform': 'macos',
         'selfPid': 7,

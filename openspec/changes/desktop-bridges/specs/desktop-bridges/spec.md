@@ -32,7 +32,7 @@ On macOS, Windows and Linux the system SHALL create and resume chat sessions, an
 
 ### Requirement: Window below the app
 
-The system SHALL answer a `window.read` request for the chat it is showing with `value`, a JSON string holding `window`, `frontmost` and `platform`. `window` SHALL be the first window of another process behind the app's main window that overlaps it, and `frontmost` the first window of another process in front-to-back order, or null. Each window SHALL hold `app`, `bounds`, `id`, `pid` and `title`. The system SHALL read metadata only and SHALL never capture pixels.
+The system SHALL answer a `window.read` request for the chat it is showing with `value`, a JSON string holding `window`, `frontmost` and `platform`. `window` SHALL be the first window of another process behind the app's main window that overlaps it, and `frontmost` the first window of another process in front-to-back order, or null. `window` SHALL hold `app`, `bounds`, `id`, `pid` and `title`; `frontmost` SHALL hold `app` and `title` only. It SHALL read metadata only, never pixels.
 
 #### Scenario: Another app sits behind Hermes
 
@@ -51,7 +51,7 @@ The system SHALL answer a `window.read` request for the chat it is showing with 
 
 ### Requirement: The main window is the reference
 
-The system SHALL identify the app's main window by its OS window id and use its bounds as the reference. A conversation window or another window of the same process SHALL NOT stand in for it. When the main window is hidden, minimized or missing from the on-screen list, `window.read` SHALL answer `{error, platform}` rather than another window's geometry.
+The system SHALL identify the app's main window by its OS window id and use its bounds as the reference. A conversation window or another window of the same process SHALL NOT stand in for it. Every bridge SHALL decline while the main window is not visible. When the main window is hidden, minimized or missing from the on-screen list, `window.read` SHALL answer `{error, platform}` rather than another window's geometry.
 
 #### Scenario: A conversation window sits above the main window
 
@@ -128,7 +128,7 @@ Window metadata, app names and titles SHALL be sent only in the bridge response 
 #### Scenario: Bridge answered
 
 - **WHEN** a window answer is sent
-- **THEN** the trace, log event and breadcrumb hold a fixed outcome and platform only, with no app name, title, bounds or id
+- **THEN** the span holds `bridge`, `outcome`, `platform` and the server attributes, and the log event and breadcrumb hold only `bridge` and `outcome`; none holds an app name, title, bounds or id
 
 ### Requirement: Desktop bridge backend contract
 
