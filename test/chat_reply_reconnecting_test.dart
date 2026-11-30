@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_chat_core/flutter_chat_core.dart'
     show CustomMessage, TextMessage;
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/chat_controller.dart';
 import 'package:hermes_app/src/chat/chat_message_kinds.dart';
@@ -259,21 +260,32 @@ void main() {
       expectOneSubmit();
     });
 
-    test(
-      'the next try comes by itself while the chat stays in front',
-      () async {
+    test('the next try comes by itself while the chat stays in front', () {
+      fakeAsync((async) {
         chat = build(retry: const Duration(milliseconds: 20));
-        await startTurn();
-        await lose();
+        chat.newThread();
+        thread = chat.selectedThread!;
+        expect(chat.submit('Run the build', const []), isTrue);
+        send = transport.sends.single;
+        send
+          ..emit(const ThreadBound('s1'))
+          ..emit(const PromptAcknowledged(1))
+          ..emit(const ReplyDelta('Starting the build. '))
+          ..emit(
+            const ToolStarted(name: 'terminal', id: 't1', summary: 'make'),
+          );
+        async.flushMicrotasks();
         final before = transport.followUpCalls;
 
-        await Future<void>.delayed(const Duration(milliseconds: 80));
+        send.fail(const GatewayConnectionClosed());
+        async.flushMicrotasks();
+        async.elapse(const Duration(milliseconds: 20));
 
         expect(transport.followUpCalls, greaterThan(before));
         expect(assistant().reconnecting, isTrue);
         expectOneSubmit();
-      },
-    );
+      });
+    });
   });
 
   group('the turn ended while the connection was away', () {

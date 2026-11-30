@@ -161,7 +161,7 @@ extension _Sending on HermesGatewayTransport {
   }) async* {
     final scope = <String, Object?>{
       'profile': ?profile,
-      'source': gatewaySessionSource,
+      'source': gatewaySessionSourceFor(),
     };
     // Nothing is submitted until the prompt is, so a socket that will not
     // open, or a session call it never answers, is tried again on a new one.
@@ -189,6 +189,7 @@ extension _Sending on HermesGatewayTransport {
         // listening.
         before = _ledger.snapshot();
         tap = _Tap(client);
+        _holdBridges(client);
         try {
           usageResumeToken = threadId == null
               ? null
@@ -213,12 +214,14 @@ extension _Sending on HermesGatewayTransport {
                 });
         } on GatewayRpcException catch (error) {
           tap.close();
+          _releaseBridges(client);
           if (error.code == kGatewayProfileUnavailable) {
             throw const ProfileUnavailableException();
           }
           rethrow;
         } on Object {
           tap.close();
+          _releaseBridges(client);
           rethrow;
         }
         break;
@@ -268,6 +271,10 @@ extension _Sending on HermesGatewayTransport {
       }
       await _requestReasoning(client, runtimeId, profile: profile);
       _beginReply(runtimeId, owner);
+      // A pending bridge in the resume snapshot belongs to this session: the
+      // runtime is bound now, so the window can answer it. The rest of the
+      // snapshot (an approval, say) is delivered by the replay, not here.
+      _dispatchPendingBridges([session['open_requests']], runtimeId, client);
       watch = _watch(
         client,
         runtimeId,
@@ -281,6 +288,9 @@ extension _Sending on HermesGatewayTransport {
       );
       released = true;
     } finally {
+      // Even a failure after the resume (a refused model switch, say) must not
+      // leave this socket holding every later bridge unanswered.
+      _releaseBridges(client);
       if (!released) tap.close();
     }
     final mine = <String>{};

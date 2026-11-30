@@ -209,6 +209,9 @@ extension _Turns on HermesGatewayTransport {
     if (_replying[runtimeId] == 0) {
       _replying.remove(runtimeId);
       if (_runtimeOf[owner] == runtimeId) _runtimeOf.remove(owner);
+      _bridgeAnswers.removeWhere((_, answer) => answer.sessionId == runtimeId);
+      // A bridge belongs to the turn that asked for it: once the turn is
+      // over, its answer no longer has a replay to serve.
     }
   }
 }

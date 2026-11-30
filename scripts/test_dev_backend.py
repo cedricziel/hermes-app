@@ -519,6 +519,10 @@ class DevBackendTest(unittest.TestCase):
             self.assertIn("SUFFIX=<unset> ", line, line)
             self.assertIn(f"HERMES_HOME={state}/home ", line, line)
 
+    def test_a_host_override_reaches_the_dashboard(self):
+        self.start(HERMES_DEV_HOST="127.0.0.2")
+        self.assertIn("--host 127.0.0.2", self.calls())
+
     def test_a_plain_start_keeps_the_callers_home(self):
         # Hermes borrows file-based logins (~/.claude, gh, ~/.codex) through the
         # caller's HOME, as it always did on a plain start.

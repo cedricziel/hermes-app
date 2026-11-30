@@ -81,8 +81,10 @@ class ToolCallCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: ApprovalCard(request: approval, onAnswer: onAnswerApproval),
           );
+    final windowBridge = isWindowBridge(call);
+    final body = windowBridge ? const WindowToolBody() : registry.bodyFor(call);
     final details = [
-      if (call.isToolBridge) ...[
+      if (!windowBridge && call.isToolBridge) ...[
         if (call.argumentGroups.isEmpty && call.displayTools.isNotEmpty)
           _Section(call: call, kind: _SectionKind.tools)
         else if (call.name == 'tool_call' && call.argumentGroups.isEmpty)
@@ -90,7 +92,7 @@ class ToolCallCard extends StatelessWidget {
       ],
       if (call.outputRisk != null)
         _Section(call: call, kind: _SectionKind.outputRisk),
-      ...switch (registry.bodyFor(call)) {
+      ...switch (body) {
         final Widget body => [
           body,
           if (call.name == 'terminal' &&
@@ -102,7 +104,7 @@ class ToolCallCard extends StatelessWidget {
         ],
         null => _genericSections(call),
       },
-      if (call.isToolBridge || call.args?.isNotEmpty == true)
+      if (!windowBridge && (call.isToolBridge || call.args?.isNotEmpty == true))
         DisclosureTile(
           dense: true,
           shape: const Border(),

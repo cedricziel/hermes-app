@@ -68,7 +68,10 @@ const handledServerRequests = {
 /// (see [HermesGatewayTransport.registerServerRequestHandler]) they are refused
 /// at once, whatever their session; the server would otherwise wait out its
 /// own timeout.
-const registrableServerRequests = {'display.install.sudo'};
+final registrableServerRequests = <String>{
+  'display.install.sudo',
+  ...desktopBridgeMethods,
+};
 
 /// Answers a server request of a registered method with its result, or throws
 /// a [GatewayRpcException] to refuse it with that error. [connection] is the
@@ -77,6 +80,19 @@ const registrableServerRequests = {'display.install.sudo'};
 typedef ServerRequestHandler = Future<Map<String, Object?>> Function(
   GatewayServerRequest request,
   Object connection,
+);
+
+/// What a registration wants remembered with each answer it gives, such as
+/// the expiry generation that authorized it, for a later replay to check.
+typedef ServerRequestStamp = Object? Function();
+
+/// Whether a cached bridge answer may still be released. A replay on a new
+/// socket asks this before it resends window metadata: the chat, the surface
+/// and the authorization may have changed while the answer was held. [stamp]
+/// is what [ServerRequestStamp] returned when the answer was made.
+typedef ServerRequestStillApplies = bool Function(
+  GatewayServerRequest request,
+  Object? stamp,
 );
 
 /// What `image.attach_bytes` answers for a file that is not an image type it
@@ -280,21 +296,210 @@ class HermesGatewayTransport
   final _replying = <String, int>{};
 
   final _requestHandlers = <String, ServerRequestHandler>{};
+  final _requestValidators = <String, ServerRequestStillApplies>{};
+  final _requestStamps = <String, ServerRequestStamp>{};
+
+  /// Bridge answers by request id, in arrival order. A replay on a new socket
+  /// resends the answer without running the handler again, once its method's
+  /// validator agrees (window metadata always needs one).
+  final _bridgeAnswers =
+      <
+        String,
+        ({
+          String sessionId,
+          Object? stamp,
+          Map<String, Object?>? result,
+          GatewayRpcException? error,
+        })
+      >{};
+
+  /// The bridge handler running now, by id, and the socket a replay arrived
+  /// on while it ran. The handler runs once; its answer goes to both.
+  final _bridgePending = <String, GatewayRpcClient>{};
+  final _bridgeWaiters = <String, GatewayRpcClient>{};
+
+  /// A socket between attaching to a session and binding its runtime, and the
+  /// bridges that arrived meanwhile. They are dispatched once the resume
+  /// answer names the runtime, so the handler sees the session it holds.
+  final _awaitingResume = <GatewayRpcClient>{};
+  final _heldBridges = <GatewayRpcClient, List<GatewayServerRequest>>{};
+
+  /// The runtime session a thread's turn runs in, when this connection holds
+  /// one: a reply in flight, or an owned session. Null otherwise.
+  String? runtimeSessionOf(String threadId, {String? profile}) {
+    final owner = (profile, threadId);
+    return _runtimeOf[owner] ?? _ownedBindings[owner]?.runtimeId;
+  }
+
+  /// Holds bridges of [client] until the session it is resuming is bound.
+  void _holdBridges(GatewayRpcClient client) => _awaitingResume.add(client);
+
+  /// Dispatches the bridges held while [client] attached, in arrival order.
+  void _releaseBridges(GatewayRpcClient client) {
+    _awaitingResume.remove(client);
+    final held = _heldBridges.remove(client);
+    if (held == null) return;
+    for (final request in held) {
+      _dispatchBridge(client, request);
+    }
+  }
+
+  /// Dispatches one window-owned bridge to its handler, once per id. A
+  /// pending bridge replayed by a resume or an event snapshot takes this path
+  /// too, so a reconnect does not lose it.
+  void _dispatchBridge(GatewayRpcClient client, GatewayServerRequest request) {
+    if (_awaitingResume.contains(client)) {
+      (_heldBridges[client] ??= <GatewayServerRequest>[]).add(request);
+      return;
+    }
+    final id = request.id;
+    final cached = _bridgeAnswers[id];
+    if (cached != null) {
+      if (!_mayReleaseBridge(request, cached)) {
+        _bridgeAnswers.remove(id);
+        client.respondError(
+          id,
+          kDesktopBridgeNotShownCode,
+          kDesktopBridgeNotShownMessage,
+        );
+        return;
+      }
+      _sendBridgeAnswer(client, id, cached);
+      return;
+    }
+    if (_bridgePending.containsKey(id)) {
+      if (!identical(_bridgePending[id], client)) _bridgeWaiters[id] = client;
+      return;
+    }
+    _bridgePending[id] = client;
+    final stamp = _requestStamps[request.method]?.call();
+    final handler = _requestHandlers[request.method];
+    if (handler == null) {
+      const declined = GatewayRpcException(
+        kDesktopBridgeNotShownCode,
+        kDesktopBridgeNotShownMessage,
+      );
+      _bridgeAnswers[id] = (
+        sessionId: request.sessionId,
+        stamp: null,
+        result: null,
+        error: declined,
+      );
+      _bridgePending.remove(id);
+      _trimBridgeAnswers();
+      client.respondError(id, declined.code, declined.message);
+      return;
+    }
+    unawaited(() async {
+      Map<String, Object?>? result;
+      GatewayRpcException? failure;
+      try {
+        result = await handler(request, client);
+      } on GatewayRpcException catch (exception) {
+        failure = exception;
+      } on Object catch (exception, stack) {
+        reportChatBug(exception, stack, 'a server request handler');
+        failure = const GatewayRpcException(-32603, 'Internal error');
+      } finally {
+        _bridgeAnswers[id] = (
+          sessionId: request.sessionId,
+          stamp: stamp,
+          result: result,
+          error: failure,
+        );
+        _trimBridgeAnswers();
+        if (identical(_bridgePending[id], client)) _bridgePending.remove(id);
+        final waiter = _bridgeWaiters.remove(id);
+        try {
+          if (result != null) {
+            client.respond(id, result);
+            waiter?.respond(id, result);
+          } else if (failure != null) {
+            client.respondError(id, failure.code, failure.message);
+            waiter?.respondError(id, failure.code, failure.message);
+          }
+        } on Object {
+          // The socket went away; the cached answer is resent on a replay.
+        }
+      }
+    }());
+  }
+
+  /// Window metadata is never released from the cache without a current
+  /// validator: the chat may have gone off screen or the app may have locked.
+  /// The other bridges are resent as they were; a validator that answers
+  /// false stops them too.
+  bool _mayReleaseBridge(
+    GatewayServerRequest request,
+    ({
+      String sessionId,
+      Object? stamp,
+      Map<String, Object?>? result,
+      GatewayRpcException? error,
+    })
+    cached,
+  ) {
+    final validate = _requestValidators[request.method];
+    if (validate == null) return request.method != 'window.read';
+    return validate(request, cached.stamp);
+  }
+
+  void _sendBridgeAnswer(
+    GatewayRpcClient client,
+    String id,
+    ({
+      String sessionId,
+      Object? stamp,
+      Map<String, Object?>? result,
+      GatewayRpcException? error,
+    })
+    cached,
+  ) {
+    try {
+      if (cached.result case final result?) {
+        client.respond(id, result);
+      } else if (cached.error case final error?) {
+        client.respondError(id, error.code, error.message);
+      }
+    } on StateError {
+      // The socket went away; the cached answer is resent on a replay.
+    }
+  }
+
+  void _trimBridgeAnswers() {
+    while (_bridgeAnswers.length > 256) {
+      _bridgeAnswers.remove(_bridgeAnswers.keys.first);
+    }
+  }
 
   /// Has [handler] answer the server requests of [method], which must be one
   /// of [registrableServerRequests]. A later registration for the same method
   /// replaces this one. The returned function removes this registration only.
   void Function() registerServerRequestHandler(
     String method,
-    ServerRequestHandler handler,
-  ) {
+    ServerRequestHandler handler, {
+    ServerRequestStillApplies? stillApplies,
+    ServerRequestStamp? stamp,
+  }) {
     if (!registrableServerRequests.contains(method)) {
       throw ArgumentError.value(method, 'method', 'cannot be registered');
     }
     _requestHandlers[method] = handler;
+    if (stillApplies == null) {
+      _requestValidators.remove(method);
+    } else {
+      _requestValidators[method] = stillApplies;
+    }
+    if (stamp == null) {
+      _requestStamps.remove(method);
+    } else {
+      _requestStamps[method] = stamp;
+    }
     return () {
       if (identical(_requestHandlers[method], handler)) {
         _requestHandlers.remove(method);
+        _requestValidators.remove(method);
+        _requestStamps.remove(method);
       }
     };
   }

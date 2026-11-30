@@ -1467,6 +1467,889 @@ void main() {
       answer,
     );
 
+    test(
+      'a pending bridge in the resume snapshot is dispatched once',
+      () async {
+        var calls = 0;
+        final scoped = HermesGatewayTransport(
+          connect: gateway.connect,
+          sleep: (_) async {},
+        );
+        addTearDown(scoped.close);
+        scoped.registerServerRequestHandler('theme.pick', (
+          request,
+          connection,
+        ) async {
+          calls++;
+          return const {'cancelled': true};
+        });
+        gateway.turn = (g, sid) {
+          g.event('message.start', sid);
+        };
+        final done = scoped
+            .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+            .toList();
+        await pumpEventQueue();
+
+        gateway.resumeResult = {
+          'session_id': 'rt-1',
+          'running': true,
+          'open_requests': [
+            {
+              'id': 'srq-p',
+              'method': 'theme.pick',
+              'params': {'session_id': 'rt-1', 'picker': 'mode'},
+            },
+          ],
+        };
+        gateway.openRequests = [
+          {
+            'id': 'srq-p',
+            'method': 'theme.pick',
+            'params': {'session_id': 'rt-1', 'picker': 'mode'},
+          },
+        ];
+        gateway.drop();
+        await pumpEventQueue();
+
+        expect(calls, 1);
+
+        gateway.event('message.complete', 'rt-1', {
+          'text': 'ok',
+          'status': 'complete',
+        });
+        await done;
+      },
+    );
+
+    test('a pending bridge in session.resume is dispatched on send', () async {
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      scoped.registerServerRequestHandler('theme.pick', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        return const {'cancelled': true};
+      });
+      gateway.resumeResult = {
+        'session_id': 'rt-1',
+        'session_key': 'stored-1',
+        'open_requests': [
+          {
+            'id': 'srq-s',
+            'method': 'theme.pick',
+            'params': {'session_id': 'rt-1', 'picker': 'mode'},
+          },
+        ],
+      };
+      gateway.turn = (g, sid) {
+        g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
+      };
+
+      await scoped
+          .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+          .toList();
+      await pumpEventQueue();
+
+      expect(calls, 1);
+      expect(
+        gateway.responses.where((response) => response['id'] == 'srq-s'),
+        hasLength(1),
+      );
+    });
+
+    test('a resumed bridge sees the runtime it was resumed into', () async {
+      var calls = 0;
+      final mismatches = <String>[];
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      scoped.registerServerRequestHandler('theme.pick', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        final current = scoped.runtimeSessionOf('stored-1', profile: 'default');
+        if (current != request.sessionId) {
+          mismatches.add('${request.sessionId} != $current');
+        }
+        return const {'cancelled': true};
+      });
+      gateway.turn = (g, sid) {
+        g.event('message.start', sid);
+      };
+      final done = scoped
+          .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+          .toList();
+      await pumpEventQueue();
+
+      final first = {
+        'session_id': 'rt-2',
+        'session_key': 'stored-1',
+        'running': true,
+        'open_requests': [
+          {
+            'id': 'srq-b',
+            'method': 'theme.pick',
+            'params': {'session_id': 'rt-2', 'picker': 'mode'},
+          },
+        ],
+      };
+      gateway.resumeResult = first;
+      gateway.openRequests = const [];
+      gateway.beforeResumeAnswer = (g) {
+        g.beforeResumeAnswer = null;
+        g.resumeResult = {
+          'session_id': 'rt-3',
+          'session_key': 'stored-1',
+          'running': true,
+          'open_requests': [
+            {
+              'id': 'srq-b',
+              'method': 'theme.pick',
+              'params': {'session_id': 'rt-3', 'picker': 'mode'},
+            },
+          ],
+        };
+        g.openRequests = [
+          {
+            'id': 'srq-b',
+            'method': 'theme.pick',
+            'params': {'session_id': 'rt-3', 'picker': 'mode'},
+          },
+        ];
+      };
+      gateway.drop();
+      await pumpEventQueue();
+
+      expect(calls, 1);
+      expect(mismatches, isEmpty);
+
+      gateway.event('message.complete', 'rt-3', {
+        'text': 'ok',
+        'status': 'complete',
+      });
+      await done;
+    });
+
+    test('a bridge replayed and then delivered live runs once', () async {
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      scoped.registerServerRequestHandler('theme.pick', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        return const {'cancelled': true};
+      });
+      gateway.resumeResult = {
+        'session_id': 'rt-1',
+        'session_key': 'stored-1',
+        'running': true,
+        'open_requests': [
+          {
+            'id': 'srq-d',
+            'method': 'theme.pick',
+            'params': {'session_id': 'rt-1', 'picker': 'mode'},
+          },
+        ],
+      };
+      gateway.openRequests = [
+        {
+          'id': 'srq-d',
+          'method': 'theme.pick',
+          'params': {'session_id': 'rt-1', 'picker': 'mode'},
+        },
+      ];
+      gateway.turn = (g, sid) {
+        g.event('message.start', sid);
+      };
+      final done = scoped
+          .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+          .toList();
+      await pumpEventQueue();
+      expect(calls, 1);
+
+      gateway.serverRequest('srq-d', 'theme.pick', 'rt-1', {'picker': 'mode'});
+      await pumpEventQueue();
+
+      expect(calls, 1);
+      gateway.event('message.complete', 'rt-1', {
+        'text': 'ok',
+        'status': 'complete',
+      });
+      await done;
+    });
+
+    test('a live bridge replayed after a drop runs once', () async {
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      scoped.registerServerRequestHandler('theme.pick', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        return const {'cancelled': true};
+      });
+      gateway.turn = (g, sid) {
+        g.serverRequest('srq-l', 'theme.pick', sid, {'picker': 'mode'});
+        g.event('message.start', sid);
+      };
+      final done = scoped
+          .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+          .toList();
+      await pumpEventQueue();
+      expect(calls, 1);
+
+      gateway.resumeResult = {
+        'session_id': 'rt-1',
+        'running': true,
+        'open_requests': [
+          {
+            'id': 'srq-l',
+            'method': 'theme.pick',
+            'params': {'session_id': 'rt-1', 'picker': 'mode'},
+          },
+        ],
+      };
+      gateway.openRequests = [
+        {
+          'id': 'srq-l',
+          'method': 'theme.pick',
+          'params': {'session_id': 'rt-1', 'picker': 'mode'},
+        },
+      ];
+      final answeredBefore = gateway.responses
+          .where((response) => response['id'] == 'srq-l')
+          .length;
+      gateway.drop();
+      await pumpEventQueue();
+
+      expect(calls, 1);
+      expect(
+        gateway.responses.where((response) => response['id'] == 'srq-l'),
+        hasLength(answeredBefore + 1),
+      );
+
+      gateway.event('message.complete', 'rt-1', {
+        'text': 'ok',
+        'status': 'complete',
+      });
+      await done;
+    });
+
+    test(
+      'a bridge still running at a drop answers on the new socket',
+      () async {
+        final gate = Completer<void>();
+        var calls = 0;
+        final scoped = HermesGatewayTransport(
+          connect: gateway.connect,
+          sleep: (_) async {},
+        );
+        addTearDown(scoped.close);
+        scoped.registerServerRequestHandler('theme.pick', (
+          request,
+          connection,
+        ) async {
+          calls++;
+          await gate.future;
+          return const {'cancelled': true};
+        });
+        gateway.turn = (g, sid) {
+          g.serverRequest('srq-r', 'theme.pick', sid, {'picker': 'mode'});
+          g.event('message.start', sid);
+        };
+        final done = scoped
+            .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+            .toList();
+        await pumpEventQueue();
+        expect(calls, 1);
+
+        gateway.resumeResult = {
+          'session_id': 'rt-1',
+          'running': true,
+          'open_requests': [
+            {
+              'id': 'srq-r',
+              'method': 'theme.pick',
+              'params': {'session_id': 'rt-1', 'picker': 'mode'},
+            },
+          ],
+        };
+        gateway.openRequests = [
+          {
+            'id': 'srq-r',
+            'method': 'theme.pick',
+            'params': {'session_id': 'rt-1', 'picker': 'mode'},
+          },
+        ];
+        gateway.drop();
+        await pumpEventQueue();
+
+        gate.complete();
+        await pumpEventQueue();
+
+        expect(calls, 1);
+        expect(
+          gateway.responses.where((response) => response['id'] == 'srq-r'),
+          hasLength(1),
+        );
+
+        gateway.event('message.complete', 'rt-1', {
+          'text': 'ok',
+          'status': 'complete',
+        });
+        await done;
+      },
+    );
+
+    test(
+      'a resume snapshot with an approval still answers its bridge',
+      () async {
+        var calls = 0;
+        final scoped = HermesGatewayTransport(
+          connect: gateway.connect,
+          sleep: (_) async {},
+        );
+        addTearDown(scoped.close);
+        scoped.registerServerRequestHandler('theme.pick', (
+          request,
+          connection,
+        ) async {
+          calls++;
+          return const {'cancelled': true};
+        });
+        gateway.resumeResult = {
+          'session_id': 'rt-1',
+          'session_key': 'stored-1',
+          'running': true,
+          'open_requests': [
+            {
+              'id': 'srq-approval',
+              'method': 'approval',
+              'params': {'session_id': 'rt-1'},
+            },
+            {
+              'id': 'srq-mixed',
+              'method': 'theme.pick',
+              'params': {'session_id': 'rt-1', 'picker': 'mode'},
+            },
+          ],
+        };
+        gateway.turn = (g, sid) {
+          g.event('message.complete', sid, {
+            'text': 'ok',
+            'status': 'complete',
+          });
+        };
+
+        await scoped
+            .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+            .toList();
+        await pumpEventQueue();
+
+        expect(calls, 1);
+        expect(
+          gateway.responses.where((response) => response['id'] == 'srq-mixed'),
+          isNotEmpty,
+        );
+      },
+    );
+
+    test('a cached window answer is rechecked before a replay', () async {
+      var allow = true;
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      scoped.registerServerRequestHandler('window.read', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        return const {'value': '{"platform":"macos"}'};
+      }, stillApplies: (_, _) => allow);
+      gateway.turn = (g, sid) {
+        g.serverRequest('srq-meta', 'window.read', sid);
+        g.event('message.start', sid);
+      };
+      final done = scoped
+          .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+          .toList();
+      await pumpEventQueue();
+      expect(calls, 1);
+
+      allow = false;
+      gateway.resumeResult = {
+        'session_id': 'rt-1',
+        'running': true,
+        'open_requests': [
+          {
+            'id': 'srq-meta',
+            'method': 'window.read',
+            'params': {'session_id': 'rt-1'},
+          },
+        ],
+      };
+      gateway.openRequests = [
+        {
+          'id': 'srq-meta',
+          'method': 'window.read',
+          'params': {'session_id': 'rt-1'},
+        },
+      ];
+      gateway.drop();
+      await pumpEventQueue();
+
+      expect(calls, 1);
+      expect(
+        gateway.responses.where(
+          (response) =>
+              response['id'] == 'srq-meta' &&
+              (response['error'] as Map?)?['code'] ==
+                  kDesktopBridgeNotShownCode,
+        ),
+        isNotEmpty,
+      );
+
+      gateway.event('message.complete', 'rt-1', {
+        'text': 'ok',
+        'status': 'complete',
+      });
+      await done;
+    });
+
+    test('a replay compares the expiry stamped on its answer', () async {
+      var expiry = 0;
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      scoped.registerServerRequestHandler(
+        'window.read',
+        (request, connection) async {
+          calls++;
+          return const {'value': '{"platform":"macos"}'};
+        },
+        stamp: () => expiry,
+        stillApplies: (_, stamp) => stamp == expiry,
+      );
+      gateway.resumeResult = {
+        'session_id': 'rt-1',
+        'session_key': 'stored-1',
+        'running': true,
+      };
+      gateway.turn = (g, sid) {
+        g.serverRequest('srq-stamp', 'window.read', sid);
+        g.event('message.start', sid);
+      };
+      final done = scoped
+          .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+          .toList();
+      await pumpEventQueue();
+      expect(calls, 1);
+
+      // The same expiry releases the cached answer without running the
+      // handler again.
+      gateway.serverRequest('srq-stamp', 'window.read', 'rt-1');
+      await pumpEventQueue();
+      expect(calls, 1);
+      expect(
+        gateway.responses.where(
+          (response) =>
+              response['id'] == 'srq-stamp' && response.containsKey('result'),
+        ),
+        isNotEmpty,
+      );
+
+      // The session expired and recovered under the same owner: requests are
+      // allowed again, but not under the expiry the metadata was read with.
+      expiry = 1;
+      gateway.serverRequest('srq-stamp', 'window.read', 'rt-1');
+      await pumpEventQueue();
+
+      expect(calls, 1);
+      expect(
+        gateway.responses.where(
+          (response) =>
+              response['id'] == 'srq-stamp' &&
+              (response['error'] as Map?)?['code'] ==
+                  kDesktopBridgeNotShownCode,
+        ),
+        isNotEmpty,
+      );
+
+      gateway.event('message.complete', 'rt-1', {
+        'text': 'ok',
+        'status': 'complete',
+      });
+      await done;
+    });
+
+    test(
+      'a window answer with no validator is not released on replay',
+      () async {
+        var calls = 0;
+        final scoped = HermesGatewayTransport(
+          connect: gateway.connect,
+          sleep: (_) async {},
+        );
+        addTearDown(scoped.close);
+        scoped.registerServerRequestHandler('window.read', (
+          request,
+          connection,
+        ) async {
+          calls++;
+          return const {'value': '{"platform":"macos"}'};
+        });
+        gateway.turn = (g, sid) {
+          g.serverRequest('srq-unchecked', 'window.read', sid);
+          g.event('message.start', sid);
+        };
+        final done = scoped
+            .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+            .toList();
+        await pumpEventQueue();
+        expect(calls, 1);
+
+        gateway.resumeResult = {
+          'session_id': 'rt-1',
+          'running': true,
+          'open_requests': [
+            {
+              'id': 'srq-unchecked',
+              'method': 'window.read',
+              'params': {'session_id': 'rt-1'},
+            },
+          ],
+        };
+        gateway.openRequests = [
+          {
+            'id': 'srq-unchecked',
+            'method': 'window.read',
+            'params': {'session_id': 'rt-1'},
+          },
+        ];
+        gateway.drop();
+        await pumpEventQueue();
+
+        expect(calls, 1);
+        expect(
+          gateway.responses.where(
+            (response) =>
+                response['id'] == 'srq-unchecked' &&
+                (response['error'] as Map?)?['code'] ==
+                    kDesktopBridgeNotShownCode,
+          ),
+          isNotEmpty,
+        );
+
+        gateway.event('message.complete', 'rt-1', {
+          'text': 'ok',
+          'status': 'complete',
+        });
+        await done;
+      },
+    );
+
+    test('the bridge answer cache holds at most 256 entries', () async {
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      final release = scoped.registerServerRequestHandler('window.read', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        return const {'value': '{"platform":"macos"}'};
+      }, stillApplies: (_, _) => true);
+      final events = scoped
+          .followUps('stored-1', profile: 'default')
+          .listen((_) {});
+      await pumpEventQueue();
+
+      for (var i = 0; i < 257; i++) {
+        gateway.serverRequest('srq-$i', 'window.read', 'rt-1');
+        await pumpEventQueue();
+      }
+      expect(calls, 257);
+
+      gateway.serverRequest('srq-0', 'window.read', 'rt-1');
+      await pumpEventQueue();
+
+      // The oldest answer was evicted, so the replay runs the handler again
+      // instead of being served from the cache.
+      expect(calls, 258);
+      expect(
+        gateway.responses.where(
+          (response) =>
+              response['id'] == 'srq-0' && response.containsKey('result'),
+        ),
+        hasLength(2),
+      );
+      release();
+      await events.cancel();
+    });
+
+    test('a bridge answer is dropped when its turn ends', () async {
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      final release = scoped.registerServerRequestHandler('window.read', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        return const {'value': '{"platform":"macos"}'};
+      }, stillApplies: (_, _) => true);
+      gateway.turn = (g, sid) {
+        g.serverRequest('srq-ended', 'window.read', sid);
+        g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
+      };
+      await scoped
+          .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+          .toList();
+      await pumpEventQueue();
+      expect(calls, 1);
+
+      gateway.serverRequest('srq-ended', 'window.read', 'rt-1');
+      await pumpEventQueue();
+
+      // The answer did not outlive its turn: the replay runs the handler
+      // again instead of being served from the cache.
+      expect(calls, 2);
+      release();
+    });
+
+    test('a failed model switch does not hold later bridges', () async {
+      var calls = 0;
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      scoped.registerServerRequestHandler('theme.pick', (
+        request,
+        connection,
+      ) async {
+        calls++;
+        return const {'cancelled': true};
+      });
+      gateway.resumeResult = {
+        'session_id': 'rt-1',
+        'session_key': 'stored-1',
+        'running': true,
+      };
+      gateway.handlers['config.set'] = (_) =>
+          throw const FakeRpcError(4000, 'no model');
+
+      await expectLater(
+        scoped
+            .send(
+              text: 'hi',
+              threadId: 'stored-1',
+              profile: 'default',
+              model: const ModelChoice('provider', 'model'),
+            )
+            .toList(),
+        throwsA(isA<GatewayRpcException>()),
+      );
+
+      gateway.serverRequest('srq-late', 'theme.pick', 'rt-1');
+      await pumpEventQueue();
+
+      expect(calls, 1);
+      expect(
+        gateway.responses.where((response) => response['id'] == 'srq-late'),
+        isNotEmpty,
+      );
+    });
+
+    test(
+      'a live bridge before the resume answer sees the bound runtime',
+      () async {
+        var calls = 0;
+        final mismatches = <String>[];
+        final scoped = HermesGatewayTransport(
+          connect: gateway.connect,
+          sleep: (_) async {},
+        );
+        addTearDown(scoped.close);
+        scoped.registerServerRequestHandler('theme.pick', (
+          request,
+          connection,
+        ) async {
+          calls++;
+          final current = scoped.runtimeSessionOf(
+            'stored-1',
+            profile: 'default',
+          );
+          if (current != request.sessionId) {
+            mismatches.add('${request.sessionId} != $current');
+          }
+          return const {'cancelled': true};
+        });
+        gateway.resumeResult = {
+          'session_id': 'rt-3',
+          'session_key': 'stored-1',
+          'running': true,
+        };
+        gateway.beforeResumeAnswer = (g) {
+          g.beforeResumeAnswer = null;
+          g.serverRequest('srq-early', 'theme.pick', 'rt-3', {
+            'picker': 'mode',
+          });
+        };
+        gateway.turn = (g, sid) {
+          g.event('message.complete', sid, {
+            'text': 'ok',
+            'status': 'complete',
+          });
+        };
+
+        await scoped
+            .send(text: 'hi', threadId: 'stored-1', profile: 'default')
+            .toList();
+        await pumpEventQueue();
+
+        expect(calls, 1);
+        expect(mismatches, isEmpty);
+      },
+    );
+
+    test('an idle pickup lets go of its runtime with the socket', () async {
+      final scoped = HermesGatewayTransport(
+        connect: gateway.connect,
+        sleep: (_) async {},
+      );
+      addTearDown(scoped.close);
+      gateway.resumeResult = {
+        'session_id': 'rt-idle',
+        'session_key': 'stored-1',
+      };
+
+      final events = scoped
+          .followUps('stored-1', profile: 'default')
+          .listen((_) {});
+      await pumpEventQueue();
+      expect(
+        scoped.runtimeSessionOf('stored-1', profile: 'default'),
+        'rt-idle',
+      );
+
+      gateway.drop();
+      await pumpEventQueue();
+
+      expect(scoped.runtimeSessionOf('stored-1', profile: 'default'), isNull);
+      await events.cancel();
+    });
+
+    test(
+      'an agent attach answers the bridge its resume left pending',
+      () async {
+        var calls = 0;
+        final scoped = HermesGatewayTransport(
+          connect: gateway.connect,
+          sleep: (_) async {},
+        );
+        addTearDown(scoped.close);
+        scoped.registerServerRequestHandler('theme.pick', (
+          request,
+          connection,
+        ) async {
+          calls++;
+          return const {'cancelled': true};
+        });
+        gateway.resumeResult = {
+          'session_id': 'rt-1',
+          'session_key': 'stored-1',
+          'open_requests': [
+            {
+              'id': 'srq-agent',
+              'method': 'theme.pick',
+              'params': {'session_id': 'rt-1', 'picker': 'mode'},
+            },
+          ],
+        };
+        gateway.handlers['subagent.interrupt'] = (_) => {'ok': true};
+
+        await scoped.act(
+          'stored-1',
+          profile: 'default',
+          method: 'subagent.interrupt',
+          params: const {'subagent_id': 'sa-1'},
+          timeout: const Duration(seconds: 5),
+        );
+        await pumpEventQueue();
+
+        expect(calls, 1);
+        expect(
+          gateway.responses.where((response) => response['id'] == 'srq-agent'),
+          isNotEmpty,
+        );
+      },
+    );
+
+    test('a registered window bridge answers for its session', () async {
+      transport.registerServerRequestHandler(
+        'window.read',
+        (request, connection) async => {'value': '{"platform":"macos"}'},
+      );
+      gateway.turn = (g, sid) {
+        g.serverRequest('srq-w', 'window.read', sid);
+        g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
+      };
+
+      await transport.send(text: 'hi').toList();
+      await pumpEventQueue();
+
+      final response = gateway.responses.firstWhere(
+        (response) => response['id'] == 'srq-w',
+      );
+      expect(response['result'], {'value': '{"platform":"macos"}'});
+    });
+
+    test('a bridge no window answers is declined as not shown', () async {
+      gateway.turn = (g, sid) {
+        g.serverRequest('srq-w', 'window.read', sid);
+        g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
+      };
+
+      await transport.send(text: 'hi').toList();
+      await pumpEventQueue();
+
+      final response = gateway.responses.firstWhere(
+        (response) => response['id'] == 'srq-w',
+      );
+      expect((response['error'] as Map)['code'], 4404);
+    });
+
     test('the capability is announced before any session call', () async {
       gateway.turn = plainReply;
 
@@ -1895,7 +2778,7 @@ void main() {
 
     test('a request the app has no handler for is refused at once', () async {
       gateway.turn = (g, sid) {
-        g.serverRequest('srq-7', 'terminal.read', sid);
+        g.serverRequest('srq-7', 'setup_beat', sid);
         g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
       };
 
@@ -1915,7 +2798,7 @@ void main() {
     test('an unhandled request of a session nobody here replies in is left '
         'alone', () async {
       gateway.turn = (g, sid) {
-        g.serverRequest('srq-9', 'terminal.read', 'someone-else');
+        g.serverRequest('srq-9', 'setup_beat', 'someone-else');
         g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
       };
 
@@ -1925,11 +2808,24 @@ void main() {
       expect(gateway.responses, isEmpty);
     });
 
-    test('an unhandled request after the reply ended is left alone', () async {
+    test('a bridge after the reply ended is declined as not shown', () async {
       gateway.turn = plainReply;
       await reply();
 
       gateway.serverRequest('srq-9', 'terminal.read', 'rt-1');
+      await pumpEventQueue();
+
+      expect(gateway.responses.single['error'], {
+        'code': 4404,
+        'message': 'No window here shows this chat',
+      });
+    });
+
+    test('another request after the reply ended is left alone', () async {
+      gateway.turn = plainReply;
+      await reply();
+
+      gateway.serverRequest('srq-9', 'setup_beat', 'rt-1');
       await pumpEventQueue();
 
       expect(gateway.responses, isEmpty);

@@ -1535,6 +1535,11 @@ const _chatCatchAllSwallows = <String, ExactAllow>{
       ExactAllow(1, 'telemetry must never break the app it measures'),
   'lib/src/chat/connector_operation_controller.dart#ConnectorOperationController._log':
       ExactAllow(1, 'telemetry must never break the app it measures'),
+  'lib/src/chat/gateway/hermes_gateway_transport.dart#HermesGatewayTransport._dispatchBridge':
+      ExactAllow(
+        1,
+        'the socket went away; the cached answer is resent on a replay',
+      ),
   'lib/src/chat/gateway/gateway_rpc_client.dart#GatewayRpcClient._reportClosed':
       ExactAllow(1, 'telemetry must never break the app it measures'),
   'lib/src/chat/gateway/hermes_gateway_transport_turns.dart#_Turns._record':
