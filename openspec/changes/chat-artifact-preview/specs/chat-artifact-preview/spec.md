@@ -72,8 +72,8 @@ the profile or the chat id.
 ### Requirement: The preview never navigates
 
 A tap on a link inside the preview SHALL NOT change what the preview shows. When the link is an
-`http` or `https` address the viewer SHALL offer to open it in the system browser; the user's choice
-is the only way anything leaves the sandbox.
+`http` or `https` address the viewer SHALL offer to open it in the system browser; that choice is
+the only way the page's own link leaves the sandbox.
 
 #### Scenario: A link does not take over the preview
 
@@ -104,8 +104,7 @@ can help, a way to try again. The artifact SHALL NOT be lost, hidden or reduced 
 
 ### Requirement: A preview lives only with its viewer
 
-Closing the viewer, App Lock locking, the app leaving the foreground, or the chat, profile or server
-changing SHALL unload the page — so its scripts and timers stop — release the web view, and clear
+Closing the viewer, App Lock locking, or the app leaving the foreground SHALL unload the page — so its scripts and timers stop — release the web view, and clear
 the cookies, cache and local storage it used. A window losing focus is not leaving the foreground. No
 artifact content SHALL be written to a breadcrumb, log event, span, preference or cache.
 

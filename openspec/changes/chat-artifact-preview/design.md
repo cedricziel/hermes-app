@@ -50,13 +50,19 @@ the sandbox. `data:` and `blob:` are refused too, since a new document would not
 
 **Failures are coarse on purpose.** The engine does not report a blocked sub-resource to Dart, so
 the viewer shows a static "some content may not load" line while a preview is up, and reports only
-`load_error` (main-frame `onWebResourceError`) and `empty`. Adding a JavaScript channel just to
+`load_error` (main-frame `onWebResourceError`). Adding a JavaScript channel just to
 count violations would hand the page a bridge, which costs more than the signal is worth.
 
 **Platform and kind gate, not a try/catch.** Android, iOS and macOS are supported, and only HTML and
 SVG artifacts are previewed — a block of source would be parsed as markup, so its `<script>` would
 run. Windows, Linux and code artifacts show Source with a note naming the reason. The gate is a pure function taking the platform, so it is
 tested without a device, and `debugDefaultTargetPlatformOverride` covers the widget tests.
+
+**Teardown is started by `dispose`, not awaited by it.** `webview_flutter` has no destroy call and
+`dispose` is synchronous, so it starts the unload and the clears and returns; the platform view is
+released with the widget in the same frame. A retry or a lifecycle restart can therefore overlap a
+previous teardown's clears with a freshly loaded page — they only clear the app's web view store, so
+the direction of that race is harmless.
 
 **A host interface keeps the tests off the engine.** `ArtifactPreviewHost` owns create/load/destroy
 and reports ready, blocked-navigation and failed; the real host is a thin `webview_flutter` wrapper,

@@ -79,13 +79,46 @@ void main() {
       expect(head, startsWith('<!DOCTYPE html>'));
     });
 
+    test('a <head> in a comment or an attribute does not carry the policy', () {
+      const comment =
+          '<!-- <head> --><html><head><title>Q3</title></head>'
+          '<body>x</body></html>';
+      final inComment = document(comment);
+      expect(
+        inComment.indexOf('Content-Security-Policy'),
+        lessThan(inComment.indexOf('-->')),
+      );
+      expect(
+        RegExp('Content-Security-Policy').allMatches(inComment),
+        hasLength(1),
+      );
+      const attribute = '<html><body><div title="<head>">x</div></body></html>';
+      final inAttribute = document(attribute);
+      expect(
+        inAttribute,
+        startsWith('<meta http-equiv="Content-Security-Policy"'),
+      );
+      expect(
+        RegExp('Content-Security-Policy').allMatches(inAttribute),
+        hasLength(1),
+      );
+    });
+
+    test('a leading comment before the doctype keeps the head after it', () {
+      const body = '<!-- chart --><!DOCTYPE html><html><body>x</body></html>';
+      final head = document(body);
+      expect(head, startsWith('<!-- chart --><!DOCTYPE html><meta'));
+    });
+
     test('a doctype in a comment does not carry the policy into it', () {
       const body =
           '<!-- <!DOCTYPE html> --><!DOCTYPE html><html><head>'
           '<title>Q3</title></head><body>x</body></html>';
       final head = document(body);
       final policy = head.indexOf('Content-Security-Policy');
-      expect(policy, lessThan(head.indexOf('-->')));
+      // A leading comment is nothing to worry about: the policy is simply not
+      // inside it.
+      expect(policy, greaterThan(head.indexOf('-->')));
       expect(policy, lessThan(head.indexOf('<title>')));
       expect(RegExp('Content-Security-Policy').allMatches(head), hasLength(1));
     });

@@ -147,12 +147,9 @@ class _CardDemo extends StatelessWidget {
 
 /// A preview host for the catalog: the published catalog runs in a browser,
 /// where the plugin has no implementation, so a real host would throw on the
-/// Preview tap and show nothing. This one reports a page finish at once, and
-/// the failure states are catalog entries of their own.
+/// Preview tap and show nothing. This one reports a page finish at once.
 class _CatalogHost implements ArtifactPreviewHost {
-  _CatalogHost({this.fails = false});
-
-  final bool fails;
+  _CatalogHost();
 
   @override
   Widget build() => const ColoredBox(color: Color(0xFFF4F4F5));
@@ -164,11 +161,7 @@ class _CatalogHost implements ArtifactPreviewHost {
     required VoidCallback onFailed,
     required ValueChanged<Uri> onExternalLink,
   }) async {
-    if (fails) {
-      onFailed();
-    } else {
-      onReady();
-    }
+    onReady();
   }
 
   @override

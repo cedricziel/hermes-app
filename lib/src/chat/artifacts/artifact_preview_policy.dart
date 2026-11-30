@@ -40,8 +40,11 @@ bool supportsArtifactPreview(TargetPlatform? platform) => switch (platform) {
 bool isPreviewableArtifact(ArtifactKind kind) =>
     kind == ArtifactKind.html || kind == ArtifactKind.svg;
 
+/// A doctype the document starts with, after a BOM, whitespace, an XML prolog
+/// or leading comments. Only this position counts: anywhere else the doctype
+/// could be a sample in the text, and the head would land inside it.
 final _doctypeAtStart = RegExp(
-  r'^\uFEFF?\s*<!doctype[^>]*>',
+  r'^(?:\uFEFF|\s|<!--[\s\S]*?-->|<\?[\s\S]*?\?>)*<!doctype[^>]*>',
   caseSensitive: false,
 );
 

@@ -278,7 +278,7 @@ class _ArtifactViewerState extends State<ArtifactViewer>
         child: AppBanner(
           tone: AppBannerTone.neutral,
           title: l10n.chatArtifactPreviewLinkBlocked,
-          detail: link.host,
+          detail: link.host.isEmpty ? '' : link.host,
           action: TextButton(
             onPressed: () => _openLink(link),
             child: Text(l10n.chatArtifactPreviewOpenLink),

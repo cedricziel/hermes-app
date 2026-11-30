@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../report_chat_bug.dart';
 import 'artifact_preview_host.dart';
 
 /// One artifact rendered live, inside the sandbox its document carries. It
@@ -37,7 +38,7 @@ class ArtifactPreview extends StatefulWidget {
 }
 
 class _ArtifactPreviewState extends State<ArtifactPreview> {
-  late final ArtifactPreviewHost _host;
+  ArtifactPreviewHost? _host;
   Timer? _timeout;
   var _ready = false;
   var _reported = false;
@@ -45,9 +46,19 @@ class _ArtifactPreviewState extends State<ArtifactPreview> {
   @override
   void initState() {
     super.initState();
-    _host = (widget.hostFactory ?? WebViewArtifactPreviewHost.new)();
+    try {
+      _host = (widget.hostFactory ?? WebViewArtifactPreviewHost.new)();
+    } on Object catch (error, stack) {
+      reportChatBug(error, stack, 'artifact.preview.create');
+      _host = null;
+    }
+    if (_host == null) {
+      // A build without a web view implementation falls back to Source.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fail());
+      return;
+    }
     _timeout = Timer(widget.loadTimeout, _fail);
-    _host.load(
+    _host!.load(
       widget.document,
       onReady: () {
         _timeout?.cancel();
@@ -69,16 +80,17 @@ class _ArtifactPreviewState extends State<ArtifactPreview> {
   @override
   void dispose() {
     _timeout?.cancel();
-    _host.dispose();
+    _host?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final host = _host;
     return Stack(
       fit: StackFit.expand,
       children: [
-        _host.build(),
+        if (host != null) host.build(),
         if (!_ready) const Center(child: CircularProgressIndicator.adaptive()),
       ],
     );

@@ -2,7 +2,6 @@
   "@@locale": "en",
 
   "@@x-area-common": "",
-
   "commonOff": "Off",
   "@commonOff": {
     "description": "A setting or slot that is switched off; also a choice that turns a feature off, such as the review interval of the Memory settings."
@@ -21,11 +20,8 @@
   },
 
   "@@x-area-agent_messages": "",
-
   "@@x-area-api": "",
-
   "@@x-area-app_lock": "",
-
   "appLockFooterAndroid": "Hermes asks for your fingerprint, face or screen lock when you open it and when you come back to it.",
   "@appLockFooterAndroid": {
     "description": "Explains App Lock on Android, under its switch."
@@ -80,11 +76,8 @@
   },
 
   "@@x-area-auth": "",
-
   "@@x-area-background": "",
-
   "@@x-area-bot_mode": "",
-
   "botModeCreateModelServerDefault": "Use server default",
   "@botModeCreateModelServerDefault": {
     "description": "Value of the Default model row of the new bot form while no model is picked."
@@ -122,7 +115,6 @@
   },
 
   "@@x-area-bot_screen": "",
-
   "botScreenLostToAgent": "Hermes took control back.",
   "@botScreenLostToAgent": {
     "description": "Notice over the Bot Screen viewer after this device lost control of the screen because Hermes took it back."
@@ -169,7 +161,6 @@
   },
 
   "@@x-area-chat": "",
-
   "chatActionBranch": "Branch in new chat",
   "@chatActionBranch": {
     "description": "Tooltip and accessible name of the icon button under a reply that copies the chat up to that reply into a new chat."
@@ -550,7 +541,6 @@
   },
 
   "@@x-area-chat/activity": "",
-
   "chatActivityButtonHide": "Hide activity",
   "@chatActivityButtonHide": {
     "description": "Accessibility label and tooltip of the Activity button while the Activity panel is open."
@@ -924,7 +914,6 @@
     "description": "Note under the process output cards in the Activity panel when older cards were dropped."
   },
   "@@x-area-chat/attachments": "",
-
   "chatAttachmentsMenuTitle": "Attach",
   "@chatAttachmentsMenuTitle": {
     "description": "Title of the attach menu when it opens as a dialog on wide screens and macOS."
@@ -943,7 +932,6 @@
   },
 
   "@@x-area-chat/checkpoints": "",
-
   "chatCheckpointsChangesBarCount": "{count, plural, =1{1 file differs} other{{count} files differ}}",
   "@chatCheckpointsChangesBarCount": {
     "description": "Sticky footer of the Changes page: how many files differ now.",
@@ -1604,7 +1592,6 @@
   },
 
   "@@x-area-chat/context": "",
-
   "chatContextBarLabel": "Context, {percent} percent used",
   "@chatContextBarLabel": {
     "description": "Accessibility label of the context bar. {percent} is a whole number.",
@@ -1974,28 +1961,19 @@
   },
 
   "@@x-area-chat/gateway": "",
-
   "@@x-area-chat/invalidation": "",
-
   "@@x-area-chat/media": "",
-
   "@@x-area-chat/memory": "",
-
   "chatMemoryReviewFallback": "Background review",
   "@chatMemoryReviewFallback": {
     "description": "Second line of the Memory & review card when no review has a summary yet."
   },
 
   "@@x-area-chat/queue_storage": "",
-
   "@@x-area-chat/reactions": "",
-
   "@@x-area-chat/session_usage": "",
-
   "@@x-area-chat/side_results": "",
-
   "@@x-area-chat/subagents": "",
-
   "chatSubagentsActionShowDetails": "Show details",
   "@chatSubagentsActionShowDetails": {
     "description": "Custom action and swipe or long-press item that opens an agent's details."
@@ -2388,9 +2366,7 @@
   },
 
   "@@x-area-chat/todo_plan": "",
-
   "@@x-area-chat/widgets": "",
-
   "chatWidgetsApprovalAnswered": "Answered",
   "@chatWidgetsApprovalAnswered": {
     "description": "Note on an approval card that was answered, when the answer is not one the app knows."
@@ -3354,13 +3330,9 @@
   },
 
   "@@x-area-core": "",
-
   "@@x-area-deep_links": "",
-
   "@@x-area-drag_out": "",
-
   "@@x-area-files": "",
-
   "filesAboutList": "About this list",
   "@filesAboutList": {
     "description": "Page menu item and title of the alert that explains what the file list leaves out."
@@ -3840,11 +3812,8 @@
   },
 
   "@@x-area-handoff": "",
-
   "@@x-area-intents": "",
-
   "@@x-area-kanban": "",
-
   "kanbanArchive": "Archive",
   "@kanbanArchive": {
     "description": "Menu item and button that archives a Kanban board or task, and the confirm button of the question that asks first."
@@ -4908,9 +4877,7 @@
   },
 
   "@@x-area-live_activities": "",
-
   "@@x-area-macos": "",
-
   "macosCompressConversation": "Compress Conversation…",
   "@macosCompressConversation": {
     "description": "Mac menu bar, Chat menu item: asks to summarize the open chat's earlier messages to free up context; opens a confirmation. Title case, keep it short."
@@ -5085,7 +5052,6 @@
   },
 
   "@@x-area-mcp": "",
-
   "mcpSignInStartFailed": "Could not start signing in to {server}",
   "@mcpSignInStartFailed": {
     "description": "Failure note of the MCP sign-in screen when the server gave no reason. The server is the MCP server's name.",
@@ -5095,7 +5061,6 @@
   },
 
   "@@x-area-memory": "",
-
   "memoryAllMemories": "All memories",
   "@memoryAllMemories": {
     "description": "Link on an open memory entry that goes back to the list of entries."
@@ -5333,7 +5298,6 @@
   },
 
   "@@x-area-messaging": "",
-
   "messagingSetUp": "Set up",
   "@messagingSetUp": {
     "description": "Button at the end of a messaging platform row that has no credentials yet, on Android, Windows and Linux. Opens the platform's setup."
@@ -5779,7 +5743,6 @@
   },
 
   "@@x-area-models": "",
-
   "modelsEffortHigh": "High",
   "@modelsEffortHigh": {
     "description": "Name of the reasoning effort level high, as the model picker, the composer’s model pill and the Kanban task rows show it."
@@ -5916,7 +5879,6 @@
   },
 
   "@@x-area-navigation": "",
-
   "navigationChordTooltip": "{label} ({chord})",
   "@navigationChordTooltip": {
     "description": "Hover text of a button whose command has a keyboard shortcut on Windows and Linux, such as New chat (Ctrl+N).",
@@ -5975,9 +5937,7 @@
   },
 
   "@@x-area-network": "",
-
   "@@x-area-notifications": "",
-
   "notificationsDeniedWarning": "Turn on notifications for Hermes in system settings.",
   "@notificationsDeniedWarning": {
     "description": "Warning under the Notify me switch after the system refused notifications; the Open settings button sits under it. Keep it to two lines."
@@ -5992,9 +5952,7 @@
   },
 
   "@@x-area-platform_hint": "",
-
   "@@x-area-plugins": "",
-
   "pluginsInstall": "Install",
   "@pluginsInstall": {
     "description": "Button on a plugin catalog row that installs the plugin on the server."
@@ -6036,7 +5994,6 @@
   },
 
   "@@x-area-profiles": "",
-
   "profilesRecipientChoose": "Choose a recipient",
   "@profilesRecipientChoose": {
     "description": "Label of the recipient chip in the composer when no profile is picked yet."
@@ -6373,7 +6330,6 @@
   },
 
   "@@x-area-providers": "",
-
   "providersAccountsFailed": "Account sign-in isn't available right now.",
   "@providersAccountsFailed": {
     "description": "Warning banner above the recommended providers when the account sign-in list could not be read."
@@ -7690,16 +7646,13 @@
   },
 
   "@@x-area-quick_actions": "",
-
   "@@x-area-quick_panel": "",
-
   "quickPanelTitleFallback": "Ask Hermes",
   "@quickPanelTitleFallback": {
     "description": "Title in the header of the quick panel when the panel has no title of its own."
   },
 
   "@@x-area-schedules": "",
-
   "schedulesDeliveryLocal": "Local",
   "@schedulesDeliveryLocal": {
     "description": "Where a schedule's result goes: it stays on the machine the agent runs on, with no message sent. Shown in a schedule's row and in its Deliver to fact."
@@ -7774,7 +7727,6 @@
   },
 
   "@@x-area-screens": "",
-
   "screensCleartextCheckingHttps": "Checking {host} over https://…",
   "@screensCleartextCheckingHttps": {
     "description": "Snackbar while an already saved unencrypted server is tried over https:// after the user chose https://.",
@@ -7827,7 +7779,6 @@
   },
 
   "@@x-area-server_care": "",
-
   "serverCareAccountButtonLabel": "Account",
   "@serverCareAccountButtonLabel": {
     "description": "Accessibility label of the account button in the sidebar."
@@ -9372,7 +9323,6 @@
   },
 
   "@@x-area-settings": "",
-
   "settingsAboutHermes": "About Hermes",
   "@settingsAboutHermes": {
     "description": "Settings row that opens the About dialog."
@@ -9565,11 +9515,8 @@
   },
 
   "@@x-area-share": "",
-
   "@@x-area-shell": "",
-
   "@@x-area-skills": "",
-
   "skillsCheckForUpdatesMac": "Check for Updates",
   "@skillsCheckForUpdatesMac": {
     "description": "Bordered button on the Hub skills row on a Mac. Starts the check for updates of the skills installed from the hub."
@@ -10249,15 +10196,10 @@
   },
 
   "@@x-area-spotlight": "",
-
   "@@x-area-surfaces": "",
-
   "@@x-area-telemetry": "",
-
   "@@x-area-theme": "",
-
   "@@x-area-tools": "",
-
   "toolsActionCount": "{count, plural, =1{1 action} other{{count} actions}}",
   "@toolsActionCount": {
     "description": "Under a tool's sentence: how many separate actions the tool gives Hermes.",
@@ -11313,9 +11255,7 @@
   },
 
   "@@x-area-update": "",
-
   "@@x-area-voice": "",
-
   "voiceCallAskHermes": "Ask Hermes for help",
   "@voiceCallAskHermes": {
     "description": "Button after a failed call that sends a help request to the chat."
@@ -11690,9 +11630,7 @@
   },
 
   "@@x-area-watch": "",
-
   "@@x-area-widgets": "",
-
   "widgetsBack": "Back",
   "@widgetsBack": {
     "description": "Back button title on a settings page that has no named page underneath it."
@@ -11753,9 +11691,7 @@
   },
 
   "@@x-area-windows": "",
-
   "@@x-area-workspaces": "",
-
   "workspacesBrowseBack": "Choose",
   "@workspacesBrowseBack": {
     "description": "Label of the back button on the Browse and Type a path pages; it leads back to the folder picker, whose title is \"Choose a folder\". Keep it to one word."

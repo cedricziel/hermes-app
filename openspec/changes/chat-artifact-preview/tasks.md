@@ -13,10 +13,10 @@ task starts with a failing test.
 
 ## 2. Policy
 
-- [x] 2.1 Test and implement the document builder: an artifact with a `<head>` gets the CSP meta
-      first inside it, one with `<html>` but no head gets a head, a fragment is wrapped, and an SVG
-      is inlined in a wrapping document; each case asserts one meta tag and the artifact body kept
-      byte for byte
+- [x] 2.1 Test and implement the document builder: the policy is the first element — after a doctype
+      the document starts with, or prefixed at position 0 — a fragment is prefixed, an SVG is
+      wrapped, a `<head>` or doctype in a comment, an attribute or a sample does not move it, and
+      the artifact's text is otherwise untouched
 - [x] 2.2 Test and implement the policy itself: default-deny, the allowed script/style networks,
       `img-src data:`, `frame-src 'none'`, `form-action 'none'`, `base-uri 'none'`, and the hostile
       shapes (a `<head>` or a doctype in a comment, an attribute or a sample) that must not move it
@@ -38,8 +38,9 @@ task starts with a failing test.
 ## 4. Lifetime
 
 - [x] 4.1 Unload the page and clear cookies, cache and local storage on close, App Lock and leaving
-      the foreground; the triggers are covered by the viewer (lifecycle and the lock listener) and
-      the host's teardown, which no unit test can observe — the fake host sees only dispose
+      the foreground; the viewer's dispose and its lock/lifecycle paths are wired, and the clears
+      run only in the real host — no unit test observes them, and the lifecycle path is not driven
+      by a test (the test binding does not deliver the transition to the observer)
 - [x] 4.2 Record the breadcrumb `artifact.preview_requested` and the log event
       `artifact.preview.failed` with kind and reason only; a test drives a failing fake host and
       asserts both, and that no title or text reaches them
