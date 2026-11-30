@@ -32,7 +32,7 @@ The chat's queue SHALL be the session's pending admissions as the gateway report
 
 ### Requirement: Sending is an admission
 
-Every send SHALL submit one admission over `prompt.submit` with the canonical parameters: `submission_id` for the attempt, `input_id` for the prompt, and `queued` while the chat's reply is pending. A refused submit SHALL keep the draft and report the refusal through the message its code selects — for a code this method does not document, which is every code today, that is the version-mismatch message the person can act on. The app SHALL NOT submit the same prompt twice.
+Every send SHALL submit one admission over `prompt.submit` with the canonical parameters: `submission_id` for the attempt, `input_id` for the prompt, and `queued` while the chat's reply is pending. A refused submit SHALL keep the draft and report it through the message its code selects: the parameter-shape refusal is the version mismatch the person can act on, and every other code is a generic refusal. The app SHALL NOT submit the same prompt twice.
 
 #### Scenario: Started at once
 
@@ -46,8 +46,8 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 
 #### Scenario: Refused
 
-- **WHEN** the gateway answers `prompt.submit` with a JSON-RPC error
-- **THEN** nothing is submitted, the composer keeps the text and attachments, and the refusal is reported through the message its code selects
+- **WHEN** the gateway answers `prompt.submit` with a JSON-RPC error other than the parameter-shape refusal
+- **THEN** nothing is submitted, the composer keeps the text and attachments, and a generic refusal is reported
 
 #### Scenario: Lost answer
 
@@ -68,7 +68,7 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 
 ### Requirement: A queued prompt is not a transcript row
 
-While an admission is queued, its prompt SHALL be listed above the composer and not drawn as a transcript row. When it starts — one session read on a `message.start` for a chat with pending admissions, lowest `sequence` first — it SHALL become the pending turn with a thinking placeholder, unless it is steering: that one keeps its row and adds no placeholder. A stored row carrying the pending admission's `input_id` SHALL be drawn once, never matched on text.
+While an admission is queued, its prompt SHALL be listed above the composer and not drawn as a transcript row. When its pending row reads `started` and is not steering — read in the session answer that follows a `message.start` in that chat — it SHALL become the pending turn with a thinking placeholder; a steering row keeps its place above the composer and adds no placeholder. A stored row carrying the pending admission's `input_id` SHALL be drawn once, never matched on text.
 
 #### Scenario: Queued row
 
@@ -77,7 +77,7 @@ While an admission is queued, its prompt SHALL be listed above the composer and 
 
 #### Scenario: Moved into the transcript
 
-- **WHEN** `message.start` arrives and the session read that follows no longer lists that admission as pending
+- **WHEN** `message.start` arrives and the session read that follows reports that admission as `started`, not steering
 - **THEN** "next" leaves the queue list, appears in the transcript with a thinking placeholder, and its reply streams there
 
 #### Scenario: Never twice
@@ -188,12 +188,13 @@ A voice turn SHALL be refused while the chat's reply is running, while one of it
 
 ### Requirement: Unknown admission after an owner restart
 
-An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a restart, with a line saying it was not sent again, and SHALL offer Acknowledge only. Acknowledge SHALL send `prompt.resolve_unknown` with the admission's `execution_generation`, and nothing SHALL be resubmitted. When the row has no `execution_generation`, Acknowledge SHALL NOT be offered until a receipt answers with one.
+An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a restart, with a line saying it was not sent again, and SHALL offer Acknowledge only. Acknowledge SHALL send `prompt.resolve_unknown` with the admission's `execution_generation`, and nothing SHALL be resubmitted. Without a generation, the app SHALL read `prompt.receipt` once when the row is listed, and offer no control, saying why, if that answer has none either.
 
 #### Scenario: Shown
 
 - **WHEN** a pending admission reads `unknown`
 - **THEN** its row says Hermes restarted while it was running and that it was not sent again, and, with an `execution_generation`, it offers Acknowledge
+- **AND WHEN** the row has none, `prompt.receipt` is read once for it, and no control is offered if that answer has none either
 
 #### Scenario: Acknowledged
 
@@ -311,7 +312,7 @@ When the user sends, the app SHALL submit the message as an admission and SHALL 
 
 ### Requirement: Submit outcome
 
-The app SHALL read the answer to `prompt.submit`. On `queued`, from a legacy status or a receipt, the prompt waits above the composer; on `started` its reply waits for the turn's events; on a legacy status of `steered` or `redirected`, or a terminal receipt whose outcome is `steered`, the text was folded into the running turn, so no placeholder stays. An answer with neither an admission nor a legacy status the app knows SHALL be reported as a version mismatch and SHALL NOT be resubmitted.
+The app SHALL read the answer to `prompt.submit`. On `queued`, from a legacy status or a receipt, the prompt waits above the composer; on `streaming` or `started` its reply waits for the turn's events; on a legacy `steered` or `redirected`, or a terminal receipt with outcome `steered`, the text was folded into the running turn, so no placeholder stays. An answer with neither an admission nor a legacy status it knows SHALL be reported as a version mismatch and not resubmitted.
 
 #### Scenario: Folded into the running turn
 
@@ -347,7 +348,7 @@ The system SHALL use the following dashboard routes, JSON-RPC methods and events
 #### Scenario: JSON-RPC methods
 
 - **WHEN** the chat talks over `/api/ws`
-- **THEN** it requests `session.create` (optional `profile`), `session.resume` (`session_id`, optional `profile`; the result's `session_id`, `running`, `inflight.assistant`, `open_requests`, `messages` and `pending` are read when the answer carries them), `prompt.submit` (`session_id`, `text`, `submission_id`, `input_id`, optional `queued` and `profile`; the result's `AdmissionStatus` is read), `prompt.receipt`, `prompt.cancel`, `prompt.replace_queued`, `prompt.steer_queued`, `prompt.resolve_unknown`, `session.events.since` (`session_id`, `last_seen`; result `events`, `latest_seq`, `truncated`, `epoch`, `open_requests`), `session.active_list`, `gateway.ping` (any answer counts), `approval.respond` (`session_id`, `request_id`, `choice`; a `resolved` result above zero means accepted) and `clarify.respond` (`request_id`, `answer`, optional `question_id`; a `status` of `expired` means not accepted), `client.capabilities` (`server_requests`) and `clarify.lock` (`request_id`, `question_id`, `answer`; a `status` of `expired` means not accepted) and `session.interrupt` (`session_id`; a `status` of `interrupted` means a running turn was stopped), as JSON-RPC 2.0 with integer ids
+- **THEN** it requests `session.create` (optional `profile`), `session.resume` (`session_id`, optional `profile`; the result's `session_id`, `running`, `inflight.assistant`, `open_requests`, `messages` and `pending` are read when the answer carries them), `prompt.submit` (`session_id`, `text`, `submission_id`, `input_id`, optional `queued` and `profile`; the result's `AdmissionStatus`, or its legacy `status`, is read), `prompt.receipt`, `prompt.cancel`, `prompt.replace_queued`, `prompt.steer_queued`, `prompt.resolve_unknown`, `session.events.since` (`session_id`, `last_seen`; result `events`, `latest_seq`, `truncated`, `epoch`, `open_requests`), `session.active_list`, `gateway.ping` (any answer counts), `approval.respond` (`session_id`, `request_id`, `choice`; a `resolved` result above zero means accepted) and `clarify.respond` (`request_id`, `answer`, optional `question_id`; a `status` of `expired` means not accepted), `client.capabilities` (`server_requests`) and `clarify.lock` (`request_id`, `question_id`, `answer`; a `status` of `expired` means not accepted) and `session.interrupt` (`session_id`; a `status` of `interrupted` means a running turn was stopped), as JSON-RPC 2.0 with integer ids
 - **AND** the gateway binds a session to the profile it was created or resumed under, so the answer calls carry no profile; `prompt.submit`, `prompt.replace_queued` and `prompt.steer_queued` carry it, as the contract takes it
 - **AND** it answers a secret or a sudo request only to skip it: `sudo.respond` (`request_id`, `password` empty) or `secret.respond` (`request_id`, `value` empty), where a `status` of `expired` means not accepted
 
