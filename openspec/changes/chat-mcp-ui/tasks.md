@@ -57,3 +57,14 @@
       that each bite.
 - [x] 6.5 Record `chat.mcp.rendered` once per result, not once per mount.
 - [x] 6.6 Record the unbounded text layout cost as a known limit in the design and chat.md.
+
+## 7. Second review fixes
+
+- [x] 7.1 `mcpAddressText` returns only `PageLink`'s safe text: a credentialed web address keeps its
+      host and path without the credentials, and an address `PageLink` cannot read (a second `@`)
+      yields nothing instead of the raw text.
+- [x] 7.2 `PageLink` exposes `hasCredentials`, so a caller can tell a credentialed address of any
+      scheme apart; `mcpAddressText` and its card hide an unreadable address and its Copy button.
+- [x] 7.3 The 5 MB test pads a valid PNG header, so only the decoded byte cap can refuse it.
+- [x] 7.4 The spec, the test and chat.md say a malformed image draws a one-line couldn't-load note,
+      as the view does.

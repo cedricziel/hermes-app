@@ -42,18 +42,19 @@ Markdown or HTML, and a lone surrogate SHALL be drawn as the replacement charact
 
 An `image` content item SHALL keep its base64 `data` unresolved; only the mounted card SHALL decode
 it, in memory, within 5 MB of decoded bytes and the app's image pixel cap. An item whose encoded
-form is over the cap SHALL be omitted; one whose base64 or header cannot be read SHALL draw the
-tile's failure state. It SHALL NOT be fetched, and its bytes SHALL be dropped when the card closes.
+form is over the cap SHALL be omitted; one whose base64 or header cannot be read SHALL draw a
+one-line couldn't-load note. It SHALL NOT be fetched, and its bytes SHALL be dropped when the card
+closes.
 
 #### Scenario: A small image renders
 
 - **WHEN** an image item holds a base64 PNG of 1 × 1 pixels and its card opens
 - **THEN** a tile with that picture is drawn with no request
 
-#### Scenario: Malformed base64 is a failed tile
+#### Scenario: Malformed base64 is a couldn't-load note
 
 - **WHEN** an image item's `data` is not base64
-- **THEN** a failed tile is drawn, nothing throws and no request is made
+- **THEN** a one-line note says it could not load, nothing throws and no request is made
 
 #### Scenario: A collapsed card decodes nothing
 
@@ -103,7 +104,7 @@ the existing JSON text and tree body, within 200 KB.
 A `resource` item whose `uri` starts with `ui://` and that carries no `text` or `blob` SHALL be a
 copy-only card naming the URI and saying it cannot be loaded here. The URI SHALL NOT be fetched.
 An address SHALL be read through `PageLink`'s rules: a user name or password is never shown or
-copied.
+copied, and an address `PageLink` cannot read SHALL show nothing of itself.
 
 #### Scenario: A ui resource is never fetched
 
@@ -112,10 +113,10 @@ copied.
 
 #### Scenario: Credentials are never shown
 
-- **WHEN** a resource names `ui://user:secret@checkout/cart` or an unsupported MIME type names
-  `https://user:secret@example.com/report`
-- **THEN** no label, card or copy text holds `user` or `secret`, and the address still names its
-  host and path
+- **WHEN** a resource names `ui://user:secret@checkout/cart`, an unsupported MIME type names
+  `https://user:secret@example.com/report`, or an address holds a second `@`
+- **THEN** no label, card or copy text holds a user name or password, the two readable addresses
+  still name their host and path, and the unreadable one shows nothing of itself
 
 ### Requirement: Unknown content is one line
 

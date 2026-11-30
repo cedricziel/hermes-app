@@ -50,7 +50,8 @@
   `text` is plain selectable text (never Markdown); `image` keeps its base64 in the model and the
   mounted card decodes it through `decodeMcpImage` (header-only size check through `claimedPixels`,
   `lib/src/chat/image_size.dart`), dropping the bytes and their frames when it closes, so a closed
-  card decodes nothing and a malformed payload is a failed tile, not an omission; its encoded
+  card decodes nothing and a malformed payload is a one-line couldn't-load note, not an omission;
+  its encoded
   length is refused before any decode. A `resource`
   with `text/html` (`profile=mcp-app` included) is an app card that opens `ArtifactViewer` on the
   source (its Preview only on the viewer's own tap, the sandbox reused, no second web view), an
@@ -58,8 +59,10 @@
   `ToolValuePanel`'s JSON body (one nested deeper than `kToolJsonTreeMaxDepth` is one generic line,
   refused with `jsonNestingDepth` before `jsonDecode`, which overflows the stack on it), a `ui://`
   resource with no body is a copy-only card saying it cannot be loaded here, and an unknown type,
-  MIME type or entry is one generic line. A MIME-less label and a card address go through
-  `PageLink`, and another scheme loses its `userInfo`, so no credential is shown or copied. Caps
+  MIME type or entry is one generic line. A MIME-less label and a card address use only
+  `PageLink`'s safe text (a web one keeps host and path without its credentials; another scheme
+  loses them; one `PageLink` cannot read shows nothing), so no credential is shown or copied.
+  Caps
   (`kMcpMax*`): 20 items drawn, 2 MB of text or HTML, 5 MB of decoded image within 25 megapixels,
   200 KB of JSON; an item over a cap or unreadable is dropped and a localized plural note counts
   it. `resolveMcpContent` reads only a completed or warning call and keeps its parse per

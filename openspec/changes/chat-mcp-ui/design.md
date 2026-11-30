@@ -62,9 +62,11 @@ existing header-only image size check.
   a belt. The result is the generic one-line entry, stored like any other parse, so a rebuild does
   not repeat it.
 - **Addresses go through `PageLink`.** A resource's MIME-less label and a `ui://` card's address
-  are read with `PageLink.parse`: a web address with credentials shows (and copies) its host only,
-  and an address of another scheme loses its `userInfo`, so a hostile `https://user:secret@host/x`
-  never reaches the "Unsupported content" line or the copy button.
+  are read with `PageLink.parse` and use only its safe text: a web address with credentials is its
+  own address without them (host and path kept), another scheme with credentials loses them, and an
+  address `PageLink` cannot read (a second `@` in the authority) yields nothing — no raw fallback.
+  A hostile `https://user:secret@host/x` therefore never reaches the "Unsupported content" line or
+  the copy button.
 - **One body entry.** `ToolBodyEntry(matches: _hasMcpContent, build: McpContentView.of)` sits after
   the structured part entry and before the rows fallback. Named views above keep their own result.
   This is the same placement rule the structured part already uses, so a tool with a body of its
