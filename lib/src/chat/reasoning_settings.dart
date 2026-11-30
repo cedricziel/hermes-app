@@ -14,9 +14,9 @@ const _prefsKey = 'hermes.chat.stream_reasoning';
 /// and the pinned dashboard offers no session-only switch for that: the one call
 /// both of its gateways understand is `config.set {key: 'reasoning'}`, the same
 /// display setting its `/reasoning show|hide` writes. So the choice is applied
-/// to Hermes' display setting for the chat's profile — the first send reads the
-/// current state and writes only when it differs, and the switch stays the
-/// person's, kept on this device.
+/// to Hermes' display setting for the chat's profile — one write per runtime
+/// session and connection, and again when the switch changes — and the choice
+/// stays the person's, kept on this device.
 class ReasoningSettings extends ChangeNotifier {
   ReasoningSettings({
     SharedPreferencesAsync? prefs,
@@ -24,6 +24,9 @@ class ReasoningSettings extends ChangeNotifier {
   }) : _prefs = prefs ?? SharedPreferencesAsync();
 
   final SharedPreferencesAsync _prefs;
+
+  /// The app's trail, for the toggle; a conversation window, the quick panel and
+  /// a headless run have none (their engines carry no telemetry).
   final Breadcrumbs breadcrumbs;
 
   var _enabled = true;

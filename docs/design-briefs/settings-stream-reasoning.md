@@ -29,8 +29,8 @@ reasoning without touching that profile display setting.
   connection (the switch changing asks again). That one call is Hermes' own
   `/reasoning show|hide`: it sets the profile display and the live session's
   flag together, which the display setting alone does not.
-- Never a failed send: a refused or silent `config.get`/`config.set` leaves the
-  reply as it is.
+- Never a failed send: a refused or silent `config.set` leaves the reply as it
+  is, and the ask is bounded (5 s) so it cannot hold the prompt.
 - The footer says what the switch does and what turning it off leaves:
   "Hermes streams the model's reasoning as it works, into a folded Reasoning
   block above the answer. With this off, the reasoning still arrives once the

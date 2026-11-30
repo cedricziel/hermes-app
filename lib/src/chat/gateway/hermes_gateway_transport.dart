@@ -235,9 +235,9 @@ class HermesGatewayTransport
   /// Whether the app wants the model's reasoning shown, as its setting says,
   /// or null to leave the profile's display setting alone. Read at every send
   /// (as a future, so a save still landing or a switch flipped in another
-  /// window is seen), and applied to Hermes' profile display setting: `config.get`
-  /// reads it and `config.set key=reasoning` (Hermes' own `/reasoning show|hide`)
-  /// changes it only when it differs — never on every send.
+  /// window is seen), and applied with `config.set key=reasoning` (Hermes' own
+  /// `/reasoning show|hide`): one write per runtime session and connection, and
+  /// again when the choice changes.
   final Future<bool> Function()? showReasoning;
 
   /// How long asking for the reasoning display may take before the send goes

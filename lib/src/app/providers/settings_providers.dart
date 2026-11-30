@@ -15,7 +15,10 @@ import '../../voice/dictation_settings.dart';
 List<SingleChildWidget> settingsProviders() => [
   ChangeNotifierProvider(create: (_) => ThemeController()..load()),
   ChangeNotifierProvider(create: (_) => NotificationSettings()..load()),
-  ChangeNotifierProvider(create: (_) => ReasoningSettings()..load()),
+  ChangeNotifierProvider(
+    create: (context) =>
+        ReasoningSettings(breadcrumbs: context.read<Breadcrumbs>())..load(),
+  ),
   ChangeNotifierProvider(create: (_) => DictationSettings()..load()),
   ChangeNotifierProvider(create: (_) => PortableCallSettings()..load()),
   ChangeNotifierProvider(
