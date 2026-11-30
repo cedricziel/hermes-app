@@ -19,6 +19,7 @@ class ConversationFindPanel extends StatefulWidget {
     required this.onJump,
     required this.onClose,
     this.olderMessagesNotLoaded = false,
+    this.historyNotLoaded = false,
     this.initialQuery = '',
   });
 
@@ -33,6 +34,11 @@ class ConversationFindPanel extends StatefulWidget {
   /// Whether the chat holds older messages that are not loaded, so the panel
   /// says what it cannot reach.
   final bool olderMessagesNotLoaded;
+
+  /// Whether the chat's own messages have not loaded (a first page still on
+  /// its way, or one that failed), so the surface says there is nothing to
+  /// search yet instead of "No matches".
+  final bool historyNotLoaded;
 
   /// What the field holds when it opens; the catalog shows a search without
   /// typing into it.
@@ -49,12 +55,48 @@ class _ConversationFindPanelState extends State<ConversationFindPanel> {
   /// The hit next/previous last reached; -1 until one is reached.
   var _active = -1;
 
+  /// The query as last searched. The field's controller holds the same text;
+  /// this is what a search is keyed by.
+  late String _query;
+
+  /// The last search, kept while nothing it read has changed: a reply that
+  /// streams into the chat rebuilds this panel per chunk, and collapsing and
+  /// lowercasing every loaded message each time would be wasted work.
+  late ConversationFindResults _results;
+  late Object _resultsKey;
+
   @override
   void initState() {
     super.initState();
+    _query = widget.initialQuery;
+    _results = findInConversation(widget.messages, _query);
+    _resultsKey = _key();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
     });
+  }
+
+  /// What a search depends on: the query and the messages' text. The list is
+  /// mutable and a streaming reply grows its last message, so the last
+  /// message's identity and the length of its text are part of it.
+  Object _key() {
+    final last = widget.messages.isEmpty ? null : widget.messages.last;
+    return Object.hash(
+      _query,
+      widget.messages.length,
+      last,
+      last?.content.length,
+      last?.sealedProse.length,
+    );
+  }
+
+  ConversationFindResults _current() {
+    final key = _key();
+    if (key != _resultsKey) {
+      _resultsKey = key;
+      _results = findInConversation(widget.messages, _query);
+    }
+    return _results;
   }
 
   @override
@@ -64,13 +106,14 @@ class _ConversationFindPanelState extends State<ConversationFindPanel> {
     super.dispose();
   }
 
+  /// A new query starts over at the next hit. The field owns its text and
+  /// caret, so this leaves them alone: rewriting the value would jump the
+  /// caret to the end and cancel an input method's composition.
   void _search(String query) {
+    if (query == _query) return;
     setState(() {
+      _query = query;
       _active = -1;
-      _text.value = TextEditingValue(
-        text: query,
-        selection: TextSelection.collapsed(offset: query.length),
-      );
     });
   }
 
@@ -91,7 +134,7 @@ class _ConversationFindPanelState extends State<ConversationFindPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final results = findInConversation(widget.messages, _text.text);
+    final results = _current();
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     // A shrinking result list (a message sent, a re-read) leaves the index
@@ -162,7 +205,9 @@ class _ConversationFindPanelState extends State<ConversationFindPanel> {
                             liveRegion: true,
                             child: Text(
                               results.isEmpty
-                                  ? l10n.chatFindEmpty
+                                  ? widget.historyNotLoaded
+                                        ? l10n.chatFindHistoryNotLoaded
+                                        : l10n.chatFindEmpty
                                   : l10n.chatFindCount(results.count),
                               key: const Key('conversation-find-count'),
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -251,6 +296,7 @@ class _HitRow extends StatelessWidget {
     return Semantics(
       button: true,
       label: '$author: ${hit.snippet}',
+      onTap: onTap,
       excludeSemantics: true,
       child: FocusRing(
         radius: 6,

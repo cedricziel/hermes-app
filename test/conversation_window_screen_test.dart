@@ -285,18 +285,31 @@ void main() {
     );
   });
 
-  testWidgets('the find command opens and closes the window\'s own Find', (
-    tester,
-  ) async {
+  testWidgets('the find command opens and closes the window\'s own Find, and '
+      'gives the composer its focus back', (tester) async {
     await pump(tester);
+    await tester.tap(composerField);
+    await tester.pump();
+    expect(
+      tester.widget<EditableText>(composerField).focusNode.hasFocus,
+      isTrue,
+    );
 
     link.commandsIn.add(kFindWindowCommand);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('conversation-find-field')), findsOneWidget);
+    expect(
+      tester.widget<EditableText>(composerField).focusNode.hasFocus,
+      isFalse,
+    );
 
     link.commandsIn.add(kFindWindowCommand);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('conversation-find-field')), findsNothing);
+    expect(
+      tester.widget<EditableText>(composerField).focusNode.hasFocus,
+      isTrue,
+    );
   });
 
   testWidgets('the Activity panel of a window shows no Bot screen card and '

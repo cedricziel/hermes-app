@@ -113,6 +113,9 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
   bool _findOpen = false;
   final _findJump = TranscriptJump();
 
+  /// Whether the composer held the focus when Find opened.
+  bool _composerHadFocusBeforeFind = false;
+
   /// The agent whose detail the window's Activity panel shows. A window holds
   /// no session, so the detail only describes the agent: nothing is read from
   /// the session and nothing can be stopped or sent from here.
@@ -123,7 +126,28 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
     if (!_activityOpen) _agentSelection.clear();
   }
 
-  void _toggleFind() => setState(() => _findOpen = !_findOpen);
+  void _toggleFind() {
+    if (!_findOpen) _composerHadFocusBeforeFind = _composerFocus.hasFocus;
+    setState(() => _findOpen = !_findOpen);
+    if (!_findOpen) _restoreComposerFocusAfterFind();
+  }
+
+  void _closeFind() {
+    if (!_findOpen) return;
+    setState(() => _findOpen = false);
+    _restoreComposerFocusAfterFind();
+  }
+
+  /// Gives the caret back to the composer when Find took it from there.
+  void _restoreComposerFocusAfterFind() {
+    final had = _composerHadFocusBeforeFind;
+    _composerHadFocusBeforeFind = false;
+    if (had && _composerFocus.canRequestFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_findOpen) _composerFocus.requestFocus();
+      });
+    }
+  }
 
   void _showAgentDetails(String agentId) {
     final thread = _thread;
@@ -437,8 +461,9 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
             ? ConversationFindPanel(
                 messages: thread.messages,
                 olderMessagesNotLoaded: chat.hasOlder(thread.id),
+                historyNotLoaded: chat.historyStatusOf(thread) != null,
                 onJump: _findJump.to,
-                onClose: () => setState(() => _findOpen = false),
+                onClose: _closeFind,
               )
             : null,
       );

@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_chat_ui/flutter_chat_ui.dart' show ChatAnimatedList;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/chat/chat_transport.dart';
+import 'package:hermes_app/src/chat/widgets/following_chat_list.dart';
 import 'package:hermes_app/src/chat/widgets/thread_sidebar.dart';
 import 'package:hermes_app/src/macos/mac_commands.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,8 +26,36 @@ void main() {
       ..on(
         'GET',
         '/api/sessions',
-        sessionListBody([sessionRow(id: 'stored', title: 'Synthetic')]),
+        sessionListBody([
+          sessionRow(id: 'stored', title: 'Synthetic'),
+          sessionRow(id: 'other', title: 'Elsewhere'),
+          sessionRow(id: 'deep', title: 'Deep history'),
+          sessionRow(id: 'broken', title: 'Broken history'),
+        ]),
       )
+      ..on(
+        'GET',
+        '/api/sessions/other/messages',
+        messageListBody('other', [
+          messageRow(id: 1, role: 'user', content: 'Another chat entirely'),
+        ]),
+      )
+      // 100 rows is one full page, so the repository reports more behind it.
+      ..on(
+        'GET',
+        '/api/sessions/deep/messages',
+        messageListBody('deep', [
+          for (var i = 1; i <= 100; i++)
+            messageRow(
+              id: i,
+              role: i.isEven ? 'user' : 'assistant',
+              content: 'Deep line $i.',
+            ),
+        ]),
+      )
+      ..on('GET', '/api/sessions/broken/messages', {
+        'detail': 'boom',
+      }, status: 500)
       ..on(
         'GET',
         '/api/sessions/stored/messages',
@@ -54,6 +84,19 @@ void main() {
 
   double offset(WidgetTester tester) =>
       tester.state<ScrollableState>(transcriptScrollable()).position.pixels;
+
+  double maxOffset(WidgetTester tester) => tester
+      .state<ScrollableState>(transcriptScrollable())
+      .position
+      .maxScrollExtent;
+
+  /// Pumps frames without waiting for the chat to settle: a pending reply's
+  /// indicator animates forever, and the jump's animation needs frames.
+  Future<void> frames(WidgetTester tester, [int count = 10]) async {
+    for (var i = 0; i < count; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
 
   Future<void> open(WidgetTester tester) async {
     await pumpChatScreen(tester, server: server, commands: commands);
@@ -115,16 +158,25 @@ void main() {
     expect(findField(), findsOneWidget);
   });
 
-  testWidgets('Escape closes Find and leaves the composer as it was', (
+  testWidgets('Escape closes Find and gives the composer its focus back', (
     tester,
   ) async {
     await open(tester);
+    await tester.tap(composerField);
     await tester.enterText(composerField, 'a draft stays');
     await tester.pump();
+    expect(
+      tester.widget<EditableText>(composerField).focusNode.hasFocus,
+      isTrue,
+    );
 
     commands.invoke(MacCommand.findInConversation);
     await tester.pumpAndSettle();
     expect(findField(), findsOneWidget);
+    expect(
+      tester.widget<EditableText>(composerField).focusNode.hasFocus,
+      isFalse,
+    );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
@@ -133,6 +185,109 @@ void main() {
       tester.widget<EditableText>(composerField).controller.text,
       'a draft stays',
     );
+    expect(
+      tester.widget<EditableText>(composerField).focusNode.hasFocus,
+      isTrue,
+    );
+  });
+
+  testWidgets('switching chats closes Find', (tester) async {
+    await open(tester);
+    commands.invoke(MacCommand.findInConversation);
+    await tester.pumpAndSettle();
+    expect(findField(), findsOneWidget);
+
+    await openThread(tester, 'Elsewhere');
+    await tester.pumpAndSettle();
+
+    expect(findField(), findsNothing);
+  });
+
+  testWidgets('says older messages are not searched when a page is held back', (
+    tester,
+  ) async {
+    await pumpChatScreen(tester, server: server, commands: commands);
+    await openThread(tester, 'Deep history');
+
+    commands.invoke(MacCommand.findInConversation);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('conversation-find-older-note')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('says there is nothing to search when the chat did not load', (
+    tester,
+  ) async {
+    await pumpChatScreen(tester, server: server, commands: commands);
+    await openThread(tester, 'Broken history');
+
+    commands.invoke(MacCommand.findInConversation);
+    await tester.pumpAndSettle();
+    await tester.enterText(findField(), 'anything');
+    await tester.pump();
+
+    expect(
+      find.text(
+        "This chat's messages aren't loaded yet, so there is nothing to search.",
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a reply that grows after a jump does not pull the reader down', (
+    tester,
+  ) async {
+    final transport = FakeChatTransport();
+    await pumpChatScreen(
+      tester,
+      server: server,
+      commands: commands,
+      transport: transport,
+    );
+    await openThread(tester, 'Synthetic');
+    await tester.enterText(composerField, 'go');
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    await tester.pump();
+    final send = transport.sends.single..emit(const ReplyStarted());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    commands.invoke(MacCommand.findInConversation);
+    await frames(tester);
+    await tester.enterText(findField(), 'lantern keeper');
+    await tester.pump();
+    expect(find.text('1 match'), findsOneWidget);
+    final list =
+        tester.state(find.byType(FollowingChatList)) as FollowingChatListHooks;
+    expect(list.followingForTest, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('conversation-find-hit-0')));
+    // Picking a hit stops the list following at once, before its scroll
+    // notifications arrive: a growing reply must not carry the reader back.
+    expect(list.followingForTest, isFalse);
+    await frames(tester, 30);
+    final jumped = offset(tester);
+    expect(jumped, lessThan(maxOffset(tester)), reason: 'the jump moved');
+    final grewFrom = maxOffset(tester);
+    expect(jumped, lessThan(grewFrom - 50));
+
+    send.emit(
+      const ReplyDelta(
+        ' and then a tail that keeps growing after the jump, with enough '
+        'words to make the transcript taller than it was when the reader '
+        'picked the old message.',
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(maxOffset(tester), greaterThan(grewFrom));
+    expect(offset(tester), lessThan(jumped + 30));
+    expect(offset(tester), lessThan(maxOffset(tester) - 200));
   });
 
   testWidgets('picking a match scrolls the transcript to that message', (

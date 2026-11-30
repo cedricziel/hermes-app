@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/l10n/l10n.dart';
@@ -30,6 +31,7 @@ Widget _host({
   ValueChanged<String>? onJump,
   VoidCallback? onClose,
   bool olderMessagesNotLoaded = false,
+  bool historyNotLoaded = false,
   double width = 700,
   double scale = 1,
 }) => MaterialApp(
@@ -51,6 +53,7 @@ Widget _host({
             onJump: onJump ?? (_) {},
             onClose: onClose ?? () {},
             olderMessagesNotLoaded: olderMessagesNotLoaded,
+            historyNotLoaded: historyNotLoaded,
           ),
         ),
       ),
@@ -156,6 +159,77 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     expect(closed, 1);
+  });
+
+  testWidgets('each match is a button a screen reader can activate', (
+    tester,
+  ) async {
+    final jumps = <String>[];
+    await _open(tester, _host(onJump: jumps.add));
+    await _type(tester, 'apple');
+
+    final node = tester.getSemantics(
+      find.bySemanticsLabel('You: The apple harvest is late'),
+    );
+    final data = node.getSemanticsData();
+    expect(data.flagsCollection.isButton, isTrue);
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+  });
+
+  testWidgets('typing keeps the caret and an input method composition', (
+    tester,
+  ) async {
+    await _open(tester, _host());
+    final field = find.descendant(
+      of: find.byKey(const Key('conversation-find-field')),
+      matching: find.byType(EditableText),
+    );
+    await tester.showKeyboard(field);
+
+    // What the engine reports while a composition is in flight and the caret
+    // sits in the middle of the text.
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'app',
+        selection: TextSelection.collapsed(offset: 1),
+        composing: TextRange(start: 0, end: 3),
+      ),
+    );
+    await tester.pump();
+
+    final editable = tester.widget<EditableText>(field).controller;
+    expect(editable.text, 'app');
+    expect(editable.selection, const TextSelection.collapsed(offset: 1));
+    expect(editable.value.composing, const TextRange(start: 0, end: 3));
+  });
+
+  testWidgets('says there is nothing to search while no messages are loaded', (
+    tester,
+  ) async {
+    await _open(tester, _host(messages: const [], historyNotLoaded: true));
+    await _type(tester, 'apple');
+
+    expect(
+      find.text(
+        "This chat's messages aren't loaded yet, so there is nothing to search.",
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('No matches in this conversation.'), findsNothing);
+  });
+
+  testWidgets('a message whose text grows is searched again', (tester) async {
+    final message = _message('m1', 'hello');
+    Widget host() => _host(messages: [message]);
+    await _open(tester, host());
+    await _type(tester, 'world');
+    expect(find.text('No matches in this conversation.'), findsOneWidget);
+
+    message.content = 'hello world';
+    await tester.pumpWidget(host());
+    await tester.pump();
+
+    expect(find.text('1 match'), findsOneWidget);
   });
 
   testWidgets('the close button dismisses the panel', (tester) async {

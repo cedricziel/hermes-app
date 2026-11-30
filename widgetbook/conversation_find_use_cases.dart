@@ -25,6 +25,12 @@ WidgetbookComponent conversationFindNode() => WidgetbookComponent(
       olderMessagesNotLoaded: true,
     ),
     _case(
+      'Messages not loaded',
+      query: 'release',
+      messages: const [],
+      historyNotLoaded: true,
+    ),
+    _case(
       'Long snippet, phone width',
       query: 'migration',
       messages: _longMessages,
@@ -65,6 +71,7 @@ WidgetbookUseCase _case(
   required String query,
   required List<ChatMessage> messages,
   bool olderMessagesNotLoaded = false,
+  bool historyNotLoaded = false,
   double maxWidth = 560,
 }) => WidgetbookUseCase(
   name: name,
@@ -73,6 +80,7 @@ WidgetbookUseCase _case(
       messages: messages,
       initialQuery: query,
       olderMessagesNotLoaded: olderMessagesNotLoaded,
+      historyNotLoaded: historyNotLoaded,
       onJump: (_) {},
       onClose: () {},
     ),

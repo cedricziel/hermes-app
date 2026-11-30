@@ -68,7 +68,15 @@ class FollowingChatList extends StatefulWidget {
   State<FollowingChatList> createState() => _FollowingChatListState();
 }
 
-class _FollowingChatListState extends State<FollowingChatList> {
+/// What a test asks the list that a reader cannot see.
+@visibleForTesting
+abstract interface class FollowingChatListHooks {
+  /// Whether the list is still following the bottom.
+  bool get followingForTest;
+}
+
+class _FollowingChatListState extends State<FollowingChatList>
+    implements FollowingChatListHooks {
   /// How far above the bottom still counts as being there.
   static const _slack = 24.0;
 
@@ -235,6 +243,9 @@ class _FollowingChatListState extends State<FollowingChatList> {
   /// Remounts the list as the watchdog does, for tests of what survives it.
   @visibleForTesting
   void recoverForTest() => _recover();
+
+  @override
+  bool get followingForTest => _following;
 
   void _recover() {
     if (!mounted) return;

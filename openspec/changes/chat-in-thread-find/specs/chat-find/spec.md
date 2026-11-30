@@ -49,9 +49,10 @@ not loaded, it SHALL say so and SHALL NOT offer an action that would silently mi
 ### Requirement: Matching and snippets are bounded
 
 Matching SHALL be case-insensitive and plain text over the text a message shows. A query
-SHALL be trimmed and capped at 200 characters. A snippet SHALL be at most 120 characters,
-cut around the first hit, and SHALL be displayed as well-formed text. Tool arguments, tool
-output, reasoning and request cards SHALL NOT be searched.
+SHALL be trimmed, have each run of whitespace drawn as one space like the text, and be
+capped at 200 characters. A snippet SHALL be at most 120 characters, cut around the first
+hit, and SHALL be displayed as well-formed text. Tool arguments, tool output, reasoning and
+request cards SHALL NOT be searched.
 
 #### Scenario: Case does not matter
 

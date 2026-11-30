@@ -210,6 +210,7 @@ extension _ChatScreenLayout on _ChatScreenState {
                 ? ConversationFindPanel(
                     messages: selected.messages,
                     olderMessagesNotLoaded: chat.hasOlder(selected.id),
+                    historyNotLoaded: chat.historyStatusOf(selected) != null,
                     onJump: _findJump.to,
                     onClose: _closeFind,
                   )

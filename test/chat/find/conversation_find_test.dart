@@ -113,12 +113,41 @@ void main() {
 
     test('one hit per message, in transcript order', () {
       final results = findInConversation([
-        _message('first', 'apple pie and apple tart'),
+        _message(
+          'first',
+          'apple pie and apple tart',
+          sealed: [
+            const SealedProse('An apple before the tool', beforeToolCall: 0),
+          ],
+        ),
         _message('second', 'nothing'),
         _message('third', 'APPLE again'),
       ], 'apple');
       expect(results.hits.map((h) => h.messageId), ['first', 'third']);
       expect(results.count, 2);
+    });
+
+    test('a query with a double space or a newline still matches', () {
+      final results = findInConversation([
+        _message('a', 'release notes drafted'),
+      ], 'release\n  notes');
+      expect(results.count, 1);
+      expect(results.query, 'release notes');
+      expect(findInConversation([_message('a', 'x')], 'a\n\nb').count, 0);
+    });
+
+    test('the query is normalized before it is capped', () {
+      final raw = '  ${'a ' * 150}needle  ';
+      final results = findInConversation([
+        _message('a', 'a ' * 150),
+        _message('b', 'needle'),
+      ], raw);
+      expect(
+        results.query.length,
+        lessThanOrEqualTo(kConversationFindQueryMax),
+      );
+      expect(results.query.contains('\n'), isFalse);
+      expect(results.query.contains('  '), isFalse);
     });
 
     test('snippets stay within 120 characters around the hit', () {
@@ -131,8 +160,19 @@ void main() {
       expect(snippet.endsWith('…'), isTrue);
     });
 
+    test('a hit longer than a snippet is cut to the snippet bound too', () {
+      final needle = 'n' * kConversationFindQueryMax;
+      final text = '$needle${'tail' * 50}';
+      final results = findInConversation([_message('a', text)], needle);
+      final snippet = results.hits.single.snippet;
+      expect(snippet.replaceAll('…', '').length, lessThanOrEqualTo(120));
+      expect(snippet.length, lessThanOrEqualTo(122));
+      expect(snippet.startsWith('n' * 20), isTrue);
+      expect(snippet.endsWith('…'), isTrue);
+    });
+
     test('a short text is the whole snippet, without ellipses', () {
-      final snippet = conversationFindSnippet('a short answer', 2, 5);
+      final snippet = conversationFindSnippet('a short answer', 2);
       expect(snippet, 'a short answer');
     });
 

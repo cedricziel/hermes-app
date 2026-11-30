@@ -460,6 +460,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _composerHadFocusBeforeFind = false;
   final _findJump = TranscriptJump();
 
+  /// The profile and chat Find was opened on; another chat closes it.
+  (String?, String?) _findOwner = (null, null);
+
   /// The agent whose detail the Activity panel shows; cleared when the chat
   /// or the profile changes and when the panel closes.
   final _agentSelection = ActivitySelection();
@@ -871,6 +874,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final files = _draftFiles.remove(savedOwner);
       if (draft != null) _drafts[owner] = draft;
       if (files != null) _draftFiles[owner] = files;
+    }
+    if (_findOpen && _findOwner != owner) {
+      _findOpen = false;
+      _findOwner = (null, null);
+      _composerHadFocusBeforeFind = false;
     }
     if (_composerOwner != owner) {
       unawaited(_voiceRecording?.cancel());

@@ -55,8 +55,12 @@ class ConversationFindResults {
 /// transcript order. Case-insensitive plain text; no tool arguments, tool
 /// output, reasoning or request cards.
 ///
-/// Only what it is given is searched: the open chat's loaded messages. A
-/// blank query finds nothing, so the surface shows no count for it.
+/// The query is normalized like the text: trimmed, runs of whitespace drawn
+/// as one space, and cut to [kConversationFindQueryMax] characters. So a
+/// pasted line break or a double space still matches. A blank query finds
+/// nothing, so the surface shows no count for it.
+///
+/// Only what it is given is searched: the open chat's loaded messages.
 ConversationFindResults findInConversation(
   Iterable<ChatMessage> messages,
   String rawQuery,
@@ -74,7 +78,7 @@ ConversationFindResults findInConversation(
         ConversationFindHit(
           messageId: message.id,
           role: message.role,
-          snippet: conversationFindSnippet(haystack, index, query.length),
+          snippet: conversationFindSnippet(haystack, index),
         ),
       );
       break;
@@ -83,12 +87,13 @@ ConversationFindResults findInConversation(
   return ConversationFindResults(query: query, hits: hits);
 }
 
-/// [rawQuery], trimmed and cut to [kConversationFindQueryMax] characters (a
-/// cut never splits an emoji).
+/// [rawQuery] made to match the way the text is searched: whitespace runs
+/// drawn as one space, trimmed, and cut to [kConversationFindQueryMax]
+/// characters (a cut never splits an emoji).
 String _cappedQuery(String rawQuery) {
-  final trimmed = rawQuery.trim();
-  final characters = trimmed.characters;
-  if (characters.length <= kConversationFindQueryMax) return trimmed;
+  final normalized = _collapseWhitespace(rawQuery);
+  final characters = normalized.characters;
+  if (characters.length <= kConversationFindQueryMax) return normalized;
   return characters.take(kConversationFindQueryMax).toString();
 }
 
@@ -109,18 +114,15 @@ String _collapseWhitespace(String text) =>
     text.replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// The line a hit shows: up to [kConversationFindSnippetMax] characters of
-/// [text] around the hit at [index] of [matchLength] characters, with `…`
-/// where the text was cut and [safePathText]'s placeholders for characters
-/// that would reorder or hide the line.
-String conversationFindSnippet(String text, int index, int matchLength) {
+/// [text] around the hit at [index], with `…` where the text was cut and
+/// [safePathText]'s placeholders for characters that would reorder or hide the
+/// line. A hit longer than the snippet (a very long query) shows its start.
+String conversationFindSnippet(String text, int index) {
   if (index <= 0 && text.length <= kConversationFindSnippetMax) {
     return safePathText(text);
   }
   final start = math.max(0, index - kConversationFindSnippetLead);
-  final end = math.min(
-    text.length,
-    math.max(start + kConversationFindSnippetMax, index + matchLength),
-  );
+  final end = math.min(text.length, start + kConversationFindSnippetMax);
   final lead = start > 0 ? '…' : '';
   final tail = end < text.length ? '…' : '';
   return safePathText('$lead${text.substring(start, end)}$tail');

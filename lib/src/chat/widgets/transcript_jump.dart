@@ -5,17 +5,14 @@ import 'package:flutter/foundation.dart';
 /// notifier holds only message ids and never text.
 class TranscriptJump extends ChangeNotifier {
   String? _messageId;
-  int _requests = 0;
 
   /// The message the last request named, or null before the first one.
   String? get messageId => _messageId;
 
-  /// How many requests were made, so the same id asked for twice runs twice.
-  int get requests => _requests;
-
+  /// Asks for [messageId] again even when it is the one before: listeners hear
+  /// every call.
   void to(String messageId) {
     _messageId = messageId;
-    _requests++;
     notifyListeners();
   }
 }

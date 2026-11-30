@@ -1994,6 +1994,10 @@
   "@chatFindField": {
     "description": "Placeholder of the Find in Conversation query field."
   },
+  "chatFindHistoryNotLoaded": "This chat's messages aren't loaded yet, so there is nothing to search.",
+  "@chatFindHistoryNotLoaded": {
+    "description": "Shown in Find in Conversation when the open chat's own messages are still loading or failed to load, in place of the no-matches sentence."
+  },
   "chatFindNext": "Next match",
   "@chatFindNext": {
     "description": "Button of the Find in Conversation bar that moves to the next matching message; also its tooltip."

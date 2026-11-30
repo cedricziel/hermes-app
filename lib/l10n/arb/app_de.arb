@@ -411,6 +411,7 @@
   "chatFindCount": "{count, plural, =1{1 Treffer} other{{count} Treffer}}",
   "chatFindEmpty": "Keine Treffer in dieser Unterhaltung.",
   "chatFindField": "Diese Unterhaltung durchsuchen",
+  "chatFindHistoryNotLoaded": "Die Nachrichten dieser Unterhaltung sind noch nicht geladen, es gibt also noch nichts zu durchsuchen.",
   "chatFindNext": "Nächster Treffer",
   "chatFindOlderNotLoaded": "Nur die hier geladenen Nachrichten werden durchsucht. Ältere Nachrichten sind nicht geladen.",
   "chatFindOpen": "In der Unterhaltung suchen",

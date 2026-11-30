@@ -58,6 +58,7 @@ extension _ChatScreenNavigation on _ChatScreenState {
     if (_chat.selectedThread == null) return;
     if (!_findOpen) {
       _composerHadFocusBeforeFind = _composerFocus.hasFocus;
+      _findOwner = (_chat.profile, _chat.selectedId);
     }
     _rebuild(() => _findOpen = !_findOpen);
     if (!_findOpen) _restoreComposerFocusAfterFind();

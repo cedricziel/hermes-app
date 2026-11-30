@@ -65,13 +65,15 @@ Plain `String.toLowerCase` on both sides, then `indexOf`. No regex, so a query w
 `(` is literal text. Locale-sensitive folding is not worth a dependency here; a Turkish `İ`
 is an accepted limit.
 
-### Query cap applied at the field, snippet cut around the hit
+### Query normalized like the text, snippet cut to 120
 
-The query is trimmed and truncated to 200 characters before matching, so the field cannot
-grow unbounded work. Snippets are built from the original text (case preserved), collapse
-runs of whitespace to one space, keep 60 characters either side of the hit up to 120 with
-an ellipsis where the text was cut, and pass through `safePathText` so bidi controls and
-invisible characters are drawn as placeholders instead of reordering the row.
+Matching runs against the text with each whitespace run collapsed to one space, so the
+query is normalized the same way before it is capped at 200 characters: a pasted line break
+or a double space matches the message's single space instead of never matching anything.
+Snippets are built from that normalized text (case preserved), keep 60 characters either
+side of the hit up to a hard 120 whatever the match's own length (a 200-character query
+shows the start of the hit), and pass through `safePathText` so bidi controls and invisible
+characters are drawn as placeholders instead of reordering the row.
 
 ### The surface is a widget in the transcript column, not an overlay
 
@@ -79,7 +81,17 @@ invisible characters are drawn as placeholders instead of reordering the row.
 line. It scrolls nothing by itself, leaves the composer in its own `Positioned` slot, and
 dismisses with Escape (through `CallbackShortcuts` above the field) or its close button. A
 sheet or dialog would take the composer and the transcript behind it away, which the
-request forbids.
+request forbids. The field owns its text and caret: a keystroke only resets the active hit,
+so typing in the middle of a query or an input method's composition is left alone. Picking
+a match makes a row a button a screen reader can activate (`Semantics.onTap`, not a button
+flag alone).
+
+The panel keeps the last search and recomputes it only when the query or the messages'
+text changed (keyed by the query, the count, and the last message's identity and text
+length), because a streaming reply rebuilds the panel on every chunk. Chat switching closes
+the surface: `ChatScreen` remembers the profile and chat it opened on and drops it when the
+selection moves. A chat whose own first page is still loading or failed says so instead of
+"No matches".
 
 ### Jump through `scrollToMessage`, and stop following first
 
@@ -88,7 +100,8 @@ A small `TranscriptJump` notifier is owned by the screen that shows the chat and
 false`, disarms the blank-list watchdog, lets the frame settle, then asks the
 `InMemoryChatController` (read from the provider `Chat` installs) to `scrollToMessage` the
 id. Following stays off until the reader scrolls back to the bottom, as after any manual
-scroll up.
+scroll up: a reply that keeps growing after the jump must not carry the reader back down
+(`followingForTest` and the screen's growth test pin it).
 
 Alternative: `Scrollable.ensureVisible` on the message's context. Rejected: a message far
 off screen has no element, so the list could not reach it.
