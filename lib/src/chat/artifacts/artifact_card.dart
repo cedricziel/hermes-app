@@ -38,8 +38,10 @@ class ArtifactCard extends StatelessWidget {
         ? '$kind · $lines'
         : '$kind · ${language.toUpperCase()} · $lines';
     return Semantics(
+      container: true,
       button: true,
-      label: '$title, $meta, ${l10n.chatArtifactCardOpen}',
+      excludeSemantics: true,
+      label: l10n.chatArtifactCardLabel(title, kind, lines),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Material(

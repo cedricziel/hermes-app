@@ -28,10 +28,14 @@ String artifactFileExtension(ArtifactKind kind) => switch (kind) {
   ArtifactKind.code => 'txt',
 };
 
+/// The file name an untitled artifact is saved as, before its extension: a
+/// fixed word, not shown anywhere, so it is not a translatable string.
+const kUntitledArtifactFileName = 'artifact';
+
 /// A file name for a saved artifact: a slug of its title and its kind's
 /// extension. Never derived from anything but the artifact.
 String artifactFileName(Artifact artifact) {
-  final source = artifact.title ?? artifactKindLabelSource(artifact.kind);
+  final source = artifact.title ?? kUntitledArtifactFileName;
   final slug = source
       .toLowerCase()
       .replaceAll(RegExp('[^a-z0-9]+'), '-')
@@ -40,7 +44,3 @@ String artifactFileName(Artifact artifact) {
   final base = trimmed.isEmpty ? 'artifact' : trimmed;
   return '$base.${artifactFileExtension(artifact.kind)}';
 }
-
-/// The English word for a kind, for a file name that must not depend on the
-/// UI locale.
-String artifactKindLabelSource(ArtifactKind kind) => kind.name;

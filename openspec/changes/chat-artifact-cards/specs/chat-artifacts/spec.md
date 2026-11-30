@@ -71,8 +71,8 @@ an accessible label, and Copy SHALL copy the fence's original text unchanged.
 
 ### Requirement: The viewer
 
-Opening a card SHALL show a full-screen viewer with the artifact's source, Copy, Save, Share and a
-close control. The source SHALL be available for every artifact and every platform. Artifacts of
+Opening a card SHALL show a full-screen viewer with the artifact's source, Copy, Save, and Share
+where the platform has a system share sheet (iOS and Android), and a close control. The source SHALL be available for every artifact and every platform. Artifacts of
 one reply with the same kind and title SHALL be versions of one artifact: the viewer SHALL step
 between them in document order and say which version is shown, and opening a card SHALL start at
 that card's version.
@@ -80,7 +80,7 @@ that card's version.
 #### Scenario: Source is always reachable
 
 - **WHEN** the user opens any card
-- **THEN** the artifact's text is shown with line numbers and can be copied
+- **THEN** the artifact's text is shown as source and can be copied
 
 #### Scenario: Versions of one artifact
 

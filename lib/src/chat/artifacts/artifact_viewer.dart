@@ -8,12 +8,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../files/widgets/safe_path_text.dart' show wellFormedText;
 import '../../theme/app_icons.dart';
 import '../../widgets/app_markdown_theme.dart';
 import '../../widgets/bounded_markdown.dart';
 import '../../widgets/named_icon_button.dart';
 import '../../widgets/hermes_code_block.dart';
 import '../media/file_export.dart';
+import '../report_chat_bug.dart';
 import 'artifact_display.dart';
 import 'artifact_index.dart';
 import 'artifact_telemetry.dart';
@@ -39,7 +41,6 @@ class ArtifactViewer extends StatefulWidget {
 
 class _ArtifactViewerState extends State<ArtifactViewer> {
   late int _index;
-  File? _temp;
 
   Artifact get _artifact => widget.versions[_index];
 
@@ -55,13 +56,6 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
   }
 
   @override
-  void dispose() {
-    final temp = _temp;
-    if (temp != null) temp.delete().ignore();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final artifact = _artifact;
     final l10n = context.l10n;
@@ -73,7 +67,7 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text(
-          artifactDisplayTitle(context, artifact),
+          wellFormedText(artifactDisplayTitle(context, artifact)),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -153,7 +147,13 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: HermesCodeBlock(
-          name: artifact.language,
+          name: artifact.language.isNotEmpty
+              ? artifact.language
+              : switch (artifact.kind) {
+                  ArtifactKind.html => 'html',
+                  ArtifactKind.svg => 'svg',
+                  ArtifactKind.code => '',
+                },
           codes: artifact.body,
           highlightCode: budget.admit(artifact.body),
           style: style,
@@ -178,49 +178,67 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
 
   Future<void> _save() async {
     final artifact = _artifact;
-    final name = artifactFileName(artifact);
     final telemetry = artifactTelemetryOf(context);
     final l10n = context.l10n;
+    File? temp;
     try {
-      final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}${Platform.pathSeparator}$name');
-      await file.writeAsString(artifact.body, flush: true);
-      _temp = file;
-      final saved = await FileExport().saveCopy(name, file);
+      temp = await _stage(artifact);
+      final saved = await FileExport().saveCopy(
+        artifactFileName(artifact),
+        temp,
+      );
       if (saved) {
         telemetry.events('artifact.saved', {
           'kind': artifact.kind.name,
           'how': 'save',
         });
       }
-    } on Exception {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.chatArtifactSaveFailed)));
+    } on Object catch (error, stack) {
+      reportChatBug(error, stack, 'artifact.save_failed');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.chatArtifactSaveFailed)));
+      }
+    } finally {
+      temp?.delete().ignore();
     }
   }
 
   Future<void> _share() async {
     final artifact = _artifact;
-    final name = artifactFileName(artifact);
     final telemetry = artifactTelemetryOf(context);
+    File? temp;
     try {
-      final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}${Platform.pathSeparator}$name');
-      await file.writeAsString(artifact.body, flush: true);
-      _temp = file;
+      temp = await _stage(artifact);
       await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path)], subject: name),
+        ShareParams(
+          files: [XFile(temp.path)],
+          subject: artifactFileName(artifact),
+        ),
       );
       telemetry.events('artifact.saved', {
         'kind': artifact.kind.name,
         'how': 'share',
       });
-    } on Exception {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.chatArtifactSaveFailed)),
-      );
+    } on Object catch (error, stack) {
+      reportChatBug(error, stack, 'artifact.share_failed');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.chatArtifactSaveFailed)),
+        );
+      }
+    } finally {
+      temp?.delete().ignore();
     }
+  }
+
+  /// Writes the artifact to a temp file whose name and extension come from the
+  /// artifact alone; the caller deletes it as soon as the sheet returns.
+  Future<File> _stage(Artifact artifact) async {
+    final directory = await getTemporaryDirectory();
+    final file = File(
+      '${directory.path}${Platform.pathSeparator}${artifactFileName(artifact)}',
+    );
+    return file.writeAsString(artifact.body, flush: true);
   }
 }

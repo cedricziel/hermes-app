@@ -36,7 +36,6 @@ final class Artifact {
     required this.body,
     required this.title,
     required this.lineCount,
-    required this.ordinal,
   });
 
   final ArtifactKind kind;
@@ -53,21 +52,26 @@ final class Artifact {
 
   final int lineCount;
 
-  /// The block's place among the message's fenced blocks, counted from 0, so
-  /// a card can be matched to the block the renderer is drawing.
-  final int ordinal;
-
-  String get groupKey => '${kind.name}\u0000${title ?? ''}';
+  /// Whether [other] is another version of this artifact: the same kind and
+  /// the same title. An artifact that names no title is never grouped, so two
+  /// unrelated long fences do not become versions of one another.
+  bool isVersionOf(Artifact other) =>
+      title != null &&
+      other.title != null &&
+      kind == other.kind &&
+      title == other.title;
 }
 
 /// The fenced blocks of one message, and which of them are artifacts.
 ///
-/// The scanner mirrors the fence forms the markdown renderer accepts; the
-/// caller still checks that the body of the block the renderer is drawing is
-/// the body this index holds, so a form the scanner gets wrong costs a card
-/// and never shows the wrong text.
+/// The scanner mirrors the fence forms the markdown renderer accepts, and the
+/// renderer's own text is the key: a card is only built for a block whose body
+/// this index read from the message, so a form the scanner gets wrong costs a
+/// card and never shows the wrong text. Matching on the body rather than on a
+/// counted position keeps cards working when the renderer draws a suffix of
+/// the message (a streaming reply rebuilds only its tail).
 final class ArtifactIndex {
-  ArtifactIndex._(this._blocks, this._artifacts);
+  ArtifactIndex._(this._artifacts);
 
   /// Reads [markdown]. [assistant] is false for a message the user sent, where
   /// nothing becomes an artifact.
@@ -78,7 +82,6 @@ final class ArtifactIndex {
       final block = blocks[i];
       if (!assistant || !block.closed) continue;
       final kind = _kindOf(block);
-      if (kind == null) continue;
       final lines = _lineCount(block.body);
       final qualifies = kind == ArtifactKind.code
           ? lines >= kArtifactMinCodeLines ||
@@ -92,33 +95,32 @@ final class ArtifactIndex {
           body: block.body,
           title: _titleOf(block, kind),
           lineCount: lines,
-          ordinal: i,
         ),
       );
     }
-    return ArtifactIndex._(blocks, artifacts);
+    return ArtifactIndex._(artifacts);
   }
 
-  final List<FencedBlock> _blocks;
   final List<Artifact> _artifacts;
 
-  /// The artifact drawn at [ordinal] with [body], or null when that block is
-  /// not one or the two disagree about its text.
-  Artifact? artifactAt(int ordinal, String body) {
-    if (ordinal < 0 || ordinal >= _blocks.length) return null;
-    if (_blocks[ordinal].body != body) return null;
+  /// The artifact whose body is exactly [body], or null when that block is not
+  /// an artifact of this message.
+  Artifact? artifactFor(String body) {
     for (final artifact in _artifacts) {
-      if (artifact.ordinal == ordinal) return artifact;
+      if (artifact.body == body) return artifact;
     }
     return null;
   }
 
-  /// Every artifact of the message that is a version of [artifact]: the same
-  /// kind and the same title, in document order.
-  List<Artifact> versionsOf(Artifact artifact) => [
-    for (final other in _artifacts)
-      if (other.groupKey == artifact.groupKey) other,
-  ];
+  /// Every artifact of the message that is a version of [artifact], in
+  /// document order: the same kind and title, or just itself when it has no
+  /// title.
+  List<Artifact> versionsOf(Artifact artifact) => artifact.title == null
+      ? [artifact]
+      : [
+          for (final other in _artifacts)
+            if (other.isVersionOf(artifact)) other,
+        ];
 }
 
 /// The fenced blocks of [markdown], in document order, exactly as
@@ -201,7 +203,7 @@ String _stripIndent(String line, int indent) {
   return removed == 0 ? line : line.substring(removed);
 }
 
-ArtifactKind? _kindOf(FencedBlock block) {
+ArtifactKind _kindOf(FencedBlock block) {
   final head = block.body.trimLeft().toLowerCase();
   if (block.language == 'svg' || head.startsWith('<svg')) {
     return ArtifactKind.svg;

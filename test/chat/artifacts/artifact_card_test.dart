@@ -81,7 +81,11 @@ void main() {
   });
 
   testWidgets('three same-titled artifacts are three versions', (tester) async {
-    final text = List.filled(3, _artifactFence(120)).join('\n\n');
+    final text = [
+      _artifactFence(120),
+      _artifactFence(130),
+      _artifactFence(140),
+    ].join('\n\n');
     await _pump(tester, text);
     expect(find.byType(ArtifactCard), findsNWidgets(3));
     await tester.tap(find.byType(ArtifactCard).last);
@@ -95,7 +99,7 @@ void main() {
     await _pump(tester, text);
     final index = ArtifactIndex.scan(text);
     final block = scanFencedBlocks(text).single;
-    expect(index.artifactAt(0, block.body)?.kind, ArtifactKind.code);
+    expect(index.artifactFor(block.body)?.kind, ArtifactKind.code);
     expect(find.byType(ArtifactCard), findsOneWidget);
     expect(find.byType(HermesCodeBlock), findsNothing);
   });

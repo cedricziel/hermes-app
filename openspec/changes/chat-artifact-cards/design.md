@@ -20,15 +20,17 @@ sanitising the source text (it is shown as text).
 
 ## Decisions
 
-**One index per message, and the renderer's own parse is the authority.** `ArtifactIndex` scans the
-message text with a fence scanner that mirrors what `gpt_markdown` accepts (up to three spaces of
-indent, ``` or ~~~, a closing fence at least as long as the opener, open at end of text).
-`codeBuilder` asks the index about the block at its ordinal and builds a card **only** when the
-index's body is byte-identical to the `code` the renderer handed it; otherwise it renders the plain
-code block. A parser difference can therefore cost a card but never show the wrong content. A
-parity test over a corpus (plain, ~~~, quoted, listed, indented, `<pre><code>`, CRLF, nested
-backticks, unterminated) compares the scanner's blocks to the `codeBuilder` arguments in order, as
-`test/widgets/bounded_markdown_test.dart` already does for the colour budget.
+**One index per message, and the renderer's own text is the key.** `ArtifactIndex` scans the
+message text with a fence scanner that mirrors the plain fence forms `gpt_markdown` accepts (up to
+three spaces of indent, ``` or ~~~, a closing fence at least as long as the opener, open at end of
+text). `codeBuilder` asks the index for an artifact whose body is byte-identical to the `code` the
+renderer handed it, and only when the renderer says the fence is closed; otherwise it renders the
+plain code block. Matching on the body rather than on a counted position is what keeps cards when
+the renderer draws a suffix of the message (a streaming reply rebuilds only its tail) or when it
+accepts a fence form the scanner does not — a blockquote or a list-item fence, for example — where
+the cost is a missing card, never a wrong one. A parity test compares the scanner's blocks to the
+`codeBuilder` arguments for the forms both understand, as `test/widgets/bounded_markdown_test.dart`
+already does for the colour budget.
 
 **Thresholds in one const.** HTML/SVG at ≥ 1,000 characters; any fence at ≥ 60 lines or ≥ 4,000
 characters. The desktop uses 48 lines / 3,000 characters for code and 2,000 for SVG; a phone is

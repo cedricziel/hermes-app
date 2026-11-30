@@ -18,7 +18,6 @@ Artifact _artifact({
   ArtifactKind kind = ArtifactKind.html,
   String language = 'html',
   String? title = 'Q3 revenue',
-  int ordinal = 0,
   int lineCount = 120,
   String body = _page,
 }) => Artifact(
@@ -27,7 +26,6 @@ Artifact _artifact({
   body: body,
   title: title,
   lineCount: lineCount,
-  ordinal: ordinal,
 );
 
 WidgetbookNode artifactNode() => WidgetbookFolder(
@@ -91,10 +89,8 @@ WidgetbookNode artifactNode() => WidgetbookFolder(
               children: [
                 for (var i = 0; i < 3; i++)
                   ArtifactCard(
-                    artifact: _artifact(ordinal: i),
-                    versions: [
-                      for (var j = 0; j < 3; j++) _artifact(ordinal: j),
-                    ],
+                    artifact: _artifact(),
+                    versions: [for (var j = 0; j < 3; j++) _artifact()],
                   ),
               ],
             ),
@@ -127,7 +123,7 @@ WidgetbookNode artifactNode() => WidgetbookFolder(
         WidgetbookUseCase(
           name: 'Version 2 of 3',
           builder: (_) => ArtifactViewer(
-            versions: [for (var i = 0; i < 3; i++) _artifact(ordinal: i)],
+            versions: [for (var i = 0; i < 3; i++) _artifact()],
             initialIndex: 1,
           ),
         ),
