@@ -30,6 +30,8 @@ One PR, `feat(server-care): show subscription allowances in the usage view`.
 - [x] 4.3 Review fixes: the four states above had no test and four revert-the-fix mutations survived; they now fail (see the PR's Proof). Also: a passed instant says "Reset time passed"; the reset units are ARB keys; the read uses `requestKeepingConnection` with its own 20 s deadline; a scope refusal is read from `error` or `code`; the duplicate "<1%" key reuses `serverCareUsageShareLessThanOne`; the screen-reader label takes the phrase ("Not reported", not "Not reported used"); the contract-test entry and the architecture line were tidied.
 - [x] 4.4 Second review: a lost write said "Couldn't change it"; `offline`/`unreadable` now say the setting may have changed and to refresh, and the widget test fails on the old wording. A refused read no longer draws a machine code; the design brief records "Reset time passed" and the unconfirmed copy; the dead `data.code` fallback is gone.
 
+- [x] 4.5 Third review: a read in flight could revert an acknowledged change (an accepted toggle now advances the read generation, with a test that fails without it); an absent `credits_pay` says the outcome is not reported; the machine-code guard covers any whitespace-free token; the design brief lists all four switch errors; the architecture note records the lost-write and stale-read rules; the proposal's span outcomes name what is emitted.
+
 ## Not verified
 
 The gateway payloads were verified against the pinned OpenRPC contract and the Hermes source at `a428f53`, not against a live usage-window account: no paid plan was read. The switch's confirmation and the whole page were checked in workflow tests with a fake socket, not against a real gateway; the German copy is a draft for the owner.

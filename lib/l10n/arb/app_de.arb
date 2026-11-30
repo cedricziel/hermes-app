@@ -1892,6 +1892,10 @@
   "@serverCareUsageAllowancesLargePaused": {
     "description": "Caption of an exhausted large-model allowance when credits do not pay."
   },
+  "serverCareUsageAllowancesLargeUnknown": "Große Modelle: Hermes hat nicht gesagt, ob sie über Guthaben weiterlaufen.",
+  "@serverCareUsageAllowancesLargeUnknown": {
+    "description": "Caption of an exhausted large-model allowance when the server sends no credits_pay value: the app says the outcome is not reported rather than claiming it pauses."
+  },
   "serverCareUsageAllowancesMonth": "Dieser Monat",
   "@serverCareUsageAllowancesMonth": {
     "description": "Title of the allowance the server calls month."
@@ -1967,7 +1971,7 @@
       }
     }
   },
-  "serverCareUsageAllowancesResetPassed": "Zurücksetzung ist vorbei",
+  "serverCareUsageAllowancesResetPassed": "Zurücksetzung überfällig",
   "@serverCareUsageAllowancesResetPassed": {
     "description": "Caption of an allowance whose reset instant is in the past: the payload is stale, and this is not 'soon'."
   },

@@ -41,7 +41,7 @@ Layout, top to bottom on the page:
    - caption under the title: "Resets in 5h" in the locale's own unit forms ("2d 3h", German "2 Tg. 3 Std."; "Resets soon" only under a minute; "Reset time not reported" when the server sent none; "Reset time passed" when the instant is already behind the clock, as a stale payload can be);
    - bar under the caption when the share is known: filled with used, in the server's tone;
    - exhausted: caption "Used up · Resets in 5h", value "100% used";
-   - large-model row exhausted: "Large models continue on credits" when the server says credits pay, else "Large models paused until it resets";
+   - large-model row exhausted: "Large models continue on credits" when the server says credits pay, "Large models paused until it resets" when it says they do not, and "Large models: Hermes didn't say whether they continue on credits." when the server sends no `credits_pay` at all;
    - paused plan: every caption is the pause sentence instead, naming a failed payment when the server says so.
 3. **Keep going on credits** switch row, only when the server reports the setting: title "Keep going on credits", subtitle "When an allowance runs out, paid models keep working on your credits."; while the change is on its way the switch is disabled and the caption says "Turning on…" / "Turning off…"; a refusal puts the switch back and adds an error line under it. A lost or unreadable answer is not a refusal: the switch stays put and the line says the setting may have changed and to refresh, because it is an account setting that spends credits.
 4. Totals card, chart or table, models (unchanged).
@@ -64,13 +64,14 @@ Layout, top to bottom on the page:
 | Switch answer lost          | Switch stays put; "The setting may have changed; Refresh to check." Nothing resent |
 | Partial gauge               | "Not reported", no bar, reset time not reported                |
 | Stale reset instant         | "Reset time passed", never "Resets soon"                       |
+| Large models, no `credits_pay` | "Large models: Hermes didn't say whether they continue on credits." |
 
 ## Copy
 
 - Section header: "Allowances", or "Allowances · {plan}".
 - Footer: "Bars fill as you use each allowance."
 - Values: "{percent} used", "Not reported".
-- Captions: "Resets in {duration}" (units: "{n}m", "{n}h", "{n}d", "{n}d {n}h"; German "Min.", "Std.", "Tg."), "Used up · Resets in {duration}", "Resets soon", "Reset time passed", "Reset time not reported", "Included usage is paused", "Included usage is paused: the plan's payment is past due", "Large models paused until it resets", "Large models continue on credits".
+- Captions: "Resets in {duration}" (units: "{n}m", "{n}h", "{n}d", "{n}d {n}h"; German "Min.", "Std.", "Tg."), "Used up · Resets in {duration}", "Resets soon", "Reset time passed", "Reset time not reported", "Included usage is paused", "Included usage is paused: the plan's payment is past due", "Large models paused until it resets", "Large models continue on credits", "Large models: Hermes didn't say whether they continue on credits.".
 - Empty: "No allowances reported" / "Hermes reported the plan without allowance figures. Refresh in a moment."
 - Failure: "Allowances can't be loaded" with "Hermes didn't answer as expected." or the server's text, and a "Try again" button. A machine code such as `insufficient_scope` is never shown: it falls back to "Hermes didn't answer as expected.".
 - Switch: "Keep going on credits"; subtitle "When an allowance runs out, paid models keep working on your credits."; busy "Turning on…" / "Turning off…"; errors "Couldn't change it. Try again in a moment." and "Hermes needs billing approval for this change. Approve it where you manage your plan, then try again."

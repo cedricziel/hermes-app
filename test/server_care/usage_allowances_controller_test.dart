@@ -300,6 +300,32 @@ void main() {
     controller.dispose();
   });
 
+  test(
+    'a read that started before an accepted change cannot revert it',
+    () async {
+      gateway.state = (_) => windowState();
+      gateway.toggle = (_, _) => {'ok': true};
+      final controller = build('default');
+      await controller.load();
+      expect(controller.plan!.keepGoingOnCredits, isFalse);
+
+      final stale = gateway.holds['billing.state'] = Completer<void>();
+      final read = controller.load();
+      gateway.holds.remove('billing.state');
+      await controller.setKeepGoingOnCredits(true);
+      expect(controller.plan!.keepGoingOnCredits, isTrue);
+
+      // The read that started first answers with the old position.
+      stale.complete();
+      await read;
+      await _settle();
+      expect(controller.plan!.keepGoingOnCredits, isTrue);
+      expect(controller.keepGoingFailure, isNull);
+      expect(controller.loading, isFalse);
+      controller.dispose();
+    },
+  );
+
   test('a plan with no allowances is still a plan', () async {
     gateway.state = (_) => windowState(gauges: <Object?>[]);
     final controller = build('default');

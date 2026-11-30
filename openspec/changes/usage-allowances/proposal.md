@@ -28,8 +28,8 @@ Allowance figures, plan names and the setting are billing data of the operator's
 
 ## Observability
 
-- Span `server_care.allowances.fetch` with `hermes.*` server attributes and an `outcome` (`success`, `none`, `empty`, `unsupported`, `offline`, `refused`, `unreadable`): one round trip over the socket, worth timing and counting.
-- Span `server_care.allowances.toggle` with `hermes.*`, `enabled` and `outcome` (`applied`, `refused`, `needs_approval`, `unsupported`, `offline`): a write, worth seeing fail. It carries neither the plan name nor any figure.
+- Span `server_care.allowances.fetch` with `hermes.*` server attributes and an `outcome` (`success`, `none`, `empty`, `unsupported`, `unauthorized`, `offline`, `refused`, `unreadable`, and `obsolete` for an answer dropped because the profile or the request was replaced): one round trip over the socket, worth timing and counting.
+- Span `server_care.allowances.toggle` with `hermes.*`, `enabled` and `outcome` (the outcome's own name: `applied`, `refused`, `needsApproval`, `unsupported`, `offline`, `unreadable`, and `obsolete`): a write, worth seeing fail. It carries neither the plan name nor any figure.
 - No breadcrumb: opening a page whose content is billing data adds nothing a crash report should carry. No event log: the span outcomes cover the counts.
 
 ## Design pass

@@ -36,12 +36,12 @@ String allowanceFailureDetail(AppLocalizations l10n, String? message) {
   return text;
 }
 
-/// A short snake_case token with no spaces, or the bare word `error`: what a
-/// gateway sends in `error`/`code`, never a sentence to show.
+/// A token with no whitespace at all — what a gateway sends in `error`/`code`
+/// (`insufficient_scope`, `INSUFFICIENT_SCOPE`, `forbidden`), never a sentence
+/// to show. A message with one space is Hermes' own words and is kept.
 bool _isMachineCode(String text) =>
-    text == 'error' ||
-    (text.length <= 64 &&
-        RegExp(r'^[a-z][a-z0-9]*(_[a-z0-9]+)+$').hasMatch(text));
+    !text.contains(RegExp(r'\s')) &&
+    RegExp(r'^[A-Za-z][A-Za-z0-9_.:-]*$').hasMatch(text);
 
 /// The section's rows when the read failed, or the empty plan's row.
 ///
@@ -180,9 +180,13 @@ class _AllowanceRow extends StatelessWidget {
           : l10n.serverCareUsageAllowancesPaused;
     }
     if (allowance.topTierOnly && allowance.isExhausted) {
-      return plan.creditsPay == true
-          ? l10n.serverCareUsageAllowancesLargeCredits
-          : l10n.serverCareUsageAllowancesLargePaused;
+      return switch (plan.creditsPay) {
+        true => l10n.serverCareUsageAllowancesLargeCredits,
+        false => l10n.serverCareUsageAllowancesLargePaused,
+        // An older server that does not say: absence is a sentence, not a
+        // definite "paused".
+        null => l10n.serverCareUsageAllowancesLargeUnknown,
+      };
     }
     if (passed) return l10n.serverCareUsageAllowancesResetPassed;
     return switch (resets) {

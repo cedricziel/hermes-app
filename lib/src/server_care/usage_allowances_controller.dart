@@ -165,6 +165,11 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
       if (disposed || profile != _profile) return;
       outcome = result.name;
       if (result == UsageAllowanceToggleOutcome.applied) {
+        // A read that started before the write landed can still carry the old
+        // position: drop it (and the loading flag it holds), so it cannot
+        // revert what the server has acknowledged.
+        _generation++;
+        _loading = false;
         _plan = _plan?.withKeepGoingOnCredits(enabled);
       } else {
         _keepGoingFailure = result;

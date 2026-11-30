@@ -79,7 +79,7 @@ A gauge without `left_fraction` SHALL show no bar and "Not reported" as its valu
 
 ### Requirement: Paused plan and exhausted large models
 
-When `plan_usage.paused_reason` is set, every allowance row SHALL say that included usage is paused, naming a failed payment when the reason is `payment_past_due`. An exhausted gauge whose scope is `top_tier` SHALL say whether large models stop until the reset or continue on credits, following `credits_pay`.
+When `plan_usage.paused_reason` is set, every allowance row SHALL say that included usage is paused, naming a failed payment when the reason is `payment_past_due`. An exhausted gauge whose scope is `top_tier` SHALL say whether large models stop until the reset or continue on credits, following `credits_pay`; when `credits_pay` is absent it SHALL say that Hermes did not say, never that they pause.
 
 #### Scenario: Payment past due
 
@@ -90,6 +90,11 @@ When `plan_usage.paused_reason` is set, every allowance row SHALL say that inclu
 
 - **WHEN** the large-model allowance is exhausted and `credits_pay` is true
 - **THEN** its row says large models continue on credits
+
+#### Scenario: Large models used up, credits not reported
+
+- **WHEN** the large-model allowance is exhausted and `credits_pay` is absent
+- **THEN** its row says Hermes did not say whether they continue on credits
 
 ### Requirement: Keep going on credits
 
@@ -119,6 +124,11 @@ When `billing.state` reports `keep_going_on_credits` as a boolean, the page SHAL
 
 - **WHEN** the call fails or the socket closes before it is answered
 - **THEN** the switch stays where it was, the row says the setting may have changed and how to check, never that it did not change, and nothing is resent
+
+#### Scenario: A read that started before the change
+
+- **WHEN** a read of the plan is still on its way while the user turns the switch and the server acknowledges it
+- **THEN** the acknowledged position stays, and the older answer does not move the switch back
 
 ### Requirement: Failure and retry
 

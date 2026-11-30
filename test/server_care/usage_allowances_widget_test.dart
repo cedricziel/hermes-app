@@ -212,6 +212,38 @@ void main() {
     expect(find.text('Zurücksetzung in 3 Tg.'), findsOneWidget);
   });
 
+  testWidgets(
+    'an exhausted large-model row follows credits_pay, or says it is unknown',
+    (tester) async {
+      UsageAllowances withCredits(bool? creditsPay) => plan(
+        creditsPay: creditsPay,
+        allowances: [
+          gauge(
+            label: 'top_tier',
+            left: 0,
+            scope: 'top_tier',
+            refillsIn: const Duration(days: 3),
+          ),
+        ],
+      );
+
+      await pump(tester, withCredits(true));
+      expect(find.text('Large models continue on credits'), findsOneWidget);
+
+      await pump(tester, withCredits(false));
+      expect(find.text('Large models paused until it resets'), findsOneWidget);
+
+      await pump(tester, withCredits(null));
+      expect(
+        find.text(
+          "Large models: Hermes didn't say whether they continue on credits.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Large models paused until it resets'), findsNothing);
+    },
+  );
+
   testWidgets('a lost change never says the setting did not change', (
     tester,
   ) async {
