@@ -229,6 +229,29 @@ WidgetbookNode chatRendererNode() => WidgetbookFolder(
           ),
         ),
         WidgetbookUseCase(
+          name: '320 pt and 3x text',
+          builder: (_) => _scaled(
+            3,
+            frame(
+              ChatChart(
+                kind: ChatChartKind.line,
+                series: [_revenue, _costs],
+                xLabels: const [
+                  'Mon',
+                  'Tue',
+                  'Wed',
+                  'Thu',
+                  'Fri',
+                  'Sat',
+                  'Sun',
+                ],
+                valueAxisLabel: 'USD',
+              ),
+              maxWidth: 320,
+            ),
+          ),
+        ),
+        WidgetbookUseCase(
           name: '900 pt and 2x text',
           builder: (_) => _scaled(
             2,
@@ -414,6 +437,18 @@ flowchart TD
           name: 'A cycle',
           builder: (_) =>
               frame(const ChatMermaid(source: _cycle), maxWidth: 480),
+        ),
+        WidgetbookUseCase(
+          name: 'Self-loop',
+          builder: (_) => frame(
+            const ChatMermaid(source: 'flowchart TD\nA[Start] --> A'),
+            maxWidth: 480,
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'German',
+          builder: (_) =>
+              _german(frame(const ChatMermaid(source: _flow), maxWidth: 480)),
         ),
         WidgetbookUseCase(
           name: 'Subgraph ignored',

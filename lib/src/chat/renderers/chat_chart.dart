@@ -236,35 +236,22 @@ class ChatChart extends StatelessWidget {
               textDirection: TextDirection.ltr,
               child: SizedBox(
                 height: height ?? 160,
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    if (box.maxWidth < 120) {
-                      return Center(
-                        child: Text(
-                          l10n.chatRenderersChartNoData,
-                          style: labelStyle,
-                          textAlign: TextAlign.center,
-                        ),
-                      );
-                    }
-                    return RepaintBoundary(
-                      key: chatChartPlotBoundaryKey,
-                      child: CustomPaint(
-                        painter: _ChatChartPainter(
-                          kind: kind,
-                          series: series,
-                          palette: palette,
-                          bounds: bounds,
-                          xLabels: xLabels ?? const [],
-                          labelStyle: labelStyle,
-                          scaler: MediaQuery.textScalerOf(context),
-                          gridColor: rendererHairline(scheme)
-                              .withValues(alpha: 0.55),
-                          baselineColor: rendererHairline(scheme),
-                        ),
-                      ),
-                    );
-                  },
+                child: RepaintBoundary(
+                  key: chatChartPlotBoundaryKey,
+                  child: CustomPaint(
+                    painter: _ChatChartPainter(
+                      kind: kind,
+                      series: series,
+                      palette: palette,
+                      bounds: bounds,
+                      xLabels: xLabels ?? const [],
+                      labelStyle: labelStyle,
+                      scaler: MediaQuery.textScalerOf(context),
+                      gridColor: rendererHairline(scheme)
+                          .withValues(alpha: 0.55),
+                      baselineColor: rendererHairline(scheme),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -469,6 +456,67 @@ chatChartTickLayout({
   );
 }
 
+/// One x label the painter draws, with the left it was clamped to.
+@immutable
+class ChatChartXLabelPlacement {
+  const ChatChartXLabelPlacement({
+    required this.index,
+    required this.text,
+    required this.left,
+    required this.painter,
+  });
+
+  final int index;
+  final String text;
+  final double left;
+  final TextPainter painter;
+}
+
+/// The x labels that can be drawn whole inside [plot]. A label wider than the
+/// plot is dropped, and a label that would overlap the previous one is dropped,
+/// so a wide glyph at an unsampled point cannot ink past the chart or over its
+/// neighbour.
+@visibleForTesting
+List<ChatChartXLabelPlacement> chatChartXLabelsToPaint({
+  required List<String> labels,
+  required int pointCount,
+  required Rect plot,
+  required double slot,
+  required TextStyle style,
+  required TextScaler scaler,
+  required double sampleWidth,
+}) {
+  if (sampleWidth <= 0 || plot.width <= 0) return const [];
+  final room = math.max(1, (plot.width / (sampleWidth + 16)).floor());
+  final indices = chatChartXLabelIndices(
+    pointCount: pointCount,
+    labelCount: labels.length,
+    room: room,
+  );
+  final placements = <ChatChartXLabelPlacement>[];
+  var lastRight = plot.left - 8;
+  for (final index in indices) {
+    final text = labels[index].trim();
+    if (text.isEmpty) continue;
+    final painter = _measure(text, style, scaler);
+    if (painter.width > plot.width) continue;
+    var left = plot.left + (index + 0.5) * slot - painter.width / 2;
+    if (left + painter.width > plot.right) left = plot.right - painter.width;
+    if (left < plot.left) left = plot.left;
+    if (left < lastRight + 8) continue;
+    placements.add(
+      ChatChartXLabelPlacement(
+        index: index,
+        text: text,
+        left: left,
+        painter: painter,
+      ),
+    );
+    lastRight = left + painter.width;
+  }
+  return placements;
+}
+
 class _ChatChartPainter extends CustomPainter {
   _ChatChartPainter({
     required this.kind,
@@ -612,20 +660,17 @@ class _ChatChartPainter extends CustomPainter {
       0,
       (most, next) => math.max(most, next.width),
     );
-    final room = math.max(1, (plot.width / (widest + 16)).floor());
-    final indices = chatChartXLabelIndices(
+    final placements = chatChartXLabelsToPaint(
+      labels: xLabels,
       pointCount: pointCount,
-      labelCount: xLabels.length,
-      room: room,
+      plot: plot,
+      slot: slot,
+      style: labelStyle,
+      scaler: scaler,
+      sampleWidth: widest,
     );
-    for (final index in indices) {
-      final text = xLabels[index].trim();
-      if (text.isEmpty) continue;
-      final painter = _measure(text, labelStyle, scaler);
-      final x = (plot.left + (index + 0.5) * slot - painter.width / 2)
-          .clamp(plot.left, math.max(plot.left, plot.right - painter.width))
-          .toDouble();
-      painter.paint(canvas, Offset(x, plot.bottom + 4));
+    for (final placement in placements) {
+      placement.painter.paint(canvas, Offset(placement.left, plot.bottom + 4));
     }
   }
 

@@ -131,6 +131,31 @@ void main() {
       expect(layout.labels, hasLength(3));
     });
 
+    test('drops an x label wider than the plot', () {
+      final plot = Rect.fromLTWH(20, 0, 120, 100);
+      final dropped = chatChartXLabelsToPaint(
+        labels: const ['September 2026'],
+        pointCount: 1,
+        plot: plot,
+        slot: 120,
+        style: const TextStyle(fontSize: 12),
+        scaler: TextScaler.linear(3),
+        sampleWidth: 228,
+      );
+      expect(dropped, isEmpty);
+      final kept = chatChartXLabelsToPaint(
+        labels: const ['Jan'],
+        pointCount: 1,
+        plot: plot,
+        slot: 120,
+        style: const TextStyle(fontSize: 12),
+        scaler: TextScaler.linear(1),
+        sampleWidth: 30,
+      );
+      expect(kept, hasLength(1));
+      expect(kept.single.text, 'Jan');
+    });
+
     test('never samples x labels past the point count', () {
       expect(chatChartXLabelIndices(pointCount: 4, labelCount: 7, room: 10), [
         0,
@@ -296,7 +321,7 @@ void main() {
       );
     });
 
-    testWidgets('shows the empty state when the plot would be too narrow', (
+    testWidgets('draws a narrow plot without the no-data state', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -311,7 +336,8 @@ void main() {
           textScale: 2,
         ),
       );
-      expect(find.text('No chart data'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(find.text('No chart data'), findsNothing);
     });
 
     testWidgets('the summary counts at most 200 points', (tester) async {

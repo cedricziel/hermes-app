@@ -221,6 +221,25 @@ void main() {
       expect(node.top - 28, greaterThanOrEqualTo(0));
     });
 
+    test('a diamond edge leaves at the diamond edge', () {
+      final rect = Rect.fromLTWH(0, 0, 100, 60);
+      final right = mermaidBoundary(
+        rect,
+        const Offset(150, 30),
+        MermaidNodeShape.diamond,
+      );
+      expect(right.dx, closeTo(100, 0.001));
+      expect(right.dy, closeTo(30, 0.001));
+      final diagonal = mermaidBoundary(
+        rect,
+        const Offset(150, 90),
+        MermaidNodeShape.diamond,
+      );
+      final ratio =
+          (diagonal.dx - 50).abs() / 50 + (diagonal.dy - 30).abs() / 30;
+      expect(ratio, closeTo(1, 0.001));
+    });
+
     test('grows with a larger text scale', () {
       final diagram = parseMermaid('flowchart LR\nA --> B')!;
       final normal = _layout(diagram);

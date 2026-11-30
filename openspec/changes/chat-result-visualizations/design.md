@@ -45,8 +45,9 @@ and returns `null` on anything else; `ChatMermaid` then shows the original sourc
 `HermesCodeBlock` with one note. No HTML, JavaScript or network is involved. `layoutMermaid` ranks
 nodes deterministically by a DFS over the edges with a visiting set (a back edge is skipped, so a
 cycle cannot loop), lays out layers with measured node boxes, and reserves the bounded box of an
-edge label in the gap between layers; a label on an edge that skips a layer, or on a self-loop, is kept in the summary and not drawn; cycles and self-loops are drawn
-as extra curves. The result sits in a horizontal scroll view so a wide graph scrolls at 320 pt
+edge label in the gap between layers; a label on an edge that skips a layer, or on a self-loop,
+is kept in the summary and not drawn. A self-loop is drawn as an extra curve; a cycle's edges are
+laid out like any other edges. The result sits in a horizontal scroll view so a wide graph scrolls at 320 pt
 instead of overflowing.
 
 **Tokens only.** Colours come from `ColorScheme`, `HermesColors` and `HermesChatColors`; text

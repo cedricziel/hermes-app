@@ -714,6 +714,30 @@ class _MermaidPanel extends StatelessWidget {
   }
 }
 
+/// Where a line from [rect]'s centre toward [toward] leaves a node of [shape].
+/// A diamond leaves at its own edge, not at the bounding box corner.
+@visibleForTesting
+Offset mermaidBoundary(Rect rect, Offset toward, MermaidNodeShape shape) {
+  final center = rect.center;
+  final dx = toward.dx - center.dx;
+  final dy = toward.dy - center.dy;
+  if (dx == 0 && dy == 0) return center;
+  if (shape == MermaidNodeShape.diamond) {
+    final halfWidth = rect.width / 2;
+    final halfHeight = rect.height / 2;
+    if (halfWidth <= 0 || halfHeight <= 0) return center;
+    final denominator = dx.abs() / halfWidth + dy.abs() / halfHeight;
+    return center + Offset(dx, dy) / denominator;
+  }
+  final xRatio = dx == 0
+      ? double.infinity
+      : (dx > 0 ? rect.right - center.dx : rect.left - center.dx) / dx;
+  final yRatio = dy == 0
+      ? double.infinity
+      : (dy > 0 ? rect.bottom - center.dy : rect.top - center.dy) / dy;
+  return center + Offset(dx, dy) * math.min(xRatio, yRatio);
+}
+
 class _MermaidPainter extends CustomPainter {
   _MermaidPainter({
     required this.layout,
@@ -754,8 +778,8 @@ class _MermaidPainter extends CustomPainter {
         _paintSelfLoop(canvas, from, edgePaint);
         continue;
       }
-      final start = _boundary(from.rect, to.rect.center);
-      final end = _boundary(to.rect, from.rect.center);
+      final start = mermaidBoundary(from.rect, to.rect.center, from.node.shape);
+      final end = mermaidBoundary(to.rect, from.rect.center, to.node.shape);
       if (edge.dashed) {
         _dashedLine(canvas, start, end, edgePaint);
       } else {
@@ -849,27 +873,12 @@ class _MermaidPainter extends CustomPainter {
       RRect.fromRectAndRadius(rect, const Radius.circular(6)),
       Paint()..color = labelBackground,
     );
-    canvas.save();
-    canvas.clipRect(rect);
+    // The layout measured this text with the same bounded width, so it cannot
+    // overhang the reserved box; a clip would not change the output.
     text.paint(
       canvas,
       Offset(rect.center.dx - text.width / 2, rect.center.dy - text.height / 2),
     );
-    canvas.restore();
-  }
-
-  Offset _boundary(Rect rect, Offset toward) {
-    final center = rect.center;
-    final dx = toward.dx - center.dx;
-    final dy = toward.dy - center.dy;
-    if (dx == 0 && dy == 0) return center;
-    final xRatio = dx == 0
-        ? double.infinity
-        : (dx > 0 ? rect.right - center.dx : rect.left - center.dx) / dx;
-    final yRatio = dy == 0
-        ? double.infinity
-        : (dy > 0 ? rect.bottom - center.dy : rect.top - center.dy) / dy;
-    return center + Offset(dx, dy) * math.min(xRatio, yRatio);
   }
 
   void _arrowHead(Canvas canvas, Offset tip, Offset from, Color color) {
