@@ -20,6 +20,8 @@ extension _AppShellNavigation on _AppShellState {
     if (_current == destination) {
       _current = _Destination.chat;
       _breadcrumbs('nav.destination', {'destination': 'chat', 'gone': true});
+      // A destination that goes by itself is left like one the person left.
+      ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
     }
     if (destination == _Destination.schedules) {
       final controller = _schedulesController;

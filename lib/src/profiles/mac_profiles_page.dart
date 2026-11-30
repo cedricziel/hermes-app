@@ -80,6 +80,9 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
   ToolsAvailability? _availability;
 
   final _toolsReading = <String>{};
+
+  /// The notices this page shows; they go with the page, not the shell.
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
   int _generation = 0;
 
   /// False once the server answered 404 to its model options.
@@ -342,61 +345,65 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
     final count = profiles.length == 1
         ? '1 profile'
         : '${profiles.length} profiles';
-    return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          MacToolbar(
-            title: 'Profiles',
-            subtitle: host == null ? count : '$count on $host',
-            border: true,
-            actions: [
-              MacToolbarButton(
-                key: const Key('profiles-new'),
-                label: 'New Profile',
-                icon: AppIcons.add,
-                onPressed: () {
-                  final auth = _maybeRead<AuthController>();
-                  unawaited(
-                    createProfile(
-                      context,
-                      _profiles.create,
-                      isShown: widget.isShown,
-                      session: auth == null ? null : AuthSessionBinding(auth),
+    return ScaffoldMessenger(
+      key: _messenger,
+      child: Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MacToolbar(
+              title: 'Profiles',
+              subtitle: host == null ? count : '$count on $host',
+              border: true,
+              actions: [
+                MacToolbarButton(
+                  key: const Key('profiles-new'),
+                  label: 'New Profile',
+                  icon: AppIcons.add,
+                  onPressed: () {
+                    final auth = _maybeRead<AuthController>();
+                    unawaited(
+                      createProfile(
+                        context,
+                        _profiles.create,
+                        isShown: widget.isShown,
+                        session: auth == null ? null : AuthSessionBinding(auth),
+                        messenger: _messenger.currentState,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            Expanded(
+              child: _profiles.failed && profiles.isEmpty
+                  ? StateMessage(
+                      title: 'Could not load profiles',
+                      action: FilledButton(
+                        onPressed: _profiles.load,
+                        child: const Text('Retry'),
+                      ),
+                    )
+                  : MacProfilesView(
+                      profiles: profiles,
+                      selected: _selected,
+                      onSelect: _select,
+                      refreshFailed: _profiles.failed && profiles.isNotEmpty,
+                      onRetry: _profiles.load,
+                      counts: _counts[_selected] ?? const {},
+                      memoryWaiting: _waiting[_selected],
+                      toolsCount: _tools[_selected],
+                      onOpen: _open,
+                      hiddenSections: {
+                        if (!_providersOffered) ProfileSection.providers,
+                        if (!soulShown(context)) ProfileSection.personality,
+                        if (!(_availability?.offered ?? false))
+                          ProfileSection.tools,
+                      },
                     ),
-                  );
-                },
-              ),
-            ],
-          ),
-          Expanded(
-            child: _profiles.failed && profiles.isEmpty
-                ? StateMessage(
-                    title: 'Could not load profiles',
-                    action: FilledButton(
-                      onPressed: _profiles.load,
-                      child: const Text('Retry'),
-                    ),
-                  )
-                : MacProfilesView(
-                    profiles: profiles,
-                    selected: _selected,
-                    onSelect: _select,
-                    refreshFailed: _profiles.failed && profiles.isNotEmpty,
-                    onRetry: _profiles.load,
-                    counts: _counts[_selected] ?? const {},
-                    memoryWaiting: _waiting[_selected],
-                    toolsCount: _tools[_selected],
-                    onOpen: _open,
-                    hiddenSections: {
-                      if (!_providersOffered) ProfileSection.providers,
-                      if (!soulShown(context)) ProfileSection.personality,
-                      if (!(_availability?.offered ?? false))
-                        ProfileSection.tools,
-                    },
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

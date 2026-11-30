@@ -31,6 +31,7 @@ import 'package:hermes_app/src/server_care/gateway_restart.dart';
 import 'package:hermes_app/src/server_care/hermes_update_run.dart';
 import 'package:hermes_app/src/server_care/server_care_controller.dart';
 import 'package:hermes_app/src/server_care/server_check_controller.dart';
+import 'package:hermes_app/src/profiles/widgets/mac_profiles_view.dart';
 import 'package:hermes_app/src/shell/app_shell.dart';
 import 'package:hermes_app/src/skills/skill_editor_screen.dart';
 import 'package:hermes_app/src/shell/shell_navigation.dart';
@@ -3333,7 +3334,7 @@ void main() {
       );
     });
 
-    testWidgets('a create notice takes the place of one already showing', (
+    testWidgets('a create notice belongs to the page that asked for it', (
       tester,
     ) async {
       profileRoutes([profileRow(name: 'default', isDefault: true)]);
@@ -3351,6 +3352,11 @@ void main() {
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
 
+      // The shell has notices of its own while the answer lands.
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .showSnackBar(const SnackBar(content: Text('An earlier notice')));
+      await tester.pump();
       post.complete((status: 500, body: {'detail': 'Traceback'}));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -3360,7 +3366,7 @@ void main() {
       );
       expect(notice, findsOneWidget);
 
-      // It does not follow the person to Chat.
+      // Chat does not carry it.
       await tester.tap(
         find.descendant(
           of: find.byType(ShellNavigation),
@@ -3368,6 +3374,85 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(notice.hitTestable(), findsNothing);
+    });
+
+    testWidgets('a notice does not follow a route pushed over its page', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await pumpProfilesShell(tester);
+      await openInSidebar(tester, 'Profiles');
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final notice = find.text(
+        'Could not create the profile: the server answered 500.',
+      );
+      expect(notice, findsOneWidget);
+
+      // Skills is pushed over the page within the notice's lifetime.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MacProfilesView),
+          matching: find.text('Skills'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(notice.hitTestable(), findsNothing);
+    });
+
+    testWidgets('a notice leaves when its destination goes by itself', (
+      tester,
+    ) async {
+      kanbanPlugin(on: true);
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await pumpProfilesShell(tester);
+      await openInSidebar(tester, 'Kanban');
+
+      // A create started from the switcher, answered on the Kanban page.
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Profile…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final notice = find.text(
+        'Could not create the profile: the server answered 500.',
+      );
+      expect(notice, findsOneWidget);
+
+      // The server stops offering Kanban: the shell goes back to Chat without
+      // anyone selecting it.
+      kanbanPlugin(on: false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatScreen), findsOneWidget);
       expect(notice, findsNothing);
     });
 

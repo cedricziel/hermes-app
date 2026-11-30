@@ -83,8 +83,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   }
 
   void _say(String message) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      _messenger.currentState?.showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _changeModel(
     HermesModelsRepository models,
@@ -180,6 +179,9 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     widget.onSwitched?.call(name);
   }
 
+  /// The notices this screen shows; they go with the route.
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
   Future<void> _create() {
     final auth = _maybeRead<AuthController>();
     return createProfile(
@@ -192,6 +194,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       // recovery reopens them under the same owner: only the stamp taken at
       // submission tells this screen its create was cancelled on the way.
       session: auth == null ? null : AuthSessionBinding(auth),
+      messenger: _messenger.currentState,
     );
   }
 
@@ -207,22 +210,25 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   @override
   Widget build(BuildContext context) {
     final count = _overview?.profiles.length;
-    return SettingsScaffold(
-      title: 'Profiles',
-      subtitle: switch (count) {
-        null => null,
-        1 => '1 profile',
-        _ => '$count profiles',
-      },
-      actions: [
-        SettingsBarAction(
-          key: const Key('profiles-new'),
-          label: 'New Profile',
-          icon: AppIcons.add,
-          onPressed: _create,
-        ),
-      ],
-      body: _body(),
+    return ScaffoldMessenger(
+      key: _messenger,
+      child: SettingsScaffold(
+        title: 'Profiles',
+        subtitle: switch (count) {
+          null => null,
+          1 => '1 profile',
+          _ => '$count profiles',
+        },
+        actions: [
+          SettingsBarAction(
+            key: const Key('profiles-new'),
+            label: 'New Profile',
+            icon: AppIcons.add,
+            onPressed: _create,
+          ),
+        ],
+        body: _body(),
+      ),
     );
   }
 
