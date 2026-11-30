@@ -65,15 +65,26 @@ class PaletteSources extends ChangeNotifier {
 
 /// Provides [PaletteSources] to the screens below, which register their own
 /// source with [ProvidesPaletteSource].
-class PaletteSourceScope extends InheritedNotifier<PaletteSources> {
+///
+/// A plain [InheritedWidget], not an [InheritedNotifier]: a screen registers
+/// from `didChangeDependencies`, which runs in the build phase, and a
+/// notification there would mark the scope's element for a rebuild during
+/// build. The palette's controller listens to the registry itself.
+class PaletteSourceScope extends InheritedWidget {
   const PaletteSourceScope({
     super.key,
-    required PaletteSources sources,
+    required this.sources,
     required super.child,
-  }) : super(notifier: sources);
+  });
+
+  final PaletteSources sources;
 
   static PaletteSources? maybeOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<PaletteSourceScope>()?.notifier;
+      context.getInheritedWidgetOfExactType<PaletteSourceScope>()?.sources;
+
+  @override
+  bool updateShouldNotify(PaletteSourceScope oldWidget) =>
+      sources != oldWidget.sources;
 }
 
 /// Registers [source] while it is mounted and disposes it with itself. Swap
