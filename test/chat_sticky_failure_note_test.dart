@@ -3,6 +3,7 @@ import 'package:flutter_chat_core/flutter_chat_core.dart' show TextMessage;
 import 'package:flutter_chat_ui/flutter_chat_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/auth/auth_controller.dart';
+import 'package:hermes_app/src/chat/chat_message_kinds.dart';
 import 'package:hermes_app/src/chat/chat_screen.dart';
 import 'package:hermes_app/src/chat/chat_transport.dart';
 import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart'
@@ -120,7 +121,9 @@ void main() {
     expect(inTranscript(_failedText), findsNothing);
     expect(inTranscript('It finished.'), findsOneWidget);
     final last = transcriptMessages(tester).last as TextMessage;
-    expect(last.metadata, isNull);
+    // The failure note went; the reply settled, so only its time is left.
+    expect(last.metadata?[kMetaFailure], isNull);
+    expect(last.metadata?[kMetaFinishedAt], isA<DateTime>());
     await tester.pump(const Duration(seconds: 1));
   });
 
