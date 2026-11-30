@@ -93,6 +93,13 @@ the surface: `ChatScreen` remembers the profile and chat it opened on and drops 
 selection moves. A chat whose own first page is still loading or failed says so instead of
 "No matches".
 
+The panel is a non-flexible row of the transcript column, so `ChatThreadView` bounds it
+with a `LayoutBuilder` to the column's own height and the panel scrolls its notes and hits
+inside what is left, with a 240 pt cap for the tall case. Without the bound a 375x667 phone
+with the keyboard up overflowed the column by 58 px (157 px at 320x568) because the field
+and count rows plus the capped list were taller than the body; the panel's list is
+`Flexible` only under a bounded height, since the catalog's `frame` leaves it open.
+
 ### Jump through `scrollToMessage`, and stop following first
 
 A small `TranscriptJump` notifier is owned by the screen that shows the chat and passed to

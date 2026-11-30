@@ -365,6 +365,45 @@ void main() {
     expect(inTranscript(), findsOneWidget);
   });
 
+  for (final size in const [Size(375, 667), Size(320, 568)]) {
+    testWidgets('fits ${size.width.toInt()}x${size.height.toInt()} with the '
+        'keyboard up', (tester) async {
+      const inset = 300.0;
+      await pumpChatScreen(
+        tester,
+        server: server,
+        commands: commands,
+        platform: TargetPlatform.iOS,
+        size: size,
+        wrap: (app) => MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            padding: const EdgeInsets.only(top: 24),
+            viewInsets: const EdgeInsets.only(bottom: inset),
+          ),
+          child: app,
+        ),
+      );
+      await openThread(tester, 'Synthetic');
+
+      commands.invoke(MacCommand.findInConversation);
+      await tester.pumpAndSettle();
+      // Enough matches to reach the panel's own cap on the results list.
+      await tester.enterText(findField(), 'line');
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('39 matches'), findsOneWidget);
+      final hit = find.byKey(const ValueKey('conversation-find-hit-0'));
+      expect(hit, findsOneWidget);
+      expect(
+        tester.getBottomLeft(hit).dy,
+        lessThanOrEqualTo(size.height - inset),
+        reason: 'the first hit stays above the keyboard',
+      );
+    });
+  }
+
   testWidgets('the composer still sends while Find is open', (tester) async {
     final transport = FakeChatTransport();
     await pumpChatScreen(

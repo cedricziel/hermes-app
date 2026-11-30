@@ -140,133 +140,147 @@ class _ConversationFindPanelState extends State<ConversationFindPanel> {
     // A shrinking result list (a message sent, a re-read) leaves the index
     // past the end; the label still reads, the jump only happens on a tap.
     final active = _active < results.count ? _active : results.count - 1;
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
-      },
-      child: Material(
-        color: scheme.surface,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          key: const Key('conversation-find-field'),
-                          controller: _text,
-                          focusNode: _focus,
-                          onChanged: _search,
-                          onSubmitted: (_) => _move(1, results),
-                          textInputAction: TextInputAction.search,
-                          style: theme.textTheme.bodyMedium,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: l10n.chatFindField,
-                            prefixIcon: AppIcon(
-                              AppIcons.search,
-                              size: 18,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            prefixIconConstraints: const BoxConstraints(
-                              minWidth: 36,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      NamedIconButton(
-                        key: const Key('conversation-find-close'),
-                        label: l10n.chatFindClose,
-                        icon: AppIcons.close,
-                        onPressed: widget.onClose,
-                      ),
-                    ],
-                  ),
-                  if (results.searching) ...[
-                    const SizedBox(height: 4),
+    // The notes and the hits scroll together under the field, in the room the
+    // transcript column has left: with the keyboard up a small phone gives the
+    // panel little, and a fixed list would push the column past its bounds.
+    final rows = [
+      if (widget.olderMessagesNotLoaded)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Text(
+            l10n.chatFindOlderNotLoaded,
+            key: const Key('conversation-find-older-note'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      for (var index = 0; index < results.count; index++)
+        _HitRow(
+          key: ValueKey('conversation-find-hit-$index'),
+          hit: results.hits[index],
+          active: index == active,
+          onTap: () => _pick(index, results),
+        ),
+    ];
+    final list = ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 240),
+      child: ListView(
+        key: const Key('conversation-find-results'),
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        children: rows,
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
+        },
+        child: Material(
+          color: scheme.surface,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Row(
                       children: [
                         Expanded(
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              results.isEmpty
-                                  ? widget.historyNotLoaded
-                                        ? l10n.chatFindHistoryNotLoaded
-                                        : l10n.chatFindEmpty
-                                  : l10n.chatFindCount(results.count),
-                              key: const Key('conversation-find-count'),
-                              style: theme.textTheme.bodySmall?.copyWith(
+                          child: TextField(
+                            key: const Key('conversation-find-field'),
+                            controller: _text,
+                            focusNode: _focus,
+                            onChanged: _search,
+                            onSubmitted: (_) => _move(1, results),
+                            textInputAction: TextInputAction.search,
+                            style: theme.textTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: l10n.chatFindField,
+                              prefixIcon: AppIcon(
+                                AppIcons.search,
+                                size: 18,
                                 color: scheme.onSurfaceVariant,
+                              ),
+                              prefixIconConstraints: const BoxConstraints(
+                                minWidth: 36,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 8,
                               ),
                             ),
                           ),
                         ),
+                        const SizedBox(width: 4),
                         NamedIconButton(
-                          key: const Key('conversation-find-previous'),
-                          label: l10n.chatFindPrevious,
-                          icon: AppIcons.expandLess,
-                          onPressed: results.isEmpty
-                              ? null
-                              : () => _move(-1, results),
-                        ),
-                        NamedIconButton(
-                          key: const Key('conversation-find-next'),
-                          label: l10n.chatFindNext,
-                          icon: AppIcons.expandMore,
-                          onPressed: results.isEmpty
-                              ? null
-                              : () => _move(1, results),
+                          key: const Key('conversation-find-close'),
+                          label: l10n.chatFindClose,
+                          icon: AppIcons.close,
+                          onPressed: widget.onClose,
                         ),
                       ],
                     ),
+                    if (results.searching) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                results.isEmpty
+                                    ? widget.historyNotLoaded
+                                          ? l10n.chatFindHistoryNotLoaded
+                                          : l10n.chatFindEmpty
+                                    : l10n.chatFindCount(results.count),
+                                key: const Key('conversation-find-count'),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                          NamedIconButton(
+                            key: const Key('conversation-find-previous'),
+                            label: l10n.chatFindPrevious,
+                            icon: AppIcons.expandLess,
+                            onPressed: results.isEmpty
+                                ? null
+                                : () => _move(-1, results),
+                          ),
+                          NamedIconButton(
+                            key: const Key('conversation-find-next'),
+                            label: l10n.chatFindNext,
+                            icon: AppIcons.expandMore,
+                            onPressed: results.isEmpty
+                                ? null
+                                : () => _move(1, results),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ),
-            if (widget.olderMessagesNotLoaded)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: Text(
-                  l10n.chatFindOlderNotLoaded,
-                  key: const Key('conversation-find-older-note'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
                 ),
               ),
-            if (results.hits.isNotEmpty)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 240),
-                child: ListView.builder(
-                  key: const Key('conversation-find-results'),
-                  shrinkWrap: true,
-                  padding: EdgeInsets.zero,
-                  itemCount: results.count,
-                  itemBuilder: (context, index) => _HitRow(
-                    key: ValueKey('conversation-find-hit-$index'),
-                    hit: results.hits[index],
-                    active: index == active,
-                    onTap: () => _pick(index, results),
-                  ),
-                ),
-              ),
-            const Divider(height: 1),
-          ],
+              // Only a bounded column can shrink this; the catalog's frame
+              // leaves the height open, where the list keeps its 240 pt cap.
+              if (rows.isNotEmpty)
+                if (constraints.maxHeight.isFinite)
+                  Flexible(child: list)
+                else
+                  list,
+              const Divider(height: 1),
+            ],
+          ),
         ),
       ),
     );
