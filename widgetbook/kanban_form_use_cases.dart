@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hermes_app/src/kanban/kanban_models.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_board_settings_fields.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_orchestration_fields.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_quick_add.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_edit_fields.dart';
@@ -37,6 +39,17 @@ WidgetbookNode kanbanFormFieldsNode() => WidgetbookFolder(
       ],
     ),
     WidgetbookComponent(
+      name: 'Board settings',
+      useCases: [
+        for (final state in ['Unbound', 'Bound project'])
+          ...onEachPlatform(
+            state,
+            (_) =>
+                frame(_BoardSettingsPreview(bound: state == 'Bound project')),
+          ),
+      ],
+    ),
+    WidgetbookComponent(
       name: 'Orchestration',
       useCases: [
         for (final state in [
@@ -45,6 +58,8 @@ WidgetbookNode kanbanFormFieldsNode() => WidgetbookFolder(
           'Inherited',
           'Pinned profiles',
           'Stale profile',
+          'With descriptions',
+          'Generated description',
         ])
           ...onEachPlatform(
             state,
@@ -117,10 +132,73 @@ class _OrchestrationPreviewState extends State<_OrchestrationPreview> {
     orchestrator: orchestrator,
     defaultAssignee: assignee,
     activeProfile: 'default',
-    profiles: const ['writer', 'reviewer'],
+    savedOrchestrator: widget.state == 'Stale profile'
+        ? 'previous-lead'
+        : orchestrator,
+    savedAssignee: assignee,
+    resolvedOrchestrator: widget.state == 'Stale profile' ? 'default' : '',
+    resolvedAssignee: '',
+    profiles: [
+      const KanbanProfile(
+        name: 'writer',
+        description: 'Writes release notes and changelog entries.',
+      ),
+      const KanbanProfile(name: 'reviewer', description: 'Reviews diffs'),
+      if (widget.state == 'Generated description')
+        const KanbanProfile(
+          name: 'ops',
+          description: 'Runs the deploy and keeps the servers in shape.',
+          descriptionAuto: true,
+        )
+      else
+        const KanbanProfile(name: 'ops'),
+    ],
     onDecomposeChanged: (value) => setState(() => decompose = value),
     onPromoteChanged: (value) => setState(() => promote = value),
     onOrchestratorChanged: (value) => setState(() => orchestrator = value),
     onAssigneeChanged: (value) => setState(() => assignee = value),
+    onEditDescription: (_) {},
+    onGenerateDescription: (_) {},
+  );
+}
+
+class _BoardSettingsPreview extends StatefulWidget {
+  const _BoardSettingsPreview({required this.bound});
+
+  final bool bound;
+
+  @override
+  State<_BoardSettingsPreview> createState() => _BoardSettingsPreviewState();
+}
+
+class _BoardSettingsPreviewState extends State<_BoardSettingsPreview> {
+  late final _name = TextEditingController(
+    text: widget.bound ? 'Ops' : 'Scratch',
+  );
+  late final _description = TextEditingController(
+    text: widget.bound ? 'Deploys and keeps the servers in shape.' : '',
+  );
+  late final _folder = TextEditingController(
+    text: widget.bound ? '/srv/app' : '',
+  );
+  late String _projectId = widget.bound ? 'p_hermes' : '';
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    _folder.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => KanbanBoardSettingsFields(
+    name: _name,
+    description: _description,
+    folder: _folder,
+    folderHint: '/srv/app',
+    projectId: _projectId,
+    projects: const [KanbanProject(id: 'p_hermes', name: 'Hermes')],
+    onProjectChanged: (id) => setState(() => _projectId = id),
   );
 }

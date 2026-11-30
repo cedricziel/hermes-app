@@ -19,6 +19,7 @@ class KanbanBoardRow extends StatelessWidget {
     required this.current,
     required this.removable,
     required this.onOpen,
+    required this.onSettings,
     required this.onRename,
     required this.onExport,
     required this.onArchive,
@@ -29,6 +30,7 @@ class KanbanBoardRow extends StatelessWidget {
   final bool current;
   final bool removable;
   final VoidCallback onOpen;
+  final VoidCallback onSettings;
   final VoidCallback onRename;
   final VoidCallback onExport;
   final VoidCallback onArchive;
@@ -40,9 +42,17 @@ class KanbanBoardRow extends StatelessWidget {
     return _MenuRow(
       title: board.name,
       subtitle: '${board.slug} · ${l10n.kanbanBoardsTaskCount(board.total)}',
+      caption: board.projectName.isEmpty
+          ? null
+          : l10n.kanbanBoardsProject(board.projectName),
       value: current ? l10n.kanbanBoardsCurrent : null,
       onTap: onOpen,
       actions: [
+        RowAction(
+          label: l10n.kanbanBoardSettingsAction,
+          icon: AppIcons.settings,
+          onPressed: onSettings,
+        ),
         RowAction(
           label: l10n.kanbanBoardsRename,
           icon: AppIcons.edit,
