@@ -7,24 +7,42 @@ import '../../theme/app_icons.dart';
 import '../../theme/platform_chrome.dart';
 import '../../widgets/named_icon_button.dart';
 
-/// How much of a selection one Quote inserts.
+/// How much of a selection one Quote inserts, in UTF-16 code units that never
+/// split a grapheme.
 const int kQuoteSelectionMaxChars = 4000;
 
 /// [selected] as a quoted Markdown block: every line led by `> `, then one
 /// blank line. Null for a selection with nothing but whitespace.
 ///
 /// The text itself is copied as it is, line for line, only capped at
-/// [maxChars]; nothing in it is interpolated or rewritten.
+/// [maxChars]; nothing in it is interpolated or rewritten. The cap never cuts
+/// a surrogate pair, a combining sequence or a joined emoji, and CRLF line
+/// endings become LF so the quote has one line ending.
 String? quoteBlockFor(
   String selected, {
   int maxChars = kQuoteSelectionMaxChars,
 }) {
-  final text = selected.length > maxChars
-      ? selected.substring(0, maxChars)
-      : selected;
+  final text = _capAtGrapheme(selected, maxChars);
   if (text.trim().isEmpty) return null;
-  final quoted = text.split('\n').map((line) => '> $line').join('\n');
+  final quoted = text
+      .split(RegExp(r'\r\n|\r|\n'))
+      .map((line) => '> $line')
+      .join('\n');
   return '$quoted\n\n';
+}
+
+/// [text] cut to at most [maxChars] UTF-16 code units, on a grapheme cluster
+/// boundary so no character is left half-written.
+String _capAtGrapheme(String text, int maxChars) {
+  if (text.length <= maxChars) return text;
+  final buffer = StringBuffer();
+  var length = 0;
+  for (final cluster in text.characters) {
+    if (length + cluster.length > maxChars) break;
+    buffer.write(cluster);
+    length += cluster.length;
+  }
+  return buffer.toString();
 }
 
 /// [items] with a Quote entry for [selectedText] appended, or [items] itself

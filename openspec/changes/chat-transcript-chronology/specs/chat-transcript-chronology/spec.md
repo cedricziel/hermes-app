@@ -48,16 +48,19 @@ separator depends on elapsed hours.
 
 ### Requirement: Each message shows its local time
 
-Every user bubble and every finished assistant reply SHALL show its local time, muted, without
-competing with the text. A finished reply SHALL show the time in its action row. A message without a
-timestamp SHALL show no time. At 320 pt width and twice the text size the time SHALL NOT make the
-action row overflow; it wraps with the actions instead. On a desktop platform a pointer SHALL see the
-exact date and time on hover, and a screen reader SHALL read that exact time for the message.
+Every user bubble and every finished assistant reply SHALL show its local time, muted. A finished
+reply SHALL show in its action row the time it finished while the app was open; a reply read from
+history SHALL show the stored row's time instead. A message without a timestamp SHALL show no time.
 
 #### Scenario: A user bubble and a finished reply show a time
 
 - **WHEN** a user message and a finished reply with timestamps are shown
 - **THEN** each shows its local time, and the reply's sits in its action row
+
+#### Scenario: A live reply keeps the time it finished
+
+- **WHEN** a reply finishes while the app is open
+- **THEN** its action row shows when it finished, not when its prompt was sent
 
 #### Scenario: No timestamp, no time
 
@@ -67,12 +70,17 @@ exact date and time on hover, and a screen reader SHALL read that exact time for
 #### Scenario: The exact time is available
 
 - **WHEN** a pointer rests on a message's time on a desktop platform
-- **THEN** a tooltip shows the exact date and time, and a screen reader reads the same exact time
+- **THEN** a tooltip shows the exact date and time, and a screen reader reads that exact time once
 
 #### Scenario: A narrow, large-text action row holds
 
 - **WHEN** a finished reply's action row with its time is laid out at 320 pt and twice the text size
 - **THEN** the row wraps and nothing overflows
+
+#### Scenario: A long day label wraps
+
+- **WHEN** a separator's date is laid out at 280 pt and twice the text size
+- **THEN** the label wraps inside the row and nothing overflows
 
 ### Requirement: No invented reply duration
 
@@ -105,8 +113,9 @@ offer no Quote.
 
 Choosing Quote SHALL insert the selected text into the chat's composer at the cursor as a `> `
 quoted Markdown block followed by a blank line. Quote SHALL never send a prompt and SHALL never
-replace the existing draft. It SHALL cap the quoted selection at 4,000 characters and copy the
-selected text exactly, without template interpolation.
+replace the existing draft. It SHALL cap the quoted selection at 4,000 characters on a grapheme
+boundary, without cutting a surrogate pair, combining sequence or joined emoji, preserve the selected
+text apart from normalizing CRLF line endings, and add no template interpolation.
 
 #### Scenario: Quoting preserves the draft and the text
 
@@ -116,7 +125,12 @@ selected text exactly, without template interpolation.
 #### Scenario: A long selection is capped
 
 - **WHEN** the selected text is longer than 4,000 characters
-- **THEN** the quoted block holds the first 4,000 characters and nothing more
+- **THEN** the quoted block holds at most the first 4,000 characters and ends on a whole character
+
+#### Scenario: A quoted line ending is one line
+
+- **WHEN** the selection holds Windows line endings
+- **THEN** the quoted block reads as one `> ` line per line with LF endings
 
 ### Requirement: Times and quoted text stay on the device
 

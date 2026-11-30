@@ -16,12 +16,13 @@ void main() {
       expect(quoteBlockFor('one\ntwo'), '> one\n> two\n\n');
     });
 
-    test('keeps the text exactly', () {
+    test('keeps the text exactly, with one line ending', () {
       expect(quoteBlockFor('a\tb  \né'), '> a\tb  \n> é\n\n');
       expect(
         quoteBlockFor(r'$notInterpolated {x}'),
         '> \$notInterpolated {x}\n\n',
       );
+      expect(quoteBlockFor('a\r\nb\rc\nd'), '> a\n> b\n> c\n> d\n\n');
     });
 
     test('a blank selection makes no block', () {
@@ -32,6 +33,16 @@ void main() {
     test('caps the selection at four thousand characters', () {
       final block = quoteBlockFor('a' * 4100);
       expect(block, '> ${'a' * 4000}\n\n');
+    });
+
+    test('never cuts a surrogate pair, a combining mark or a joined emoji', () {
+      // A naive 4,000-unit cut would keep only the emoji's high surrogate.
+      expect(quoteBlockFor('a' * 3999 + '😀'), '> ${'a' * 3999}\n\n');
+      // The cut can take two whole clusters, not the second half of one.
+      expect(quoteBlockFor('e\u0301' * 3, maxChars: 5), '> e\u0301e\u0301\n\n');
+      // A family emoji is one grapheme however many code units it joins.
+      const family = '👩\u200d👩\u200d👧';
+      expect(quoteBlockFor('$family$family', maxChars: 8), '> $family\n\n');
     });
   });
 
@@ -221,21 +232,40 @@ void main() {
       );
     });
 
-    testWidgets('a touch platform gets it in the selection menu', (
+    testWidgets('a touch platform offers Quote in its selection menu', (
       tester,
     ) async {
-      await pumpQuotable(tester, onQuote: (_) {}, platform: TargetPlatform.iOS);
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await pumpQuotable(
+        tester,
+        onQuote: (text) => quoteIntoComposer(controller, text),
+        platform: TargetPlatform.iOS,
+      );
       await selectSentence(tester);
       expect(
         find.byWidgetPredicate((w) => w is Tooltip && w.message == 'Quote'),
         findsNothing,
       );
-      expect(
-        tester
-            .widget<MenuSelectionArea>(find.byType(MenuSelectionArea))
-            .contextMenuBuilder,
-        isNotNull,
+
+      final area = tester.widget<MenuSelectionArea>(
+        find.byType(MenuSelectionArea),
       );
+      final region = tester
+          .state<SelectionAreaState>(find.byType(SelectionArea))
+          .selectableRegion;
+      final menu = area.contextMenuBuilder!(
+        tester.element(find.byType(QuotableSelection)),
+        region,
+      ) as AdaptiveTextSelectionToolbar;
+      final quote = menu.buttonItems!.singleWhere(
+        (item) => item.label == 'Quote',
+      );
+      quote.onPressed!();
+      await tester.pump();
+
+      expect(controller.text, contains('> '));
+      expect(controller.text, contains('Select this sentence'));
     });
   });
 }

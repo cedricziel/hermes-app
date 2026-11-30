@@ -39,6 +39,9 @@ class ChatMessageTime extends StatelessWidget {
     if (isTouchPlatform(context)) return label;
     return Tooltip(
       message: exact,
+      // The label above is the one exact time a screen reader reads; a tooltip
+      // would otherwise make it read twice.
+      excludeFromSemantics: true,
       waitDuration: const Duration(milliseconds: 400),
       child: label,
     );

@@ -215,6 +215,7 @@ void applyReplyEvent(ChatMessage reply, ChatEvent event) {
         reply.content = kReplyStoppedMessage;
       }
       reply.status = MessageStatus.sent;
+      _finish(reply);
       _settleRunningTools(
         reply,
         stopped ? ToolCallStatus.cancelled : ToolCallStatus.completed,
@@ -240,6 +241,7 @@ void applyReplyEvent(ChatMessage reply, ChatEvent event) {
       }
       reply.activity = null;
       reply.status = MessageStatus.sent;
+      _finish(reply);
       reply.settledWithoutCompletion = true;
       _settleRunningTools(reply, ToolCallStatus.completed);
       expireInputRequests(reply);
@@ -379,6 +381,13 @@ ReplyLoss? replyLossOf(Object? error) => switch (error) {
 /// settled by that, as not finished: this is the only thing known of them, and
 /// not a failure of theirs. Nothing is announced as an error text: the note
 /// says what happened.
+/// Stamps the moment a reply settled, the first time it settles. The action
+/// row shows that time, so a live reply keeps the time it ended at after it is
+/// read from history (which shows the stored row's time).
+void _finish(ChatMessage reply) {
+  reply.finishedAt ??= DateTime.now();
+}
+
 void settleLost(ChatMessage reply, ReplyLoss loss) {
   reply.pendingError = null;
   reply.errorEventSeen = false;
@@ -393,6 +402,7 @@ void settleLost(ChatMessage reply, ReplyLoss loss) {
   // A server that could not say may well be running the turn.
   reply.serverMayRun = loss == ReplyLoss.unconfirmed;
   reply.status = MessageStatus.error;
+  _finish(reply);
   _settleRunningTools(reply, ToolCallStatus.cancelled);
   expireInputRequests(reply);
 }
@@ -589,6 +599,7 @@ void _markFailed(
   reply.loss = null;
   reply.serverMayRun = mayRun;
   reply.status = MessageStatus.error;
+  _finish(reply);
   _settleRunningTools(
     reply,
     serverReported ? ToolCallStatus.error : ToolCallStatus.cancelled,

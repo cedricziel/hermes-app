@@ -201,21 +201,24 @@ List<Message> chatMessageToFlyer(
         text: m.role == ChatRole.user
             ? media.text
             : insertTableBlankLines(media.text),
-        metadata: _withRegenerated(m, switch (m.status) {
-          MessageStatus.error when m.loss != null && m.error == null => {
-            kMetaLoss: m.loss!.name,
-          },
-          MessageStatus.error when m.error != null => {kMetaError: m.error},
-          MessageStatus.error => {
-            kMetaFailure: switch (m.failure ?? ReplyFailure.generic) {
-              ReplyFailure.generic when m.serverMayRun => kFailureMayStillRun,
-              final failure => failure.name,
+        metadata: _withFinishedAt(
+          m,
+          _withRegenerated(m, switch (m.status) {
+            MessageStatus.error when m.loss != null && m.error == null => {
+              kMetaLoss: m.loss!.name,
             },
-          },
-          MessageStatus.streaming => {kMetaStreaming: true},
-          _ when m.stopped => {kMetaStopped: true},
-          _ => null,
-        }),
+            MessageStatus.error when m.error != null => {kMetaError: m.error},
+            MessageStatus.error => {
+              kMetaFailure: switch (m.failure ?? ReplyFailure.generic) {
+                ReplyFailure.generic when m.serverMayRun => kFailureMayStillRun,
+                final failure => failure.name,
+              },
+            },
+            MessageStatus.streaming => {kMetaStreaming: true},
+            _ when m.stopped => {kMetaStopped: true},
+            _ => null,
+          }),
+        ),
       ),
     for (final (i, attachment) in media.attachments.indexed)
       attachmentMessage('${m.id}-media-$i', attachment),
@@ -265,6 +268,13 @@ List<Message> chatMessageToFlyer(
   }
   return messages;
 }
+
+/// [meta] with the moment [m] finished, if it did. A reply read from history
+/// has no such moment and keeps the metadata it had (null for a plain one).
+Map<String, dynamic>? _withFinishedAt(
+  ChatMessage m,
+  Map<String, dynamic>? meta,
+) => m.finishedAt == null ? meta : {...?meta, kMetaFinishedAt: m.finishedAt};
 
 /// [meta] with the regenerated mark of [m], if it has one and did not fail: a
 /// failed reply replaced nothing the person can read.

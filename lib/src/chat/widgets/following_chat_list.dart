@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart' show ChatItem;
 import 'package:flutter_chat_ui/flutter_chat_ui.dart'
@@ -70,6 +71,13 @@ class _FollowingChatListState extends State<FollowingChatList> {
   var _following = true;
   var _dragging = false;
 
+  /// A jump to the end is waiting for the frame that lays the list out.
+  var _catchUpScheduled = false;
+
+  /// A jump is moving the position right now. Its own scroll-end notification
+  /// arrives inside the call; catching up from it would recurse.
+  var _jumping = false;
+
   /// Bumped when the watchdog recovers: remounts the list under a fresh key.
   var _generation = 0;
 
@@ -128,10 +136,7 @@ class _FollowingChatListState extends State<FollowingChatList> {
     } else if (notification is ScrollEndNotification) {
       _dragging = false;
       // Whatever grew during the drag went unfollowed.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _catchUp();
-      });
-      WidgetsBinding.instance.scheduleFrame();
+      _catchUp();
     }
     if (notification is ScrollUpdateNotification) {
       final metrics = notification.metrics;
@@ -148,7 +153,7 @@ class _FollowingChatListState extends State<FollowingChatList> {
   }
 
   void _catchUp() {
-    if (!_following || _dragging || !_scroll.hasClients) return;
+    if (_jumping || !_following || _dragging || !_scroll.hasClients) return;
     // Past the end too: the list first jumps to an estimated end, and once
     // it lays out the real items the end can move up by screens. iOS would
     // bounce back from there slowly, ignoring taps all the while.
@@ -160,13 +165,52 @@ class _FollowingChatListState extends State<FollowingChatList> {
       _watchdog.disarm();
       return;
     }
-    if (position.pixels != position.maxScrollExtent) {
-      position.jumpTo(position.maxScrollExtent);
+    if (position.pixels == position.maxScrollExtent) {
+      _watchdogStep(position);
+      return;
     }
-    // Following at the end of a non-empty list whose metrics churn (a reply
-    // is streaming): every such step without an item build counts against
-    // the blank-thread state. An empty list has no items to paint, so it
-    // never arms the watchdog.
+    // A jump during layout moves the only scroll position while the sliver
+    // still lays its children out: an item that grows or shrinks as it loads
+    // (a thumbnail's placeholder, then its image) then takes the end with it,
+    // and jumping again frame after frame disposed and recreated that row.
+    // Outside layout a jump is safe and immediate, which keeps a single pump
+    // settled; during layout one jump after the frame is enough, and a jump
+    // already waiting covers this one.
+    if (SchedulerBinding.instance.schedulerPhase !=
+        SchedulerPhase.persistentCallbacks) {
+      _jumpToEnd(position);
+      _watchdogStep(position);
+      return;
+    }
+    if (_catchUpScheduled) return;
+    _catchUpScheduled = true;
+    WidgetsBinding.instance.scheduleFrame();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _catchUpScheduled = false;
+      if (!mounted || !_following || _dragging || !_scroll.hasClients) return;
+      final position = _scroll.position;
+      _jumpToEnd(position);
+      _watchdogStep(position);
+    });
+  }
+
+  /// Moves the list to its current end without letting the jump's own
+  /// scroll-end notification start another catch-up.
+  void _jumpToEnd(ScrollPosition position) {
+    if (position.pixels == position.maxScrollExtent) return;
+    _jumping = true;
+    try {
+      position.jumpTo(position.maxScrollExtent);
+    } finally {
+      _jumping = false;
+    }
+  }
+
+  /// Following at the end of a non-empty list whose metrics churn (a reply
+  /// is streaming): every such step without an item build counts against the
+  /// blank-thread state. An empty list has no items to paint, so it never
+  /// arms the watchdog.
+  void _watchdogStep(ScrollPosition position) {
     if (_toggled == null &&
         position.maxScrollExtent > 0 &&
         _watchdog.onFollowingStep()) {

@@ -370,7 +370,8 @@ Widget _buildText(
     enabled: !streaming,
     child: bubble,
   );
-  final time = message.createdAt;
+  final time =
+      message.metadata?[kMetaFinishedAt] as DateTime? ?? message.createdAt;
   if (isSentByMe) {
     return Column(
       mainAxisSize: MainAxisSize.min,

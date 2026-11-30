@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:flutter_chat_ui/flutter_chat_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hermes_app/src/chat/chat_message_kinds.dart';
+import 'package:hermes_app/src/chat/chat_models.dart'
+    show AttachmentKind, ChatAttachment, ToolCall;
 import 'package:hermes_app/src/chat/widgets/chat_builders.dart';
 import 'package:hermes_app/src/chat/widgets/day_separator.dart';
 import 'package:hermes_app/src/chat/widgets/message_actions.dart';
@@ -141,6 +145,78 @@ void main() {
       ]);
       expect(find.byType(ChatDaySeparator), findsOneWidget);
     });
+
+    testWidgets('a long date wraps at 280 pt and twice the text', (
+      tester,
+    ) async {
+      for (final label in ['November 20, 2025', '20. November 2025']) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildHermesLightTheme(platform: TargetPlatform.iOS),
+            localizationsDelegates: kTestLocalizationsDelegates,
+            home: Scaffold(
+              body: MediaQuery(
+                data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+                child: SizedBox(
+                  width: 280,
+                  child: ChatDaySeparator(label: label),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text(label), findsOneWidget);
+      }
+    });
+
+    testWidgets('a day that opens with an image gets its separator', (
+      tester,
+    ) async {
+      final dayStart = _dayStart;
+      final yesterday = dayStart.subtract(const Duration(minutes: 10));
+      final photo = ChatAttachment(
+        name: 'photo.png',
+        kind: AttachmentKind.image,
+        bytes: base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+        ),
+      );
+      await _pumpChat(tester, [
+        _text('u1', kUserAuthorId, 'before', yesterday),
+        ImageMessage(
+          id: 'img1',
+          authorId: kUserAuthorId,
+          createdAt: dayStart.add(const Duration(minutes: 1)),
+          source: 'photo.png',
+          size: photo.bytes!.length,
+          metadata: {kMetaAttachment: photo},
+        ),
+      ]);
+      expect(find.byType(ChatDaySeparator), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+    });
+
+    testWidgets('a day that opens with a tool card gets its separator', (
+      tester,
+    ) async {
+      final dayStart = _dayStart;
+      final yesterday = dayStart.subtract(const Duration(minutes: 10));
+      await _pumpChat(tester, [
+        _text('u1', kUserAuthorId, 'before', yesterday),
+        CustomMessage(
+          id: 'tool1',
+          authorId: kAssistantAuthorId,
+          createdAt: dayStart.add(const Duration(minutes: 1)),
+          metadata: {
+            kMetaKind: kKindToolGroup,
+            kMetaToolCalls: const [ToolCall(name: 'run', summary: 'ls')],
+          },
+        ),
+      ]);
+      expect(find.byType(ChatDaySeparator), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+    });
   });
 
   group('message times', () {
@@ -167,6 +243,34 @@ void main() {
       expect(find.text('10:41'), findsOneWidget);
     });
 
+    testWidgets(
+      'a finished reply shows when it finished, not when it started',
+      (tester) async {
+        final dayStart = _dayStart;
+        await _pumpChat(tester, [
+          _text(
+            'u1',
+            kUserAuthorId,
+            'hi',
+            dayStart.add(const Duration(hours: 10, minutes: 40)),
+          ),
+          Message.text(
+            id: 'a1',
+            authorId: kAssistantAuthorId,
+            text: 'hello',
+            createdAt: dayStart.add(const Duration(hours: 10, minutes: 40)),
+            metadata: {
+              kMetaFinishedAt: dayStart.add(
+                const Duration(hours: 10, minutes: 45),
+              ),
+            },
+          ),
+        ]);
+        expect(find.text('10:45'), findsOneWidget);
+        expect(find.text('10:40'), findsOneWidget);
+      },
+    );
+
     testWidgets('a message without a timestamp shows none', (tester) async {
       await _pumpChat(tester, [
         _text('u1', kUserAuthorId, 'hi', null),
@@ -192,10 +296,12 @@ void main() {
       expect(find.text('10:40'), findsOneWidget);
       final tooltip = tester.widget<Tooltip>(find.byType(Tooltip));
       expect(tooltip.message, 'November 30, 2026 at 10:40');
-      expect(
-        find.bySemanticsLabel('November 30, 2026 at 10:40'),
-        findsOneWidget,
-      );
+      expect(tooltip.excludeFromSemantics, isTrue);
+      final exact = find.bySemanticsLabel('November 30, 2026 at 10:40');
+      expect(exact, findsOneWidget);
+      final node = tester.getSemantics(exact);
+      expect(node.label, 'November 30, 2026 at 10:40');
+      expect(node.tooltip, isEmpty);
       semantics.dispose();
     });
 

@@ -29,15 +29,35 @@ A message's day is `createdAt.toLocal()`'s year, month and day, never elapsed ho
 DST day is still one day, and two instants in different UTC offsets that are the same local day stay
 together. The separator only appears when a previous message exists and its local day differs, so the
 first day of the chat has none, and a loaded older page can only add a separator at a real boundary.
-The label is computed when the row builds; "Today" turning over at midnight is a rebuild away.
+The boundary is drawn in `chatMessageBuilder`, the wrapper around every flyer row, so a day that opens
+with a user image, a file, a tool card or an outcome line gets it as well as a day that opens with
+text. The label is computed when the row builds; "Today" turning over at midnight is a rebuild away.
 
 ## Layout and large text
 
-`ChatDaySeparator` is a `Row` with two `Expanded` rules and a `Flexible` label, so a long localized
-date at 2× text wraps instead of overflowing. `MessageActions` is already a `Wrap`; the time joins it
-as one more child, so 320 pt and 2× text wraps rather than overflows. The user's time sits under the
-bubble in a shrink-wrapped `Column`, right-aligned. Both use the `labelSmall` role and
-`hermesColors.subtleText`, never a literal size or colour.
+`ChatDaySeparator` is a `Row` with two `Expanded` rules and a `Flexible(flex: 3)` label, so a long
+localized date at 2× text wraps inside the row instead of overflowing; at 280 pt and 2× it is two or
+three lines. `MessageActions` is already a `Wrap`; the time joins it as one more child, so 320 pt and
+2× text wraps rather than overflows. The user's time sits under the bubble in a shrink-wrapped
+`Column`, right-aligned. Both use the `labelSmall` role and `hermesColors.subtleText`, never a literal
+size or colour.
+
+## Following the end
+
+`FollowingChatList` still follows a growing transcript to the bottom, but a jump is deferred to one
+post-frame callback and armed once: two `ScrollMetricsNotification`s in one layout coalesce into one
+jump. Jumping inside the notification fought the same layout when a row changed height as it loaded
+(a thumbnail's placeholder, then its image), and an item at the edge of the viewport was disposed and
+recreated frame after frame. One jump after the frame is enough, and an already waiting jump covers
+the next metrics step.
+
+## Reply time
+
+A reply that finishes while the app is open stamps `ChatMessage.finishedAt` (`_finish` in
+`chat_reply.dart`) at its completion, failure or loss, and the mapper carries it as
+`kMetaFinishedAt`. The action row shows that time. A reply read from history has no such value and
+shows the stored row's `createdAt`, the server's own timestamp. No duration is shown: a finish time
+alone is not a start time for the turn.
 
 ## Quote
 
@@ -46,8 +66,9 @@ touch platform the same text is offered through the `contextMenuBuilder` item; o
 `QuotableSelection` shows a floating named icon button at the message's top-right while a selection
 is non-empty. `insertQuoteIn` takes the composer's current `TextEditingValue`, keeps everything
 before and after the cursor, prefixes each selected line with `> `, ensures a blank line before and
-after the block, caps the selection at 4,000 characters, and returns a collapsed selection after the
-inserted block. It never calls send and never asks `ChatController` anything.
+after the block, caps the selection at 4,000 UTF-16 code units without splitting a grapheme cluster,
+normalizes CRLF and CR line endings to LF, and returns a collapsed selection after the inserted
+block. It never calls send and never asks `ChatController` anything.
 
 ## Platforms
 

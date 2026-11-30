@@ -28,7 +28,7 @@ class ChatDaySeparator extends StatelessWidget {
             children: [
               Expanded(child: Divider(height: 1, color: rule)),
               Flexible(
-                flex: 0,
+                flex: 3,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(

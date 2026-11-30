@@ -110,6 +110,11 @@ const String kMetaStopped = 'stopped';
 /// non-empty `List<TurnSource>`, shown as a row of sources under the text.
 const String kMetaSources = 'sources';
 
+/// On a reply's `TextMessage` that finished while the app was open: when it
+/// finished, a `DateTime` (`ChatMessage.finishedAt`). Its action row shows
+/// that time; history has no such value and shows the stored row's time.
+const String kMetaFinishedAt = 'finishedAt';
+
 /// On a reply's `TextMessage` that replaced an earlier one after Retry or Edit
 /// (`ChatMessage.regenerated`); shown in its action row.
 const String kMetaRegenerated = 'regenerated';

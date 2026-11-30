@@ -1,9 +1,15 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_chat_core/flutter_chat_core.dart' show TextMessage;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 import 'package:hermes_app/l10n/l10n.dart';
+import 'package:hermes_app/src/chat/chat_message_kinds.dart';
+import 'package:hermes_app/src/chat/chat_message_mapper.dart';
+import 'package:hermes_app/src/chat/chat_models.dart';
+import 'package:hermes_app/src/chat/chat_reply.dart';
+import 'package:hermes_app/src/chat/chat_transport.dart' show ReplyCompleted;
 import 'package:hermes_app/src/chat/widgets/day_separator.dart';
 import 'package:hermes_app/src/chat/widgets/relative_time.dart';
 
@@ -97,6 +103,28 @@ void main() {
     test('formats the local time', () {
       expect(clockTimeLabel(en, DateTime(2026, 11, 30, 10, 40)), '10:40');
       expect(clockTimeLabel(de, DateTime(2026, 11, 30, 10, 40)), '10:40');
+    });
+  });
+
+  group('a reply that finishes', () {
+    test('records when it finished and carries it to its text', () {
+      final start = DateTime(2026, 11, 30, 10, 40);
+      final reply = ChatMessage(
+        id: 'r1',
+        role: ChatRole.assistant,
+        content: '',
+        createdAt: start,
+        status: MessageStatus.thinking,
+      );
+      expect(reply.finishedAt, isNull);
+
+      applyReplyEvent(reply, const ReplyCompleted('Done'));
+
+      expect(reply.finishedAt, isNotNull);
+      expect(reply.finishedAt!.isAfter(start), isTrue);
+      final shown = chatMessageToFlyer(reply).whereType<TextMessage>().single;
+      expect(shown.metadata?[kMetaFinishedAt], reply.finishedAt);
+      expect(shown.createdAt, start.toUtc());
     });
   });
 }
