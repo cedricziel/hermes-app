@@ -849,10 +849,13 @@ class _MermaidPainter extends CustomPainter {
       RRect.fromRectAndRadius(rect, const Radius.circular(6)),
       Paint()..color = labelBackground,
     );
+    canvas.save();
+    canvas.clipRect(rect);
     text.paint(
       canvas,
       Offset(rect.center.dx - text.width / 2, rect.center.dy - text.height / 2),
     );
+    canvas.restore();
   }
 
   Offset _boundary(Rect rect, Offset toward) {
