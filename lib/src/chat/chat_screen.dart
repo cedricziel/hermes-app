@@ -42,6 +42,9 @@ import '../api/hermes_repositories.dart';
 
 import '../auth/auth_controller.dart';
 import 'report_chat_bug.dart';
+import 'drafts/draft_autosave.dart';
+import 'drafts/draft_persistence.dart';
+import 'drafts/draft_scope.dart';
 import 'subagents/activity_selection.dart';
 import '../auth/session_activity.dart';
 import '../background/running_replies.dart';
@@ -190,6 +193,7 @@ part 'chat_screen_sharing.dart';
 part 'chat_screen_recipients.dart';
 part 'chat_screen_navigation.dart';
 part 'chat_screen_composer.dart';
+part 'chat_screen_drafts.dart';
 part 'chat_screen_layout.dart';
 part 'chat_screen_calls.dart';
 part 'chat_screen_bot_screen.dart';
@@ -393,6 +397,23 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final _draftOwners = <ChatThread, (String?, String?)>{};
   final _drafts = <(String?, String?), TextEditingValue>{};
   final _draftFiles = <(String?, String?), List<SharedFile>>{};
+
+  /// The stored drafts of the connected account, and the composer's way into
+  /// them. Null where no provider offers them (a conversation window).
+  DraftPersistence? _draftPersistence;
+  DraftAutosave? _draftAutosave;
+
+  /// Owners whose stored draft this screen has already asked for, so a
+  /// controller change does not read again.
+  final _draftRestored = <(String?, String?)>{};
+
+  /// Bumps on each user edit, so a draft read that lands later cannot undo
+  /// what was typed meanwhile.
+  var _draftEdit = 0;
+
+  /// Set while the screen itself sets the composer (a chat swap, a restore),
+  /// whose text is not an edit to save.
+  var _applyingDraft = false;
   HermesMessagingRepository? _messaging;
   HermesSkillsRepository? _skills;
   HermesPluginManagerRepository? _plugins;
@@ -607,6 +628,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _sessionActivity = SessionActivity(auth!);
     }
     final queues = _maybeRead<QueuePersistence>();
+    final drafts = _maybeRead<DraftPersistence>();
+    _draftPersistence = drafts;
+    _draftAutosave = drafts == null
+        ? null
+        : DraftAutosave(
+            write: drafts.write,
+            forget: drafts.delete,
+            events: repositories?.telemetry.events ?? noopAppEventLogger,
+          );
     final breadcrumbs = _maybeRead<Breadcrumbs>() ?? Breadcrumbs.none;
     _initPromptLibrary(auth, repositories?.telemetry.events);
     // Only the main window reads folders: the repository needs the gateway
@@ -632,6 +662,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           : (thread, profile) => queues.scopeFor(thread.id, profile),
       queueChanges: queues,
       canShowQueues: queues == null ? null : () => queues.visible,
+      draftDelete: drafts == null
+          ? null
+          : (thread, profile) =>
+                _ChatScreenDrafts(this)._deleteChatDraft(thread.id, profile),
       events: repositories?.telemetry.events ?? noopAppEventLogger,
       usageTelemetry: repositories?.telemetry ?? const ConnectionTelemetry(),
       repository: widget.repository ?? repositories?.chat,
@@ -788,6 +822,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (mounted) _onOpenRequest(initial: true);
     });
     _composerController.addListener(_onComposerText);
+    _composerController.addListener(_onDraftTextChanged);
     if (_chat.repository != null) {
       unawaited(
         _chat.loadThreads().then(
@@ -907,20 +942,32 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           thread != null &&
           identical(_composerThread, thread) &&
           _composerOwner.$1 == owner.$1;
+      final leaving = _composerOwner;
       if (adoptedSessionId) {
-        _drafts.remove(_composerOwner);
-        _draftFiles.remove(_composerOwner);
+        _drafts.remove(leaving);
+        _draftFiles.remove(leaving);
+        // The chat kept its words under the id the server gave it; the row it
+        // left goes, so nothing is restored into the next chat that has it.
+        _ChatScreenDrafts(this)._forgetStoredDraft(leaving);
       } else {
-        _drafts[_composerOwner] = _composerController.value;
-        _draftFiles[_composerOwner] = List.of(_attachments);
-        _composerController.value = _drafts[owner] ?? TextEditingValue.empty;
+        // What the composer held belongs to the chat being left.
+        _ChatScreenDrafts(this)._flushDraft();
+        _drafts[leaving] = _composerController.value;
+        _draftFiles[leaving] = List.of(_attachments);
+        _ChatScreenDrafts(this)
+            ._setComposerQuietly(_drafts[owner] ?? TextEditingValue.empty);
         _attachments
           ..clear()
           ..addAll(_draftFiles[owner] ?? const []);
       }
       _composerOwner = owner;
+      if (adoptedSessionId && _composerController.text.isNotEmpty) {
+        // A send that keeps its words saves them under the new id.
+        _ChatScreenDrafts(this)._draftTextChanged();
+      }
     }
     _composerThread = thread;
+    _ChatScreenDrafts(this)._restoreDraftFor(owner);
     if (thread != null) _draftOwners[thread] = owner;
     _dictation?.followProfile();
     _followReadAloudProfile();
@@ -1050,6 +1097,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _updateActivePolling();
     if (state case AppLifecycleState.paused || AppLifecycleState.hidden) {
       _dictation?.controller.cancel();
+      _ChatScreenDrafts(this)._flushDraft();
     }
     if (state == AppLifecycleState.paused) _chat.rememberRunningReplies();
     if (!_foreground) return;
@@ -1118,6 +1166,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _readAloud?.cancel();
     _sessionActivity?.dispose();
     _composerController.removeListener(_onComposerText);
+    _composerController.removeListener(_onDraftTextChanged);
+    _draftAutosave?.flush();
+    _draftAutosave?.close();
     _composerController.dispose();
     _composerFocus.dispose();
     _latestReply.dispose();
@@ -1138,6 +1189,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _ChatScreenComposer(this)._applyPromptLibraryScope();
   void _checkAvatarOwner() => _ChatScreenRecipients(this)._checkAvatarOwner();
   void _onComposerText() => _ChatScreenComposer(this)._onComposerText();
+  void _onDraftTextChanged() => _ChatScreenDrafts(this)._draftTextChanged();
   void _handBackFromRestore(String text) =>
       _ChatScreenCheckpoints(this)._handBackFromRestore(text);
   void _menuContextChanged() =>
@@ -1160,7 +1212,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   void _rebuild(VoidCallback update) => setState(update);
 
   void _appLockChanged() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      // A draft read refused while covered is tried once the app is back.
+      _ChatScreenDrafts(this)._restoreDraftFor(_composerOwner);
+      setState(() {});
+    }
   }
 
   void _refreshReadAloud() =>

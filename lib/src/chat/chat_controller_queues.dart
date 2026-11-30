@@ -149,6 +149,25 @@ extension _ChatControllerQueues on ChatController {
         ],
       );
 
+  /// What a deleted chat leaves behind: its protected queue and its stored
+  /// composer draft. The draft's failure is reported and never hides the
+  /// queue's cleanup.
+  Future<void> Function()? _prepareDeletion(ChatThread thread) {
+    final queues = _prepareQueueDeletion(thread);
+    final draft = draftDelete;
+    if (queues == null && draft == null) return null;
+    return () async {
+      if (draft != null) {
+        try {
+          await draft(thread, _profile);
+        } on Object catch (error, stack) {
+          reportChatBug(error, stack, 'a chat draft cleanup');
+        }
+      }
+      if (queues != null) await queues();
+    };
+  }
+
   Future<void> Function()? _prepareQueueDeletion(ChatThread thread) {
     if (queueStore == null) return null;
     final scopes = <String, QueueScope>{};
