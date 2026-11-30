@@ -17,20 +17,26 @@
   empty state) and falls through to the empty state or the generic card. Ingress is
   `resolveChatDataPart` over the tool result's `ui`; a completed call in an assistant reply draws
   the part under its card (outside the disclosure), and a part-bearing entry in
-  `standardToolBodyEntries` keeps the raw JSON and the rows table out of the details. A failed,
+  `standardToolBodyEntries` (after every named tool view, before the rows fallback) keeps the raw
+  JSON and the rows table out of the details while a terminal, search, link, file or memory call
+  keeps its own result and warning. A failed,
   cancelled or running call gets no part, a payload without `ui` renders as before, and nothing is
   fetched or stored: links go through `PageLink` (http/https without credentials only), and no
   network request draws a part. The table draws its first 50 rows (Show more adds the rest), cuts a
   cell to 120 characters and uses fixed-width columns, so untrusted cells cannot stall layout; a
   table with no cell is the empty state. An options part sends its label once through the chat's
   normal send path on a tap, awaits the acceptance and only then shows it read-only; a refused send
-  leaves the choices, a send in flight disables them, and a label that is a slash command is
-  refused and it leaves the composer's draft alone. The main screen passes its send path only while
+  leaves the choices, a send in flight disables them, and a label that reads as a slash command is
+  shown unsendable with its reason on every surface (it is never run as a command). A choice leaves
+  the composer's draft alone. The main screen passes its send path only while
   its composer can send and App Lock is up; conversation windows and the quick panel pass theirs
   while their own composer can send (never the draft attachments). A surface with no send path
   shows the localized reason; the catalog shows both. Each surface owns its own
   `ChatPartReceipts`, memory only and keyed by profile and chat id (`follow`), so a list re-read of
-  the same chat keeps a receipt and another chat or profile drops them. `ChatDataPartSlot`
+  the same chat keeps a receipt and another chat or profile drops them; a conversation window holds
+  one chat for its life, so its store only ends with the window. A call without an id uses its
+  position in the run, so two messages whose ids are both empty can share a receipt key, as in the
+  tool-call expansion store. `ChatDataPartSlot`
   resolves once per call object, the receipt and the send/open callbacks, so a slot rebuilt
   without a send path cannot keep the old one. A breadcrumb `chat.part.rendered` carries `type` and
   `outcome` (`rendered`/`fallback`/`invalid`) only, once per slot; no part text, title, URL, id or

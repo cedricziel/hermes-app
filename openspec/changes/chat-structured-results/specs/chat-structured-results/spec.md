@@ -112,7 +112,7 @@ leave the tool card as it was.
 
 For an assistant reply, a tool call that completed without an error and whose result object holds
 a valid `ui` part SHALL show that part directly under the call, inside the reply's tool-call run.
-The part SHALL take the place of the generic rows-table body, and the `ui` JSON SHALL NOT also be
+The part SHALL take the place of the generic rows-table body only. The `ui` JSON SHALL NOT also be
 printed raw. A call that failed, was cancelled or is still running SHALL show no part.
 
 #### Scenario: Part under a completed call
@@ -125,6 +125,17 @@ printed raw. A call that failed, was cancelled or is still running SHALL show no
 - **WHEN** a tool call has an error status and its result holds a valid `card` part
 - **THEN** no part is drawn for that call
 
+### Requirement: A named tool keeps its own view
+
+A tool with a view of its own (a terminal command, a web search, a page, a file, a memory) SHALL keep
+that view and its real result in the card when the result also carries a valid part, a memory
+warning included.
+
+#### Scenario: A named tool keeps its own view
+
+- **WHEN** a `terminal` result carries a valid `ui` part and its command output
+- **THEN** the part is drawn under the call and the card still shows the terminal result
+
 ### Requirement: Fallback to the generic tool card
 
 A tool result without a `ui` object, or with one that is not a valid part, SHALL render exactly as
@@ -135,6 +146,15 @@ invalid part SHALL end in the generic tool card.
 
 - **WHEN** a tool result carries `{"ui":{"type":"table","columns":"nope"}}`
 - **THEN** the card shows its generic input and result and no exception is reported
+
+### Requirement: Choices are answered by one tap on a normal send
+
+An options part SHALL offer a control per option. A tap SHALL send that option's `label` through the
+chat's normal send path once and SHALL NOT use a bespoke request. Nothing SHALL be sent without a
+tap, and nothing SHALL be resent. The part SHALL show the choice read-only only after the chat
+accepted the message; a refused send SHALL leave the choices in place, and while a send is in
+flight a second tap SHALL send nothing. After an accepted choice the part SHALL NOT offer the
+controls again.
 
 #### Scenario: Choosing an option sends its label
 
@@ -151,10 +171,25 @@ invalid part SHALL end in the generic tool card.
 - **WHEN** an option was chosen
 - **THEN** the part shows that label read-only with no option controls
 
+### Requirement: An accepted choice is a receipt
+
+An accepted choice's receipt SHALL survive the row being rebuilt while the send is still on its
+way back.
+
 #### Scenario: A receipt survives a rebuild
 
 - **WHEN** the row is rebuilt while the accepted send is still on its way back
 - **THEN** the rebuilt part starts read-only and offers no second send
+
+### Requirement: A slash-labelled choice is not sent
+
+An option whose label reads as a slash command SHALL be shown unsendable with its reason on every
+surface, since it would run a command instead of sending a message.
+
+#### Scenario: A slash-labelled option is not sent
+
+- **WHEN** an option's label is `/undo`
+- **THEN** its control is off, the part says it cannot be sent as a message, and no prompt goes out
 
 ### Requirement: A choice leaves the composer alone
 

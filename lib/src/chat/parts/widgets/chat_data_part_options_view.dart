@@ -63,9 +63,17 @@ class _ChatDataPartOptionsViewState extends State<ChatDataPartOptionsView> {
     if (chosen != null && chosen != _chosen) _chosen = chosen;
   }
 
+  /// A label that reads as a slash command cannot go out as a message: the
+  /// composer would run it as a command (or, in a window, send it as text),
+  /// so it is refused on every surface.
+  static bool _sendable(ChatDataOption option) =>
+      !option.label.trimLeft().startsWith('/');
+
   Future<void> _choose(ChatDataOption option) async {
     final onSend = widget.onSend;
-    if (onSend == null || _chosen != null || _sending) return;
+    if (onSend == null || _chosen != null || _sending || !_sendable(option)) {
+      return;
+    }
     setState(() => _sending = true);
     var accepted = false;
     try {
@@ -118,7 +126,8 @@ class _ChatDataPartOptionsViewState extends State<ChatDataPartOptionsView> {
                   top: part.prompt.isEmpty && option == options.first ? 0 : 8,
                 ),
                 child: OutlinedButton(
-                  onPressed: widget.onSend == null || _sending
+                  onPressed:
+                      widget.onSend == null || _sending || !_sendable(option)
                       ? null
                       : () => _choose(option),
                   child: Column(
@@ -131,6 +140,14 @@ class _ChatDataPartOptionsViewState extends State<ChatDataPartOptionsView> {
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
                             wellFormedText(option.description),
+                            style: chatDataPartCaption(context),
+                          ),
+                        ),
+                      if (!_sendable(option))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            l10n.chatDataPartOptionUnavailable,
                             style: chatDataPartCaption(context),
                           ),
                         ),

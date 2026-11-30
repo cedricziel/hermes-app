@@ -353,6 +353,10 @@
   "@chatDataPartEmpty": {
     "description": "Shown under a tool call whose structured result is valid but holds nothing to draw."
   },
+  "chatDataPartOptionUnavailable": "This choice can't be sent as a message.",
+  "@chatDataPartOptionUnavailable": {
+    "description": "Caption under a structured result's option whose label cannot be sent as a chat message, such as one that reads as a slash command."
+  },
   "chatDataPartOptionsSent": "Sent",
   "@chatDataPartOptionsSent": {
     "description": "Read-only line beside the label of the choice the user already sent from a structured result."

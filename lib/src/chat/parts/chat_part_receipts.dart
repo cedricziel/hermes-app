@@ -2,7 +2,10 @@
 ///
 /// A choice is a receipt, not stored content: it survives a row that scrolls
 /// out of the list and back, and is gone when the chat screen is. Keys are the
-/// message scope and the call key, never shown or logged.
+/// message scope and the call key, never shown or logged. A call without an id
+/// uses its position in the run, so two messages whose ids are both empty can
+/// share a key for the same position; the tool-call expansion store has the
+/// same limit.
 class ChatPartReceipts {
   final _chosen = <String, String>{};
   String? _profile;

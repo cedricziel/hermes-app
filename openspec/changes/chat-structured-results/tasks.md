@@ -90,3 +90,19 @@
 - [x] 7.5 Add `Chat data parts / Slot` use cases (rendered, no result, invalid, fallback,
   no-send-path).
 - [x] 7.6 Guard the table's fixed, bounded column widths with a widget test.
+
+## 8. Third review fixes
+
+- [x] 8.1 Unmount a sending slot and prove the receipt is recorded and the rebuilt part is
+  read-only; prove a re-resolved options part cannot send a second choice while the first is in
+  flight.
+- [x] 8.2 Cover a choice that carries none of the composer's staged attachments and leaves them.
+- [x] 8.3 Put the part body entry after every named tool view and before the rows fallback; prove a
+  terminal and a web search keep their own view, and a viewless tool takes the part.
+- [x] 8.4 Prove the main screen and the quick panel drop a receipt when the chat changes; document
+  that a conversation window holds one chat for its life.
+- [x] 8.5 Cover App Lock in the main screen: the choices read unavailable and nothing is sent.
+- [x] 8.6 Make a slash-labelled option visibly unsendable on every surface and refuse it in every
+  send path.
+- [x] 8.7 Let an accepted quick-panel send touch the resume window again, and document the receipt
+  key overlap for calls without an id.

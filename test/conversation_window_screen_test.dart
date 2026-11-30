@@ -211,7 +211,13 @@ void main() {
     await pump(tester);
 
     final view = tester.widget<ChatThreadView>(find.byType(ChatThreadView));
-    expect(view.partReceipts, isNotNull);
+    final receipts = view.partReceipts!;
+    receipts.record('k', 'Retry');
+
+    // A window shows one chat for its whole life; a rebuild keeps the receipt.
+    link.keysIn.add(true);
+    await tester.pumpAndSettle();
+    expect(receipts.choiceFor('k'), 'Retry');
   });
 
   testWidgets('show in main window names the chat and its profile', (

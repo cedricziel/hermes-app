@@ -85,8 +85,10 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
   final _toolCallExpansion = ToolCallExpansionStore();
   final _toolValueBudget = ToolValueBudget();
 
-  /// What the user chose from this window's structured results. Memory only;
-  /// cleared when the window shows another chat.
+  /// What the user chose from this window's structured results. Memory only.
+  /// A window shows one chat for its whole life, so this outlives rebuilt rows
+  /// and goes with the window; `follow` is called for symmetry with the other
+  /// surfaces but cannot see another chat id here.
   final _partReceipts = ChatPartReceipts();
   BrokerQueueStore? _protectedQueue;
   late final AttachmentSource _attachmentSource;
@@ -346,8 +348,10 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
     return true;
   }
 
-  Future<bool> _sendPartChoice(String label) =>
-      _send(label, includeAttachments: false, clearDraft: false);
+  Future<bool> _sendPartChoice(String label) {
+    if (label.trimLeft().startsWith('/')) return Future.value(false);
+    return _send(label, includeAttachments: false, clearDraft: false);
+  }
 
   @override
   void dispose() {

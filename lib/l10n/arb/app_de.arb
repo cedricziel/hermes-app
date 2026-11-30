@@ -95,6 +95,7 @@
   "chatComposerHoldHandedBack": "Deine letzte Nachricht ist wieder im Nachrichtenfeld.",
   "chatComposerHoldRestoring": "Dateien werden wiederhergestellt …",
   "chatDataPartEmpty": "Nichts anzuzeigen",
+  "chatDataPartOptionUnavailable": "Diese Auswahl kann nicht als Nachricht gesendet werden.",
   "chatDataPartOptionsSent": "Gesendet",
   "chatDataPartOptionsUnavailable": "Eine Auswahl kann von hier nicht gesendet werden.",
   "chatDataPartProgressPercent": "{percent} %",

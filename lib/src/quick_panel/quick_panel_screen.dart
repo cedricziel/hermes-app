@@ -328,13 +328,14 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
       if (mounted) setState(() => _queueSending = false);
     }
     if (!mounted || !accepted) return false;
+    // A part choice is a send too: it keeps the panel's resume window alive.
+    _session.touch(_chat.profile);
     if (clearDraft &&
         profile == _chat.profile &&
         (target == null || target == _chat.selectedThread) &&
         _composerController.text.trim() == typed &&
         _attachments.length == files.length &&
         files.every(_attachments.contains)) {
-      _session.touch(_chat.profile);
       setState(() {
         _composerController.clear();
         _attachments.clear();
@@ -343,8 +344,10 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
     return true;
   }
 
-  Future<bool> _sendPartChoice(String label) =>
-      _send(label, includeAttachments: false, clearDraft: false);
+  Future<bool> _sendPartChoice(String label) {
+    if (label.trimLeft().startsWith('/')) return Future.value(false);
+    return _send(label, includeAttachments: false, clearDraft: false);
+  }
 
   void _addAttachments(List<SharedFile> files) {
     final added = newAttachments(_attachments, files);

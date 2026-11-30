@@ -247,7 +247,13 @@ void main() {
     await tester.pumpAndSettle();
 
     final view = tester.widget<ChatThreadView>(find.byType(ChatThreadView));
-    expect(view.partReceipts, isNotNull);
+    final receipts = view.partReceipts!;
+    receipts.record('k', 'Retry');
+
+    link.profile = 'home';
+    await show(tester);
+
+    expect(receipts.choiceFor('k'), isNull);
   });
 
   testWidgets('Return sends on the current profile and the reply streams', (

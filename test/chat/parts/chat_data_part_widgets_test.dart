@@ -372,6 +372,46 @@ void main() {
       expect(find.text('A choice can\'t be sent from here.'), findsOneWidget);
     });
 
+    testWidgets('a slash-labelled choice is visibly unsendable', (
+      tester,
+    ) async {
+      final sent = <String>[];
+      await tester.pumpWidget(
+        _host(
+          ChatDataPartOptionsView(
+            part: const ChatOptionsPart(
+              prompt: 'What next?',
+              options: [
+                ChatDataOption(id: 'undo', label: '/undo'),
+                ChatDataOption(id: 'retry', label: 'Retry'),
+              ],
+            ),
+            onSend: (label) async {
+              sent.add(label);
+              return true;
+            },
+          ),
+        ),
+      );
+
+      final undo = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, '/undo'),
+      );
+      expect(undo.onPressed, isNull);
+      expect(
+        find.text('This choice can\'t be sent as a message.'),
+        findsOneWidget,
+      );
+      final retry = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Retry'),
+      );
+      expect(retry.onPressed, isNotNull);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, '/undo'));
+      await tester.pump();
+      expect(sent, isEmpty);
+    });
+
     testWidgets('a part that already sent a choice is read-only', (
       tester,
     ) async {
@@ -636,6 +676,117 @@ void main() {
       await tester.pumpWidget(slot());
       expect(find.text('Sent'), findsOneWidget);
       expect(find.byType(OutlinedButton), findsNothing);
+    });
+
+    testWidgets('an accepted choice outlives its row being removed', (
+      tester,
+    ) async {
+      final receipts = ChatPartReceipts();
+      final answer = Completer<bool>();
+      final sent = <String>[];
+      const key = 'chat\u0000msg\u0000id:3';
+      final part = call({
+        'ui': {
+          'type': 'options',
+          'prompt': 'Retry?',
+          'options': [
+            {'id': 'retry', 'label': 'Retry'},
+          ],
+        },
+      });
+      Widget slot(ChatPartSend onChoose) => _host(
+        ChatDataPartSlot(
+          call: part,
+          receipts: receipts,
+          receiptKey: key,
+          onChoose: onChoose,
+        ),
+      );
+
+      await tester.pumpWidget(
+        slot((label) {
+          sent.add(label);
+          return answer.future;
+        }),
+      );
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      // The whole row goes while the prompt is still on its way back.
+      await tester.pumpWidget(const SizedBox.shrink());
+      answer.complete(true);
+      await tester.pump();
+
+      expect(receipts.choiceFor(key), 'Retry');
+      await tester.pumpWidget(
+        slot((label) {
+          sent.add(label);
+          return Future.value(true);
+        }),
+      );
+      expect(find.text('Sent'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Retry'), findsNothing);
+    });
+
+    testWidgets('a re-resolved options part cannot send a second choice', (
+      tester,
+    ) async {
+      final receipts = ChatPartReceipts();
+      final answer = Completer<bool>();
+      final sent = <String>[];
+      const key = 'chat\u0000msg\u0000id:4';
+      final part = call({
+        'ui': {
+          'type': 'options',
+          'prompt': 'Retry?',
+          'options': [
+            {'id': 'retry', 'label': 'Retry'},
+          ],
+        },
+      });
+      Widget slot(ChatPartSend onChoose) => _host(
+        ChatDataPartSlot(
+          call: part,
+          receipts: receipts,
+          receiptKey: key,
+          onChoose: onChoose,
+        ),
+      );
+
+      await tester.pumpWidget(
+        slot((label) {
+          sent.add(label);
+          return answer.future;
+        }),
+      );
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      expect(sent, ['Retry']);
+
+      // The screen hands the slot another send path while the first is still
+      // pending; the live control must not come back.
+      await tester.pumpWidget(
+        slot((label) {
+          sent.add(label);
+          return Future.value(true);
+        }),
+      );
+      final again = find.widgetWithText(OutlinedButton, 'Retry');
+      if (again.evaluate().isNotEmpty) {
+        await tester.tap(again);
+        await tester.pump();
+      }
+      expect(sent, ['Retry']);
+
+      answer.complete(true);
+      await tester.pump();
+      expect(receipts.choiceFor(key), 'Retry');
+      await tester.pumpWidget(
+        slot((label) {
+          sent.add(label);
+          return Future.value(true);
+        }),
+      );
+      expect(find.text('Sent'), findsOneWidget);
     });
 
     testWidgets('a receipt survives the row being rebuilt', (tester) async {

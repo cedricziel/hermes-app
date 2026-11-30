@@ -19,9 +19,6 @@ import 'tool_image_bodies.dart';
 /// first: a call that changed a file shows its diff, whatever the tool.
 const standardToolBodyEntries = <ToolBodyEntry>[
   ToolBodyEntry(build: _diffBody),
-  // A structured part is drawn under the call, not in its details: the empty
-  // body keeps the generic result (and the rows table) out of the way.
-  ToolBodyEntry(matches: _hasChatDataPart, build: _noBody),
   ToolBodyEntry(names: {'message_agent'}, build: BotHandoffBody.of),
   ToolBodyEntry(names: {'terminal'}, build: TerminalToolBody.of),
   ToolBodyEntry(names: {'web_search'}, build: WebSearchToolBody.of),
@@ -34,6 +31,11 @@ const standardToolBodyEntries = <ToolBodyEntry>[
   ToolBodyEntry(names: {'browser_get_images'}, build: ToolImagesBody.getImages),
   ToolBodyEntry(names: {'image_generate'}, build: ToolImagesBody.generate),
   ToolBodyEntry(names: {'browser_vision'}, build: ToolImagesBody.vision),
+  // A structured part is drawn under the call, not in its details: the empty
+  // body keeps the generic result and the rows table out of the way. Named
+  // views above keep their own result (a memory-full warning included); only
+  // a tool with no view of its own takes this entry.
+  ToolBodyEntry(matches: _hasChatDataPart, build: _noBody),
   // Last: a list of flat rows from a tool with no view of its own.
   ToolBodyEntry(fallback: true, build: RowsToolBody.of),
 ];

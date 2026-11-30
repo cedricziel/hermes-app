@@ -52,9 +52,11 @@ part joins the run.
 - **Ingress in the tool-call run.** `ToolCallGroup` gains `onPartChoose`, `onOpenLink` and
   `partReceipts` and places a `ChatDataPartSlot` in a column directly under `ToolCallCard`, outside
   the disclosure, so the part is visible without opening the card. To stop
-  the raw JSON reappearing, `standardToolBodyEntries` gains an early entry whose predicate is a
-  valid part and whose builder returns an empty body, so the card's details skip
-  `RowsToolBody`/generic result while `Raw arguments` stays. Alternative: put the part only inside
+  the raw JSON reappearing, `standardToolBodyEntries` gains an entry whose predicate is a valid part
+  and whose builder returns an empty body. It sits after every named view and before the rows
+  fallback, so a terminal, search, link, file or memory call keeps its own result (a memory-full
+  warning included) and only a tool with no view of its own skips the generic result; `Raw
+  arguments` stays. Alternative: put the part only inside
   the opened details — rejected because a choice or progress part would be hidden until the reader
   opens a technical card.
 - **Resolution result, not a bare part.** `resolveChatDataPart(ToolCall)` returns a
@@ -76,9 +78,12 @@ part joins the run.
   and pass it through `ChatThreadView`. A tap awaits the send and records the label only when the
   chat accepted it; while it waits the choices are disabled, and a part send takes no attachments
   and leaves the composer's draft alone. Each surface passes its own send path when its composer
-  can send; the catalog, a composer that is off and App Lock show the localized reason instead.
+  can send; the catalog and a composer that is off show the localized reason, and the main screen
+  also drops it while App Lock covers the app.
   Alternative: persist the receipt in the tool result (impossible) or in preferences (out of scope;
-  the part is not content that outlives the reply).
+  the part is not content that outlives the reply). A call without an id uses its position in the
+  run, so two messages whose ids are both empty can share a receipt key for the same position, as
+  in the tool-call expansion store.
 - **Widgets are plain models + callbacks**, one file per type under
   `lib/src/chat/parts/widgets/`, built in `widgetbook/chat_data_part_use_cases.dart` first. They use
   the app's theme text roles, `HermesColors`, spacing scale and radius tokens, and no literal

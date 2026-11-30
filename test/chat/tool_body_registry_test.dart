@@ -66,6 +66,42 @@ void main() {
       expect(registry.bodyFor(_call('sql_query', resultData: 'text')), isNull);
     });
 
+    test('a named tool keeps its own view when the result carries a part', () {
+      final terminal = ToolCall(
+        name: 'terminal',
+        summary: '',
+        args: const {'command': 'ls'},
+        resultData: {
+          'output': 'a',
+          'ui': {'type': 'card', 'title': 'Build'},
+        },
+      );
+      expect(toolCallBody(terminal), isA<TerminalToolBody>());
+
+      final search = _call(
+        'web_search',
+        resultData: {
+          'data': {'web': []},
+          'ui': {'type': 'card', 'title': 'Build'},
+        },
+      );
+      expect(toolCallBody(search), isA<WebSearchToolBody>());
+    });
+
+    test('a tool without a view takes the part, not the rows table', () {
+      final call = _call(
+        'plugin_render',
+        resultData: {
+          'ui': {'type': 'card', 'title': 'Build'},
+          'rows': [
+            {'a': 1},
+          ],
+        },
+      );
+
+      expect(toolCallBody(call), isA<SizedBox>());
+    });
+
     test('a call that changed a file shows its diff before any entry', () {
       final registry = ToolBodyRegistry([
         ...standardToolBodyEntries,
