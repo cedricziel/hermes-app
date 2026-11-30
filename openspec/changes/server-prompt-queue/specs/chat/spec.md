@@ -32,7 +32,7 @@ The chat's queue SHALL be the session's pending admissions as the gateway report
 
 ### Requirement: Sending is an admission
 
-Every send SHALL submit one admission over `prompt.submit` with the canonical parameters: `submission_id` for the attempt, `input_id` for the prompt, and `queued` while the chat's reply is pending. A refused submit SHALL keep the draft and report the refusal through the message its code selects; a code this method does not document — every code, today — SHALL be reported as a version mismatch the person can act on. The app SHALL NOT submit the same prompt twice.
+Every send SHALL submit one admission over `prompt.submit` with the canonical parameters: `submission_id` for the attempt, `input_id` for the prompt, and `queued` while the chat's reply is pending. A refused submit SHALL keep the draft and report the refusal through the message its code selects — for a code this method does not document, which is every code today, that is the version-mismatch message the person can act on. The app SHALL NOT submit the same prompt twice.
 
 #### Scenario: Started at once
 
@@ -57,7 +57,7 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 #### Scenario: Gateway refuses the canonical parameters
 
 - **WHEN** a gateway validates the legacy parameter set and answers `prompt.submit` with an error for `submission_id`
-- **THEN** nothing is submitted, the draft is kept, and the app says this server's version does not take the queue
+- **THEN** nothing is submitted, the draft is kept, and the app says this server does not offer prompt admissions
 
 #### Scenario: Offline
 
@@ -85,7 +85,7 @@ While an admission is queued, its prompt SHALL be listed above the composer and 
 
 ### Requirement: Admission controls
 
-An admission SHALL offer the controls the gateway lists for it in `controls`: Edit… for `replace` and Steer now for `steer`. Remove SHALL be offered only while this launch holds the admission's receipt. Edit… SHALL send `prompt.replace_queued` with a fresh `submission_id`, Steer now SHALL send `prompt.steer_queued`, and each control SHALL send one call, be disabled while it is in flight, and report a refusal without changing the row.
+An admission SHALL offer the controls the gateway lists for it in `controls`: Edit… for `replace` and Steer now for `steer`. Remove SHALL be offered only while this launch holds the admission's receipt, and never on an `unknown` row. Edit… SHALL send `prompt.replace_queued` with a fresh `submission_id`, Steer now SHALL send `prompt.steer_queued`, and each control SHALL send one call, be disabled while it is in flight, and report a refusal without changing the row.
 
 #### Scenario: Edit
 
@@ -95,7 +95,7 @@ An admission SHALL offer the controls the gateway lists for it in `controls`: Ed
 #### Scenario: Steer now
 
 - **WHEN** a turn is running, the gateway lists `steer`, and the user taps Steer now
-- **THEN** one `prompt.steer_queued` is sent, the row shows that it is steering, and it leaves the queue without a new turn of its own
+- **THEN** one `prompt.steer_queued` is sent, the row shows that it is steering, it leaves the queued set and stays listed as a steering row, and it starts no new turn of its own
 
 #### Scenario: A row without controls
 
@@ -160,6 +160,30 @@ A stopped or failed turn SHALL NOT make the app hold, pause or cancel the chat's
 - **WHEN** the turn after a failed reply has started
 - **THEN** the failed reply keeps its own error and the new turn shows its own progress
 
+### Requirement: Voice turns are never queued
+
+A voice turn SHALL be refused while the chat's reply is running, while one of its admissions is steering, and while it has pending admissions. Its other refusals SHALL stay as they are, and no voice turn SHALL join the queue.
+
+#### Scenario: A reply is running
+
+- **WHEN** a call asks for a voice turn in a chat whose reply is running
+- **THEN** it is refused as busy and nothing is submitted
+
+#### Scenario: An admission is steering
+
+- **WHEN** one of the chat's admissions is steering into the running turn
+- **THEN** a voice turn is refused as busy and nothing is submitted
+
+#### Scenario: Pending admissions
+
+- **WHEN** the chat has pending admissions and no reply is running
+- **THEN** a voice turn is refused as queued work and nothing is submitted
+
+#### Scenario: Nothing waits
+
+- **WHEN** the chat has no reply and no pending admission
+- **THEN** the voice turn is sent as it is today
+
 ### Requirement: Unknown admission after an owner restart
 
 An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a restart, with a line saying it was not sent again, and SHALL offer Acknowledge only. Acknowledge SHALL send `prompt.resolve_unknown` with the admission's `execution_generation`, and nothing SHALL be resubmitted. When the row has no `execution_generation`, Acknowledge SHALL NOT be offered until a receipt answers with one.
@@ -167,7 +191,7 @@ An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a 
 #### Scenario: Shown
 
 - **WHEN** a pending admission reads `unknown`
-- **THEN** its row says Hermes restarted while it was running and that it was not sent again, and it offers Acknowledge
+- **THEN** its row says Hermes restarted while it was running and that it was not sent again, and, with an `execution_generation`, it offers Acknowledge
 
 #### Scenario: Acknowledged
 
@@ -181,7 +205,7 @@ An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a 
 
 ### Requirement: Prompt queue RPC contract
 
-The queue SHALL use the gateway's admission methods over `/api/ws` — `prompt.submit`, `prompt.receipt`, `prompt.cancel`, `prompt.replace_queued`, `prompt.steer_queued`, `prompt.resolve_unknown` — each carrying the chat's profile where the contract takes one, and the `pending` list of the session read that opens or resumes the chat. The contract baseline is the ref pinned in `openrpc/HERMES_REF`, and a refusal is read by its `code` only.
+The queue SHALL use the gateway's admission methods over `/api/ws` — `prompt.submit`, `prompt.receipt`, `prompt.cancel`, `prompt.replace_queued`, `prompt.steer_queued`, `prompt.resolve_unknown` — each carrying the chat's profile where the contract takes one, and the `pending` list of the session read that opens or resumes the chat. The contract baseline is the ref pinned in `openrpc/HERMES_REF`; no minimum release is established, so the mismatch message names what is missing, not a version.
 
 #### Scenario: Snapshot read
 

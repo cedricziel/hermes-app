@@ -32,6 +32,6 @@ Removes the durable local prompt store, whose only content was a queue of prompt
 
 ### Requirement: Backend independence
 
-**Reason**: The queue now depends on the gateway's admission methods and the session snapshot's `pending` list, which the pinned contract carries; a gateway without them shows no queue at all.
+**Reason**: The queue now depends on the gateway's admission methods and the session snapshot's `pending` list, which the pinned contract carries; a gateway without them refuses the send as a version mismatch and shows no queue.
 
 **Migration**: None.
