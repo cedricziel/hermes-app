@@ -8,7 +8,7 @@ Makes the gateway's admission FIFO the only prompt queue of a chat: a send becom
 
 ### Requirement: Server-held prompt queue
 
-The chat's queue SHALL be the session's pending admissions as the gateway reports them: every prompt admitted and not yet started, ordered by the admission's `sequence`, read from the session snapshot's `pending` list. The app SHALL NOT keep, restore or dispatch a prompt queue of its own.
+The chat's queue SHALL be the session's pending admissions as the gateway reports them: every prompt admitted and not yet started, ordered by the admission's `sequence`, read from the session snapshot the app receives for that session. The app SHALL NOT keep, restore or dispatch a prompt queue of its own.
 
 #### Scenario: Queue in FIFO order
 
@@ -18,7 +18,7 @@ The chat's queue SHALL be the session's pending admissions as the gateway report
 #### Scenario: A prompt from another client
 
 - **WHEN** another client admits a prompt on the open chat
-- **THEN** the next snapshot read lists it among the chat's pending admissions, in its sequence position and without controls
+- **THEN** the next snapshot read lists it among the chat's pending admissions, in its sequence position
 
 #### Scenario: Nothing queued
 
@@ -32,7 +32,7 @@ The chat's queue SHALL be the session's pending admissions as the gateway report
 
 ### Requirement: Sending is an admission
 
-Every send SHALL submit one admission over `prompt.submit` with a `submission_id` for the attempt, an `input_id` for the prompt and `queued` set while the chat's reply is pending, and SHALL read the returned admission receipt. A receipt that is not an admission SHALL fail the send. The app SHALL NOT queue a prompt without an accepted admission.
+Every send SHALL submit one admission over `prompt.submit` with a `submission_id` for the attempt and an `input_id` for the prompt, `queued` set while the chat's reply is pending, and SHALL read the answer. An answer the app cannot read as an admission SHALL leave the send as it is today: the reply is followed and no queue row is shown. A refused submit SHALL keep the draft and report its code. The app SHALL NOT submit the same prompt twice.
 
 #### Scenario: Started at once
 
@@ -44,15 +44,20 @@ Every send SHALL submit one admission over `prompt.submit` with a `submission_id
 - **WHEN** the user sends into a chat whose reply is pending and the receipt reads `queued`
 - **THEN** the prompt is listed above the composer and not in the transcript
 
-#### Scenario: Refused because the queue is full
+#### Scenario: Refused
 
-- **WHEN** the gateway refuses the admission with `queue_full`
-- **THEN** nothing is queued, the composer keeps the text and attachments, and the refusal is reported
+- **WHEN** the gateway answers `prompt.submit` with a JSON-RPC error
+- **THEN** nothing is submitted, the composer keeps the text and attachments, and the error's code is reported
 
 #### Scenario: Lost answer
 
-- **WHEN** the connection drops after `prompt.submit` was written and the receipt never arrives
+- **WHEN** the connection drops after `prompt.submit` was written and the answer never arrives
 - **THEN** the next snapshot read matches the admission by its `input_id`, and the prompt is not submitted again
+
+#### Scenario: Answer without an admission
+
+- **WHEN** the answer carries no admission the app can read, as an older gateway's status-only answer does
+- **THEN** the send is not a failure: the reply is followed as it is today and no queue row is shown
 
 #### Scenario: Offline
 
@@ -80,51 +85,70 @@ While an admission is queued, its prompt SHALL be listed above the composer and 
 
 ### Requirement: Admission controls
 
-An admission this client submitted SHALL offer Remove, Edit… and, while a turn runs, Steer now. Remove SHALL send `prompt.cancel`, Edit… SHALL send `prompt.replace_queued` with a fresh `submission_id`, and Steer now SHALL send `prompt.steer_queued`. An admission submitted by another client SHALL offer none. Each control SHALL send one call, SHALL be disabled while that call is in flight, and SHALL report a refusal without changing the row.
-
-#### Scenario: Remove
-
-- **WHEN** the user removes a queued admission and the gateway answers `terminal` with outcome `cancelled`
-- **THEN** the row is gone and that prompt never runs
+An admission SHALL offer the controls the gateway lists for it in `controls`: Edit… for `replace` and Steer now for `steer`. Remove SHALL be offered only while this launch holds the admission's receipt. Edit… SHALL send `prompt.replace_queued` with a fresh `submission_id`, Steer now SHALL send `prompt.steer_queued`, and each control SHALL send one call, be disabled while it is in flight, and report a refusal without changing the row.
 
 #### Scenario: Edit
 
-- **WHEN** the user edits a queued admission and confirms
+- **WHEN** the user edits a queued admission the gateway lists `replace` for and confirms
 - **THEN** one `prompt.replace_queued` is sent and the edited prompt appears as a new row at the end of the queue
 
 #### Scenario: Steer now
 
-- **WHEN** a turn is running and the user taps Steer now on a queued admission
+- **WHEN** a turn is running, the gateway lists `steer`, and the user taps Steer now
 - **THEN** one `prompt.steer_queued` is sent, the row shows that it is steering, and it leaves the queue without a new turn of its own
 
-#### Scenario: Another client's row
+#### Scenario: A row without controls
 
-- **WHEN** the queue holds an admission another client submitted
+- **WHEN** a pending admission's `controls` is null or empty
 - **THEN** the row is listed and offers no control
 
-#### Scenario: Refused because it started
+#### Scenario: After a restart
 
-- **WHEN** a control is refused with `admission_started`
-- **THEN** the row is read again from the server and the refusal is reported without a second call
+- **WHEN** the app is launched again and lists another launch's pending admissions
+- **THEN** each row offers the controls its `controls` lists, and none offers Remove
 
 #### Scenario: Refused because the queue is full
 
 - **WHEN** Edit… is refused with `queue_full`
 - **THEN** the original admission stays queued, the edited text is kept as a composer draft, and the refusal is reported
 
+#### Scenario: Refused because the turn ended
+
+- **WHEN** Steer now is refused with `session_idle`
+- **THEN** the row is read again from the server and the refusal is reported without a second call
+
+### Requirement: Removing a queued admission
+
+Remove SHALL read `prompt.receipt` first. While the admission is still queued, the app SHALL send `prompt.cancel` and that prompt SHALL never run. When the receipt says the admission has started, the app SHALL ask first, saying that cancelling cuts off the running turn, and only a confirmation SHALL send `prompt.cancel`.
+
+#### Scenario: Remove
+
+- **WHEN** the receipt reads `queued` and the user removes the admission
+- **THEN** one `prompt.cancel` is sent and the row leaves the queue without a turn
+
+#### Scenario: Remove races the start
+
+- **WHEN** the receipt reads `started` by the time the user removes it
+- **THEN** the app asks first, names the running turn as cut off, and sends `prompt.cancel` only if the user confirms
+
+#### Scenario: Back out
+
+- **WHEN** the user declines that question
+- **THEN** nothing is sent and the row stays as the receipt reports it
+
 ### Requirement: No pause after a stop or a failure
 
-A stopped or failed turn SHALL NOT hold, pause or cancel the chat's queued admissions: the gateway starts the next admission when the turn ends, and the app SHALL keep no pause state of its own. A queued prompt SHALL stop waiting only when it is removed or the gateway starts it.
+A stopped or failed turn SHALL NOT make the app hold, pause or cancel the chat's queued admissions, and the app SHALL keep no pause state of its own. A queued prompt SHALL stop waiting only when the user removes it or the gateway starts it.
 
 #### Scenario: After a failure
 
 - **WHEN** a reply fails while the chat has queued admissions
-- **THEN** the failure note stays with that reply, the next admission runs when the gateway starts it, and no row is held or removed
+- **THEN** the failure note stays with that reply and no queued row is held, paused or removed by the app
 
 #### Scenario: After a stop
 
 - **WHEN** the user stops a running turn while the chat has queued admissions
-- **THEN** the admissions stay queued and the gateway starts the next one when the turn ends
+- **THEN** no queued row is held, paused or removed by the app
 
 #### Scenario: The failure note belongs to its reply
 
@@ -133,12 +157,12 @@ A stopped or failed turn SHALL NOT hold, pause or cancel the chat's queued admis
 
 ### Requirement: Unknown admission after an owner restart
 
-An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a restart, with a line saying it was not sent again, and SHALL offer Acknowledge and Remove. Acknowledge SHALL send `prompt.resolve_unknown` with the admission's `execution_generation`, and nothing SHALL be resubmitted.
+An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a restart, with a line saying it was not sent again, and SHALL offer Acknowledge only. Acknowledge SHALL send `prompt.resolve_unknown` with the admission's `execution_generation`, and nothing SHALL be resubmitted.
 
 #### Scenario: Shown
 
 - **WHEN** a pending admission reads `unknown`
-- **THEN** its row says Hermes restarted while it was running and that it was not sent again, and it offers Acknowledge and Remove
+- **THEN** its row says Hermes restarted while it was running and that it was not sent again, and it offers Acknowledge
 
 #### Scenario: Acknowledged
 
@@ -152,17 +176,17 @@ An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a 
 
 ### Requirement: Prompt queue RPC contract
 
-The queue SHALL use the gateway's admission methods over `/api/ws`: `prompt.submit` (`session_id`, `text`, `submission_id`, `input_id`, `queued`), `prompt.receipt`, `prompt.cancel`, `prompt.replace_queued`, `prompt.steer_queued`, `prompt.resolve_unknown`, and the `pending` admissions of the session snapshot. The contract baseline is the ref pinned in `openrpc/HERMES_REF`, and a refusal is read by its `code` only.
+The queue SHALL use the gateway's admission methods over `/api/ws`: `prompt.submit`, `prompt.receipt`, `prompt.cancel`, `prompt.replace_queued`, `prompt.steer_queued`, `prompt.resolve_unknown`, and the `pending` list of the session read that opens or resumes the chat. The contract baseline is the ref pinned in `openrpc/HERMES_REF`, and a refusal is read by its `code` only.
 
 #### Scenario: Snapshot read
 
-- **WHEN** a chat is opened, resumed, reconnected or brought to the front
-- **THEN** its queue is read from the session snapshot's `pending` list, and no timer polls for it
+- **WHEN** a chat is opened or resumed, reconnected or brought to the front
+- **THEN** its queue is read from that session answer's `pending` list, and no timer polls for it
 
-#### Scenario: Gateway without the admissions
+#### Scenario: Answer without `pending`
 
-- **WHEN** the gateway answers `prompt.submit` without an admission and its snapshot has no `pending`
-- **THEN** no queue row is shown, the transcript behaviour is the one the app already has, and no local queue is kept
+- **WHEN** the session answer has no `pending` list, as the gateway's other documented session shape has none
+- **THEN** no queue row is shown, the reply path keeps what that answer carries, and no local queue is kept
 
 #### Scenario: Refusal read by code
 
@@ -171,7 +195,7 @@ The queue SHALL use the gateway's admission methods over `/api/ws`: `prompt.subm
 
 ### Requirement: A local prompt store is not read
 
-A prompt store left by an earlier version SHALL NOT be read, restored or submitted: the app SHALL start normally with one on disk and SHALL show no queue row for it. No drain, migration, notice or compatibility code SHALL exist for it.
+A prompt store left by an earlier version SHALL NOT be read, restored or submitted: the app SHALL start normally with one on disk and SHALL show no queue row for it. Its directory and key SHALL be deleted once, silently, on the first launch after the upgrade. No drain, migration or notice SHALL exist for it.
 
 #### Scenario: Stale store at startup
 
@@ -183,10 +207,10 @@ A prompt store left by an earlier version SHALL NOT be read, restored or submitt
 - **WHEN** that store holds records
 - **THEN** no prompt is submitted from them, in any order, and no attachment is re-read
 
-#### Scenario: No notice
+#### Scenario: One-time wipe
 
-- **WHEN** the store held records
-- **THEN** the app says nothing about them: there is no migration message to dismiss
+- **WHEN** the app starts for the first time after the upgrade
+- **THEN** the store's directory and its key are deleted once, with nothing submitted and no notice shown
 
 ## MODIFIED Requirements
 
@@ -254,7 +278,7 @@ When the user sends, the app SHALL submit the message as an admission and SHALL 
 
 ### Requirement: Submit outcome
 
-The app SHALL read the admission receipt of `prompt.submit`. On `queued` the prompt waits above the composer; on `started` its reply waits for the turn's events; on `terminal` with an `outcome` of `steered` or `redirected` the gateway folded the text into the running turn, so no placeholder stays and the user's message stays in place. A receipt that is not an admission SHALL fail the send.
+The app SHALL read the admission receipt of `prompt.submit`. On `queued` the prompt waits above the composer; on `started` its reply waits for the turn's events; on `terminal` with an `outcome` of `steered` or `redirected` the gateway folded the text into the running turn, so no placeholder stays and the user's message stays in place. An answer the app cannot read as an admission SHALL leave the reply as it is today.
 
 #### Scenario: Folded into the running turn
 
@@ -313,7 +337,7 @@ After verified same-account activity resumes, the app SHALL reload server-owned 
 
 ### Requirement: Queued messages
 
-**Reason**: The local FIFO is deleted. Its behaviour is replaced by "Server-held prompt queue", "A queued prompt is not a transcript row", "Admission controls" and "No pause after a stop or a failure".
+**Reason**: The local FIFO is deleted. Its behaviour is replaced by "Server-held prompt queue", "A queued prompt is not a transcript row", "Admission controls", "Removing a queued admission" and "No pause after a stop or a failure".
 
 **Migration**: None. A store left on disk by an earlier version is never read or submitted (see "A local prompt store is not read").
 

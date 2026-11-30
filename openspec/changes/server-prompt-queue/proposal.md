@@ -6,11 +6,11 @@ The app keeps its own prompt queue: a durable local FIFO (`lib/src/chat/queue_st
 
 The gateway already queues. In the pinned contract (`openrpc/HERMES_REF`, `a428f534`):
 
-- `prompt.submit` is documented as "Send a user turn to a live session; busy sessions queue / steer / redirect instead of refusing."
+- The `prompt.submit` method entry is summarised as "Send a user turn to a live session; busy sessions queue / steer / redirect instead of refusing." (the canonical entry for the same name has no summary).
 - The canonical method set (`x-canonical-methods`) holds the admission FIFO: `prompt.receipt` ("Current receipt of one admission the caller submitted (or controls)"), `prompt.cancel` ("Retire a queued admission; a started one is interrupted in the same call"), `prompt.replace_queued`, `prompt.steer_queued`, `prompt.resolve_unknown` ("Acknowledge a turn lost across an owner restart; the FIFO behind it resumes. Never requeues the lost input").
 - `CanonicalSubmitParams` carries `submission_id`, `input_id` and `queued`; `AdmissionStatus` reports `admission_id`, `sequence`, `status` (`queued`, `started`, `unknown`, `terminal`), `outcome`, `authority_epoch` and `execution_generation`.
-- The canonical session snapshot (`session.create` / `session.resume`) carries `pending`, a list of `CanonicalPendingAdmission` with `admission_id`, `sequence`, `status`, `text`, `controls` and `steering`; `session.resume` and `session.activate` also carry a `queued` `QueuedPrompt`.
-- The refusals are named in the contract: `queue_full`, `admission_started`, `admission_conflict`, `steer_unavailable`, `session_idle`, `unsupported_control`, `not_found`.
+- The canonical session snapshot (`session.create` / `session.resume`) carries `pending`, a list of `CanonicalPendingAdmission` with `admission_id`, `sequence`, `status`, `text`, `controls` and `steering`; `session.resume` and `session.activate` also carry a `queued` `QueuedPrompt`. The same three method names also document a legacy shape with `inflight`, and the contract names no selector between the two: that is the first thing the implementation verifies.
+- Refusal codes are named only for `prompt.replace_queued` (`admission_started`, `admission_conflict`, `queue_full`, `unsupported_control`, `not_found`) and `prompt.steer_queued` (`admission_started`, `session_idle`, `steer_unavailable`, `unsupported_control`, `not_found`). `prompt.submit`, `prompt.cancel`, `prompt.receipt` and `prompt.resolve_unknown` name none.
 
 ## What Changes
 
@@ -19,10 +19,10 @@ The local queue is **replaced**, not wrapped:
 - `lib/src/chat/queue_storage/` is deleted: the durable store, the records, the persistence, the broker, the key store and the directory. So is the local FIFO and dispatch loop in `chat_controller_queues.dart`, the `_Hold` pause machinery that exists only to gate it, and every `queued:`-driven local send in `ChatTransport.send`. No feature flag, no fallback path, no dual write, no compatibility branch for a gateway without admissions.
 - Every send is an admission: `prompt.submit` with a `submission_id` per attempt and an `input_id` per prompt, reading the returned `AdmissionStatus`.
 - The queue shown above the composer is the chat's `pending` admissions from the session snapshot, in `sequence` order. A queued admission's prompt moves into the transcript when the gateway starts it.
-- The row controls are the admission methods: Remove → `prompt.cancel`, Edit… → `prompt.replace_queued`, Steer now → `prompt.steer_queued` (only while a turn runs).
-- A failed or stopped turn no longer holds anything: the spec rule changes, and the gateway starts the next admission. The app keeps no pause state.
+- The row controls are the admission methods: Edit… → `prompt.replace_queued` and Steer now → `prompt.steer_queued` where the server's `controls` lists them; Remove → `prompt.cancel`, offered only while this launch holds the admission's receipt and only after reading `prompt.receipt`, because a started admission is interrupted in the same call.
+- A failed or stopped turn no longer holds anything: the app keeps no pause state and cancels nothing. What the gateway does with the FIFO after such a turn is not documented and is the second thing the implementation verifies.
 - An admission that reads `unknown` is shown as such and acknowledged with `prompt.resolve_unknown`; its prompt is never resubmitted.
-- Existing local records are **dropped**: the code that read them is deleted, nothing is drained, migrated, shown or announced, and a store left on disk by an earlier version is never read.
+- Existing local records are **dropped**: the code that read them is deleted, nothing is drained, migrated, shown or announced, and a store left on disk by an earlier version is never read. Its directory and key are wiped once, silently, so an earlier version's encrypted text does not stay at rest.
 - What stays local: the composer draft, its attachments, the model pick and the working directory. None of them is a queue.
 
 ## Non-goals
@@ -36,7 +36,7 @@ The local queue is **replaced**, not wrapped:
 
 ## Security and privacy impact
 
-Queued prompt text now lives on the server. That is not a new class of data leaving the device: a sent prompt is already stored by Hermes, and a queued admission is a sent prompt the gateway has not started. What changes is the promise: a prompt the user queued used to be held only in the app's encrypted local store, and is now stored by Hermes, visible to every client of the same profile, and part of the session's stored history, export and backups. The app stops writing prompt text to local storage at all: the encrypted store and its key are no longer read, and a copy left on disk by an earlier version is never opened.
+Queued prompt text now lives on the server. That is not a new class of data leaving the device: a sent prompt is already stored by Hermes, and a queued admission is a sent prompt the gateway has not started. What changes is the promise: a prompt the user queued used to be held only in the app's encrypted local store, and is now stored by Hermes, visible to every client of the same profile, and part of the session's stored history, export and backups. The app stops writing prompt text to local storage at all: the encrypted store and its key are no longer read, and a copy left on disk by an earlier version is never opened. What that copy holds stays at rest until the first launch after the upgrade deletes the old queue directory and key, silently and without reading it.
 
 Unchanged: no token, address, profile or prompt text reaches a breadcrumb, log, span or the surface snapshot; App Lock still hides the queue rows while the app is locked; nothing is queued while offline.
 
@@ -44,12 +44,13 @@ Unchanged: no token, address, profile or prompt text reaches a breadcrumb, log, 
 
 - Span `chat.queue.control`: one per admission control call, with `op` (`receipt`, `cancel`, `replace`, `steer`, `resolve_unknown`), `outcome` (`ok`, `refused`, `lost`) and the refusal code; `hermes.*` attributes from the connection. A control call crosses the socket and can be slow or refused, which is what a span is for.
 - `AppEventLogger` `chat.queue.admission`: the outcome of each send's admission (`queued`, `started`, `steered`, `terminal`, `unknown`, `refused`) and, when refused, the code. Worth counting: a queue that fills or refuses is a server-side condition the user cannot see otherwise.
+- `AppEventLogger` `chat.queue.wipe`: once, with a count of deleted records, on the launch that removes the old store. It explains a queue that vanished with the upgrade.
 - Breadcrumbs `chat.queue.steer`, `chat.queue.remove`, `chat.queue.edit`, `chat.queue.resolve_unknown`: user steps that explain a later crash.
 - None carries prompt text, a title, a profile, an address, an admission id or a session id.
 
 ## Design pass
 
-The queue area changes shape (new controls, an unknown state, one notice) and needs a recorded design pass in `docs/design-briefs/chat-server-queue.md` with a canvas before the UI layer, per the `design-pass` skill. That is a task of this change, not an assumption of this proposal.
+The queue area changes shape (server-driven controls, the receipt-first Remove, the unknown state) and needs a recorded design pass in `docs/design-briefs/chat-server-queue.md` with a canvas before the UI layer, per the `design-pass` skill. That is a task of this change, not an assumption of this proposal.
 
 ## Delivery
 
