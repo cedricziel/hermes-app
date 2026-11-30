@@ -10,6 +10,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:hermes_app/src/models/hermes_models_repository.dart';
 import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
 import 'package:hermes_app/src/profiles/profiles_screen.dart';
+import 'package:hermes_app/src/widgets/app_banner.dart';
 
 import 'support/accessibility.dart';
 import 'support/fake_hermes_server.dart';
@@ -182,6 +183,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SnackBar), findsNothing);
+      expect(find.textContaining('Could not create the profile'), findsNothing);
     },
   );
 
@@ -223,6 +225,69 @@ void main() {
       find.text('Could not create the profile: the server answered 500.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a failed create shows its banner, Dismiss clears it', (
+    tester,
+  ) async {
+    server.on('POST', '/api/profiles', {'detail': 'nope'}, status: 500);
+    await pumpProfiles(tester);
+
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'writer');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    final message = find.text(
+      'Could not create the profile: the server answered 500.',
+    );
+    // In the page's own banner, not a notice of the app's.
+    expect(
+      find.descendant(of: find.byType(AppBanner), matching: message),
+      findsOneWidget,
+    );
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byKey(const ValueKey('profile-work')), findsOneWidget);
+
+    await tester.tap(find.text('Dismiss'));
+    await tester.pumpAndSettle();
+
+    expect(message, findsNothing);
+    expect(find.byKey(const ValueKey('profile-work')), findsOneWidget);
+  });
+
+  testWidgets('a successful retry clears the earlier failure', (tester) async {
+    server.on('POST', '/api/profiles', {'detail': 'nope'}, status: 500);
+    await pumpProfiles(tester);
+
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'travel');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not create the profile'), findsOneWidget);
+
+    server.on('POST', '/api/profiles', {'ok': true, 'name': 'travel'});
+    server.on(
+      'GET',
+      '/api/profiles',
+      profileListBody([
+        profileRow(name: 'default', isDefault: true),
+        profileRow(name: 'work'),
+        profileRow(name: 'travel'),
+      ]),
+    );
+    await tester.tap(find.byKey(const Key('profiles-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('new-profile-name')), 'travel');
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not create the profile'), findsNothing);
   });
 
   testWidgets('marks only the active profile as active', (tester) async {

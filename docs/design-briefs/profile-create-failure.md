@@ -23,10 +23,17 @@ every platform. The decisions below are the spec for the change.
 - **The reason is shown whole.** Nothing truncates a structured refusal on the
   way in; only an untyped body (a proxy's page or a stray line) is cut at 300
   characters, since nothing guarantees its length.
-- **What stays a snack bar.** The app's own short wordings: which status
-  answered (a 5xx, or a 4xx that carries no reason), and "Couldn't confirm the
-  profile was created. Check the profile list." for a create whose answer never
-  came back. They are one line each; a dialog for them would be noise.
+- **The short wordings stay in the page.** Which status answered (a 5xx, or a
+  4xx that carries no reason) and "Couldn't confirm the profile was created.
+  Check the profile list." are shown in the app's error banner *inside* the
+  page that asked (the Mac Profiles page, the pushed Profiles screen), with
+  Dismiss and the list still usable; a successful create retires it. A snack
+  bar was tried first and leaked through a queue, covered the page's own
+  notice and followed the person onto another destination or a pushed route.
+- **The shell's own notices** (a create started from the sidebar switcher) are
+  the one snack bar left: the shell owns a messenger inside its own Scaffold,
+  so a route pushed over it cannot carry one, and leaving or losing a
+  destination clears it.
 - **Never resent.** A create that got no answer is reported as unconfirmed and
   is not sent again, matching the lost-answer rule: the profile list is what
   tells the truth.
@@ -37,7 +44,9 @@ every platform. The decisions below are the spec for the change.
   the answer lands, nothing is shown: a snack bar from a disposed screen appears
   over whatever replaced it.
 - **Catalog.** `Dialogs and sheets / New profile / Refused` shows the alert with
-  a real refusal, in both themes and on every platform the catalog builds.
+  a real refusal; `macOS sidebar / MacProfilesView / Create failed, rows kept`
+  shows the page's banner with its rows and Dismiss; `… / Refresh failed, rows
+  kept` shows the refresh one.
 - **A list that could not be refreshed.** Where the list is already on screen
   (the Mac Profiles page) a failed refresh keeps the rows it has and adds the
   app's own error banner above them — "Could not refresh the profiles." with
@@ -47,7 +56,7 @@ every platform. The decisions below are the spec for the change.
   (`refreshFailed`, `onRetry`), so the catalog shows it with the rows:
   `macOS sidebar / MacProfilesView / Refresh failed, rows kept`.
 
-Copy added: "Could not create the profile" (dialog title, English and German);
+Copy added: "Could not create the profile" (dialog title) and "Dismiss" (the banner action), English and German;
 "Couldn't confirm the profile was created. Check the profile list." and its
 German. The existing "Could not create the profile: the server answered
 {status}." stays, for the snack bar.

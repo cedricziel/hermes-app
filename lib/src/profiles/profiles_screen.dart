@@ -197,6 +197,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       // submission tells this screen its create was cancelled on the way.
       session: auth == null ? null : AuthSessionBinding(auth),
       onFailure: (message) => setState(() => _createFailure = message),
+      onSuccess: () => setState(() => _createFailure = null),
     );
   }
 

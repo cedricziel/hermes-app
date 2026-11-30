@@ -3390,6 +3390,45 @@ void main() {
       expect(refusal.hitTestable(), findsNothing);
     });
 
+    testWidgets('a sidebar notice does not follow a route pushed over it', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await pumpProfilesShell(tester);
+      await openInSidebar(tester, 'Profiles');
+
+      // Started from the switcher, so the notice is the shell's.
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Profile…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+      final notice = find.text(
+        'Could not create the profile: the server answered 500.',
+      );
+      expect(notice.hitTestable(), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MacProfilesView),
+          matching: find.text('Skills'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(notice.hitTestable(), findsNothing);
+    });
+
     testWidgets('a sidebar refusal leaves when the person navigates', (
       tester,
     ) async {

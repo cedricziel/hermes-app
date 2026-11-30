@@ -235,9 +235,6 @@ class _Fixture {
       });
       auth.dispose();
       await notifications.dispose();
-      // Closing the gateway socket starts dart:io's five-second close timer
-      // inside this test's clock; let it fire before the timer invariant runs.
-      await tester.pump(const Duration(seconds: 6));
     });
     await tester.pumpWidget(
       MultiProvider(

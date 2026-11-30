@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../l10n/l10n.dart';
 import '../api/hermes_repositories.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_session_binding.dart';
@@ -21,7 +20,6 @@ import '../plugins/plugins_screen.dart';
 import '../providers/provider_results.dart';
 import '../providers/providers_screen.dart';
 import '../settings/helper_models_screen.dart';
-import '../widgets/app_banner.dart';
 import '../skills/skills_screen.dart';
 import '../theme/app_icons.dart';
 import '../tools/hermes_tools_repository.dart';
@@ -370,24 +368,13 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
                       session: auth == null ? null : AuthSessionBinding(auth),
                       onFailure: (message) =>
                           setState(() => _createFailure = message),
+                      onSuccess: () => setState(() => _createFailure = null),
                     ),
                   );
                 },
               ),
             ],
           ),
-          if (_createFailure case final failure?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: AppBanner(
-                tone: AppBannerTone.error,
-                title: failure,
-                action: TextButton(
-                  onPressed: () => setState(() => _createFailure = null),
-                  child: Text(context.l10n.profilesCreateFailureDismiss),
-                ),
-              ),
-            ),
           Expanded(
             child: _profiles.failed && profiles.isEmpty
                 ? StateMessage(
@@ -403,6 +390,9 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
                     onSelect: _select,
                     refreshFailed: _profiles.failed && profiles.isNotEmpty,
                     onRetry: _profiles.load,
+                    createFailure: _createFailure,
+                    onCreateFailureDismissed: () =>
+                        setState(() => _createFailure = null),
                     counts: _counts[_selected] ?? const {},
                     memoryWaiting: _waiting[_selected],
                     toolsCount: _tools[_selected],

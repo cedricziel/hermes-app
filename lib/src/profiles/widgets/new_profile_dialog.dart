@@ -106,6 +106,7 @@ Future<void> createProfile(
   bool Function()? isShown,
   SessionBinding? session,
   ValueChanged<String>? onFailure,
+  VoidCallback? onSuccess,
 }) async {
   final created = await showNewProfileDialog(context);
   if (created == null || !context.mounted) return;
@@ -118,6 +119,7 @@ Future<void> createProfile(
   final l10n = context.l10n;
   try {
     await create(created.name, description: created.description);
+    onSuccess?.call();
   } on Object catch (error, stack) {
     reportBug(error, stack, 'a profile create');
     // The screen that asked may be gone, replaced, or behind another
