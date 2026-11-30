@@ -6,6 +6,7 @@ import 'package:hermes_app/src/chat/parts/mcp/widgets/mcp_content_view.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_bodies.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/mcp_fixtures.dart';
@@ -26,6 +27,7 @@ ToolCall _call(
 Future<void> _pump(WidgetTester tester, ToolCall call) => tester.pumpWidget(
   MaterialApp(
     theme: buildHermesLightTheme(),
+    builder: (_, child) => AppThemeScopes(child: child!),
     home: Scaffold(
       body: Center(
         child: SizedBox(width: 340, child: ToolCallCard(call: call)),

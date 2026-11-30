@@ -5,6 +5,7 @@ import 'package:hermes_app/src/chat/widgets/message_actions.dart';
 import 'package:hermes_app/src/chat/widgets/reasoning_block.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -13,6 +14,7 @@ Future<void> _pump(
 ) => tester.pumpWidget(
   MaterialApp(
     theme: buildHermesLightTheme(platform: platform),
+    builder: (_, child) => AppThemeScopes(child: child!),
     home: Scaffold(
       body: Align(
         alignment: Alignment.topLeft,

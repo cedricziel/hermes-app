@@ -4,11 +4,13 @@ import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_value_view.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 Future<void> _open(WidgetTester tester, String result) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: buildHermesLightTheme(),
+      builder: (_, child) => AppThemeScopes(child: child!),
       home: Scaffold(
         body: SingleChildScrollView(
           child: SizedBox(

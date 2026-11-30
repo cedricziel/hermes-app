@@ -14,6 +14,7 @@ import 'package:hermes_app/src/memory/memory_decisions.dart';
 import 'package:hermes_app/src/memory/memory_tool_outcome.dart';
 import 'package:hermes_app/src/notifications/attention_notifier.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 import '../memory/memory_tool_fixtures.dart';
 import '../support/fake_chat_transport.dart';
@@ -38,6 +39,7 @@ ToolCallStatus toolStatusOf(Map<String, Object?> result) =>
 
 Widget host(Widget child) => MaterialApp(
   theme: buildHermesLightTheme(),
+  builder: (_, child) => AppThemeScopes(child: child!),
   home: Scaffold(
     body: SingleChildScrollView(child: SizedBox(width: 360, child: child)),
   ),

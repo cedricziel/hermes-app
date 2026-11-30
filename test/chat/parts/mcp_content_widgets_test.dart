@@ -15,6 +15,7 @@ import 'package:hermes_app/src/chat/widgets/tool_image_tile.dart';
 import 'package:hermes_app/src/chat/widgets/tool_value_view.dart';
 import 'package:hermes_app/src/telemetry/breadcrumbs.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:hermes_app/src/widgets/hermes_code_block.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -31,6 +32,7 @@ Widget _host(
 }) {
   final app = MaterialApp(
     theme: buildHermesLightTheme(),
+    builder: (_, child) => AppThemeScopes(child: child!),
     locale: locale,
     localizationsDelegates: kTestLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,

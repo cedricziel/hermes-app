@@ -7,6 +7,7 @@ import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_expansion.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 import 'support/test_localizations.dart';
 
@@ -48,10 +49,12 @@ class _HostState extends State<_Host> {
       for (final d in kTestLocalizationsDelegates)
         if (d.isSupported(locale)) d,
     ],
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(textScale)),
-      child: child!,
+    builder: (context, child) => AppThemeScopes(
+      child: MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
     ),
     home: Scaffold(
       body: SingleChildScrollView(
