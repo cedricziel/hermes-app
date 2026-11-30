@@ -609,5 +609,165 @@ void main() {
 
       expect(saved, 1);
     });
+
+    testWidgets('confirming an unchanged description sends nothing', (
+      tester,
+    ) async {
+      final server = FakeHermesServer()
+        ..on('GET', '/api/plugins/kanban/orchestration', {
+          'orchestrator_profile': '',
+          'default_assignee': '',
+          'auto_decompose': true,
+          'auto_promote_children': true,
+          'active_profile': 'default',
+        })
+        ..on('GET', '/api/plugins/kanban/profiles', {
+          'profiles': [
+            {
+              'name': 'writer',
+              'description': 'Writes the notes. ',
+              'description_auto': true,
+            },
+          ],
+        })
+        ..on('PATCH', '/api/plugins/kanban/profiles/writer', {'ok': true});
+      await open(
+        tester,
+        () =>
+            () => showKanbanOrchestrationDialog(
+              context,
+              repository: KanbanRepository(server.client()),
+            ),
+      );
+
+      Finder generatedTag() => find.byWidgetPredicate((widget) {
+        final text = widget is Text
+            ? (widget.textSpan?.toPlainText() ?? widget.data ?? '')
+            : '';
+        return text.contains('writer') && text.contains('Auto');
+      });
+      expect(generatedTag(), findsOneWidget);
+      await tester.ensureVisible(generatedTag());
+      await tester.tap(generatedTag());
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+      await tester.pumpAndSettle();
+
+      expect(
+        server.requestsTo('PATCH', '/api/plugins/kanban/profiles/writer'),
+        isEmpty,
+      );
+      expect(generatedTag(), findsOneWidget);
+    });
+
+    testWidgets('an older roster read cannot overwrite a newer one', (
+      tester,
+    ) async {
+      final writerPatch = Completer<FakeResponse>();
+      final otherPatch = Completer<FakeResponse>();
+      final oldRead = Completer<FakeResponse>();
+      final newRead = Completer<FakeResponse>();
+      var reads = 0;
+      final server = FakeHermesServer()
+        ..on('GET', '/api/plugins/kanban/orchestration', {
+          'orchestrator_profile': '',
+          'default_assignee': '',
+          'auto_decompose': true,
+          'auto_promote_children': true,
+          'active_profile': 'default',
+        })
+        ..onRequest('GET', '/api/plugins/kanban/profiles', (_) {
+          reads++;
+          return switch (reads) {
+            1 => (
+              status: 200,
+              body: {
+                'profiles': [
+                  {'name': 'writer', 'description': 'Old writer'},
+                  {'name': 'other', 'description': 'Old other'},
+                ],
+              },
+            ),
+            2 => oldRead.future,
+            _ => newRead.future,
+          };
+        })
+        ..onRequest(
+          'PATCH',
+          '/api/plugins/kanban/profiles/writer',
+          (_) => writerPatch.future,
+        )
+        ..onRequest(
+          'PATCH',
+          '/api/plugins/kanban/profiles/other',
+          (_) => otherPatch.future,
+        );
+      await open(
+        tester,
+        () =>
+            () => showKanbanOrchestrationDialog(
+              context,
+              repository: KanbanRepository(server.client()),
+            ),
+      );
+
+      Future<void> edit(String name, String text) async {
+        await tester.ensureVisible(find.text(name));
+        await tester.tap(find.text(name));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.enterText(find.byType(TextField).last, text);
+        await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+
+      await edit('writer', 'New writer');
+      await edit('other', 'New other');
+      expect(
+        server.requestsTo('PATCH', '/api/plugins/kanban/profiles/writer'),
+        hasLength(1),
+      );
+      expect(
+        server.requestsTo('PATCH', '/api/plugins/kanban/profiles/other'),
+        hasLength(1),
+      );
+
+      // Each accepted write starts its own roster read.
+      writerPatch.complete((status: 200, body: {'ok': true}));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 10));
+      otherPatch.complete((status: 200, body: {'ok': true}));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(reads, 3);
+
+      // The newer read lands first, then the older one arrives late.
+      newRead.complete((
+        status: 200,
+        body: {
+          'profiles': [
+            {'name': 'writer', 'description': 'New writer'},
+            {'name': 'other', 'description': 'New other'},
+          ],
+        },
+      ));
+      await tester.pump();
+      oldRead.complete((
+        status: 200,
+        body: {
+          'profiles': [
+            {'name': 'writer', 'description': 'Old writer'},
+            {'name': 'other', 'description': 'Old other'},
+          ],
+        },
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('New writer'), findsOneWidget);
+      expect(find.text('New other'), findsOneWidget);
+      expect(find.text('Old writer'), findsNothing);
+      expect(find.text('Old other'), findsNothing);
+    });
   });
 }

@@ -128,7 +128,9 @@ class _KanbanOrchestrationDialogState extends State<KanbanOrchestrationDialog> {
       confirm: l10n.kanbanSaveAction,
       multiline: true,
     );
-    if (text == null || !mounted || text == profile.description) return;
+    if (text == null || !mounted || text == profile.description.trim()) {
+      return;
+    }
     setState(() {
       _pendingProfiles.add(profile.name);
       _descriptionError = null;

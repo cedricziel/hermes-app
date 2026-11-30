@@ -145,27 +145,6 @@ FakeHermesServer kanbanServer({bool empty = false}) => FakeHermesServer()
     'resolved_orchestrator_profile': 'lead',
     'resolved_default_assignee': 'default',
   })
-  ..on('GET', '$_root/profiles', {
-    'profiles': [
-      {
-        'name': 'lead',
-        'description': 'Plans the work and picks what to do next.',
-        'description_auto': false,
-        'is_default': false,
-      },
-      {
-        'name': 'coder',
-        'description': 'Writes the patch and runs the tests.',
-        'description_auto': true,
-        'is_default': false,
-      },
-    ],
-  })
-  ..on('GET', '$_root/projects', {
-    'projects': [
-      {'id': 'p_hermes', 'name': 'Hermes', 'slug': 'hermes'},
-    ],
-  })
   ..on('PUT', '$_root/orchestration', {
     'orchestrator_profile': 'lead',
     'auto_decompose': true,
