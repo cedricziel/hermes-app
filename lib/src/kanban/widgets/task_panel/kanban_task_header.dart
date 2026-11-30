@@ -21,6 +21,7 @@ class KanbanTaskHeader extends StatelessWidget {
     required this.onAssign,
     required this.onPrioritise,
     required this.onMove,
+    required this.onCopyId,
   });
 
   final KanbanTask task;
@@ -28,6 +29,7 @@ class KanbanTaskHeader extends StatelessWidget {
   final VoidCallback onAssign;
   final VoidCallback onPrioritise;
   final ValueChanged<String> onMove;
+  final VoidCallback onCopyId;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +51,11 @@ class KanbanTaskHeader extends StatelessWidget {
           children: [
             Expanded(
               child: Text(task.title, style: theme.textTheme.titleLarge),
+            ),
+            NamedIconButton(
+              label: l10n.kanbanCardMenuCopyId,
+              icon: AppIcons.copy,
+              onPressed: onCopyId,
             ),
             NamedIconButton(
               label: l10n.kanbanTaskEdit,

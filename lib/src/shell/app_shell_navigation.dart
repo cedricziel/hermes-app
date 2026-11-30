@@ -1,6 +1,77 @@
 part of 'app_shell.dart';
 
 extension _AppShellNavigation on _AppShellState {
+  /// The destinations the sidebar offers on this server, in its order.
+  List<_Destination> _offeredDestinations(BuildContext context) {
+    final mac = platformChromeOf(context) == PlatformChrome.macos;
+    return [
+      _Destination.chat,
+      if (_bots) _Destination.bots,
+      if (_kanban) _Destination.kanban,
+      if (_schedules) _Destination.schedules,
+      if (mac && _chatProfiles != null) _Destination.profiles,
+      if (mac && _serverCare != null && _careSupported) _Destination.server,
+    ];
+  }
+
+  /// The palette's destination rows: the same list the sidebar shows, each
+  /// selecting through the sidebar's own callback.
+  List<PaletteResult> _paletteDestinations() {
+    if (!mounted) return const [];
+    final offered = _offeredDestinations(context);
+    // With one destination the shell shows no sidebar, so the palette lists
+    // none either.
+    if (offered.length < 2) return const [];
+    final serverLabel = context.l10n.serverCareTitle;
+    return [
+      for (final destination in offered)
+        PaletteResult(
+          kind: PaletteKind.destination,
+          // The Server row's label is filled in where it is listed.
+          label: destination == _Destination.server
+              ? serverLabel
+              : _AppShellState._labels[destination]!.label,
+          onRun: () => _selectByUser(destination),
+        ),
+    ];
+  }
+
+  /// Opens the command palette over the shell, or closes the one already open
+  /// when the menu item or the chord runs again.
+  void _togglePalette() {
+    final open = _palette;
+    if (open != null) {
+      open.close();
+      return;
+    }
+    if (!mounted) return;
+    if (_maybeRead<AppLockController>()?.covered ?? false) return;
+    // A dialog, sheet or menu blocks it; a page pushed over the chat does not
+    // (the palette still acts in the main window). The observer is not
+    // provided here, so this uses the focus heuristic of `isModalBlocking`:
+    // every popup route in the app takes focus.
+    if (isModalBlocking(null)) return;
+    final registry = MacCommandScope.registryOf(context);
+    if (registry == null) return;
+    final l10n = context.l10n;
+    final handle = showCommandPalette(
+      context,
+      commands: paletteCommandResults(
+        registry: registry,
+        l10n: l10n,
+        platform: menuPlatformOf(Theme.of(context).platform),
+        notAvailable: l10n.commandPaletteNotAvailable,
+      ),
+      sources: _paletteSources,
+    );
+    _palette = handle;
+    unawaited(
+      handle.closed.whenComplete(() {
+        if (identical(_palette, handle)) _palette = null;
+      }),
+    );
+  }
+
   /// Puts Chat in front. The chat asks for this when a notification tap or
   /// shared content lands there while another page is on screen. Screens
   /// pushed over that page (a task, board management, a job) are dismissed

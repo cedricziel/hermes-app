@@ -18,9 +18,13 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
   List<HermesProfile> get profiles => _profiles;
 
   bool _failed = false;
+  bool _loaded = false;
 
   /// Whether the last listing failed.
   bool get failed => _failed;
+
+  /// Whether a listing has finished, successfully or not.
+  bool get loaded => _loaded;
 
   String? _current;
 
@@ -52,6 +56,7 @@ class ChatProfiles extends ChangeNotifier with SafeNotifier {
       if (disposed || epoch != _listEpoch) return;
       _failed = true;
     }
+    _loaded = true;
     notifyListeners();
   }
 

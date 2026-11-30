@@ -37,6 +37,7 @@ const _desktopTable = <MacCommand, List<String>>{
   MacCommand.pinThread: ['Ctrl+Shift+P'],
   MacCommand.keyboardShortcuts: ['F1'],
   MacCommand.focusMenuBar: ['F10'],
+  MacCommand.commandPalette: ['Ctrl+K'],
 };
 
 /// The Mac column of the same table.
@@ -54,6 +55,7 @@ const _macTable = <MacCommand, String>{
   MacCommand.nextChange: '⌥↓',
   MacCommand.pinThread: '⇧⌘P',
   MacCommand.deleteThread: '⌘⌫',
+  MacCommand.commandPalette: '⌘K',
 };
 
 /// A chord of the table as the key events that press it.
@@ -69,6 +71,7 @@ const _macTable = <MacCommand, String>{
     'R' => LogicalKeyboardKey.keyR,
     'B' => LogicalKeyboardKey.keyB,
     'P' => LogicalKeyboardKey.keyP,
+    'K' => LogicalKeyboardKey.keyK,
     ',' => LogicalKeyboardKey.comma,
     'Left' => LogicalKeyboardKey.arrowLeft,
     'Right' => LogicalKeyboardKey.arrowRight,
@@ -613,6 +616,7 @@ void main() {
         'Show Files',
         'Previous Change',
         'Next Change',
+        'Command Palette',
         'Find',
         'Pin',
         'Keyboard shortcuts',

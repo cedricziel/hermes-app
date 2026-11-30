@@ -470,6 +470,11 @@ The system SHALL end a reply that failed or whose stream broke as an error, and 
 - **WHEN** a reply failed
 - **THEN** the user can send another message in the thread
 
+#### Scenario: A late completion proves the failed reply finished
+
+- **WHEN** a reply was settled as an error and a completion that did not fail arrives for its turn afterwards
+- **THEN** its error note goes, the completion is applied as for any finished reply, and the reply reads as finished
+
 ### Requirement: Gateway session handling
 
 The system SHALL send a message by starting a new gateway session (`session.create`) when the thread is not yet known to the dashboard, or resuming the thread's stored session (`session.resume` with its id) otherwise, then submitting the text to the resulting runtime session with `prompt.submit`; the reply SHALL arrive as events of that runtime session. Right after opening a connection and before any session call, the system SHALL tell the gateway that it answers server-to-client requests (`client.capabilities` with `server_requests: true`); a gateway that does not know the method answers with an error, which the system SHALL ignore. When the chat is showing a Hermes profile, the system SHALL pass that profile's name as the `profile` param of `session.create` and `session.resume`, so the session is created in and resumed from that profile rather than the dashboard's own.
