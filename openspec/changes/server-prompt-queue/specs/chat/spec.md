@@ -8,7 +8,7 @@ Makes the gateway's admission FIFO the only prompt queue of a chat: a send becom
 
 ### Requirement: Server-held prompt queue
 
-The chat's queue SHALL be the session's pending admissions as the gateway reports them: every prompt admitted and not yet started, ordered by the admission's `sequence`, read from the session snapshot the app receives for that session. The app SHALL NOT keep, restore or dispatch a prompt queue of its own.
+The chat's queue SHALL be the session's pending admissions as the gateway reports them: the `pending` rows whose status is `queued`, ordered by `sequence`, read from the session snapshot the app receives for that session. An `unknown` row is shown as "Unknown admission after an owner restart" says. The app SHALL NOT keep, restore or dispatch a prompt queue of its own.
 
 #### Scenario: Queue in FIFO order
 
@@ -66,7 +66,7 @@ Every send SHALL submit one admission over `prompt.submit` with a `submission_id
 
 ### Requirement: A queued prompt is not a transcript row
 
-While an admission is queued, its prompt SHALL be listed above the composer and SHALL NOT be drawn as a transcript row. When the gateway starts it, the prompt SHALL become the pending turn with a thinking placeholder. A stored transcript row that matches a pending admission SHALL be drawn once, matched by the admission's `input_id` and never by its text.
+While an admission is queued, its prompt SHALL be listed above the composer and SHALL NOT be drawn as a transcript row. When the gateway starts it, the prompt SHALL become the pending turn with a thinking placeholder. A stored transcript row that carries the pending admission's `input_id` SHALL be drawn once; the match is never made on text, and whether a stored row carries that field is a premise to verify.
 
 #### Scenario: Queued row
 
@@ -80,7 +80,7 @@ While an admission is queued, its prompt SHALL be listed above the composer and 
 
 #### Scenario: Never twice
 
-- **WHEN** a stored transcript page arrives that already holds the prompt of a pending admission
+- **WHEN** a stored transcript page arrives that carries the `input_id` of a pending admission
 - **THEN** only the queue row is drawn until the admission starts, and only one prompt row after it
 
 ### Requirement: Admission controls
@@ -119,12 +119,17 @@ An admission SHALL offer the controls the gateway lists for it in `controls`: Ed
 
 ### Requirement: Removing a queued admission
 
-Remove SHALL read `prompt.receipt` first. While the admission is still queued, the app SHALL send `prompt.cancel` and that prompt SHALL never run. When the receipt says the admission has started, the app SHALL ask first, saying that cancelling cuts off the running turn, and only a confirmation SHALL send `prompt.cancel`.
+Remove SHALL read `prompt.receipt` first. While the admission is still queued, the app SHALL send `prompt.cancel`. When the receipt says it has started, the app SHALL ask first, saying that cancelling cuts off the running turn, and send only on a confirmation. An admission that starts between the receipt and the call is interrupted by that same call, which the app accepts.
 
 #### Scenario: Remove
 
 - **WHEN** the receipt reads `queued` and the user removes the admission
-- **THEN** one `prompt.cancel` is sent and the row leaves the queue without a turn
+- **THEN** one `prompt.cancel` is sent and the row leaves the queue
+
+#### Scenario: Started in the window
+
+- **WHEN** the admission starts between the receipt and the cancel
+- **THEN** that call interrupts the turn it just started, the row leaves the queue, and the app does not ask afterwards
 
 #### Scenario: Remove races the start
 
@@ -138,7 +143,7 @@ Remove SHALL read `prompt.receipt` first. While the admission is still queued, t
 
 ### Requirement: No pause after a stop or a failure
 
-A stopped or failed turn SHALL NOT make the app hold, pause or cancel the chat's queued admissions, and the app SHALL keep no pause state of its own. A queued prompt SHALL stop waiting only when the user removes it or the gateway starts it.
+A stopped or failed turn SHALL NOT make the app hold, pause or cancel the chat's queued admissions, and the app SHALL keep no pause state of its own. The app SHALL remove no queued admission on its own: only an explicit Remove or the gateway's own settlement ends a row.
 
 #### Scenario: After a failure
 
@@ -176,7 +181,7 @@ An admission that reads `unknown` SHALL be shown as a turn Hermes lost across a 
 
 ### Requirement: Prompt queue RPC contract
 
-The queue SHALL use the gateway's admission methods over `/api/ws`: `prompt.submit`, `prompt.receipt`, `prompt.cancel`, `prompt.replace_queued`, `prompt.steer_queued`, `prompt.resolve_unknown`, and the `pending` list of the session read that opens or resumes the chat. The contract baseline is the ref pinned in `openrpc/HERMES_REF`, and a refusal is read by its `code` only.
+The queue SHALL use the gateway's admission methods over `/api/ws` — `prompt.submit`, `prompt.receipt`, `prompt.cancel`, `prompt.replace_queued`, `prompt.steer_queued`, `prompt.resolve_unknown` — each carrying the chat's profile where the contract takes one, and the `pending` list of the session read that opens or resumes the chat. The contract baseline is the ref pinned in `openrpc/HERMES_REF`, and a refusal is read by its `code` only.
 
 #### Scenario: Snapshot read
 
@@ -195,7 +200,7 @@ The queue SHALL use the gateway's admission methods over `/api/ws`: `prompt.subm
 
 ### Requirement: A local prompt store is not read
 
-A prompt store left by an earlier version SHALL NOT be read, restored or submitted: the app SHALL start normally with one on disk and SHALL show no queue row for it. Its directory and key SHALL be deleted once, silently, on the first launch after the upgrade. No drain, migration or notice SHALL exist for it.
+A prompt store left by an earlier version SHALL NOT be read, restored or submitted: the app SHALL start normally with one on disk and SHALL show no queue row for it. Its directory and key SHALL be deleted, silently, on every launch while the directory exists, and a deletion that fails SHALL be retried on the next launch. No drain, migration or notice SHALL exist for it.
 
 #### Scenario: Stale store at startup
 
@@ -207,10 +212,12 @@ A prompt store left by an earlier version SHALL NOT be read, restored or submitt
 - **WHEN** that store holds records
 - **THEN** no prompt is submitted from them, in any order, and no attachment is re-read
 
-#### Scenario: One-time wipe
+#### Scenario: Wipe until it succeeds
 
-- **WHEN** the app starts for the first time after the upgrade
-- **THEN** the store's directory and its key are deleted once, with nothing submitted and no notice shown
+- **WHEN** a launch cannot delete the store's directory, as a locked device can
+- **THEN** nothing is read or submitted, and the next launch tries again
+- **AND WHEN** a launch deletes it
+- **THEN** a later launch finds nothing to delete, with nothing submitted and no notice shown
 
 ## MODIFIED Requirements
 
@@ -278,16 +285,16 @@ When the user sends, the app SHALL submit the message as an admission and SHALL 
 
 ### Requirement: Submit outcome
 
-The app SHALL read the admission receipt of `prompt.submit`. On `queued` the prompt waits above the composer; on `started` its reply waits for the turn's events; on `terminal` with an `outcome` of `steered` or `redirected` the gateway folded the text into the running turn, so no placeholder stays and the user's message stays in place. An answer the app cannot read as an admission SHALL leave the reply as it is today.
+The app SHALL read the answer to `prompt.submit`. On a legacy status of `queued` or a receipt that reads `queued`, the prompt waits above the composer; on `started` its reply waits for the turn's events; on a legacy status of `steered` or `redirected`, or a terminal receipt whose outcome is `steered`, the gateway folded the text into the running turn, so no placeholder stays and the user's message stays in place. An answer the app cannot read as an admission SHALL leave the reply as it is today.
 
 #### Scenario: Folded into the running turn
 
-- **WHEN** the receipt is terminal with an outcome of `steered` or `redirected`
+- **WHEN** the answer is a legacy status of `steered` or `redirected`, or a terminal receipt with outcome `steered`
 - **THEN** no thinking placeholder stays behind for that message, nothing is marked failed, and the running turn's reply goes on streaming
 
 #### Scenario: Queued by the server
 
-- **WHEN** the receipt reads `queued`
+- **WHEN** the answer is a legacy status of `queued` or a receipt that reads `queued`
 - **THEN** the prompt is listed above the composer until the gateway starts that turn
 
 #### Scenario: The reply arrives before the submit answer

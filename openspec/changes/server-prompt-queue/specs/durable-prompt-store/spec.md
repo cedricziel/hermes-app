@@ -10,13 +10,13 @@ Removes the durable local prompt store, whose only content was a queue of prompt
 
 **Reason**: No local queue exists to record. A prompt is held by the gateway's admission FIFO as soon as it is accepted, and nothing is written to local storage.
 
-**Migration**: None. A store left on disk by an earlier version is never read, and its directory and key are wiped once on the first launch after the upgrade (see the chat spec, "A local prompt store is not read").
+**Migration**: None. A store left on disk by an earlier version is never read, and its directory and key are wiped on every launch while the directory exists (see the chat spec, "A local prompt store is not read").
 
 ### Requirement: Protected payload and retained attachments
 
 **Reason**: The store is deleted, so there is no payload to encrypt and no app-owned attachment copy to retain. Attachments of a draft stay in the composer as they are today.
 
-**Migration**: None. Stored attachment copies stay on disk, unread and unreferenced.
+**Migration**: None. The stored attachment copies are sealed inside the old store directory, so the wipe deletes them with it and nothing re-reads them.
 
 ### Requirement: Crash-safe submission state
 
@@ -28,7 +28,7 @@ Removes the durable local prompt store, whose only content was a queue of prompt
 
 **Reason**: The app no longer reads or writes a local prompt store, so locked, unavailable or corrupt storage cannot affect the queue. The store's own cleanup on sign-out, server removal and conversation deletion has nothing left to clean: one silent wipe of the old directory and key replaces it, and no account-scoped cleanup runs again.
 
-**Migration**: Until that wipe, an earlier version's encrypted prompt text and attachment copies stay at rest, unread and unreachable from the app; the wipe deletes them once, and nothing is drained or reported.
+**Migration**: Until that wipe, an earlier version's encrypted prompt text and attachment copies stay at rest, unread and unreachable from the app; the wipe deletes them, and nothing is drained or reported.
 
 ### Requirement: Backend independence
 
