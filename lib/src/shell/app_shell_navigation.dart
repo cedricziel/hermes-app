@@ -49,7 +49,7 @@ extension _AppShellNavigation on _AppShellState {
         registry: registry,
         l10n: l10n,
         platform: menuPlatformOf(Theme.of(context).platform),
-        notAvailable: l10n.paletteNotAvailable,
+        notAvailable: l10n.commandPaletteNotAvailable,
       ),
       sources: _paletteSources,
     );
