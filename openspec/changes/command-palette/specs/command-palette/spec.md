@@ -141,12 +141,17 @@ The palette SHALL list Kanban cards, schedules, skills and profiles from what th
 
 ### Requirement: Content not loaded yet
 
-A source whose screen has not loaded anything SHALL contribute no rows, and the palette SHALL show one line for it saying that opening that destination adds its results. The palette SHALL NOT load a source itself.
+A screen that has not been visited SHALL contribute no rows and SHALL send no request. A source that is on screen but has not loaded its data yet SHALL contribute no rows and one line saying it is still loading. The palette SHALL NOT load a source itself.
 
 #### Scenario: Not visited yet
 
 - **WHEN** the user has not opened Kanban this session and types a card title
-- **THEN** no card is listed, and one line says opening Kanban adds its cards
+- **THEN** no card is listed, no line is added for Kanban, and no request is sent
+
+#### Scenario: Still loading
+
+- **WHEN** the Kanban screen is open and its board has not loaded
+- **THEN** the Content group shows one line saying it is still loading
 
 #### Scenario: No request for content
 

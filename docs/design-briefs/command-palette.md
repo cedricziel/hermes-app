@@ -55,7 +55,7 @@ Draw every one of these on the canvas:
 - **A disabled command.** No chat selected, query "delete": Delete… dimmed to 40%, no chord, detail "Select a chat first", not selectable by Enter. Show it in a group where the neighbours are enabled.
 - **No results.** One centred `StateMessage`-style block: glyph `search`, "Nothing matches.", and a second line "Try a command name, a chat or a card." No "Clear" button; Escape is the way out.
 - **Chat search in flight.** The Chats group header with one skeleton row (the shared `LoadingSkeleton` bar), the other groups intact.
-- **A source not loaded.** The Content group header, then one muted row with no target: "Open Kanban to search its cards."
+- **A source still loading.** The Content group header, then one muted row with no target: "Still loading…". A screen that was never visited contributes nothing, not even this line.
 - **A group cut by its cap.** Ten rows, then a muted 11 pt line "Showing the first 10".
 - **Largest text** (the app's largest setting). The card is at its height cap, rows wrap to two lines, the chord caps drop under the label, the footer wraps or drops to one line.
 - **Dark.**
@@ -76,7 +76,7 @@ Draw every one of these on the canvas:
 - Footer: "↑↓ to move · Enter to run · Esc to close"
 - Count: "{n} results" / "1 result"
 - Cut group: "Showing the first {n}"
-- Not loaded: "Open Kanban to search its cards." / "Open Schedules to search your schedules." / "Open Skills to search your skills."
+- Still loading: "Still loading…"
 - Disabled reasons: "Select a chat first", "Sign in to change this", "Not available here"
 
 ## What the app already has that this reuses

@@ -657,6 +657,7 @@
   "paletteCount": "{count, plural, =1{1 Treffer} other{{count} Treffer}}",
   "paletteCut": "Die ersten {shown} werden angezeigt",
   "paletteNotAvailable": "Hier nicht verfügbar",
+  "paletteContentLoading": "Noch am Laden…",
 
   "@@x-area-core": "",
 

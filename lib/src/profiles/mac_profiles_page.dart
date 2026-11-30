@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../api/hermes_repositories.dart';
 import '../auth/auth_controller.dart';
 import '../messaging/messaging_screen.dart';
@@ -26,9 +28,12 @@ import '../tools/tools_availability.dart';
 import '../tools/tools_models.dart';
 import '../tools/tools_screen.dart';
 import '../widgets/state_message.dart';
+import '../command_palette/content_palette_source.dart';
+import '../command_palette/palette_sources.dart';
 import 'chat_profiles.dart';
 import 'soul/open_soul.dart';
 import 'soul/soul_telemetry.dart';
+import 'profiles_palette_source.dart';
 import 'widgets/mac_profiles_view.dart';
 import 'widgets/new_profile_dialog.dart';
 
@@ -59,6 +64,18 @@ class MacProfilesPage extends StatefulWidget {
 
 class _MacProfilesPageState extends State<MacProfilesPage> {
   String? _selected;
+
+  ContentPaletteSource? _paletteSourceValue;
+
+  ContentPaletteSource get _paletteSource =>
+      _paletteSourceValue ??= profilesPaletteSource(
+        profiles: _profiles,
+        open: _select,
+        loadingHint: _paletteLoadingHint,
+      );
+
+  String _paletteLoadingHint() =>
+      mounted ? context.l10n.paletteContentLoading : '';
 
   /// The counts read so far, by profile, shown at once when a profile is
   /// selected again while they are read anew.
@@ -321,49 +338,52 @@ class _MacProfilesPageState extends State<MacProfilesPage> {
     final count = profiles.length == 1
         ? '1 profile'
         : '${profiles.length} profiles';
-    return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          MacToolbar(
-            title: 'Profiles',
-            subtitle: host == null ? count : '$count on $host',
-            border: true,
-            actions: [
-              MacToolbarButton(
-                key: const Key('profiles-new'),
-                label: 'New Profile',
-                icon: AppIcons.add,
-                onPressed: () => createProfile(context, _profiles.create),
-              ),
-            ],
-          ),
-          Expanded(
-            child: _profiles.failed && profiles.isEmpty
-                ? StateMessage(
-                    title: 'Could not load profiles',
-                    action: FilledButton(
-                      onPressed: _profiles.load,
-                      child: const Text('Retry'),
+    return ProvidesPaletteSource(
+      source: _paletteSource,
+      child: Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MacToolbar(
+              title: 'Profiles',
+              subtitle: host == null ? count : '$count on $host',
+              border: true,
+              actions: [
+                MacToolbarButton(
+                  key: const Key('profiles-new'),
+                  label: 'New Profile',
+                  icon: AppIcons.add,
+                  onPressed: () => createProfile(context, _profiles.create),
+                ),
+              ],
+            ),
+            Expanded(
+              child: _profiles.failed && profiles.isEmpty
+                  ? StateMessage(
+                      title: 'Could not load profiles',
+                      action: FilledButton(
+                        onPressed: _profiles.load,
+                        child: const Text('Retry'),
+                      ),
+                    )
+                  : MacProfilesView(
+                      profiles: profiles,
+                      selected: _selected,
+                      onSelect: _select,
+                      counts: _counts[_selected] ?? const {},
+                      memoryWaiting: _waiting[_selected],
+                      toolsCount: _tools[_selected],
+                      onOpen: _open,
+                      hiddenSections: {
+                        if (!_providersOffered) ProfileSection.providers,
+                        if (!soulShown(context)) ProfileSection.personality,
+                        if (!(_availability?.offered ?? false))
+                          ProfileSection.tools,
+                      },
                     ),
-                  )
-                : MacProfilesView(
-                    profiles: profiles,
-                    selected: _selected,
-                    onSelect: _select,
-                    counts: _counts[_selected] ?? const {},
-                    memoryWaiting: _waiting[_selected],
-                    toolsCount: _tools[_selected],
-                    onOpen: _open,
-                    hiddenSections: {
-                      if (!_providersOffered) ProfileSection.providers,
-                      if (!soulShown(context)) ProfileSection.personality,
-                      if (!(_availability?.offered ?? false))
-                        ProfileSection.tools,
-                    },
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

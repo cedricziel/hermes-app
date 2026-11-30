@@ -16,6 +16,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../auth/auth_controller.dart';
 import '../chat/widgets/new_chat_fab.dart';
+import '../command_palette/content_palette_source.dart';
+import '../command_palette/palette_sources.dart';
 import '../macos/mac_commands.dart';
 import '../navigation/keyboard_shortcuts.dart';
 import '../navigation/desktop_navigation_history.dart';
@@ -34,6 +36,7 @@ import 'kanban_events_connection.dart';
 import 'kanban_files.dart';
 import 'kanban_inspector.dart';
 import 'kanban_models.dart';
+import 'kanban_palette_source.dart';
 import 'kanban_repository.dart';
 import 'kanban_workers_screen.dart';
 import 'widgets/kanban_board_menu.dart';
@@ -92,6 +95,18 @@ class _KanbanScreenState extends State<KanbanScreen> {
 
   /// The card a phone is dragging by its handle, while it is.
   String? _dragId;
+
+  ContentPaletteSource? _paletteSourceValue;
+
+  ContentPaletteSource get _paletteSource =>
+      _paletteSourceValue ??= kanbanPaletteSource(
+        controller: _controller,
+        open: _open,
+        loadingHint: _paletteLoadingHint,
+      );
+
+  String _paletteLoadingHint() =>
+      mounted ? context.l10n.paletteContentLoading : '';
 
   @override
   void initState() {
@@ -262,71 +277,75 @@ class _KanbanScreenState extends State<KanbanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([_controller, _inspector]),
-      builder: (context, _) => Scaffold(
-        appBar: _controller.selecting
-            ? AppBar(
-                leading: ShellMenu.clearOfWindowControls(
-                  context,
-                  NamedIconButton(
-                    label: context.l10n.kanbanSelectionCancel,
-                    icon: AppIcons.close,
-                    onPressed: _controller.stopSelecting,
-                  ),
-                ),
-                title: Text(
-                  context.l10n.kanbanSelectionCount(
-                    _controller.selected.length,
-                  ),
-                ),
-              )
-            : _mac
-            ? _macToolbar()
-            : AppBar(
-                leading: ShellMenu.button(context),
-                title: Text(context.l10n.kanbanTitle),
-                actions: [
-                  if (_controller.boards.isNotEmpty)
-                    KanbanBoardMenu(
-                      boards: _controller.boards,
-                      selected: _controller.boardSlug,
-                      onSelected: _selectBoard,
-                      onManage: _manageBoards,
+    return ProvidesPaletteSource(
+      source: _paletteSource,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_controller, _inspector]),
+        builder: (context, _) => Scaffold(
+          appBar: _controller.selecting
+              ? AppBar(
+                  leading: ShellMenu.clearOfWindowControls(
+                    context,
+                    NamedIconButton(
+                      label: context.l10n.kanbanSelectionCancel,
+                      icon: AppIcons.close,
+                      onPressed: _controller.stopSelecting,
                     ),
-                  KanbanLiveDot(live: _controller.live),
-                  if (_controller.board != null) _moreMenu(),
-                  const SizedBox(width: 4),
-                ],
-              ),
-        bottomNavigationBar: _controller.selecting
-            ? KanbanBulkBar(
-                selectedCount: _controller.selected.length,
-                assignees: _controller.board?.assignees ?? const [],
-                onMove: (status) => unawaited(_bulk(status: status)),
-                onAssign: (assignee) => unawaited(_bulk(assignee: assignee)),
-                onPriority: (priority) => unawaited(_bulk(priority: priority)),
-                onEffort: (effort) => unawaited(
-                  effort.isEmpty
-                      ? _bulk(clearEffort: true)
-                      : _bulk(effort: effort),
-                ),
-                onArchive: () => unawaited(_bulk(archive: true)),
-              )
-            : null,
-        body: MacCommandScope(
-          commands: _menuCommands(),
-          child: _mac
-              ? KanbanInspectorLayout(
-                  board: _body(context),
-                  shown: _inspector.shown,
-                  inspector: _inspectorPanel(),
+                  ),
+                  title: Text(
+                    context.l10n.kanbanSelectionCount(
+                      _controller.selected.length,
+                    ),
+                  ),
                 )
-              : _body(context),
+              : _mac
+              ? _macToolbar()
+              : AppBar(
+                  leading: ShellMenu.button(context),
+                  title: Text(context.l10n.kanbanTitle),
+                  actions: [
+                    if (_controller.boards.isNotEmpty)
+                      KanbanBoardMenu(
+                        boards: _controller.boards,
+                        selected: _controller.boardSlug,
+                        onSelected: _selectBoard,
+                        onManage: _manageBoards,
+                      ),
+                    KanbanLiveDot(live: _controller.live),
+                    if (_controller.board != null) _moreMenu(),
+                    const SizedBox(width: 4),
+                  ],
+                ),
+          bottomNavigationBar: _controller.selecting
+              ? KanbanBulkBar(
+                  selectedCount: _controller.selected.length,
+                  assignees: _controller.board?.assignees ?? const [],
+                  onMove: (status) => unawaited(_bulk(status: status)),
+                  onAssign: (assignee) => unawaited(_bulk(assignee: assignee)),
+                  onPriority: (priority) =>
+                      unawaited(_bulk(priority: priority)),
+                  onEffort: (effort) => unawaited(
+                    effort.isEmpty
+                        ? _bulk(clearEffort: true)
+                        : _bulk(effort: effort),
+                  ),
+                  onArchive: () => unawaited(_bulk(archive: true)),
+                )
+              : null,
+          body: MacCommandScope(
+            commands: _menuCommands(),
+            child: _mac
+                ? KanbanInspectorLayout(
+                    board: _body(context),
+                    shown: _inspector.shown,
+                    inspector: _inspectorPanel(),
+                  )
+                : _body(context),
+          ),
+          floatingActionButton: !_fabShown
+              ? null
+              : NewTaskFab(onPressed: _newTask),
         ),
-        floatingActionButton: !_fabShown
-            ? null
-            : NewTaskFab(onPressed: _newTask),
       ),
     );
   }

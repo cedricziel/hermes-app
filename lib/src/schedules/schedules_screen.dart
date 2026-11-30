@@ -9,6 +9,8 @@ import '../theme/app_icons.dart';
 import 'package:hermes_app/src/theme/breakpoints.dart';
 import 'package:hermes_app/src/theme/platform_chrome.dart';
 
+import '../command_palette/content_palette_source.dart';
+import '../command_palette/palette_sources.dart';
 import 'blueprint_screens.dart';
 import 'schedule_detail.dart';
 import 'schedule_models.dart';
@@ -17,6 +19,7 @@ import '../macos/mac_commands.dart';
 import '../navigation/keyboard_shortcuts.dart';
 import '../shell/shell_navigation.dart';
 import 'schedules_list.dart';
+import 'schedules_palette_source.dart';
 
 import '../widgets/named_icon_button.dart';
 import '../widgets/settings_scaffold.dart';
@@ -48,6 +51,26 @@ class _SchedulesScreenState extends State<SchedulesScreen> {
 
   /// Whether the last layout put the list and the detail side by side.
   bool _split = false;
+
+  ContentPaletteSource? _paletteSourceValue;
+
+  ContentPaletteSource get _paletteSource =>
+      _paletteSourceValue ??= schedulesPaletteSource(
+        controller: _controller,
+        open: _openPaletteJob,
+        loadingHint: _paletteLoadingHint,
+      );
+
+  String _paletteLoadingHint() =>
+      mounted ? context.l10n.paletteContentLoading : '';
+
+  void _openPaletteJob(CronJob job) {
+    if (_split) {
+      _controller.select(job);
+    } else {
+      _openNarrow(job);
+    }
+  }
 
   @override
   void initState() {
@@ -201,7 +224,7 @@ class _SchedulesScreenState extends State<SchedulesScreen> {
           _reloading ? null : () => unawaited(_reload()),
         ),
     },
-    child: _page(context),
+    child: ProvidesPaletteSource(source: _paletteSource, child: _page(context)),
   );
 
   Widget _page(BuildContext context) {

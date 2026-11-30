@@ -3268,6 +3268,10 @@
   "@paletteNotAvailable": {
     "description": "Why a command palette row cannot run when its screen gave no reason."
   },
+  "paletteContentLoading": "Still loading…",
+  "@paletteContentLoading": {
+    "description": "One line in the command palette while a screen's cards, schedules, skills or profiles are still loading."
+  },
 
   "@@x-area-core": "",
 
