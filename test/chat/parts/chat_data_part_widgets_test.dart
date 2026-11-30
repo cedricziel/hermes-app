@@ -226,6 +226,33 @@ void main() {
     expect(find.text(long), findsNothing);
   });
 
+  testWidgets('a table uses bounded fixed columns', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const ChatDataPartTableView(
+          part: ChatTablePart(
+            columns: ['Name', 'Status'],
+            rows: [
+              ['build', 'green'],
+            ],
+          ),
+        ),
+        width: 320,
+      ),
+    );
+
+    final table = tester.widget<Table>(find.byType(Table));
+    expect(table.defaultColumnWidth, isNot(isA<IntrinsicColumnWidth>()));
+    final widths = table.columnWidths?.values
+        .whereType<FixedColumnWidth>()
+        .toList();
+    expect(widths, hasLength(2));
+    expect(
+      widths!.every((width) => width.value >= 96 && width.value <= 280),
+      isTrue,
+    );
+  });
+
   group('options', () {
     testWidgets('a tap sends the label once and leaves a receipt', (
       tester,
@@ -571,6 +598,44 @@ void main() {
       );
 
       expect(trail.recent, isEmpty);
+    });
+
+    testWidgets('an accepted choice survives the send path dropping', (
+      tester,
+    ) async {
+      final receipts = ChatPartReceipts();
+      final answer = Completer<bool>();
+      const key = 'chat\u0000msg\u0000id:2';
+      final part = call({
+        'ui': {
+          'type': 'options',
+          'prompt': 'Retry?',
+          'options': [
+            {'id': 'retry', 'label': 'Retry'},
+          ],
+        },
+      });
+      Widget slot({ChatPartSend? onChoose}) => _host(
+        ChatDataPartSlot(
+          call: part,
+          receipts: receipts,
+          receiptKey: key,
+          onChoose: onChoose,
+        ),
+      );
+
+      await tester.pumpWidget(slot(onChoose: (label) => answer.future));
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      // The screen drops the send path while the prompt is on its way back.
+      await tester.pumpWidget(slot());
+      answer.complete(true);
+      await tester.pump();
+
+      expect(receipts.choiceFor(key), 'Retry');
+      await tester.pumpWidget(slot());
+      expect(find.text('Sent'), findsOneWidget);
+      expect(find.byType(OutlinedButton), findsNothing);
     });
 
     testWidgets('a receipt survives the row being rebuilt', (tester) async {

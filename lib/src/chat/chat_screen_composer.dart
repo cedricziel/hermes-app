@@ -102,10 +102,13 @@ extension _ChatScreenComposer on _ChatScreenState {
   /// choice: it never takes the composer's draft attachments with it.
   /// [redirectToWindow] is false for a part too: the reader tapped here, so the
   /// prompt goes out here instead of focusing a window that shows the chat.
+  /// [clearDraft] is false for a part: the composer holds a draft the part did
+  /// not send, even when its text equals the option's label.
   Future<bool> _send(
     String text, {
     bool includeAttachments = true,
     bool redirectToWindow = true,
+    bool clearDraft = true,
   }) async {
     if (_queueSending || _voiceRecording?.busy == true) return false;
     if (_slashSending) return false;
@@ -152,7 +155,8 @@ extension _ChatScreenComposer on _ChatScreenState {
     if (!mounted || !accepted) return false;
     // The prompt is accepted; clearing the composer is a separate courtesy for
     // a send that came from the field, not part of what "sent" means.
-    if (profile == _chat.profile &&
+    if (clearDraft &&
+        profile == _chat.profile &&
         (target == null || target == _chat.selectedThread) &&
         _composerController.text.trim() == typed &&
         _attachments.length == files.length &&
@@ -171,7 +175,12 @@ extension _ChatScreenComposer on _ChatScreenState {
   /// must not run a chat command.
   Future<bool> _sendPartChoice(String label) async {
     if (label.trim().startsWith('/')) return false;
-    return _send(label, includeAttachments: false, redirectToWindow: false);
+    return _send(
+      label,
+      includeAttachments: false,
+      redirectToWindow: false,
+      clearDraft: false,
+    );
   }
 
   /// Whether a structured result may offer its choices: the composer's own

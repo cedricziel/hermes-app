@@ -21,6 +21,7 @@ import 'package:hermes_app/src/voice/dictation_settings.dart';
 import 'package:hermes_app/src/windows/conversation_window_args.dart';
 import 'package:hermes_app/src/windows/desktop_conversation_windows.dart';
 import 'package:hermes_app/src/bot_screen/widgets/bot_screen_preview.dart';
+import 'package:hermes_app/src/chat/widgets/chat_thread_view.dart';
 import 'package:hermes_app/src/chat/widgets/sources_row.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/theme/material_ui_bridge.dart';
@@ -232,6 +233,21 @@ void main() {
     (link as _LockablePanelLink).visibility.add(false);
 
     expect(cleared, 1);
+  });
+
+  testWidgets('threads its own choice receipts into the transcript', (
+    tester,
+  ) async {
+    await pump(tester);
+    await show(tester);
+    final send = await ask(tester, 'What is due today?');
+    send
+      ..emit(const ThreadBound('s9'))
+      ..emit(const ReplyCompleted('Two reviews'));
+    await tester.pumpAndSettle();
+
+    final view = tester.widget<ChatThreadView>(find.byType(ChatThreadView));
+    expect(view.partReceipts, isNotNull);
   });
 
   testWidgets('Return sends on the current profile and the reply streams', (

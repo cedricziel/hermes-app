@@ -14,6 +14,7 @@ import '../chat/queue_storage/queue_broker.dart';
 import '../chat/tool_image_loader.dart';
 import '../chat/queue_storage/queue_record.dart';
 import '../chat/chat_models.dart';
+import '../chat/parts/chat_part_receipts.dart';
 import '../chat/chat_thread_bindings.dart';
 import '../chat/chat_transport.dart';
 import '../chat/gateway/gateway_connection.dart';
@@ -95,6 +96,10 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
   final _composerFocus = FocusNode();
   final _attachments = <SharedFile>[];
   final _latestReply = LatestReply();
+
+  /// What the user chose from this panel's structured results. Memory only;
+  /// cleared when the panel shows another chat.
+  final _partReceipts = ChatPartReceipts();
   bool _queueSending = false;
   final _compactKey = GlobalKey();
   final _subscriptions = <StreamSubscription<void>>[];
@@ -297,7 +302,11 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
   /// Sends a prompt and reports whether the chat accepted it. A structured
   /// result's choice passes [includeAttachments] false so it never takes the
   /// composer's draft attachments.
-  Future<bool> _send(String text, {bool includeAttachments = true}) async {
+  Future<bool> _send(
+    String text, {
+    bool includeAttachments = true,
+    bool clearDraft = true,
+  }) async {
     if (_queueSending || _loading || !_loaded || !_chat.modelSendAllowed) {
       return false;
     }
@@ -319,7 +328,8 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
       if (mounted) setState(() => _queueSending = false);
     }
     if (!mounted || !accepted) return false;
-    if (profile == _chat.profile &&
+    if (clearDraft &&
+        profile == _chat.profile &&
         (target == null || target == _chat.selectedThread) &&
         _composerController.text.trim() == typed &&
         _attachments.length == files.length &&
@@ -334,7 +344,7 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
   }
 
   Future<bool> _sendPartChoice(String label) =>
-      _send(label, includeAttachments: false);
+      _send(label, includeAttachments: false, clearDraft: false);
 
   void _addAttachments(List<SharedFile> files) {
     final added = newAttachments(_attachments, files);
@@ -456,6 +466,7 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
     _fit();
     final saved = _savedThread;
     final open = saved == null ? null : () => unawaited(_openInHermes());
+    _partReceipts.follow(profile: chat.profile, chatId: chat.selectedId);
     final Widget content;
     if (thread != null && _expanded) {
       content = QuickPanelView(
@@ -477,6 +488,7 @@ class _QuickPanelScreenState extends State<QuickPanelScreen> {
               _queueSending || _loading || !_loaded || !_chat.modelSendAllowed
               ? null
               : _sendPartChoice,
+          partReceipts: _partReceipts,
           commandRunning: _queueSending || _loading || !_loaded,
           latestReply: _latestReply,
           welcome: false,

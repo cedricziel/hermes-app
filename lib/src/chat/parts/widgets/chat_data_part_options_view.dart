@@ -74,14 +74,15 @@ class _ChatDataPartOptionsViewState extends State<ChatDataPartOptionsView> {
       reportChatBug(error, stack, 'a structured result choice');
       accepted = false;
     }
+    // The receipt is a claim that the message was sent, so it is written only
+    // after the chat accepted it. It goes to the chat's store even when this
+    // row was rebuilt meanwhile, so the next build starts read-only.
+    if (accepted) widget.onChosen?.call(option.label);
     if (!mounted) return;
     setState(() {
       _sending = false;
       if (accepted) _chosen = option.label;
     });
-    // The receipt is a claim that the message was sent, so it is written only
-    // after the chat accepted it.
-    if (accepted) widget.onChosen?.call(option.label);
   }
 
   @override

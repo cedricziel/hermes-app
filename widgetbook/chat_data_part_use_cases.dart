@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/parts/chat_data_part.dart';
 import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_card_view.dart';
 import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_empty_view.dart';
@@ -5,6 +8,7 @@ import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_facts_view.dart
 import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_link_view.dart';
 import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_options_view.dart';
 import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_progress_view.dart';
+import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_slot.dart';
 import 'package:hermes_app/src/chat/parts/widgets/chat_data_part_table_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
@@ -79,9 +83,73 @@ class _Narrow extends StatelessWidget {
   );
 }
 
+ToolCall _slotCall(Object? ui) => ToolCall(
+  name: 'plugin_render',
+  summary: '',
+  resultData: {'ui': ui},
+  result: jsonEncode({'ui': ui}),
+);
+
 WidgetbookNode chatDataPartsNode() => WidgetbookFolder(
   name: 'Chat data parts',
   children: [
+    WidgetbookComponent(
+      name: 'Slot',
+      useCases: [
+        WidgetbookUseCase(
+          name: 'Rendered',
+          builder: (_) => frame(
+            ChatDataPartSlot(
+              call: _slotCall({
+                'type': 'card',
+                'title': 'Build finished',
+                'body': 'The build is green on main.',
+              }),
+              onChoose: (label) async => true,
+            ),
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'No structured result',
+          builder: (_) => frame(
+            ChatDataPartSlot(
+              call: const ToolCall(
+                name: 'plugin_render',
+                summary: '',
+                resultData: {'ok': true},
+              ),
+            ),
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'Malformed payload',
+          builder: (_) => frame(
+            ChatDataPartSlot(
+              call: _slotCall({'type': 'table', 'columns': 'nope'}),
+            ),
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'Fallback, nothing to show',
+          builder: (_) =>
+              frame(ChatDataPartSlot(call: _slotCall({'type': 'card'}))),
+        ),
+        WidgetbookUseCase(
+          name: 'No send path',
+          builder: (_) => frame(
+            ChatDataPartSlot(
+              call: _slotCall({
+                'type': 'options',
+                'prompt': 'Retry the build?',
+                'options': [
+                  {'id': 'retry', 'label': 'Retry'},
+                ],
+              }),
+            ),
+          ),
+        ),
+      ],
+    ),
     WidgetbookComponent(
       name: 'Card',
       useCases: [

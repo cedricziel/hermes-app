@@ -136,15 +136,6 @@ invalid part SHALL end in the generic tool card.
 - **WHEN** a tool result carries `{"ui":{"type":"table","columns":"nope"}}`
 - **THEN** the card shows its generic input and result and no exception is reported
 
-### Requirement: Choices are answered by one tap on a normal send
-
-An options part SHALL offer a control per option. A tap SHALL send that option's `label` through the
-chat's normal send path once and SHALL NOT use a bespoke request. Nothing SHALL be sent without a
-tap, and nothing SHALL be resent. The part SHALL show the choice read-only only after the chat
-accepted the message; a refused send SHALL leave the choices in place, and while a send is in
-flight a second tap SHALL send nothing. After an accepted choice the part SHALL NOT offer the
-controls again.
-
 #### Scenario: Choosing an option sends its label
 
 - **WHEN** the user taps an option labelled "Retry the build"
@@ -159,6 +150,21 @@ controls again.
 
 - **WHEN** an option was chosen
 - **THEN** the part shows that label read-only with no option controls
+
+#### Scenario: A receipt survives a rebuild
+
+- **WHEN** the row is rebuilt while the accepted send is still on its way back
+- **THEN** the rebuilt part starts read-only and offers no second send
+
+### Requirement: A choice leaves the composer alone
+
+A choice SHALL NOT clear the composer's draft and SHALL NOT carry the draft's attachments, even
+when the option's label equals the draft's text.
+
+#### Scenario: A choice leaves the composer alone
+
+- **WHEN** an option labelled "Retry" is chosen while the composer holds the draft "Retry"
+- **THEN** the prompt "Retry" is sent once and the draft is still in the composer
 
 ### Requirement: Choices are unavailable where nothing can be sent
 

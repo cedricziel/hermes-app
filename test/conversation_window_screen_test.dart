@@ -15,6 +15,7 @@ import 'package:hermes_app/src/chat/gateway/hermes_gateway_transport.dart';
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
 import 'package:hermes_app/src/chat/widgets/chat_branch_notice.dart';
 import 'package:hermes_app/src/chat/widgets/chat_composer.dart';
+import 'package:hermes_app/src/chat/widgets/chat_thread_view.dart';
 import 'package:hermes_app/src/share/shared_item.dart';
 import 'package:hermes_app/src/theme/app_icons.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
@@ -202,6 +203,15 @@ void main() {
     expect(send.profile, 'work');
     send.emit(const ReplyCompleted('Porto next'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('threads its own choice receipts into the transcript', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    final view = tester.widget<ChatThreadView>(find.byType(ChatThreadView));
+    expect(view.partReceipts, isNotNull);
   });
 
   testWidgets('show in main window names the chat and its profile', (

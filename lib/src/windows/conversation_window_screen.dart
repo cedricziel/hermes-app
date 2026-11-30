@@ -17,6 +17,7 @@ import '../workspaces/ui/bound_working_directory.dart';
 import '../chat/queue_storage/queue_broker.dart';
 import '../chat/queue_storage/queue_record.dart';
 import '../chat/chat_models.dart';
+import '../chat/parts/chat_part_receipts.dart';
 import '../api/hermes_api_client.dart';
 import '../chat/chat_thread_bindings.dart';
 import '../chat/session_export_controller.dart';
@@ -83,6 +84,10 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
   /// cleared; it goes with the window.
   final _toolCallExpansion = ToolCallExpansionStore();
   final _toolValueBudget = ToolValueBudget();
+
+  /// What the user chose from this window's structured results. Memory only;
+  /// cleared when the window shows another chat.
+  final _partReceipts = ChatPartReceipts();
   BrokerQueueStore? _protectedQueue;
   late final AttachmentSource _attachmentSource;
   late final _composerController = TextEditingController(
@@ -303,7 +308,11 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
   /// Sends a prompt and reports whether the chat accepted it. A structured
   /// result's choice passes [includeAttachments] false so it never takes the
   /// composer's draft attachments.
-  Future<bool> _send(String text, {bool includeAttachments = true}) async {
+  Future<bool> _send(
+    String text, {
+    bool includeAttachments = true,
+    bool clearDraft = true,
+  }) async {
     if (_queueSending) return false;
     final typed = text.trim();
     final files = includeAttachments
@@ -323,7 +332,8 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
       if (mounted) setState(() => _queueSending = false);
     }
     if (!mounted || !accepted) return false;
-    if (profile == _chat.profile &&
+    if (clearDraft &&
+        profile == _chat.profile &&
         (target == null || target == _chat.selectedThread) &&
         _composerController.text.trim() == typed &&
         _attachments.length == files.length &&
@@ -337,7 +347,7 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
   }
 
   Future<bool> _sendPartChoice(String label) =>
-      _send(label, includeAttachments: false);
+      _send(label, includeAttachments: false, clearDraft: false);
 
   @override
   void dispose() {
@@ -405,6 +415,7 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
     );
     final Widget body;
     if (thread != null) {
+      _partReceipts.follow(profile: chat.profile, chatId: chat.selectedId);
       body = boundChatThreadView(
         onShowAgentDetails: _showAgentDetails,
         toolCallExpansion: _toolCallExpansion,
@@ -423,6 +434,7 @@ class _ConversationWindowScreenState extends State<ConversationWindowScreen> {
         onRemoveAttachment: (file) => setState(() => _attachments.remove(file)),
         onSend: _send,
         onPartChoose: _queueSending ? null : _sendPartChoice,
+        partReceipts: _partReceipts,
         commandRunning: _queueSending,
         latestReply: _latestReply,
         needsYou: _needsYou,

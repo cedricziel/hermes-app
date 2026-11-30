@@ -76,3 +76,17 @@
   fixed-width columns; a table with no cell is the empty state. Cover both.
 - [x] 6.8 Reject a non-finite percent; update the design record names and behaviour; pass the
   conversation window's and quick panel's send path to their parts.
+
+## 7. Second review fixes
+
+- [x] 7.1 Key the options view by the call and write an accepted choice to the chat's receipt store
+  even when the row was rebuilt meanwhile; a chat-screen test taps twice and sees one send, one
+  receipt, and the draft untouched.
+- [x] 7.2 Give the conversation window and the quick panel their own `ChatPartReceipts`, threaded
+  through `boundChatThreadView` and keyed by chat id.
+- [x] 7.3 Add `clearDraft: false` to a part send in the main screen, a window and the panel, so a
+  draft equal to the option's label is not cleared.
+- [x] 7.4 Scope the App Lock claim in `docs/architecture/chat.md` to the main screen.
+- [x] 7.5 Add `Chat data parts / Slot` use cases (rendered, no result, invalid, fallback,
+  no-send-path).
+- [x] 7.6 Guard the table's fixed, bounded column widths with a widget test.

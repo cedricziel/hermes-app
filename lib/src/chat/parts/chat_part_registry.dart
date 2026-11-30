@@ -68,6 +68,7 @@ ChatPartRegistry standardChatPartRegistry({
   ValueChanged<Uri>? onOpenLink,
   String? chosenLabel,
   ValueChanged<String>? onChosen,
+  Key? optionsKey,
 }) => ChatPartRegistry(
   entries: [
     ChatPartEntry(
@@ -95,7 +96,7 @@ ChatPartRegistry standardChatPartRegistry({
               (part.prompt.isNotEmpty ||
                   part.options.any((option) => option.label.isNotEmpty))
           ? ChatDataPartOptionsView(
-              key: ValueKey(part),
+              key: optionsKey,
               part: part,
               onSend: onSend,
               initialChoice: chosenLabel,

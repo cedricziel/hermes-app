@@ -64,18 +64,21 @@ part joins the run.
 - **Telemetry once per call.** A small stateful `ChatDataPartSlot` resolves once per call object
   identity, the read receipt and the send/open callbacks; it records `chat.part.rendered` when the
   outcome changes and re-resolves when the parent hands it another call or another callback (so a
-  slot rebuilt without a send path cannot keep the old one). The crumb carries `type` and `outcome`
-  only. `Breadcrumbs` is read through a `Provider` with the existing `Breadcrumbs.none` fallback, so
+  slot rebuilt without a send path cannot keep the old one). The options view is keyed by the call,
+  not by the parsed part, so a re-resolve while its prompt goes out updates the same state instead
+  of replacing it; an accepted choice is written to the chat's receipt store before that state
+  checks whether it is still mounted, so even a replaced row starts read-only. The crumb carries
+  `type` and `outcome` only. `Breadcrumbs` is read through a `Provider` with the existing `Breadcrumbs.none` fallback, so
   the catalog and tests need no telemetry.
 - **Receipts are plain memory.** `ChatPartReceipts` is a tiny plain store (a `Map<String, String>`
-  of call key to chosen label); `ChatScreen` owns one, calls `follow(profile:, chatId:)` on every
-  build (a list re-read with the same id keeps it) and passes it through `ChatThreadView`. A tap
-  awaits the send and records the label only when the chat accepted it; while it waits the choices
-  are disabled. The main screen, conversation windows and the quick panel pass their own send path
-  when their composer can send, so their choices work; the catalog, a chat whose composer is off
-  and App Lock show the localized reason instead. Alternative: persist the receipt in the tool
-  result (impossible) or in preferences (out of scope; the part is not content that outlives the
-  reply).
+  of call key to chosen label); the main screen, each conversation window and the quick panel own
+  one, call `follow(profile:, chatId:)` on every build (a list re-read with the same id keeps it)
+  and pass it through `ChatThreadView`. A tap awaits the send and records the label only when the
+  chat accepted it; while it waits the choices are disabled, and a part send takes no attachments
+  and leaves the composer's draft alone. Each surface passes its own send path when its composer
+  can send; the catalog, a composer that is off and App Lock show the localized reason instead.
+  Alternative: persist the receipt in the tool result (impossible) or in preferences (out of scope;
+  the part is not content that outlives the reply).
 - **Widgets are plain models + callbacks**, one file per type under
   `lib/src/chat/parts/widgets/`, built in `widgetbook/chat_data_part_use_cases.dart` first. They use
   the app's theme text roles, `HermesColors`, spacing scale and radius tokens, and no literal
