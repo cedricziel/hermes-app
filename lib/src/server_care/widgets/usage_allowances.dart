@@ -25,23 +25,15 @@ String allowanceTitle(AppLocalizations l10n, UsageAllowance allowance) =>
       _ => allowance.title ?? allowance.label,
     };
 
-/// The detail under a failed allowance read: Hermes' own words, except a
-/// machine code such as `insufficient_scope`, which is not UI copy and falls
-/// back to the generic line.
+/// The detail under a failed allowance read: Hermes' own words, else the
+/// generic line. A refusal that answers with an error code carries no message
+/// (`UsageAllowancesRepository.read`): a code is not UI copy.
 String allowanceFailureDetail(AppLocalizations l10n, String? message) {
   final text = message?.trim();
-  if (text == null || text.isEmpty || _isMachineCode(text)) {
-    return l10n.serverCareUsageAllowancesFailedDetail;
-  }
-  return text;
+  return text == null || text.isEmpty
+      ? l10n.serverCareUsageAllowancesFailedDetail
+      : text;
 }
-
-/// A token with no whitespace at all — what a gateway sends in `error`/`code`
-/// (`insufficient_scope`, `INSUFFICIENT_SCOPE`, `forbidden`), never a sentence
-/// to show. A message with one space is Hermes' own words and is kept.
-bool _isMachineCode(String text) =>
-    !text.contains(RegExp(r'\s')) &&
-    RegExp(r'^[A-Za-z][A-Za-z0-9_.:-]*$').hasMatch(text);
 
 /// The section's rows when the read failed, or the empty plan's row.
 ///

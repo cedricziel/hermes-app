@@ -262,6 +262,10 @@ void main() {
       expect(flipped.allowances, same(plan.allowances));
       expect(flipped.creditsPay, isTrue);
       expect(plan.keepGoingOnCredits, isTrue);
+      // A change of the setting forgets what credits do until a read says.
+      final unknown = plan.withKeepGoingOnCredits(true, creditsUnknown: true);
+      expect(unknown.keepGoingOnCredits, isTrue);
+      expect(unknown.creditsPay, isNull);
     });
   });
 

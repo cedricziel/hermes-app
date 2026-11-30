@@ -32,6 +32,8 @@ One PR, `feat(server-care): show subscription allowances in the usage view`.
 
 - [x] 4.5 Third review: a read in flight could revert an acknowledged change (an accepted toggle now advances the read generation, with a test that fails without it); an absent `credits_pay` says the outcome is not reported; the machine-code guard covers any whitespace-free token; the design brief lists all four switch errors; the architecture note records the lost-write and stale-read rules; the proposal's span outcomes name what is emitted.
 
+- [x] 4.6 Fourth review: a read older than a *failed* write erased its notice (the write now drops reads when it leaves, not only when accepted); an accepted change re-reads the plan and says the large-model outcome is not reported until it lands, so `credits_pay` cannot contradict the switch (both reproduced red, then green). The design brief lists all four switch errors and the acknowledged/read-pending state; the architecture note records both rules; a result-level error code is no longer passed as a message (shape, not string guessing).
+
 ## Not verified
 
 The gateway payloads were verified against the pinned OpenRPC contract and the Hermes source at `a428f53`, not against a live usage-window account: no paid plan was read. The switch's confirmation and the whole page were checked in workflow tests with a fake socket, not against a real gateway; the German copy is a draft for the owner.

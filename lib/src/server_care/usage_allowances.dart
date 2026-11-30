@@ -142,11 +142,18 @@ class UsageAllowances {
   /// with neutral words.
   bool get paymentPastDue => pausedReason == 'payment_past_due';
 
-  UsageAllowances withKeepGoingOnCredits(bool enabled) => UsageAllowances(
+  /// A copy with the switch at [enabled]. [creditsUnknown] forgets
+  /// `creditsPay`: the setting moves it (a full allowance bills credits only
+  /// while it is on and a balance is left), so only a fresh read can say what
+  /// happens next.
+  UsageAllowances withKeepGoingOnCredits(
+    bool enabled, {
+    bool creditsUnknown = false,
+  }) => UsageAllowances(
     allowances: allowances,
     plan: plan,
     pausedReason: pausedReason,
-    creditsPay: creditsPay,
+    creditsPay: creditsUnknown ? null : creditsPay,
     keepGoingOnCredits: enabled,
   );
 

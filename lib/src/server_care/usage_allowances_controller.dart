@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_otel/flutter_otel.dart';
 
@@ -148,6 +150,11 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
     }
     _keepGoingBusy = true;
     _keepGoingFailure = null;
+    // A read that left before this write cannot say what the write did: drop
+    // it (and the loading flag it held) whether the answer is accepted or
+    // lost, so an old plan cannot erase the line or reset the switch.
+    _generation++;
+    _loading = false;
     notifyListeners();
     Span? span;
     _quiet(
@@ -165,12 +172,10 @@ class UsageAllowancesController extends ChangeNotifier with SafeNotifier {
       if (disposed || profile != _profile) return;
       outcome = result.name;
       if (result == UsageAllowanceToggleOutcome.applied) {
-        // A read that started before the write landed can still carry the old
-        // position: drop it (and the loading flag it holds), so it cannot
-        // revert what the server has acknowledged.
-        _generation++;
-        _loading = false;
-        _plan = _plan?.withKeepGoingOnCredits(enabled);
+        _plan = _plan?.withKeepGoingOnCredits(enabled, creditsUnknown: true);
+        // `credits_pay` moves with the setting; only a fresh read can say what
+        // a full allowance now does, so one goes out after the acknowledgement.
+        unawaited(load());
       } else {
         _keepGoingFailure = result;
       }

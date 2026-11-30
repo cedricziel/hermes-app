@@ -126,9 +126,12 @@ void main() {
   /// reads.
   FakeGateway allowanceGateway({bool keepGoing = false}) {
     final gateway = FakeGateway();
-    gateway.handlers['billing.state'] = (_) =>
-        allowanceState(keepGoing: keepGoing);
-    gateway.handlers['billing.keep_going_on_credits'] = (_) => {'ok': true};
+    var on = keepGoing;
+    gateway.handlers['billing.state'] = (_) => allowanceState(keepGoing: on);
+    gateway.handlers['billing.keep_going_on_credits'] = (params) {
+      on = params['enabled'] as bool? ?? on;
+      return {'ok': true};
+    };
     return gateway;
   }
 

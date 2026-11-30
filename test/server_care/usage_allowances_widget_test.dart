@@ -283,19 +283,16 @@ void main() {
     expect(find.textContaining('may have changed'), findsNothing);
   });
 
-  test('a machine code is not the failure detail', () {
+  test('the failure detail is Hermes words or the generic line', () {
     final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(
-      allowanceFailureDetail(l10n, 'insufficient_scope'),
-      l10n.serverCareUsageAllowancesFailedDetail,
-    );
-    expect(
-      allowanceFailureDetail(l10n, 'rate_limited'),
-      l10n.serverCareUsageAllowancesFailedDetail,
-    );
     expect(allowanceFailureDetail(l10n, 'Not now'), 'Not now');
+    expect(allowanceFailureDetail(l10n, 'Server error'), 'Server error');
     expect(
       allowanceFailureDetail(l10n, null),
+      l10n.serverCareUsageAllowancesFailedDetail,
+    );
+    expect(
+      allowanceFailureDetail(l10n, '  '),
       l10n.serverCareUsageAllowancesFailedDetail,
     );
   });

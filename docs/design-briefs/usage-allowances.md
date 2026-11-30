@@ -65,6 +65,7 @@ Layout, top to bottom on the page:
 | Partial gauge               | "Not reported", no bar, reset time not reported                |
 | Stale reset instant         | "Reset time passed", never "Resets soon"                       |
 | Large models, no `credits_pay` | "Large models: Hermes didn't say whether they continue on credits." |
+| Change acknowledged, fresh read on its way | Switch at the new position; the large-model caption is the "didn't say" sentence until the read lands |
 
 ## Copy
 
@@ -74,7 +75,7 @@ Layout, top to bottom on the page:
 - Captions: "Resets in {duration}" (units: "{n}m", "{n}h", "{n}d", "{n}d {n}h"; German "Min.", "Std.", "Tg."), "Used up · Resets in {duration}", "Resets soon", "Reset time passed", "Reset time not reported", "Included usage is paused", "Included usage is paused: the plan's payment is past due", "Large models paused until it resets", "Large models continue on credits", "Large models: Hermes didn't say whether they continue on credits.".
 - Empty: "No allowances reported" / "Hermes reported the plan without allowance figures. Refresh in a moment."
 - Failure: "Allowances can't be loaded" with "Hermes didn't answer as expected." or the server's text, and a "Try again" button. A machine code such as `insufficient_scope` is never shown: it falls back to "Hermes didn't answer as expected.".
-- Switch: "Keep going on credits"; subtitle "When an allowance runs out, paid models keep working on your credits."; busy "Turning on…" / "Turning off…"; errors "Couldn't change it. Try again in a moment." and "Hermes needs billing approval for this change. Approve it where you manage your plan, then try again."
+- Switch: "Keep going on credits"; subtitle "When an allowance runs out, paid models keep working on your credits."; busy "Turning on…" / "Turning off…"; four error lines: "Couldn't change it. Try again in a moment." (a refusal, which did not happen), "Hermes didn't answer. The setting may have changed; Refresh to check." (a lost or unreadable answer), "Hermes needs billing approval for this change. Approve it where you manage your plan, then try again." (a scope refusal), and "This server can't change the setting." (the method is missing).
 - Confirmation: title "Keep going on credits?"; turning on "When an allowance runs out, paid models keep working on your credits."; turning off "When an allowance runs out, paid models stop until it resets."; Cancel is the default; confirm "Turn on" / "Turn off".
 
 ## Accessibility

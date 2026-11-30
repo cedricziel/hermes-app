@@ -24,6 +24,9 @@ class FakeGateway {
   /// Holds an answer until the test lets it go, by method.
   final holds = <String, Completer<void>>{};
 
+  /// The position the last accepted write set, for a `state` that follows it.
+  bool? lastToggled;
+
   Future<Map<String, Object?>> call(
     String method,
     Map<String, Object?> params, {
@@ -39,7 +42,11 @@ class FakeGateway {
             params['enabled'] as bool? ?? false,
           );
     if (answer is Exception) throw answer;
-    return answer as Map<String, Object?>? ?? const {};
+    final map = answer as Map<String, Object?>? ?? const {};
+    if (method == 'billing.keep_going_on_credits' && map['ok'] == true) {
+      lastToggled = params['enabled'] as bool?;
+    }
+    return map;
   }
 }
 
@@ -172,7 +179,7 @@ void main() {
   });
 
   test('the switch sends once and moves on the server word', () async {
-    gateway.state = (_) => windowState();
+    gateway.state = (_) => windowState(keepGoing: gateway.lastToggled ?? false);
     gateway.toggle = (_, _) => {'ok': true};
     final controller = build('work');
     await controller.load();
@@ -202,7 +209,7 @@ void main() {
   });
 
   test('one change at a time, and never the position it holds', () async {
-    gateway.state = (_) => windowState();
+    gateway.state = (_) => windowState(keepGoing: gateway.lastToggled ?? false);
     gateway.toggle = (_, _) => {'ok': true};
     final controller = build('default');
     await controller.load();
@@ -260,21 +267,25 @@ void main() {
   test(
     'the spans carry outcomes and flags, never the plan or a figure',
     () async {
-      gateway.state = (_) => windowState();
+      gateway.state = (_) =>
+          windowState(keepGoing: gateway.lastToggled ?? false);
       gateway.toggle = (_, _) => {'ok': true};
       final controller = build('work');
       await controller.load();
       await controller.setKeepGoingOnCredits(true);
+      await _settle();
       controller.dispose();
+      // The accepted change sends a fresh read after it.
       expect(tracer.spans.map((s) => s.name), [
         'server_care.allowances.fetch',
         'server_care.allowances.toggle',
+        'server_care.allowances.fetch',
       ]);
       expect(tracer.spans.first.attributes, {
         'hermes.version': '0.23.0',
         'outcome': 'success',
       });
-      expect(tracer.spans.last.attributes, {
+      expect(tracer.spans[1].attributes, {
         'hermes.version': '0.23.0',
         'enabled': true,
         'outcome': 'applied',
@@ -303,7 +314,8 @@ void main() {
   test(
     'a read that started before an accepted change cannot revert it',
     () async {
-      gateway.state = (_) => windowState();
+      gateway.state = (_) =>
+          windowState(keepGoing: gateway.lastToggled ?? false);
       gateway.toggle = (_, _) => {'ok': true};
       final controller = build('default');
       await controller.load();
@@ -321,6 +333,60 @@ void main() {
       await _settle();
       expect(controller.plan!.keepGoingOnCredits, isTrue);
       expect(controller.keepGoingFailure, isNull);
+      expect(controller.loading, isFalse);
+      controller.dispose();
+    },
+  );
+
+  test('a read older than a lost write cannot erase its notice', () async {
+    gateway.state = (_) => windowState();
+    gateway.toggle = (_, _) => const GatewayConnectionClosed();
+    final controller = build('default');
+    await controller.load();
+
+    final held = gateway.holds['billing.state'] = Completer<void>();
+    final read = controller.load();
+    gateway.holds.remove('billing.state');
+    await controller.setKeepGoingOnCredits(true);
+    expect(controller.keepGoingFailure, UsageAllowanceToggleOutcome.offline);
+
+    // The read that left before the write answers with the old plan.
+    held.complete();
+    await read;
+    await _settle();
+    expect(controller.keepGoingFailure, UsageAllowanceToggleOutcome.offline);
+    expect(controller.loading, isFalse);
+    controller.dispose();
+  });
+
+  test(
+    'an accepted change forgets credits_pay until a fresh read says',
+    () async {
+      gateway.state = (_) => windowState(
+        keepGoing: gateway.lastToggled ?? false,
+        creditsPay: false,
+      );
+      gateway.toggle = (_, _) => {'ok': true};
+      final controller = build('default');
+      await controller.load();
+      expect(controller.plan!.creditsPay, isFalse);
+
+      final held = gateway.holds['billing.state'] = Completer<void>();
+      await controller.setKeepGoingOnCredits(true);
+      // The write landed; the old `credits_pay` no longer holds, and the fresh
+      // read is on its way.
+      expect(controller.plan!.keepGoingOnCredits, isTrue);
+      expect(controller.plan!.creditsPay, isNull);
+      expect(controller.loading, isTrue);
+
+      gateway.holds.remove('billing.state');
+      gateway.state = (_) => windowState(
+        keepGoing: gateway.lastToggled ?? false,
+        creditsPay: true,
+      );
+      held.complete();
+      await _settle();
+      expect(controller.plan!.creditsPay, isTrue);
       expect(controller.loading, isFalse);
       controller.dispose();
     },

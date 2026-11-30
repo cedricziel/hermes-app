@@ -37,10 +37,9 @@ class UsageAllowancesRepository {
         'profile': profile,
       }, timeout: kUsageAllowanceTimeout);
       if (readBool(result['ok']) == false) {
-        return CareFailed(
-          CareFailureKind.refused,
-          message: readString(result['error']),
-        );
+        // `error` is a machine code (`insufficient_scope` and the like), not
+        // copy: a refusal's own words only come from a JSON-RPC message.
+        return const CareFailed(CareFailureKind.refused);
       }
       return CareOk(UsageAllowances.parse(result));
     } on GatewayRpcException catch (e) {

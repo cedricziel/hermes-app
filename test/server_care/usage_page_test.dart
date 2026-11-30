@@ -402,10 +402,12 @@ void main() {
   testWidgets('the switch asks, and sends one change only when confirmed', (
     tester,
   ) async {
-    final gateway = FakeGatewayRequester(
-      (method, _) =>
-          method == 'billing.state' ? allowanceState() : {'ok': true},
-    );
+    var on = false;
+    final gateway = FakeGatewayRequester((method, _) {
+      if (method == 'billing.state') return allowanceState(keepGoing: on);
+      on = true;
+      return {'ok': true};
+    });
     await pump(tester, gateway: gateway);
     expect(tester.widget<Switch>(keepGoingSwitch()).value, isFalse);
 
@@ -469,15 +471,19 @@ void main() {
   testWidgets('a refused read shows words, never a machine code', (
     tester,
   ) async {
-    var message = 'insufficient_scope';
+    // A result-level refusal carries a code, not copy.
+    var refusal = {'ok': false, 'error': 'insufficient_scope'};
     final gateway = FakeGatewayRequester(
-      (_, _) => throw GatewayRpcException(4000, message),
+      (_, _) => refusal.isEmpty
+          ? throw const GatewayRpcException(4000, 'Not now')
+          : refusal,
     );
     await pump(tester, gateway: gateway);
     expect(find.text("Hermes didn't answer as expected."), findsOneWidget);
     expect(find.textContaining('insufficient_scope'), findsNothing);
 
-    message = 'Not now';
+    // A JSON-RPC message is the server's own words and is shown.
+    refusal = {};
     await tester.tap(
       find.descendant(
         of: find.byKey(const Key('usage-allowances')),

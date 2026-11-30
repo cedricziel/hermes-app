@@ -130,6 +130,16 @@ When `billing.state` reports `keep_going_on_credits` as a boolean, the page SHAL
 - **WHEN** a read of the plan is still on its way while the user turns the switch and the server acknowledges it
 - **THEN** the acknowledged position stays, and the older answer does not move the switch back
 
+#### Scenario: A read older than a lost answer
+
+- **WHEN** a read is still on its way while a change is lost
+- **THEN** the older answer does not erase the line that says the setting may have changed
+
+#### Scenario: An accepted change and what credits do
+
+- **WHEN** the server acknowledges a change of the setting
+- **THEN** the app reads the plan again, and until that answer lands an exhausted large-model allowance says Hermes did not say what happens, never a stale claim
+
 ### Requirement: Failure and retry
 
 A failed `billing.state` SHALL leave the chart as it is and draw one row that says allowances could not be loaded, with a way to try again. An unauthorized answer SHALL draw nothing.

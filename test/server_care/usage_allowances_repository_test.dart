@@ -81,16 +81,21 @@ void main() {
       expect((result as CareOk<UsageAllowances?>).value, isNull);
     });
 
-    test("a server's false answer is a refusal with its own text", () async {
-      final repository = repositoryAnswering(
-        (_, _) => {'ok': false, 'error': 'rate_limited'},
-      );
-      final result = await repository.read(profile: 'default');
-      expect(result, isA<CareFailed<UsageAllowances?>>());
-      final failed = result as CareFailed<UsageAllowances?>;
-      expect(failed.kind, CareFailureKind.refused);
-      expect(failed.message, 'rate_limited');
-    });
+    test(
+      "a server's false answer is a refusal whose code is not a message",
+      () async {
+        final repository = repositoryAnswering(
+          (_, _) => {'ok': false, 'error': 'insufficient_scope'},
+        );
+        final result = await repository.read(profile: 'default');
+        expect(result, isA<CareFailed<UsageAllowances?>>());
+        final failed = result as CareFailed<UsageAllowances?>;
+        expect(failed.kind, CareFailureKind.refused);
+        // A result-level `error` is a machine code; only a JSON-RPC message is
+        // the server's own words.
+        expect(failed.message, isNull);
+      },
+    );
 
     test('a server without the method is unsupported, not an error', () async {
       final repository = repositoryAnswering(
