@@ -51,6 +51,6 @@ At most 128 pending unmatched rows SHALL be retained and reconciled when canonic
 
 ### Requirement: Durable reactions attach only by message identity
 
-**Reason**: The rule is unchanged in substance, but the canonical `prompt.submit` answers with an `AdmissionStatus` that carries no `user_row_id`, so identity can also come from `prompt.receipt` or the `input_id`-matched row. The rule is restated as "Canonical reaction identity", "Receipts that assign a live user row's identity" and "Reaction display and pending rows", which keeps every clause and adds the two sources.
+**Reason**: The canonical `prompt.submit` answers with an `AdmissionStatus` that carries no `user_row_id`, so a live user row takes its id from `prompt.receipt` or the `input_id`-matched row as well. The rule is restated in "Canonical reaction identity", "Receipts that assign a live user row's identity", "Reaction display" and "Pending rows and state lifetime", which keeps every clause.
 
-**Migration**: None. No stored state or behaviour changes: a row without an id still gets no badge.
+**Migration**: A live user row can now take a canonical id from `prompt.receipt` or the `input_id`-matched row, and a row no source reports still gets no badge; nothing is stored, and no existing reaction is remapped.

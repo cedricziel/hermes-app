@@ -25,4 +25,4 @@ The app SHALL refresh read models without clearing drafts, filters, selection or
 #### Scenario: Positive list proof restores a retained queue target
 
 - **WHEN** a fresh current-scope repository list contains the original conversation again
-- **THEN** the same thread object and identity are used, its queued prompts come from the server again, and nothing is submitted
+- **THEN** the same thread object and identity are used, nothing is submitted, and its queue is read again only when the chat is opened

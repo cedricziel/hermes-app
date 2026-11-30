@@ -38,8 +38,8 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 
 #### Scenario: Started at once
 
-- **WHEN** the user sends into an idle chat and the receipt reads `started`
-- **THEN** the prompt and its thinking placeholder are in the transcript at once
+- **WHEN** the user sends into an idle chat
+- **THEN** the prompt and its thinking placeholder are in the transcript at once, and the admission reads `started`
 
 #### Scenario: Queued behind the running turn
 
@@ -66,7 +66,7 @@ Every send SHALL submit one admission over `prompt.submit` with the canonical pa
 #### Scenario: Offline
 
 - **WHEN** the user sends with no connection
-- **THEN** no admission exists, the prompt stays a composer draft and the send is reported as failed
+- **THEN** no admission exists, the composer is cleared, and the prompt stays in the transcript as a failed reply that can be retried
 
 ### Requirement: A queued prompt is not a transcript row
 
@@ -256,7 +256,7 @@ When the user sends, the app SHALL submit the message as an admission and SHALL 
 
 #### Scenario: Send shows prompt and placeholder
 
-- **WHEN** the user sends "hello" into an idle chat and the admission starts
+- **WHEN** the user sends "hello"
 - **THEN** the transcript shows "hello" and a thinking placeholder, and the composer is emptied
 
 #### Scenario: Enter sends
@@ -333,7 +333,7 @@ The app SHALL read the answer to `prompt.submit`. On `queued` (legacy status or 
 
 ### Requirement: Backend contract
 
-The system SHALL use the following dashboard routes, JSON-RPC methods and events for chat, and SHALL parse session rows leniently, skipping rows that do not fit. The minimum Hermes is the ref pinned in `openrpc/HERMES_REF`; a gateway that does not accept the canonical submission is reported as a version mismatch, as "Prompt queue RPC contract" says.
+The system SHALL use the following dashboard routes, JSON-RPC methods and events for chat, and SHALL parse session rows leniently, skipping rows that do not fit. The minimum Hermes is the ref pinned in `openrpc/HERMES_REF`; a gateway that does not accept the canonical submission is reported as a version mismatch, as "Sending is an admission" says.
 
 #### Scenario: REST routes
 

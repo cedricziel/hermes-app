@@ -56,7 +56,7 @@ The submit side has the same split, and it is not interchangeable: the canonical
 
 ## What the canonical submit changes outside the chat
 
-The watch and ask-Hermes capabilities read a `prompt.submit` answer's `status` and optional `user_row_id` (`openspec/specs/watch/spec.md`, `openspec/specs/ask-hermes/spec.md`). The canonical answer is an `AdmissionStatus`, which carries neither, so a watch send's journal row id stays empty: the watch keeps its documented "optional receipt absent" behaviour — the send answers `uncertain` instead of a completed row — and its wording is corrected in the watch capability's own change (task 4.6). No id is guessed for it, and nothing else about the watch changes here.
+The watch and ask-Hermes capabilities read a `prompt.submit` answer's `status` and optional `user_row_id` (`openspec/specs/watch/spec.md`, `openspec/specs/ask-hermes/spec.md`). The canonical answer is an `AdmissionStatus`, which carries neither, so a watch send's journal row id stays empty: the send can still complete normally, and only a recovered or undetermined delivery answers `uncertain`, which is what the watch contract already says for a missing receipt. Its wording is corrected in the watch capability's own change (task 4.6). No id is guessed for it, and nothing else about the watch changes here.
 
 ## Open questions
 
@@ -96,6 +96,7 @@ No gateway was run for this proposal: everything below is read from the pinned c
 - **Refusal codes outside `replace_queued` and `steer_queued`.** `queue_full` is documented only in `prompt.replace_queued`; `prompt.submit` names no code, so a full queue at submit time may fail some other way, and only the parameter-shape refusal means a version mismatch.
 - **Where a live user row's canonical id comes from now.** The canonical receipt has no `user_row_id`; `prompt.receipt`'s `result` may carry one (task 2.1 checks) and the row matched by `input_id` may (premise (e)). Until one is known, `agent-reactions` shows no badge on the app's own user row, and nothing is guessed.
 - **What `pending` holds for a started admission.** The queue shows `queued` rows, and `prompt.steer_queued`'s summary puts a started, steering row inside the pending snapshot; the design promotes the row that reads `status: started` without `steering`, and task 2.1 records whether such a row is listed and for how long.
+- **Whether `pending` ever lists an `unknown` admission, and for how long.** No other call can discover one, so the unknown row the requirements show has no verified source until task 2.1 answers this.
 - **Whether `prompt.submit` dedupes a repeated `submission_id`.** Nothing in the contract says; the design does not rely on it and never resubmits.
 - **The `outcome` vocabulary** of `AdmissionStatus`: `steered` and `interrupted` are named in `prompt.steer_queued`, `cancelled` appears in its description of a completion frame; the rest is unknown and read as "ended".
 - **`prompt.cancel` on an `unknown` admission**: undocumented, which is why the row offers no Remove.
