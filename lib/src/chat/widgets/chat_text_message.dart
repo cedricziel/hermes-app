@@ -4,6 +4,7 @@ import 'package:flutter_chat_core/flutter_chat_core.dart';
 import '../../theme/hermes_theme.dart';
 import '../../widgets/app_markdown_theme.dart';
 import '../../widgets/bounded_markdown.dart';
+import '../artifacts/artifact_card.dart';
 
 /// A text message as `FlyerChatTextMessage` draws it with no time, status or
 /// link preview, except that its markdown is a [BoundedMarkdown]: that widget
@@ -23,6 +24,7 @@ class ChatTextMessage extends StatelessWidget {
     required this.padding,
     this.linksDecoration,
     this.onLinkTap,
+    this.artifacts = false,
   });
 
   final TextMessage message;
@@ -33,6 +35,10 @@ class ChatTextMessage extends StatelessWidget {
   final TextDecoration? linksDecoration;
   final void Function(String url, String title)? onLinkTap;
 
+  /// Whether this message's long fences become artifact cards. Only an
+  /// assistant reply does: a user's own pasted fence stays code.
+  final bool artifacts;
+
   @override
   Widget build(BuildContext context) {
     final decorationColor = context.hermesColors.link;
@@ -41,6 +47,9 @@ class ChatTextMessage extends StatelessWidget {
         message.text,
         style: textStyle,
         onLinkTap: onLinkTap,
+        artifacts: artifacts,
+        artifactBuilder: (context, artifact, versions) =>
+            ArtifactCard(artifact: artifact, versions: versions),
         linkBuilder: (_, span, _, _) =>
             Text.rich(_styleLinks(span, decorationColor)),
       ),

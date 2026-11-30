@@ -1,6 +1,42 @@
 part of 'app_shell.dart';
 
 extension _AppShellNavigation on _AppShellState {
+  /// Opens the command palette over the shell, or closes the one already open
+  /// when the menu item or the chord runs again.
+  void _togglePalette() {
+    final open = _palette;
+    if (open != null) {
+      open.close();
+      return;
+    }
+    if (!mounted) return;
+    if (_maybeRead<AppLockController>()?.covered ?? false) return;
+    // A dialog, sheet or menu blocks it; a page pushed over the chat does not
+    // (the palette still acts in the main window). The observer is not
+    // provided here, so this uses the focus heuristic of `isModalBlocking`:
+    // every popup route in the app takes focus.
+    if (isModalBlocking(null)) return;
+    final registry = MacCommandScope.registryOf(context);
+    if (registry == null) return;
+    final l10n = context.l10n;
+    final handle = showCommandPalette(
+      context,
+      commands: paletteCommandResults(
+        registry: registry,
+        l10n: l10n,
+        platform: menuPlatformOf(Theme.of(context).platform),
+        notAvailable: l10n.commandPaletteNotAvailable,
+      ),
+      sources: _paletteSources,
+    );
+    _palette = handle;
+    unawaited(
+      handle.closed.whenComplete(() {
+        if (identical(_palette, handle)) _palette = null;
+      }),
+    );
+  }
+
   /// Puts Chat in front. The chat asks for this when a notification tap or
   /// shared content lands there while another page is on screen. Screens
   /// pushed over that page (a task, board management, a job) are dismissed
@@ -55,6 +91,12 @@ extension _AppShellNavigation on _AppShellState {
       _opened.add(destination);
       if (destination == _Destination.schedules) _ensureSchedules();
     });
+    // The Profiles page and the switcher share one list, read once when the
+    // shell was built; nothing tells it that a profile was made elsewhere.
+    final profiles = _chatProfiles;
+    if (destination == _Destination.profiles && profiles != null) {
+      unawaited(profiles.load());
+    }
     _syncSchedules();
   }
 

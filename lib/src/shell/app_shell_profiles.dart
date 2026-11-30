@@ -19,7 +19,23 @@ extension _AppShellProfiles on _AppShellState {
         profiles: profiles.profiles,
         current: profiles.current,
         onSwitch: _switchProfile,
-        onNewProfile: () => createProfile(context, profiles.create),
+        onNewProfile: () {
+          // The switcher shows on every destination: the one in front when
+          // the command runs is the one the refusal belongs to.
+          final origin = _current;
+          final auth = _auth;
+          unawaited(
+            createProfile(
+              context,
+              profiles.create,
+              // The destination it was opened on. The session is taken at
+              // submission: a signed-out app, or one whose session expired
+              // and recovered, shows no create's answer.
+              isShown: () => _current == origin && _authorizedOwner,
+              session: auth == null ? null : AuthSessionBinding(auth),
+            ),
+          );
+        },
         onManage: () => _select(_Destination.profiles),
       ),
     );

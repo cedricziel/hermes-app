@@ -405,7 +405,7 @@ style.string:
   lib/src/profiles/mac_profiles_page.dart: 4
   lib/src/profiles/profiles_screen.dart: 5
   lib/src/profiles/widgets/mac_profile_switcher.dart: 4
-  lib/src/profiles/widgets/new_profile_dialog.dart: 7
+  lib/src/profiles/widgets/new_profile_dialog.dart: 6
   lib/src/profiles/widgets/profile_avatar.dart: 1
   lib/src/profiles/widgets/profile_tile.dart: 3
   lib/src/quick_panel/quick_panel_screen.dart: 2

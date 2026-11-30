@@ -14,6 +14,7 @@ import '../agent_messages/agent_message_watcher.dart';
 import '../api/hermes_repositories.dart';
 import '../app_lock/app_lock_controller.dart';
 import '../auth/auth_controller.dart';
+import '../auth/auth_session_binding.dart';
 import '../handoff/handoff_controller.dart';
 import '../bot_mode/bot_mode_chat_repository.dart';
 import '../bot_mode/bot_chat_context.dart';
@@ -28,7 +29,11 @@ import '../chat/gateway/gateway_connection.dart';
 import '../chat/gateway/hermes_gateway_transport.dart';
 
 import '../chat/chat_open_requests.dart';
+import '../command_palette/palette_command_source.dart';
+import '../command_palette/palette_sources.dart';
+import '../command_palette/show_command_palette.dart';
 import '../chat/chat_screen.dart';
+import '../chat/chat_transport.dart' show GatewayRequester;
 import '../deep_links/deep_link_listener.dart';
 import '../deep_links/deep_link_target.dart';
 import '../kanban/hermes_plugins_repository.dart';
@@ -36,6 +41,7 @@ import '../macos/mac_app.dart';
 import '../macos/mac_window.dart';
 import '../macos/mac_commands.dart';
 import '../navigation/desktop_navigation_history.dart';
+import '../navigation/modal_route_observer.dart';
 import '../navigation/keyboard_shortcuts.dart';
 import '../macos/mac_sidebar.dart';
 import '../settings/account_actions.dart';
@@ -126,6 +132,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   final _chatKey = GlobalKey();
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _openRequests = ChatOpenRequests();
+  final _paletteSources = PaletteSources();
+  CommandPaletteHandle? _palette;
   HermesPluginsRepository? _plugins;
   HermesCronRepository? _cron;
   HermesProfilesRepository? _profiles;
@@ -459,7 +467,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (supported == _careSupported || !mounted) return;
     setState(() {
       _careSupported = supported;
-      // The row the person is on is leaving the sidebar: go back to Chat.
+      // The row the person is on is leaving the sidebar: go back to Chat, and
+      // leave its notices the way a dropped destination does.
       if (!supported && _current == _Destination.server) {
         _current = _Destination.chat;
       }
@@ -592,6 +601,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _sidebar.dispose();
     _schedulesController?.dispose();
     _openRequests.dispose();
+    _palette?.close();
+    _paletteSources.dispose();
     _installs?.dispose();
     _toolInstalls?.dispose();
     _tools?.dispose();
@@ -620,6 +631,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _updateRun?.appResumed();
       _serverCheck?.resumed();
       _installs?.resumed();
+      // The server sends no profile change event, so a profile made elsewhere
+      // (the CLI, the web dashboard) is only read again here — and only on the
+      // Mac, whose switcher and Profiles page are the surfaces of this list.
+      final profiles = _chatProfiles;
+      if (platformChromeOf(context) == PlatformChrome.macos &&
+          profiles != null) {
+        unawaited(profiles.load());
+      }
       _refreshTools();
       _detect();
     }
@@ -695,6 +714,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         updateRun != null &&
         serverCheck != null;
     final providers = <SingleChildWidget>[
+      // The Usage page reads the account's allowances over the shell's own
+      // socket; a pushed page gets it carried by the Server screen.
+      if (_gateway != null) Provider<GatewayRequester?>.value(value: _gateway),
       if (hasCare) ...[
         ChangeNotifierProvider<ServerCareController>.value(value: care),
         ChangeNotifierProvider<GatewayRestart>.value(value: gatewayRun),
@@ -736,6 +758,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
     return MacCommandScope(
       commands: {
+        MacCommand.commandPalette: MacCommandHandler(_togglePalette),
         MacCommand.settings: MacCommandHandler(
           () => showSettingsDialog(context),
         ),
@@ -748,9 +771,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               : null,
         ),
       },
-      child: mac
-          ? MacSidebarScope(controller: _sidebar, child: provided)
-          : provided,
+      child: PaletteSourceScope(
+        sources: _paletteSources,
+        child: mac
+            ? MacSidebarScope(controller: _sidebar, child: provided)
+            : provided,
+      ),
     );
   }
 
@@ -852,6 +878,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               profiles: _chatProfiles!,
               changeSource: _gateway,
               transport: _gateway,
+              // The destinations share one route, so the page cannot tell
+              // from its own context that Chat came in front — and a session
+              // that ended must not show this page's answers either.
+              isShown: () =>
+                  _current == _Destination.profiles && _authorizedOwner,
             ),
             _Destination.server => const ServerScreen(source: 'sidebar'),
           };

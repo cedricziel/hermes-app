@@ -383,12 +383,25 @@ WidgetbookNode dialogsNode() => WidgetbookFolder(
     ),
     WidgetbookComponent(
       name: 'New profile',
-      useCases: onEachPlatform(
-        'Empty',
-        (_) => openOnShow((context) async {
-          await showNewProfileDialog(context);
-        }),
-      ),
+      useCases: [
+        ...onEachPlatform(
+          'Empty',
+          (_) => openOnShow((context) async {
+            await showNewProfileDialog(context);
+          }),
+        ),
+        ...onEachPlatform(
+          'Refused',
+          (_) => openOnShow(
+            (context) => showProfileCreateFailure(
+              context,
+              "Profile name 'test' is reserved — it collides with either the "
+              'Hermes installation itself or a common system binary. Pick '
+              'a different name.',
+            ),
+          ),
+        ),
+      ],
     ),
     WidgetbookComponent(
       name: 'askKanbanText',

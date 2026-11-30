@@ -139,6 +139,7 @@ const _noPlural = <String, _Reason>{
   ),
   'chatWidgetsImageNumbered': _Reason('a position "image 3 of 9", no noun'),
   'chatWidgetsImageShowAll': _Reason('a button over a number, no noun'),
+  'chatArtifactViewerVersion': _Reason('a position, "2 of 3", no noun'),
   'chatActivityLinePlanCounter': _Reason('a ratio, no word'),
   'chatActivityLinePlanCounterLabel': _Reason('a ratio read as "plan 2 of 5"'),
   'chatActivityLineReferencesCounter': _Reason('a ratio, no word'),
@@ -198,8 +199,19 @@ const _noPlural = <String, _Reason>{
   'memoryEntryWaiting': _Reason(
     '"n waiting", "n wartend": the word after the count does not change',
   ),
+  'profilesCreateRefused': _Reason('an HTTP status code takes no inflection'),
   'providersConnectedCount': _Reason('"n connected": a participle'),
   'providersDetailShowAll': _Reason('"Show all n": no noun after the number'),
+  'serverCareUsageAllowancesResetDays': _Reason('a unit abbreviation (d, Tg.)'),
+  'serverCareUsageAllowancesResetDaysHours': _Reason(
+    'two unit abbreviations (d and h, Tg. and Std.)',
+  ),
+  'serverCareUsageAllowancesResetHours': _Reason(
+    'a unit abbreviation (h, Std.)',
+  ),
+  'serverCareUsageAllowancesResetMinutes': _Reason(
+    'a unit abbreviation (m, Min.)',
+  ),
   'serverCareChannelsConnected': _Reason('"n of m connected": participles'),
   'serverCareCheckPassedTitle': _Reason('"n passed": a participle'),
   'serverCareDiskPercentUsed': _Reason('a percentage'),

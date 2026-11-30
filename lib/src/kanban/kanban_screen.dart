@@ -46,7 +46,7 @@ import 'widgets/kanban_inspector_layout.dart';
 import 'widgets/kanban_mac_toolbar.dart';
 import 'widgets/kanban_new_board_dialog.dart';
 import 'widgets/kanban_status_chips.dart';
-import 'widgets/kanban_orchestration_dialog.dart';
+import 'kanban_orchestration_dialog.dart';
 import 'widgets/kanban_quick_add.dart';
 import 'widgets/kanban_task_panel.dart';
 import 'widgets/new_task_fab.dart';

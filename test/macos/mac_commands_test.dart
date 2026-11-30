@@ -232,4 +232,82 @@ void main() {
       expect(registry.handlerFor(MacCommand.newChat), isNotNull);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   });
+
+  group('offers', () {
+    testWidgets('list what a visible screen offers, with the menu state', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          MacCommandScope(
+            commands: {
+              MacCommand.newChat: MacCommandHandler(() {}),
+              MacCommand.renameThread: const MacCommandHandler(
+                null,
+                disabledReason: 'Select a chat first',
+              ),
+            },
+            child: const SizedBox(),
+          ),
+        ),
+      );
+
+      final newChat = registry.offerFor(MacCommand.newChat);
+      expect(newChat, isNotNull);
+      expect(newChat!.enabled, isTrue);
+      expect(newChat.onInvoke, isNotNull);
+
+      final rename = registry.offerFor(MacCommand.renameThread);
+      expect(rename!.enabled, isFalse);
+      expect(rename.disabledReason, 'Select a chat first');
+      expect(rename.onInvoke, isNull);
+
+      expect(registry.offerFor(MacCommand.help), isNull);
+      expect(
+        registry.offers.map((offer) => offer.command),
+        containsAll([MacCommand.newChat, MacCommand.renameThread]),
+      );
+      expect(
+        registry.offers.map((offer) => offer.command),
+        isNot(contains(MacCommand.help)),
+      );
+    });
+
+    testWidgets('a title and a later registration are what the menu shows', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          MacCommandScope(
+            commands: {
+              MacCommand.pinThread: MacCommandHandler(() {}, title: 'Pin'),
+            },
+            child: MacCommandScope(
+              commands: {
+                MacCommand.pinThread: MacCommandHandler(() {}, title: 'Unpin'),
+              },
+              child: const SizedBox(),
+            ),
+          ),
+        ),
+      );
+
+      expect(registry.offerFor(MacCommand.pinThread)?.title, 'Unpin');
+    });
+
+    testWidgets('a hidden page offers nothing', (tester) async {
+      await tester.pumpWidget(
+        host(
+          Visibility(
+            visible: false,
+            child: MacCommandScope(
+              commands: {MacCommand.newChat: MacCommandHandler(() {})},
+              child: const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      expect(registry.offerFor(MacCommand.newChat), isNull);
+    });
+  });
 }
