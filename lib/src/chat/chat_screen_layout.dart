@@ -4,6 +4,7 @@ part of 'chat_screen.dart';
 extension _ChatScreenLayout on _ChatScreenState {
   Widget _buildScreen(BuildContext context) {
     final chat = _chat;
+    final branchFamilies = chat.branchFamilies();
     final shellMenu = ShellMenu.button(context);
     final shellBar = buildChatAppBar(
       context,
@@ -100,6 +101,8 @@ extension _ChatScreenLayout on _ChatScreenState {
           navigation: navigation,
           changeFolderFor: _changeFolderOffer,
           exportJsonFor: _exportJsonOffer,
+          branchFamilyFor: (thread) =>
+              _branchFamilyOffer(thread, branchFamilies[thread.id]),
           onOpenInNewWindow: _windows == null
               ? null
               : (thread) => unawaited(_openInWindow(thread)),
@@ -204,6 +207,9 @@ extension _ChatScreenLayout on _ChatScreenState {
             latestReply: _latestReply,
             editable: true,
             branchable: true,
+            onEditPrompt: selected == null
+                ? null
+                : (id, plan) => _editPromptAt(selected, id, plan),
             workingDirectoryRow: BoundWorkingDirectoryRow(chat: chat),
             branchNotice: selected == null
                 ? null
@@ -263,6 +269,10 @@ extension _ChatScreenLayout on _ChatScreenState {
                     callButton: _callButton,
                     onShowFiles: showFiles,
                     exportJson: _exportJsonOffer(selected),
+                    branches: _branchFamilyOffer(
+                      selected,
+                      branchFamilies[selected?.id],
+                    ),
                     folderLine: folderLine,
                     activityOpen: _activityOpen,
                     activityWaiting: _needsYou.count,
@@ -345,6 +355,10 @@ extension _ChatScreenLayout on _ChatScreenState {
                         onShowFiles: showFiles,
                         changeFolder: _changeFolderOffer(selected),
                         exportJson: _exportJsonOffer(selected),
+                        branches: _branchFamilyOffer(
+                          selected,
+                          branchFamilies[selected.id],
+                        ),
                       ),
                     if (selected != null)
                       ActivityButton(
@@ -535,6 +549,56 @@ extension _ChatScreenLayout on _ChatScreenState {
           child: scaffold,
         );
       },
+    );
+  }
+
+  /// Takes the prompt [messageId] of [thread] back, asking first when turns
+  /// after it would be dropped. The confirmed plan goes with the request, so
+  /// a chat that changed meanwhile is refused rather than cut further.
+  Future<void> _editPromptAt(
+    ChatThread thread,
+    String messageId,
+    PromptEditPlan plan,
+  ) async {
+    if (plan.dropsTurns && !await confirmPromptEdit(context, plan)) return;
+    if (!mounted) return;
+    await _chat.editPrompt(thread, messageId, confirmed: plan);
+  }
+
+  /// "Branches" for [thread]'s menus, or null when the family this rebuild
+  /// built for it is null. Only the map value is used (null is no family), so
+  /// a row without one costs no list scan.
+  BranchFamilyOffer? _branchFamilyOffer(
+    ChatThread? thread,
+    BranchFamily? family,
+  ) {
+    if (thread == null || family == null) return null;
+    return BranchFamilyOffer(
+      onSelected: () {
+        final fresh = _chat.branchFamilyOf(thread);
+        if (fresh != null) unawaited(_showBranchFamily(fresh));
+      },
+    );
+  }
+
+  /// Lists the family and opens the chat the user picks. Every row is a loaded
+  /// chat, so nothing is fetched and nothing is resent.
+  Future<void> _showBranchFamily(BranchFamily family) async {
+    (_maybeRead<Breadcrumbs>() ?? Breadcrumbs.none)('chat.branch_family.open', {
+      'rows': family.rows.length > 3 ? '4+' : '${family.rows.length}',
+    });
+    final root = Navigator.of(context, rootNavigator: true).context;
+    final picked = await showAdaptiveSheet<BranchFamilyRow>(
+      root,
+      builder: (sheet) => BranchFamilySheet(
+        family: family,
+        onOpen: (row) => Navigator.of(sheet).pop(row),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _chat.open(
+      NotificationTarget(threadId: picked.id, profile: _chat.profile),
+      fetchMissing: false,
     );
   }
 }
