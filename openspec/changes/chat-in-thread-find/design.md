@@ -1,0 +1,141 @@
+# Design
+
+## Context
+
+See `proposal.md` — Why.
+
+- Transcript state lives in `ChatController.selectedThread.messages`
+  (`List<ChatMessage>`), rendered by `ChatThreadView` → `Chat` (`flutter_chat_ui`) →
+  `FollowingChatList` (`ChatAnimatedList`). Each thread has its own
+  `InMemoryChatController`, so the loaded messages are the only ones the list can show.
+- `ChatMessage` carries `content` (the text, live), `displayText` (what a command or
+  stored row shows instead of the prompt) and `sealedProse` (prose written before a tool
+  call), each mapped to a text bubble or a custom card. Tool arguments, results,
+  reasoning, approvals and clarifications are not message text.
+- `InMemoryChatController` mixes in `ScrollToMessageMixin`; `ChatAnimatedList` attaches
+  `scrollToMessageId`/`scrollToIndex` through the `scrollview_observer` package. This is
+  the existing way to jump by message id without rebuilding the list.
+- `FollowingChatList` keeps the list at the bottom while content grows; a jump has to stop
+  that, or the next growth pulls the reader back down.
+- Menu items are declared once in `menuLayout` (`MenuEntry` with `MacCommand`, a Mac/iPad
+  chord and Windows/Linux chords); screens offer the command through `MacCommandScope`.
+  ⇧⌘F is View > Show Files (`MacCommand.showFiles`) on macOS and Ctrl+Shift+F on Windows
+  and Linux, so it cannot also be Find in Conversation.
+- The Mac Edit menu is hand-built in `macMenus`; the iPad and the optional Windows/Linux
+  menu bar read `menuLayout` sections.
+- A conversation window is its own engine with no menu bar; the main engine's
+  `ConversationWindowsMenu` routes menu commands to the key window over the window link
+  (`kInspectorWindowCommand` is the pattern).
+
+## Goals / Non-Goals
+
+Goals:
+
+- One matcher with no widget dependency, tested on its own.
+- One plain-model surface widget, built in the catalog before any screen wiring.
+- Jump through the existing list API, not a rebuilt list or a second scroll view.
+
+Non-goals:
+
+- Highlighting matches inside the transcript.
+- Searching history the chat has not loaded.
+- A second search box in the quick panel.
+
+## Decisions
+
+### One hit per message, in transcript order
+
+Each loaded message contributes at most one hit: its first match in the order its searchable
+text is shown (`displayText ?? content`, then `sealedProse`). The count is then "messages",
+which matches what the list shows and what next/previous moves through. A message that says
+the same word three times is one row, not three.
+
+Alternative: one hit per occurrence. Rejected: the results would repeat the same message
+with near-identical snippets, and next/previous would appear stuck.
+
+### Searchable text
+
+`displayText ?? content` plus every `sealedProse` text. Reasoning (`reasoning`,
+`toolCalls[].reasoning`) and tool arguments/results are excluded: they are not what the
+message says, and searching tool JSON would make short queries match nearly every reply.
+
+### Case folding with `toLowerCase`
+
+Plain `String.toLowerCase` on both sides, then `indexOf`. No regex, so a query with `.` or
+`(` is literal text. Locale-sensitive folding is not worth a dependency here; a Turkish `İ`
+is an accepted limit.
+
+### Query cap applied at the field, snippet cut around the hit
+
+The query is trimmed and truncated to 200 characters before matching, so the field cannot
+grow unbounded work. Snippets are built from the original text (case preserved), collapse
+runs of whitespace to one space, keep 60 characters either side of the hit up to 120 with
+an ellipsis where the text was cut, and pass through `safePathText` so bidi controls and
+invisible characters are drawn as placeholders instead of reordering the row.
+
+### The surface is a widget in the transcript column, not an overlay
+
+`ChatThreadView` gains an optional `findBar`, drawn between the header and the activity
+line. It scrolls nothing by itself, leaves the composer in its own `Positioned` slot, and
+dismisses with Escape (through `CallbackShortcuts` above the field) or its close button. A
+sheet or dialog would take the composer and the transcript behind it away, which the
+request forbids.
+
+### Jump through `scrollToMessage`, and stop following first
+
+A small `TranscriptJump` notifier is owned by the screen that shows the chat and passed to
+`FollowingChatList` through `ChatThreadView`. On a request the list sets `_following =
+false`, disarms the blank-list watchdog, lets the frame settle, then asks the
+`InMemoryChatController` (read from the provider `Chat` installs) to `scrollToMessage` the
+id. Following stays off until the reader scrolls back to the bottom, as after any manual
+scroll up.
+
+Alternative: `Scrollable.ensureVisible` on the message's context. Rejected: a message far
+off screen has no element, so the list could not reach it.
+
+### Chords: ⌥⌘F and F3
+
+⇧⌘F and Ctrl+Shift+F belong to View > Show Files, and Ctrl+Alt chords are out (AltGr on
+Windows and Linux). Find in Conversation therefore takes ⌥⌘F on macOS and iPad (no text
+editing binding, no system chord) and F3 on Windows and Linux (the platform's own find key;
+F1, F5, F8 and F10 are the other function keys in use). ⌘F and Ctrl+F are untouched.
+`menu_layout_test.dart` scans every platform's layout for a repeated chord, so a later item
+cannot quietly take one.
+
+### Edit menu placement
+
+`menuLayout` gains an `edit` section holding the item. `macMenus` renders that section's
+groups inside the native Edit menu after Select All, so macOS shows Edit > Find in
+Conversation. The iPad menu bridge and the Windows/Linux menu bar read the same section, so
+the item appears once per platform with the same label.
+
+Alternative: put it in the Chat section next to Find. Rejected: two items named Find in one
+menu read as duplicates, and the system put "find" in Edit.
+
+### Conversation windows toggle their own surface
+
+The window owns its Find state, like its inspector. The main engine offers
+`MacCommand.findInConversation` from `ConversationWindowsMenu`, routed to the key window as
+a new link command (`find`), mirroring `kInspectorWindowCommand`. While the quick panel is
+shown the entry is disabled, so the panel never opens a find surface.
+
+## Risks / Trade-offs
+
+- A reader expects the count to cover the whole chat: the surface says older messages are
+  not loaded, but only when older pages exist. The signal is `ChatController.hasOlder`,
+  which the transcript's "Load older" row already follows; when it is false the note stays
+  away.
+- A jump to a message that is being removed (a chat re-read mid-jump) finds no index and
+  does nothing; the reader is still on the results list, which is repainted from the live
+  messages.
+- ⌥⌘F differs from the ⇧⌘F the first draft of the request assumed; the clash with Show
+  Files is the reason, and the clash test now enforces the rule.
+
+## Migration Plan
+
+None: a new surface with no stored state, no server call and no data migration. Rolling
+back is deleting the widget and its menu entry.
+
+## Open Questions
+
+None.

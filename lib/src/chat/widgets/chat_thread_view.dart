@@ -28,6 +28,7 @@ import '../../voice/voice_message_recording.dart';
 import '../activity/widgets/needs_you_dock.dart'
     show NeedsYouDockBuilder, needsYouCompactFor;
 import 'chat_composer_builder.dart';
+import 'transcript_jump.dart';
 import 'chat_earlier_messages_failed_row.dart';
 import 'chat_history_state.dart';
 import 'message_actions.dart' show TurnActionStatus;
@@ -80,6 +81,8 @@ class ChatThreadView extends StatelessWidget {
     this.turnActionStatus,
     this.modelPill,
     this.header,
+    this.findBar,
+    this.jumps,
     this.activityLine,
     this.dock,
     this.reactionsFor,
@@ -198,6 +201,13 @@ class ChatThreadView extends StatelessWidget {
 
   /// Shown above the thread in a wide layout.
   final Widget? header;
+
+  /// Find in Conversation over this chat's loaded messages, drawn under the
+  /// header. Null draws none.
+  final Widget? findBar;
+
+  /// Brings a message into view when Find in Conversation picks it.
+  final TranscriptJump? jumps;
   final Future<void> Function()? onLoadOlder;
   final Future<void> Function(String requestId, String choice)?
   onAnswerApproval;
@@ -304,6 +314,7 @@ class ChatThreadView extends StatelessWidget {
                 ),
           toolCallExpansion: toolCallExpansion,
           toolProgress: toolProgress,
+          jumps: jumps,
         ).copyWith(
           composerBuilder: buildChatComposer(
             controller: composerController,
@@ -358,6 +369,7 @@ class ChatThreadView extends StatelessWidget {
           if (platformChromeOf(context) != PlatformChrome.macos)
             const Divider(height: 1),
         ],
+        ?findBar,
         // The line gives way while the keyboard leaves a small phone little
         // room, as the Needs-you card collapses then.
         if (activityLine case final line?)

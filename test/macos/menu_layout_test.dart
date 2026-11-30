@@ -37,6 +37,7 @@ void main() {
         'Sign Out…',
       ],
       'File': ['New Chat ⌘N'],
+      'Edit': ['Find in Conversation… ⌥⌘F'],
       'View': ['Reload ⌘R', '-', 'Back ⌘[', 'Enclosing Folder'],
       'Chat': [
         'Find… ⌘F',
@@ -51,6 +52,46 @@ void main() {
       ],
       'Help': ['Hermes Help'],
     });
+  });
+
+  test('no platform repeats a chord or takes one twice', () {
+    for (final platform in MenuPlatform.values) {
+      final seen = <String, MacCommand>{};
+      for (final section in menuLayout) {
+        for (final group in section.groupsOn(platform)) {
+          for (final entry in group) {
+            for (final chord in entry.shortcutsOn(platform)) {
+              final text = _chord(chord);
+              expect(
+                seen.containsKey(text),
+                isFalse,
+                reason:
+                    '$text is declared by ${seen[text]} and ${entry.command} '
+                    'on $platform',
+              );
+              seen[text] = entry.command;
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test('Find in Conversation has its own chord and leaves Command-F alone', () {
+    for (final platform in MenuPlatform.values) {
+      final entry = menuLayout
+          .expand((section) => section.groupsOn(platform))
+          .expand((group) => group)
+          .firstWhere((e) => e.command == MacCommand.findInConversation);
+      final chords = [
+        for (final chord in entry.shortcutsOn(platform)) _chord(chord),
+      ];
+      expect(chords, isNotEmpty);
+      expect(chords, isNot(contains('⌘F')));
+      expect(chords, isNot(contains('⌃F')));
+      expect(chords, isNot(contains('⇧⌘F')));
+      expect(chords, isNot(contains('⌃⇧F')));
+    }
   });
 
   test('the iPad layout leaves out the commands of the Mac windows', () {

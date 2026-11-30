@@ -23,6 +23,10 @@ import 'window_auth_interceptor.dart';
 /// inspector, next to the [ThreadAction] names.
 const kInspectorWindowCommand = 'inspector';
 
+/// The window command that opens or closes a conversation window's Find in
+/// Conversation, next to the [ThreadAction] names.
+const kFindWindowCommand = 'find';
+
 String? windowSessionOwnerKey(AuthController auth) {
   final server = auth.baseUrl;
   if (!auth.protectedRequestsAllowed || server == null) return null;
@@ -654,6 +658,10 @@ class ConversationWindows extends ChangeNotifier {
   /// false when the main window is key.
   Future<bool> toggleKeyWindowInspector() =>
       _commandKeyWindow(kInspectorWindowCommand);
+
+  /// Opens or closes Find in Conversation in the key conversation window;
+  /// false when the main window is key.
+  Future<bool> toggleKeyWindowFind() => _commandKeyWindow(kFindWindowCommand);
 
   Future<bool> _commandKeyWindow(String command) async {
     final key = _keyWindowId;

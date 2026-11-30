@@ -216,6 +216,7 @@ void main() {
     expect(sections.map((s) => s['id']), [
       'hermes',
       'file',
+      'edit',
       'view',
       'chat',
       'help',

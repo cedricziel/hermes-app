@@ -21,7 +21,7 @@ import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:hermes_app/src/windows/conversation_window_args.dart';
 import 'package:hermes_app/src/windows/conversation_window_screen.dart';
 import 'package:hermes_app/src/windows/conversation_windows.dart'
-    show kInspectorWindowCommand;
+    show kFindWindowCommand, kInspectorWindowCommand;
 import 'package:hermes_app/src/windows/desktop_conversation_windows.dart';
 import 'package:hermes_app/src/bot_screen/widgets/bot_screen_preview.dart';
 import 'package:hermes_app/src/chat/widgets/process_output_card.dart';
@@ -283,6 +283,20 @@ void main() {
       link.calls,
       contains('share:## You\n\nWhere to?\n\n## Hermes\n\nLisbon'),
     );
+  });
+
+  testWidgets('the find command opens and closes the window\'s own Find', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    link.commandsIn.add(kFindWindowCommand);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('conversation-find-field')), findsOneWidget);
+
+    link.commandsIn.add(kFindWindowCommand);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('conversation-find-field')), findsNothing);
   });
 
   testWidgets('the Activity panel of a window shows no Bot screen card and '

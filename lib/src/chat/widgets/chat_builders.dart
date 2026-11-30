@@ -32,6 +32,7 @@ import 'chat_text_message.dart';
 import 'attachment_views.dart';
 import 'clarify_card.dart';
 import 'following_chat_list.dart';
+import 'transcript_jump.dart';
 import 'message_actions.dart';
 import '../../macos/menu_selection_area.dart';
 import 'message_drag_grip.dart';
@@ -135,6 +136,7 @@ Builders buildChatBuilders({
   Widget? topSliver,
   ToolCallExpansionStore? toolCallExpansion,
   ToolProgressStore? toolProgress,
+  TranscriptJump? jumps,
 }) {
   final onLinkTap = markdownLinkHandler(open: openLink);
   return Builders(
@@ -142,6 +144,7 @@ Builders buildChatBuilders({
       itemBuilder: itemBuilder,
       onEndReached: onLoadOlder,
       topSliver: topSliver,
+      jumps: jumps,
     ),
     scrollToBottomBuilder: (context, animation, onPressed) =>
         ScrollToLatestButton(animation: animation, onPressed: onPressed),

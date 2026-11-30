@@ -47,7 +47,11 @@ class ConversationWindowsMenu extends StatelessWidget {
     return MacCommandScope(
       priority: 2,
       commands: key == null
-          ? const {}
+          // The quick panel offers no Find; the main window's item would
+          // otherwise stay on behind it.
+          ? windows.quickPanelKey
+                ? {MacCommand.findInConversation: const MacCommandHandler(null)}
+                : const {}
           : {
               MacCommand.closeWindow: MacCommandHandler(windows.closeKeyWindow),
               MacCommand.showMainWindow: MacCommandHandler(
@@ -94,6 +98,10 @@ class ConversationWindowsMenu extends StatelessWidget {
               MacCommand.toggleInspector: MacCommandHandler(
                 windows.toggleKeyWindowInspector,
                 title: context.l10n.chatActivityInspectorShow,
+              ),
+              // The window finds in its own loaded messages.
+              MacCommand.findInConversation: MacCommandHandler(
+                windows.toggleKeyWindowFind,
               ),
             },
       child: child,
