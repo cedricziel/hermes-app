@@ -210,6 +210,39 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
+  testWidgets('a failed hint during the first load offers Retry', (
+    tester,
+  ) async {
+    final gate = Completer<FakeResponse>();
+    var gets = 0;
+    server.onRequest('GET', '/api/skills', (_) async {
+      if (++gets == 1) {
+        await gate.future;
+        return (
+          status: 200,
+          body: [skillRow(name: 'arrived', category: 'work')],
+        );
+      }
+      return (status: 500, body: {'detail': 'x'});
+    }, query: {'profile': 'work'});
+    await pumpSkills(tester, settle: false);
+
+    feed.hint('skills.changed');
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load skills'), findsOneWidget);
+
+    gate.complete((
+      status: 200,
+      body: [skillRow(name: 'arrived', category: 'work')],
+    ));
+    await tester.pumpAndSettle();
+
+    expect(reads(), 2);
+    expect(find.text('Could not load skills'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   testWidgets('a profile switch spans an invalidation read', (tester) async {
     await pumpSkills(tester);
     final gate = Completer<FakeResponse>();

@@ -10,6 +10,7 @@ import 'package:hermes_app/src/skills/hermes_skills_repository.dart';
 import 'package:hermes_app/src/skills/skill_detail_screen.dart';
 import 'package:hermes_app/src/skills/skills_screen.dart';
 import 'package:hermes_app/src/theme/material_ui_bridge.dart';
+import 'package:hermes_app/src/widgets/adaptive_popup_menu_button.dart';
 
 import 'support/fake_hermes_server.dart';
 import 'support/test_localizations.dart';
@@ -362,6 +363,72 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Could not check for updates'), findsOneWidget);
+    });
+
+    Future<void> switchTo(WidgetTester tester, String from, String to) async {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text(from));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, to));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a profile switch drops the previous update rows', (
+      tester,
+    ) async {
+      await pumpSkills(tester, withHub: true);
+      tester.view.physicalSize = const Size(800, 3000);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Check for updates'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('skill-update-compose')),
+        findsOneWidget,
+      );
+
+      await switchTo(tester, 'default', 'work');
+
+      expect(find.byKey(const ValueKey('skill-update-compose')), findsNothing);
+      expect(find.text('1 update available'), findsNothing);
+      expect(find.text('Check for updates'), findsOneWidget);
+    });
+
+    testWidgets('a check in flight is dropped by a profile switch', (
+      tester,
+    ) async {
+      final gate = Completer<FakeResponse>();
+      server.onRequest('GET', '/api/skills/hub/updates', (_) => gate.future);
+      await pumpSkills(tester, withHub: true);
+      tester.view.physicalSize = const Size(800, 3000);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Check for updates'));
+      await tester.pump();
+      expect(find.text('Checking for updates…'), findsOneWidget);
+
+      tester
+          .widget<AdaptivePopupMenuButton<String>>(
+            find.byType(AdaptivePopupMenuButton<String>),
+          )
+          .onSelected!
+          .call('work');
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Checking for updates…'), findsNothing);
+
+      gate.complete((
+        status: 200,
+        body: {
+          'updates': [
+            {'name': 'only-on-default', 'source': 'github'},
+          ],
+        },
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('only-on-default'), findsNothing);
+      expect(find.text('1 update available'), findsNothing);
+      expect(find.text('Check for updates'), findsOneWidget);
     });
   });
 

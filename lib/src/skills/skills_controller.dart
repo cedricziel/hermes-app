@@ -362,6 +362,15 @@ class SkillsController extends ChangeNotifier with SafeNotifier {
     return true;
   }
 
+  /// A failed invalidation read leaves a ready page's list alone, but a page
+  /// still waiting for its first answer would otherwise stay on the spinner:
+  /// that read advanced the generation, so the first load's answer is gone.
+  void invalidationFailed() {
+    if (_status != SkillsStatus.loading) return;
+    _status = SkillsStatus.failed;
+    notifyListeners();
+  }
+
   /// A reload that lands while writes are in flight must not undo them on
   /// screen. What it read becomes the value a failed tap goes back to, unless
   /// the reload started before a write was confirmed and so may be stale.

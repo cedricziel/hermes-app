@@ -156,6 +156,9 @@ class _SkillsScreenState extends State<SkillsScreen>
             generation: snapshot.generation,
             profile: snapshot.profile,
           ),
+          onFailure: (_) {
+            if (mounted) _controller.invalidationFailed();
+          },
         );
     changes.controller.addListener(_invalidationsChanged);
     changes.sync(active: true);
@@ -326,6 +329,9 @@ class _SkillsScreenState extends State<SkillsScreen>
     final selected = _controller.selectProfile(name);
     // The old profile's result, polling and question go with the switch.
     if (_curatorRepository != null) _ensureCurator(name);
+    // The update rows belong to the old profile even when Discover was never
+    // opened; a check in flight must not land on the new one.
+    _hub?.clearStale();
     await selected;
     if (_hubLoaded) await _hub?.reset();
   }

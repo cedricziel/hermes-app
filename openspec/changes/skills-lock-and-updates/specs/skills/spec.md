@@ -109,6 +109,11 @@ The system SHALL read the hub update list for the selected profile when the user
 - **WHEN** the profile has no hub skills or the server has no hub
 - **THEN** the updates section is not shown
 
+#### Scenario: Switching profile
+
+- **WHEN** the user switches the profile after a check, or while a check is in flight
+- **THEN** the update rows and the checking state are dropped, and a check started for the old profile does not land on the new one
+
 ### Requirement: A skill root moved elsewhere
 
 The system SHALL read the gateway's `skills.changed` frame as an invalidation of the installed skills catalog for the current connection and profile, and SHALL refetch the catalog quietly.
@@ -130,8 +135,13 @@ The system SHALL read the gateway's `skills.changed` frame as an invalidation of
 
 #### Scenario: The refetch fails
 
-- **WHEN** the refetch fails
+- **WHEN** the refetch fails on a page that already shows the list
 - **THEN** the last list stays on screen
+
+#### Scenario: The refetch fails during the first load
+
+- **WHEN** the refetch fails while the page's first catalog read is still waiting
+- **THEN** the page shows its load-failed message with Retry instead of the spinner
 
 ### Requirement: Lock and update backend contract
 

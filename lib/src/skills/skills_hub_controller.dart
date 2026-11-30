@@ -135,16 +135,22 @@ class SkillsHubController extends ChangeNotifier with SafeNotifier {
   /// The profile changed: what was shown belongs to the other one.
   Future<void> reset() {
     _searchGeneration++;
-    _updateCheckGeneration++;
+    clearStale();
     _searching = false;
     _results = null;
     _overview = const HubOverview();
+    return load();
+  }
+
+  /// Drops the update check of the previous profile without loading anything:
+  /// a check in flight is dropped, and its answer cannot land on the new one.
+  void clearStale() {
+    _updateCheckGeneration++;
     _updates = const [];
     _checkingUpdates = false;
     _updatesFailed = false;
     _updatesChecked = false;
     _updatesSupported = true;
-    return load();
   }
 
   void setQuery(String value) {
