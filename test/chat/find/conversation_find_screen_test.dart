@@ -5,6 +5,7 @@ import 'package:hermes_app/src/chat/chat_transport.dart';
 import 'package:hermes_app/src/chat/find/widgets/conversation_find_panel.dart';
 import 'package:hermes_app/src/chat/widgets/following_chat_list.dart';
 import 'package:hermes_app/src/chat/widgets/thread_sidebar.dart';
+import 'package:hermes_app/src/workspaces/hermes_workspaces_repository.dart';
 import 'package:hermes_app/src/macos/mac_commands.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +29,10 @@ void main() {
         'GET',
         '/api/sessions',
         sessionListBody([
-          sessionRow(id: 'stored', title: 'Synthetic'),
+          // A folder, so the phone header draws its folder row at a large text
+          // size, as the app's own screens do.
+          sessionRow(id: 'stored', title: 'Synthetic')
+            ..['cwd'] = '/Users/me/notes',
           sessionRow(id: 'other', title: 'Elsewhere'),
           sessionRow(id: 'deep', title: 'Deep history'),
           sessionRow(id: 'broken', title: 'Broken history'),
@@ -75,6 +79,14 @@ void main() {
         ]),
       );
   });
+
+  HermesWorkspacesRepository workspaceRepository(FakeHermesServer server) =>
+      HermesWorkspacesRepository(
+        server.client().raw,
+        (method, params, {required timeout}) async => {
+          'cwd': '/Users/me/notes',
+        },
+      );
 
   Finder findField() => find.byKey(const Key('conversation-find-field'));
 
@@ -381,6 +393,10 @@ void main() {
         commands: commands,
         platform: platform,
         size: size,
+        // At a large text size the folder line leaves the bar for a
+        // full-width row under it, as it does in the app, which has a
+        // workspaces repository; at 1x that line stays in the bar.
+        workspaces: scale >= 1.3 ? workspaceRepository(server) : null,
         wrap: (app) => MediaQuery(
           data: MediaQueryData(
             size: size,
@@ -440,6 +456,7 @@ void main() {
       commands: commands,
       platform: TargetPlatform.iOS,
       size: const Size(667, 900),
+      workspaces: workspaceRepository(server),
       wrap: (app) => ValueListenableBuilder<MediaQueryData>(
         valueListenable: media,
         builder: (_, data, child) => MediaQuery(data: data, child: child!),

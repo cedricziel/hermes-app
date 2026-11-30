@@ -419,70 +419,80 @@ class ChatThreadView extends StatelessWidget {
             emptyChatListBuilder: (_) => const SizedBox.shrink(),
           );
 
-    final column = LayoutBuilder(
-      builder: (context, limits) => Column(
-        children: [
-          if (header case final header?) ...[
-            header,
-            if (platformChromeOf(context) != PlatformChrome.macos)
-              const Divider(height: 1),
-          ],
-          // Find is bounded by the column's own height: with the keyboard up, a
-          // small phone must not be pushed past its bounds by the panel, so the
-          // panel takes at most the room there is and scrolls its hits.
-          if (findBar case final bar?)
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: limits.maxHeight.isFinite
-                    ? limits.maxHeight
-                    : double.infinity,
-              ),
-              child: bar,
-            ),
-          // The line gives way while the keyboard leaves a small phone little
-          // room, as the Needs-you card collapses then.
-          if (activityLine case final line?)
-            ViewMetricsBuilder(
-              builder: (context, media) =>
-                  needsYouCompactFor(media) ? const SizedBox.shrink() : line,
-            ),
-          ?branchNotice,
-          ?workspaceNotice,
-          if (botContext case final bot?) BotChatBanner(context: bot),
-          Expanded(
-            child: AttachmentSurface(
-              source: attachmentSource,
-              onAdd: onAddAttachments,
-              builder: (context, openAttachMenu) => Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: kChatColumnMaxWidth,
-                  ),
-                  child: SizedBox.expand(
-                    child: MemoryDecisionsScope(
-                      decisions: memoryDecisions,
-                      child: FlyerMaterialScope(
-                        child: Chat(
-                          // The controller too: after a profile switch the
-                          // same id names another thread.
-                          key: ValueKey((thread?.id, chatController)),
-                          chatController: chatController,
-                          currentUserId: kUserAuthorId,
-                          resolveUser: (id) async => User(id: id),
-                          onMessageSend: onSend,
-                          onAttachmentTap: openAttachMenu,
-                          theme: buildChatTheme(Theme.of(context)),
-                          builders: shown,
-                        ),
-                      ),
-                    ),
+    final transcript = Expanded(
+      child: AttachmentSurface(
+        source: attachmentSource,
+        onAdd: onAddAttachments,
+        builder: (context, openAttachMenu) => Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kChatColumnMaxWidth),
+            child: SizedBox.expand(
+              child: MemoryDecisionsScope(
+                decisions: memoryDecisions,
+                child: FlyerMaterialScope(
+                  child: Chat(
+                    // The controller too: after a profile switch the
+                    // same id names another thread.
+                    key: ValueKey((thread?.id, chatController)),
+                    chatController: chatController,
+                    currentUserId: kUserAuthorId,
+                    resolveUser: (id) async => User(id: id),
+                    onMessageSend: onSend,
+                    onAttachmentTap: openAttachMenu,
+                    theme: buildChatTheme(Theme.of(context)),
+                    builders: shown,
                   ),
                 ),
               ),
             ),
           ),
-        ],
+        ),
       ),
+    );
+    final column = Column(
+      children: [
+        if (header case final header?) ...[
+          header,
+          if (platformChromeOf(context) != PlatformChrome.macos)
+            const Divider(height: 1),
+        ],
+        // The line gives way while the keyboard leaves a small phone little
+        // room, as the Needs-you card collapses then.
+        if (activityLine case final line?)
+          ViewMetricsBuilder(
+            builder: (context, media) =>
+                needsYouCompactFor(media) ? const SizedBox.shrink() : line,
+          ),
+        ?branchNotice,
+        ?workspaceNotice,
+        if (botContext case final bot?) BotChatBanner(context: bot),
+        // Find is bounded by the room the fixed rows above leave, not by the
+        // whole column: with the keyboard up, a small phone must not be pushed
+        // past its bounds by the panel, so the panel takes what is left and
+        // scrolls, and the transcript keeps the rest. The slot stays in the
+        // tree while Find is closed (zero high), so opening it does not rebuild
+        // the transcript or lose its scroll position.
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, limits) {
+              final bar = findBar;
+              return Column(
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: bar == null || !limits.maxHeight.isFinite
+                          ? 0
+                          : limits.maxHeight,
+                    ),
+                    child: bar ?? const SizedBox.shrink(),
+                  ),
+                  transcript,
+                ],
+              );
+            },
+          ),
+        ),
+      ],
     );
     final budget = toolValueBudget;
     return budget == null

@@ -93,14 +93,17 @@ the surface: `ChatScreen` remembers the profile and chat it opened on and drops 
 selection moves. A chat whose own first page is still loading or failed says so instead of
 "No matches".
 
-The panel is a non-flexible row of the transcript column, so `ChatThreadView` bounds it
-with a `LayoutBuilder` to the column's own height, and the whole panel scrolls as one —
-field, count, notes and hits — inside whatever is left, with a 360 pt cap for the tall
-case. The field and the count give way too: at the largest text sizes they alone can be
-taller than a phone's body once the keyboard is up. Without the bound a 375x667 phone with
-the keyboard up overflowed the column by 58 px (157 px at 320x568); without the whole panel
-scrolling, 320x568 at 2x with a 260 pt keyboard overflowed by 17 px and a 667x375 landscape
-phone at 3x with 202 pt by 48 px. The scroll view is `Flexible` only under a bounded
+The panel and the transcript share one `Expanded` slot of the transcript column, and a
+`LayoutBuilder` inside it bounds the panel by the room the fixed rows above leave — the
+header (including the folder row a large text size puts under the phone bar), the activity
+line and any branch or workspace notice. The whole panel scrolls as one — field, count,
+notes and hits — inside that room, with a 360 pt cap for the tall case; the field and the
+count give way too, since at the largest text sizes they alone can be taller than a
+phone's body once the keyboard is up. Without the bound a 375x667 phone with the keyboard
+up overflowed the column by 58 px (157 px at 320x568); without the whole panel scrolling,
+320x568 at 2x with a 260 pt keyboard overflowed by 17 px and a 667x375 landscape phone at
+3x with 202 pt by 48 px; and with the folder row under the header, 320x568 at 2x by 9 px
+and the 3x landscape case by 73 px. The scroll view is `Flexible` only under a bounded
 height, since the catalog's `frame` leaves it open.
 
 ### Jump through `scrollToMessage`, and stop following first
