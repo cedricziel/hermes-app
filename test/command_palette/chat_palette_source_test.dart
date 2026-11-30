@@ -82,4 +82,29 @@ void main() {
     expect(search.hits, isEmpty);
     expect(source.search('rel'), isEmpty);
   });
+
+  testWidgets('ending drops the query even while protected work is paused', (
+    tester,
+  ) async {
+    var allowed = true;
+    final search = ThreadSearch(
+      (_) async => [_hit('s1', 'Release notes')],
+      canWork: () => allowed,
+    );
+    addTearDown(search.dispose);
+    final source = ChatPaletteSource(threadSearch: search, open: (_) {});
+
+    source.start();
+    source.onQueryChanged('rel');
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(search.query, 'rel');
+    expect(search.hits, isNotEmpty);
+
+    // App Lock: protected work is paused, and `end` alone would do nothing.
+    allowed = false;
+    source.end();
+    expect(search.query, isEmpty);
+    expect(search.hits, isEmpty);
+    expect(source.search('rel'), isEmpty);
+  });
 }
