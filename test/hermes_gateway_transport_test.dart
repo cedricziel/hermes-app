@@ -1886,7 +1886,7 @@ void main() {
       ) async {
         calls++;
         return const {'value': '{"platform":"macos"}'};
-      }, stillApplies: (_, __) => allow);
+      }, stillApplies: (_, _) => allow);
       gateway.turn = (g, sid) {
         g.serverRequest('srq-meta', 'window.read', sid);
         g.event('message.start', sid);
@@ -2086,7 +2086,7 @@ void main() {
       ) async {
         calls++;
         return const {'value': '{"platform":"macos"}'};
-      }, stillApplies: (_, __) => true);
+      }, stillApplies: (_, _) => true);
       final events = scoped
           .followUps('stored-1', profile: 'default')
           .listen((_) {});
@@ -2128,7 +2128,7 @@ void main() {
       ) async {
         calls++;
         return const {'value': '{"platform":"macos"}'};
-      }, stillApplies: (_, __) => true);
+      }, stillApplies: (_, _) => true);
       gateway.turn = (g, sid) {
         g.serverRequest('srq-ended', 'window.read', sid);
         g.event('message.complete', sid, {'text': 'ok', 'status': 'complete'});
