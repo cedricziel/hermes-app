@@ -3354,6 +3354,89 @@ void main() {
       },
     );
   });
+
+  group('the app asks for the reasoning it shows', () {
+    HermesGatewayTransport withReasoning(bool Function() showReasoning) {
+      final owned = HermesGatewayTransport(
+        connect: () async => gateway.channel,
+        showReasoning: showReasoning,
+      );
+      addTearDown(owned.close);
+      return owned;
+    }
+
+    Iterable<Map<String, Object?>> reasoningFlags() => gateway.requests
+        .where((r) => r['method'] == 'config.set')
+        .map((r) => r['params'] as Map<String, Object?>)
+        .where((params) => params['key'] == 'show_reasoning');
+
+    test('a send asks the session to stream, before the prompt', () async {
+      gateway.turn = plainReply;
+      final app = withReasoning(() => true);
+
+      await app.send(text: 'hi').toList();
+
+      expect(reasoningFlags().single, {
+        'session_id': 'rt-1',
+        'key': 'show_reasoning',
+        'value': '1',
+      });
+      final methods = gateway.methods.toList();
+      expect(
+        methods.indexOf('config.set'),
+        lessThan(methods.indexOf('prompt.submit')),
+      );
+    });
+
+    test('a turned-off app asks for it to be off', () async {
+      gateway.turn = plainReply;
+      final app = withReasoning(() => false);
+
+      await app.send(text: 'hi').toList();
+
+      expect(reasoningFlags().single['value'], '0');
+    });
+
+    test('the same session is asked once, until the answer changes', () async {
+      gateway
+        ..turn = plainReply
+        ..resumeResult = {'session_id': 'rt-1', 'session_key': 'stored-1'};
+      var show = true;
+      final app = withReasoning(() => show);
+
+      await app.send(text: 'hi').toList();
+      await app.send(threadId: 'stored-1', text: 'again').toList();
+      expect(reasoningFlags(), hasLength(1));
+
+      show = false;
+      await app.send(threadId: 'stored-1', text: 'once more').toList();
+      expect(reasoningFlags().map((params) => params['value']), ['1', '0']);
+    });
+
+    test('a refused flag does not fail the send', () async {
+      gateway
+        ..turn = plainReply
+        ..handlers['config.set'] = (params) {
+          if (params['key'] == 'show_reasoning') {
+            throw const FakeRpcError(403, 'denied');
+          }
+          return <String, Object?>{};
+        };
+      final app = withReasoning(() => true);
+
+      final events = await app.send(text: 'hi').toList();
+
+      expect(events.whereType<ReplyCompleted>().single.text, 'Hello');
+    });
+
+    test('a transport with no opinion leaves the session alone', () async {
+      gateway.turn = plainReply;
+
+      await transport.send(text: 'hi').toList();
+
+      expect(reasoningFlags(), isEmpty);
+    });
+  });
 }
 
 void _reply(FakeGateway g, String sid) {

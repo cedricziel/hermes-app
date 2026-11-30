@@ -175,6 +175,7 @@ class HermesGatewayTransport
     this.silenceProbe = const Duration(seconds: 45),
     this.readTimeout = const Duration(seconds: 10),
     this.longTimeout = const Duration(seconds: 90),
+    this.showReasoning,
     Random? random,
     this._sleep = _delay,
   }) : _random = random ?? Random();
@@ -229,6 +230,17 @@ class HermesGatewayTransport
   /// How long a reply in flight may go without a frame of its session before
   /// `session.active_list` is asked whether the turn still runs.
   final Duration silenceProbe;
+
+  /// Whether the app wants the model's reasoning streamed, as its setting says,
+  /// or null to leave the session's own flag alone. Read at every send, so a
+  /// switch flipped while a chat is open reaches the next turn. The answer goes
+  /// out as the session's `show_reasoning` (`config.set`, session scope), never
+  /// as a write to the profile's config.
+  final bool Function()? showReasoning;
+
+  /// The `show_reasoning` this transport last sent each runtime session, so a
+  /// send does not repeat a flag the session already has.
+  final _reasoningSent = <String, bool>{};
 
   final GatewayConnect _connect;
   final MessagingConnectionTracer? _telemetry;

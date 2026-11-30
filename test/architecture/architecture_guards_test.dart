@@ -1529,6 +1529,12 @@ const _chatCatchAllSwallows = <String, ExactAllow>{
       ExactAllow(1, 'telemetry must never break the app it measures'),
   'lib/src/chat/gateway/hermes_gateway_transport_turns.dart#_Turns._record':
       ExactAllow(1, 'telemetry must never break the app it measures'),
+  'lib/src/chat/gateway/hermes_gateway_transport_turns.dart#_Turns._requestReasoning':
+      ExactAllow(
+        1,
+        'a display preference is never the send’s failure: the reply shows '
+        'whatever the session itself sends',
+      ),
   'lib/src/chat/invalidation/change_invalidation_controller.dart#ChangeInvalidationController._log':
       ExactAllow(1, 'telemetry must never break the app it measures'),
   'lib/src/chat/media/quick_look_telemetry.dart#QuickLookTelemetry.failed':

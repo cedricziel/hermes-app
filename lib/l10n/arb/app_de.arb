@@ -1964,6 +1964,8 @@
   "settingsHelperModelsTitle": "Hilfsmodelle",
   "settingsMenuSettings": "Einstellungen…",
   "settingsNotifications": "Benachrichtigungen",
+  "settingsReasoningStreamFooter": "Hermes streamt das Reasoning des Modells während der Arbeit in einen eingeklappten Reasoning-Block über der Antwort. Ist das aus, kommt das Reasoning erst mit der fertigen Antwort.",
+  "settingsReasoningStreamTitle": "Reasoning streamen",
   "settingsReportBug": "Fehler melden",
   "settingsShowMenuBar": "Menüleiste anzeigen",
   "settingsSignOut": "Abmelden",

@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../app_lock/app_lock_controller.dart';
 import '../app_lock/app_lock_dialog.dart';
 import '../auth/auth_controller.dart';
+import '../chat/reasoning_settings.dart';
 import '../macos/menu_bar_extra/menu_bar_extra_settings.dart';
 import '../macos/menu_bar_extra/widgets/menu_bar_item_section.dart';
 import '../navigation/desktop_menu_bar_settings.dart';
@@ -96,6 +97,7 @@ Future<void> showSettingsDialog(BuildContext context) async {
       ? _maybeRead<DesktopMenuBarSettings>(context)
       : null;
   final callSettings = _maybeRead<PortableCallSettings>(context);
+  final reasoning = _maybeRead<ReasoningSettings>(context);
   final hasShortcutsPage = switch (Theme.of(context).platform) {
     TargetPlatform.macOS ||
     TargetPlatform.windows ||
@@ -128,6 +130,21 @@ Future<void> showSettingsDialog(BuildContext context) async {
               row(_Setting.appLock),
             ],
           ),
+          if (reasoning != null)
+            ListenableBuilder(
+              listenable: reasoning,
+              builder: (context, _) => GroupedSection(
+                footer: l10n.settingsReasoningStreamFooter,
+                children: [
+                  GroupedSwitchRow(
+                    key: const Key('stream-reasoning'),
+                    title: l10n.settingsReasoningStreamTitle,
+                    value: reasoning.enabled,
+                    onChanged: reasoning.setEnabled,
+                  ),
+                ],
+              ),
+            ),
           if (menuBar != null)
             ListenableBuilder(
               listenable: menuBar,

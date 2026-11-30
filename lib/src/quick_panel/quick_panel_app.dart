@@ -10,6 +10,7 @@ import '../chat/gateway/gateway_connection.dart';
 import '../chat/gateway/hermes_gateway_transport.dart';
 import '../chat/media/media_source.dart';
 import '../chat/media/media_store.dart';
+import '../chat/reasoning_settings.dart';
 import '../settings/theme_controller.dart';
 import '../theme/hermes_theme.dart';
 import '../theme/material_ui_bridge.dart';
@@ -30,12 +31,15 @@ Future<void> runQuickPanel(String windowId, QuickPanelLaunch launch) async {
   final link = DesktopQuickPanelLink(windowId);
   final api = windowApiClient(launch.baseUrl, link.headers);
   final repositories = HermesRepositories(api);
+  final reasoning = ReasoningSettings();
+  unawaited(reasoning.load());
   final transport = HermesGatewayTransport(
     connect: hermesGatewayConnect(
       baseUrl: launch.baseUrl,
       authRequired: launch.authRequired,
       api: api,
     ),
+    showReasoning: () => reasoning.enabled,
   );
   final dictationSettings = DictationSettings();
   unawaited(dictationSettings.load());
@@ -45,6 +49,7 @@ Future<void> runQuickPanel(String windowId, QuickPanelLaunch launch) async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeController()..load()),
+        ChangeNotifierProvider.value(value: reasoning),
         Provider<MediaStore?>(
           lazy: false,
           create: (_) => MediaStore(

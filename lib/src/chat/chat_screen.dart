@@ -139,6 +139,7 @@ import 'chat_transport.dart';
 import 'gateway/gateway_connection.dart';
 import 'gateway/hermes_gateway_transport.dart';
 import 'hermes_chat_repository.dart';
+import 'reasoning_settings.dart';
 import '../voice/composer_dictation.dart';
 import '../voice/read_aloud.dart';
 import '../voice/voice_support.dart';
@@ -543,6 +544,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (transport == null && api != null) {
       final auth = context.read<AuthController>();
       final telemetry = repositories?.telemetry.gateway();
+      final reasoning = _maybeRead<ReasoningSettings>();
       transport = _ownedTransport = HermesGatewayTransport(
         connect: hermesGatewayConnect(
           baseUrl: auth.baseUrl!,
@@ -552,6 +554,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ),
         telemetry: telemetry,
         events: repositories?.telemetry.events ?? noopAppEventLogger,
+        showReasoning: reasoning == null ? null : () => reasoning.enabled,
       );
     }
     if (transport is HermesGatewayTransport && auth?.baseUrl != null) {

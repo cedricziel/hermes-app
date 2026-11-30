@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,7 @@ import '../chat/gateway/hermes_gateway_transport.dart';
 import '../chat/media/media_source.dart';
 import '../chat/media/media_store.dart';
 import '../chat/media/quick_look.dart';
+import '../chat/reasoning_settings.dart';
 import '../macos/mac_window.dart';
 import '../quick_panel/quick_panel_app.dart';
 import '../settings/theme_controller.dart';
@@ -56,18 +58,22 @@ Future<void> runConversationWindow(String windowId, String arguments) async {
 
   final api = windowApiClient(args.baseUrl, link.headers);
   final repositories = HermesRepositories(api);
+  final reasoning = ReasoningSettings();
+  unawaited(reasoning.load());
   final transport = HermesGatewayTransport(
     connect: hermesGatewayConnect(
       baseUrl: args.baseUrl,
       authRequired: args.authRequired,
       api: api,
     ),
+    showReasoning: () => reasoning.enabled,
   );
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeController()..load()),
+        ChangeNotifierProvider.value(value: reasoning),
         Provider<MediaStore?>(
           lazy: false,
           create: (_) => MediaStore(

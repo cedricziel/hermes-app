@@ -266,6 +266,7 @@ extension _Sending on HermesGatewayTransport {
         }
         _modelOf[owner] = model;
       }
+      await _requestReasoning(client, runtimeId);
       _beginReply(runtimeId, owner);
       watch = _watch(
         client,

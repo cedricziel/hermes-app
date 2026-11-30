@@ -9731,6 +9731,14 @@
   "@settingsNotifications": {
     "description": "Settings row for notifications."
   },
+  "settingsReasoningStreamFooter": "Hermes streams the model's reasoning as it works, into a folded Reasoning block above the answer. With this off, the reasoning still arrives once the reply finishes.",
+  "@settingsReasoningStreamFooter": {
+    "description": "Footer of the switch that asks Hermes to stream the model's reasoning into the chat. Says what happens when it is off."
+  },
+  "settingsReasoningStreamTitle": "Stream reasoning",
+  "@settingsReasoningStreamTitle": {
+    "description": "Settings switch that asks Hermes to stream the model's reasoning into the chat while it works."
+  },
   "settingsReportBug": "Report a bug",
   "@settingsReportBug": {
     "description": "Link to the project's issue tracker."

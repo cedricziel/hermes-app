@@ -89,6 +89,28 @@ extension _Turns on HermesGatewayTransport {
     }
   }
 
+  /// Tells the session [runtimeId] whether to stream the model's reasoning, as
+  /// the app's setting says, unless it was already told that. A refusal or a
+  /// server that does not answer is not the turn's failure: reasoning is a
+  /// display choice, so the send goes on without it.
+  Future<void> _requestReasoning(
+    GatewayRpcClient client,
+    String runtimeId,
+  ) async {
+    final wanted = showReasoning?.call();
+    if (wanted == null || _reasoningSent[runtimeId] == wanted) return;
+    try {
+      await client.requestWithin('config.set', {
+        'session_id': runtimeId,
+        'key': 'show_reasoning',
+        'value': wanted ? '1' : '0',
+      }, timeout: readTimeout);
+    } on Object {
+      return;
+    }
+    _reasoningSent[runtimeId] = wanted;
+  }
+
   /// Moves what is kept for the thread [from] to [to], after compression gave
   /// the thread a new stored id: the runtime session of its reply, its model,
   /// and the watch parked for its follow-ups.
