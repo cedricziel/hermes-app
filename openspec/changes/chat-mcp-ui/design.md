@@ -47,8 +47,10 @@ existing header-only image size check.
   the parse makes). An item over one of them is not repaired or truncated: it is dropped and
   counted, and the view draws a plural note. Alternative: truncate a long text — rejected, a
   truncated document is a wrong document, and the omission note is honest. An item malformed in
-  another way (a text without its text, a resource without its object, an entry that is not an
-  object, JSON that does not decode) is not dropped: it draws the generic one-line entry.
+  another way (a text without its text, an image without data or with a non-image MIME type, a
+  resource without its object or without the text or blob its MIME type needs, an entry that is not
+  an object, JSON or a blob that does not decode) is not dropped: it draws the generic one-line
+  entry.
 - **Base64, once, in the view.** A data string is rejected on its encoded length before any decode
   (a 5 MB image cannot be encoded in more than about 6.7 MB). The model keeps only that base64 text,
   which the tool result already holds; the mounted image widget calls `decodeMcpImage` (whitespace

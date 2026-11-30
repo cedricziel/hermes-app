@@ -120,8 +120,11 @@ copied, and an address `PageLink` cannot read SHALL show nothing of itself.
 
 ### Requirement: Unknown content is one line
 
-A content item with an unknown `type`, a resource with an unsupported MIME type, or an entry that
-is not an object SHALL be a generic one-line entry. It SHALL NOT crash or hide the other items.
+A content item with an unknown `type`, an item that lacks the body its type needs (an image with
+no `data`, a text, HTML or JSON resource with no `text` or `blob`), an entry with a MIME type its
+item does not carry (an `image` that is not `image/*`), a resource with an unsupported MIME type, or
+an entry that is not an object SHALL be a generic one-line entry. It SHALL NOT crash or hide the
+other items.
 
 #### Scenario: An unknown type
 

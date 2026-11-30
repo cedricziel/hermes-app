@@ -84,3 +84,10 @@
       pixel refusals to the mounted view.
 - [x] 9.3 A 30 MP header is covered end to end (parse keeps it, the view notes it, nothing is
       counted), and the failed-image note excludes its child's semantics like the tile.
+
+## 10. Fifth review fixes
+
+- [x] 10.1 The five non-cap malformed shapes (an image with a non-image MIME type or no data, and
+      a text/html, image/* or application/json resource with no text or blob) draw the generic
+      one-line entry instead of being counted; a blob that is not base64 does the same, while a
+      decoded or encoded size over a cap is still omitted.
