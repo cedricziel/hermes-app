@@ -12,7 +12,7 @@ One PR, `feat(server-care): show subscription allowances in the usage view`.
 
 ## 2. Catalog, before the screen
 
-- [x] 2.1 Failing catalog test, then `lib/src/server_care/widgets/usage_allowances.dart`: a `GroupedSection` of allowance rows (title, "62% used", a bar filled with used and coloured by the server's style, "Resets in 5h"), the paused and exhausted-large-model captions, "No allowances reported", the failure row with Try again, and the Keep going switch with its busy caption and error line. Models and callbacks only. Evidence: the widget takes `UsageAllowances`, `failure`/`onRetry`, `keepGoingBusy`/`keepGoingFailure`/`onKeepGoing` and a clock; the page owns the confirmation.
+- [x] 2.1 Failing catalog test, then `lib/src/server_care/widgets/usage_allowances.dart`: a `GroupedSection` of allowance rows (title, "62% used", a bar filled with used and coloured by the server's style, "Resets in 5h"), the paused and exhausted-large-model captions, "No allowances reported", the failure row with Try again, and the Keep going switch with its busy caption and error line. Models and callbacks only. Evidence: the widget takes `UsageAllowances`, `failure`/`onRetry`, `keepGoingBusy`/`keepGoingFailure`/`onKeepGoing` and a clock; the page owns the confirmation. `test/server_care/usage_allowances_widget_test.dart` pins the row states the change exists for: "Not reported" with no bar, "Reset time not reported", "Reset time passed" versus "Resets soon", both pause sentences, the localised unit forms in English and German, and the screen-reader sentence.
 - [x] 2.2 Widgetbook use cases (`widgetbook/server_care_usage_use_cases.dart`): a plan with three allowances, one nearly used and one used up, the large-model row exhausted with and without credits, a paused plan, no gauges, a failed read, the switch off/on/busy/refused, a partial gauge, largest text, German, phone and desktop width and the Mac. `flutter test test/widgetbook_test.dart -j 1 --name 'UsageAllowances'` passes (60 boards; the environment's locale addon covers German, as the other server-care components do).
 - [x] 2.3 Strings in `lib/l10n/arb/app_en.arb` and `app_de.arb` under `@@x-area-server_care`, then `flutter gen-l10n`.
 
@@ -27,6 +27,7 @@ One PR, `feat(server-care): show subscription allowances in the usage view`.
 
 - [x] 4.1 `dart format --output=none --set-exit-if-changed .`, `flutter analyze`, `dart run tool/style_score.dart --no-list` (no regression), the touched test files and every test that names a changed string or symbol. Evidence: analyze clean; tests listed in the PR's Proof.
 - [x] 4.2 `npx --yes @fission-ai/openspec@2.1.1 validate usage-allowances --strict` answers "Change 'usage-allowances' is valid".
+- [x] 4.3 Review fixes: the four states above had no test and four revert-the-fix mutations survived; they now fail (see the PR's Proof). Also: a passed instant says "Reset time passed"; the reset units are ARB keys; the read uses `requestKeepingConnection` with its own 20 s deadline; a scope refusal is read from `error` or `code`; the duplicate "<1%" key reuses `serverCareUsageShareLessThanOne`; the screen-reader label takes the phrase ("Not reported", not "Not reported used"); the contract-test entry and the architecture line were tidied.
 
 ## Not verified
 

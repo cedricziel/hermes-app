@@ -81,7 +81,7 @@ class _UsagePageState extends State<UsagePage> {
     _allowances = UsageAllowancesController(
       repository: gateway == null
           ? null
-          : UsageAllowancesRepository(gateway.request),
+          : UsageAllowancesRepository(gateway.requestKeepingConnection),
       profile: _careProfile,
       telemetry: HermesRepositories.of(context).telemetry,
     );

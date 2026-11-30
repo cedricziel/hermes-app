@@ -27,7 +27,7 @@ Allowances SHALL come only from the gateway RPC methods `billing.state` and `bil
 
 ### Requirement: One bar per allowance
 
-For a plan whose `plan_usage.kind` is `usage_window`, the Usage page SHALL show one row per gauge in the server's order, each with its title, its used share and when it resets. `day`, `week`, `month` and `top_tier` SHALL use the app's own words; any other id SHALL show the gauge's `title`, else its `label`. The bar SHALL fill with the used share (`1 - left_fraction`), coloured by the server's `style`.
+For a plan whose `plan_usage.kind` is `usage_window`, the Usage page SHALL show one row per gauge in the server's order, each with its title, its used share and when it resets, the time in the locale's own unit forms. `day`, `week`, `month` and `top_tier` SHALL use the app's own words; any other id SHALL show the gauge's `title`, else its `label`. The bar SHALL fill with the used share (`1 - left_fraction`), coloured by the server's `style`.
 
 #### Scenario: A window plan
 
@@ -60,12 +60,17 @@ The used share SHALL read `0% used` only when nothing is used, `<1% used` for a 
 
 ### Requirement: Missing figures are never zero
 
-A gauge without `left_fraction` SHALL show no bar and "Not reported" as its value. A gauge without `resets_at_ms` SHALL say that the reset time is not reported. Neither SHALL be shown as zero or as "resets soon".
+A gauge without `left_fraction` SHALL show no bar and "Not reported" as its value. A gauge without `resets_at_ms` SHALL say that the reset time is not reported. Neither SHALL be shown as zero or as "resets soon". A reset instant at or before the clock SHALL say that the reset time passed.
 
 #### Scenario: Partial gauge
 
 - **WHEN** a gauge carries a label and a style but no `left_fraction` and no `resets_at_ms`
 - **THEN** its row reads "Not reported" with the reset time not reported, and draws no bar
+
+#### Scenario: A reset instant already behind the clock
+
+- **WHEN** a gauge's `resets_at_ms` is earlier than now, as a stale payload can be
+- **THEN** its row says the reset time passed, not that it resets soon
 
 #### Scenario: A plan without gauges
 

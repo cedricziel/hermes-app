@@ -292,10 +292,12 @@ void main() {
 
   group('reset time', () {
     final now = DateTime.utc(2026, 11, 29, 12);
+    final en = lookupAppLocalizations(const Locale('en'));
+    final de = lookupAppLocalizations(const Locale('de'));
 
     test('is a compact duration until the reset', () {
-      String? at(Duration d) =>
-          formatAllowanceResetDuration(now.add(d), now: now);
+      String at(Duration d) =>
+          formatAllowanceResetDuration(en, now.add(d), now: now);
       expect(at(const Duration(minutes: 12)), '12m');
       expect(at(const Duration(hours: 5)), '5h');
       expect(at(const Duration(hours: 21)), '21h');
@@ -303,22 +305,38 @@ void main() {
       expect(at(const Duration(days: 3)), '3d');
     });
 
+    test('uses the locale unit forms', () {
+      String at(Duration d) =>
+          formatAllowanceResetDuration(de, now.add(d), now: now);
+      expect(at(const Duration(minutes: 12)), '12 Min.');
+      expect(at(const Duration(hours: 5)), '5 Std.');
+      expect(at(const Duration(days: 2, hours: 3)), '2 Tg. 3 Std.');
+      expect(at(const Duration(days: 3)), '3 Tg.');
+    });
+
     test('is empty under a minute away and when the instant is missing', () {
       expect(
         formatAllowanceResetDuration(
+          en,
           now.add(const Duration(seconds: 30)),
           now: now,
         ),
         '',
       );
+      expect(formatAllowanceResetDuration(en, null, now: now), '');
+    });
+
+    test('a passed instant is passed, not soon', () {
       expect(
-        formatAllowanceResetDuration(
-          now.subtract(const Duration(hours: 1)),
-          now: now,
-        ),
-        '',
+        allowanceResetPassed(now.subtract(const Duration(hours: 1)), now: now),
+        isTrue,
       );
-      expect(formatAllowanceResetDuration(null, now: now), '');
+      expect(allowanceResetPassed(now, now: now), isTrue);
+      expect(
+        allowanceResetPassed(now.add(const Duration(seconds: 1)), now: now),
+        isFalse,
+      );
+      expect(allowanceResetPassed(null, now: now), isFalse);
     });
   });
 }

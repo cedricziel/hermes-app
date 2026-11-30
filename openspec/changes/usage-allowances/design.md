@@ -69,6 +69,9 @@ shown(plan) ──toggle(enabled)──► toggling ──ok──► shown(plan
 - **Used, not remaining.** The server sends the remaining share, every Hermes surface draws used, and "62% used" answers "how much is left" without arithmetic. The bar fills with used.
 - **Known ids get app words; everything else is the server's.** `day`/`week`/`month`/`top_tier` are translated in the app (the server's own words there are English CLI copy); a new allowance id needs no app release, it shows its `title`, else its `label`.
 - **Absence is "Not reported".** A gauge without `left_fraction` shows no bar and "Not reported" as its value; a gauge without `resets_at_ms` says "Reset time not reported". Nothing is shown as 0%, because 0% used is a claim.
+- **A passed instant is said so.** A stale payload can name a reset that is already behind the clock; that reads "Reset time passed", never "Resets soon". Under a minute away is the only "soon".
+- **Units come with the locale.** The compact forms ("12m", "5h", "2d 3h") are ARB placeholders per unit (minutes, hours, days, days and hours), so German reads "12 Min.", "5 Std.", "2 Tg. 3 Std.".
+- **The read keeps the socket.** Both calls go through `requestKeepingConnection` with a 20 s deadline below the socket's own 30 s one, so a slow billing view fails on its own and never closes the connection a streaming reply shares. A mutation refusal is read from the result's `error` or `code`, and from the JSON-RPC `data` code.
 - **The switch moves on the server's word.** No optimistic flip: the switch shows the value `billing.state` last reported, and moves only after `billing.keep_going_on_credits` answers `ok`. A refusal leaves it where it was, with the reason under it.
 - **Confirmation first.** The setting changes what a full allowance does with the account's money (it spends top-up credits), so it asks: title "Keep going on credits?", one sentence per direction, Cancel is the default and the confirm is not destructive.
 - **Offered means offered.** The switch exists exactly when `keep_going_on_credits` is a boolean. A `null` is not "off": the server withholds the setting from non-admins and from credit plans.
@@ -93,5 +96,5 @@ iOS, Android, macOS, Windows and Linux, in the existing Usage page (`SettingsSca
 4. A plan with no gauges: "No allowances reported".
 5. A failed read: one row, Try again; light and dark.
 6. The Keep going switch: off, on, asking for confirmation, turning on, and refused.
-7. A gauge with no `left_fraction` and no `resets_at_ms`: "Not reported", "Reset time not reported".
+7. A gauge with no `left_fraction` and no `resets_at_ms`: "Not reported", "Reset time not reported"; a stale instant: "Reset time passed".
 8. Largest text, German, phone and desktop width, Mac.

@@ -26,8 +26,9 @@ class FakeGateway {
 
   Future<Map<String, Object?>> call(
     String method,
-    Map<String, Object?> params,
-  ) async {
+    Map<String, Object?> params, {
+    required Duration timeout,
+  }) async {
     calls.add((method, params));
     final held = holds[method];
     if (held != null) await held.future;
@@ -283,6 +284,21 @@ void main() {
       expect(text, isNot(contains('work')));
     },
   );
+
+  test('a failed read drops the figures it showed', () async {
+    gateway.state = (_) => windowState();
+    final controller = build('default');
+    await controller.load();
+    expect(controller.plan, isNotNull);
+    expect(controller.plan!.allowances, isNotEmpty);
+
+    gateway.state = (_) => const GatewayRpcException(4000, 'not now');
+    await controller.load();
+    expect(controller.plan, isNull);
+    expect(controller.failure, CareFailureKind.refused);
+    expect(controller.shown, isTrue);
+    controller.dispose();
+  });
 
   test('a plan with no allowances is still a plan', () async {
     gateway.state = (_) => windowState(gauges: <Object?>[]);

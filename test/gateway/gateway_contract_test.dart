@@ -261,7 +261,8 @@ const calledMethods = {
       'state their cards',
   'process.kill': 'stops one program the user confirmed',
   'billing.state':
-      "the account's allowance plan, read on the Usage page beside the chart",
+      "the account's allowance plan, read on the Usage page beside the "
+      'chart',
   'billing.keep_going_on_credits': 'the switch that lets paid models continue on credits past a full allowance',
 };
 

@@ -31,13 +31,20 @@ void main() {
 
   group('read', () {
     late List<(String, Map<String, Object?>)> calls;
+    late List<Duration> timeouts;
 
     UsageAllowancesRepository repositoryAnswering(
       Object? Function(String, Map<String, Object?>) answer,
     ) {
       calls = [];
-      return UsageAllowancesRepository((method, params) async {
+      timeouts = [];
+      return UsageAllowancesRepository((
+        method,
+        params, {
+        required timeout,
+      }) async {
         calls.add((method, params));
+        timeouts.add(timeout);
         final value = answer(method, params);
         if (value is Exception) throw value;
         return value as Map<String, Object?>;
@@ -49,6 +56,10 @@ void main() {
       final result = await repository.read(profile: 'work');
       expect(calls.single.$1, 'billing.state');
       expect(calls.single.$2, {'profile': 'work'});
+      // Its own deadline, below the socket's 30 s, so a slow view never
+      // closes the connection a reply is streaming on.
+      expect(timeouts.single, kUsageAllowanceTimeout);
+      expect(timeouts.single, lessThan(const Duration(seconds: 30)));
       expect(result, isA<CareOk<UsageAllowances?>>());
       final plan = (result as CareOk<UsageAllowances?>).value!;
       expect(plan.plan, 'Hermes Max');
@@ -103,6 +114,15 @@ void main() {
       );
     });
 
+    test('a kept-connection timeout is offline, and its own flag', () async {
+      final result = await repositoryAnswering(
+        (_, _) => const GatewayRequestTimeout(),
+      ).read(profile: 'default');
+      final failed = result as CareFailed<UsageAllowances?>;
+      expect(failed.kind, CareFailureKind.offline);
+      expect(failed.timedOut, isTrue);
+    });
+
     test('a closed socket and a timeout are offline', () async {
       final closed = await repositoryAnswering(
         (_, _) => const GatewayConnectionClosed(),
@@ -131,13 +151,20 @@ void main() {
 
   group('setKeepGoingOnCredits', () {
     late List<(String, Map<String, Object?>)> calls;
+    late List<Duration> timeouts;
 
     UsageAllowancesRepository repositoryAnswering(
       Object? Function(String, Map<String, Object?>) answer,
     ) {
       calls = [];
-      return UsageAllowancesRepository((method, params) async {
+      timeouts = [];
+      return UsageAllowancesRepository((
+        method,
+        params, {
+        required timeout,
+      }) async {
         calls.add((method, params));
+        timeouts.add(timeout);
         final value = answer(method, params);
         if (value is Exception) throw value;
         return value as Map<String, Object?>;
@@ -164,6 +191,32 @@ void main() {
           enabled: false,
         ),
         UsageAllowanceToggleOutcome.needsApproval,
+      );
+    });
+
+    test('a scope refusal in the result code needs approval too', () async {
+      final repository = repositoryAnswering(
+        (_, _) => {'ok': false, 'code': 'insufficient_scope'},
+      );
+      expect(
+        await repository.setKeepGoingOnCredits(
+          profile: 'default',
+          enabled: true,
+        ),
+        UsageAllowanceToggleOutcome.needsApproval,
+      );
+    });
+
+    test('a kept-connection timeout on the write is offline', () async {
+      final repository = repositoryAnswering(
+        (_, _) => const GatewayRequestTimeout(),
+      );
+      expect(
+        await repository.setKeepGoingOnCredits(
+          profile: 'default',
+          enabled: true,
+        ),
+        UsageAllowanceToggleOutcome.offline,
       );
     });
 

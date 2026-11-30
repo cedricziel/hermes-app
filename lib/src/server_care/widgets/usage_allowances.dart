@@ -144,8 +144,13 @@ class _AllowanceRow extends StatelessWidget {
   final DateTime? now;
 
   /// The caption under the title: the pause, an exhausted large-model
-  /// allowance, or when the allowance refills.
-  String _caption(AppLocalizations l10n, String? resets) {
+  /// allowance, or when the allowance refills. A passed instant is said so: a
+  /// stale payload must not read as "soon".
+  String _caption(
+    AppLocalizations l10n,
+    String? resets, {
+    required bool passed,
+  }) {
     if (plan.isPaused) {
       return plan.paymentPastDue
           ? l10n.serverCareUsageAllowancesPausedPayment
@@ -156,6 +161,7 @@ class _AllowanceRow extends StatelessWidget {
           ? l10n.serverCareUsageAllowancesLargeCredits
           : l10n.serverCareUsageAllowancesLargePaused;
     }
+    if (passed) return l10n.serverCareUsageAllowancesResetPassed;
     return switch (resets) {
       null => l10n.serverCareUsageAllowancesResetUnknown,
       '' => l10n.serverCareUsageAllowancesResetsSoon,
@@ -170,16 +176,17 @@ class _AllowanceRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final colors = context.hermesColors;
     final used = allowance.usedFraction;
-    final duration = allowance.resetsAt == null
+    final resetsAt = allowance.resetsAt;
+    final passed = allowanceResetPassed(resetsAt, now: now);
+    // A missing instant is "not reported", never the "soon" of an instant
+    // under a minute away.
+    final duration = resetsAt == null || passed
         ? null
-        : formatAllowanceResetDuration(allowance.resetsAt, now: now);
-    final resets = _caption(l10n, duration);
+        : formatAllowanceResetDuration(l10n, resetsAt, now: now);
+    final resets = _caption(l10n, duration, passed: passed);
     final usedText = used == null
         ? l10n.serverCareUsageAllowancesNotReported
         : l10n.serverCareUsageAllowancesUsed(formatUsedPercent(l10n, used));
-    final percent = used == null
-        ? l10n.serverCareUsageAllowancesNotReported
-        : formatUsedPercent(l10n, used);
     // A used-up allowance keeps the reset sentence, after the words that say
     // what happened: "Used up · Resets in 5h".
     final caption =
@@ -208,7 +215,7 @@ class _AllowanceRow extends StatelessWidget {
     );
     return Semantics(
       container: true,
-      label: l10n.serverCareUsageAllowancesRowSpoken(title, percent, caption),
+      label: l10n.serverCareUsageAllowancesRowSpoken(title, usedText, caption),
       child: ExcludeSemantics(
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: metrics.rowMinHeight),

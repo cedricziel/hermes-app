@@ -1888,16 +1888,6 @@
   "@serverCareUsageAllowancesLargePaused": {
     "description": "Caption of an exhausted large-model allowance when credits do not pay."
   },
-  "serverCareUsageAllowancesLessThanOne": "<{percent}",
-  "@serverCareUsageAllowancesLessThanOne": {
-    "description": "A used share that is not zero but would round to it; the percent is 1% formatted for the locale.",
-    "placeholders": {
-      "percent": {
-        "type": "String",
-        "example": "1%"
-      }
-    }
-  },
   "serverCareUsageAllowancesMonth": "Dieser Monat",
   "@serverCareUsageAllowancesMonth": {
     "description": "Title of the allowance the server calls month."
@@ -1924,6 +1914,59 @@
   "@serverCareUsageAllowancesPausedPayment": {
     "description": "Caption of every allowance row while the plan is paused for a failed payment."
   },
+  "serverCareUsageAllowancesResetDays": "{days} Tg.",
+  "@serverCareUsageAllowancesResetDays": {
+    "description": "The compact time until an allowance refills: whole days.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetDaysHours": "{days} Tg. {hours} Std.",
+  "@serverCareUsageAllowancesResetDaysHours": {
+    "description": "The compact time until an allowance refills: days and hours.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      },
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetHours": "{hours} Std.",
+  "@serverCareUsageAllowancesResetHours": {
+    "description": "The compact time until an allowance refills: whole hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "5"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetMinutes": "{minutes} Min.",
+  "@serverCareUsageAllowancesResetMinutes": {
+    "description": "The compact time until an allowance refills: whole minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "12"
+      }
+    }
+  },
+  "serverCareUsageAllowancesResetPassed": "Zurücksetzung ist vorbei",
+  "@serverCareUsageAllowancesResetPassed": {
+    "description": "Caption of an allowance whose reset instant is in the past: the payload is stale, and this is not 'soon'."
+  },
   "serverCareUsageAllowancesResetUnknown": "Zurücksetzung nicht gemeldet",
   "@serverCareUsageAllowancesResetUnknown": {
     "description": "Caption of an allowance whose reset instant the server did not send."
@@ -1942,17 +1985,17 @@
   "@serverCareUsageAllowancesResetsSoon": {
     "description": "Caption of an allowance that refills in under a minute."
   },
-  "serverCareUsageAllowancesRowSpoken": "{title}, {used} genutzt. {resets}",
+  "serverCareUsageAllowancesRowSpoken": "{title}. {value}. {resets}",
   "@serverCareUsageAllowancesRowSpoken": {
-    "description": "Screen reader label of one allowance row.",
+    "description": "Screen reader label of one allowance row; the value is already a sentence such as 62% used or Not reported.",
     "placeholders": {
       "title": {
         "type": "String",
         "example": "Diese Woche"
       },
-      "used": {
+      "value": {
         "type": "String",
-        "example": "62%"
+        "example": "62% genutzt"
       },
       "resets": {
         "type": "String",

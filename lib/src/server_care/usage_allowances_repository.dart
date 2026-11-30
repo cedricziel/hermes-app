@@ -5,11 +5,19 @@ import 'care_result.dart';
 import 'json_read.dart';
 import 'usage_allowances.dart';
 
-/// The gateway call the allowance read and write use.
+/// How long one allowance call may take. Below the socket's own 30 s request
+/// timeout, so a slow billing view ends on its own deadline and leaves the
+/// connection, and any reply running on it, alone
+/// (`GatewayRequester.requestKeepingConnection`).
+const kUsageAllowanceTimeout = Duration(seconds: 20);
+
+/// The gateway call the allowance read and write use, on the shared socket
+/// without closing it when one call overruns.
 typedef UsageAllowanceRequest = Future<Map<String, Object?>> Function(
   String method,
-  Map<String, Object?> params,
-);
+  Map<String, Object?> params, {
+  required Duration timeout,
+});
 
 /// Reads the allowances of the account's plan and changes the setting that
 /// lets paid models continue on credits.
@@ -25,7 +33,9 @@ class UsageAllowancesRepository {
   /// account is not on a usage-window plan.
   Future<CareResult<UsageAllowances?>> read({required String profile}) async {
     try {
-      final result = await _request('billing.state', {'profile': profile});
+      final result = await _request('billing.state', {
+        'profile': profile,
+      }, timeout: kUsageAllowanceTimeout);
       if (readBool(result['ok']) == false) {
         return CareFailed(
           CareFailureKind.refused,
@@ -39,6 +49,8 @@ class UsageAllowancesRepository {
         return const CareFailed(CareFailureKind.unauthorized);
       }
       return CareFailed(CareFailureKind.refused, message: e.message);
+    } on GatewayRequestTimeout {
+      return const CareFailed(CareFailureKind.offline, timedOut: true);
     } on TimeoutException {
       return const CareFailed(CareFailureKind.offline, timedOut: true);
     } on GatewayConnectionClosed {
@@ -58,23 +70,31 @@ class UsageAllowancesRepository {
       final result = await _request('billing.keep_going_on_credits', {
         'profile': profile,
         'enabled': enabled,
-      });
+      }, timeout: kUsageAllowanceTimeout);
       if (readBool(result['ok']) == true) {
         return UsageAllowanceToggleOutcome.applied;
       }
-      return switch (readString(result['error'])) {
-        'insufficient_scope' => UsageAllowanceToggleOutcome.needsApproval,
-        _ => UsageAllowanceToggleOutcome.refused,
-      };
+      // A scope refusal lands in `error`, and some servers answer in `code`.
+      const scope = 'insufficient_scope';
+      if (readString(result['error']) == scope ||
+          readString(result['code']) == scope) {
+        return UsageAllowanceToggleOutcome.needsApproval;
+      }
+      return UsageAllowanceToggleOutcome.refused;
     } on GatewayRpcException catch (e) {
       if (e.code == kGatewayMethodNotFound) {
         return UsageAllowanceToggleOutcome.unsupported;
       }
-      final code = e.dataCode ?? readString(e.data?['error']);
+      final code =
+          e.dataCode ??
+          readString(e.data?['error']) ??
+          readString(e.data?['code']);
       if (code == 'insufficient_scope') {
         return UsageAllowanceToggleOutcome.needsApproval;
       }
       return UsageAllowanceToggleOutcome.refused;
+    } on GatewayRequestTimeout {
+      return UsageAllowanceToggleOutcome.offline;
     } on TimeoutException {
       return UsageAllowanceToggleOutcome.offline;
     } on GatewayConnectionClosed {
