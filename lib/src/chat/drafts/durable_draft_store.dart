@@ -40,6 +40,14 @@ class DurableDraftStore implements DraftStore {
   static final _locks = <String, Future<void>>{};
   static const _row = 'draft.rec';
   static const _tombstone = '.draftdelete';
+  static final _separators = RegExp(r'[/\\]');
+
+  /// Whether [path] names a stored draft. The separator is whichever the
+  /// platform uses: a listing on Windows gives `C:\...\draft.rec`, so a
+  /// check for `/draft.rec` would find no row there and never enforce the cap.
+  @visibleForTesting
+  static bool isDraftRowPath(String path) =>
+      path.split(_separators).last == _row;
 
   static Future<DurableDraftStore> open({
     DraftKeys? keys,
@@ -194,7 +202,7 @@ class DurableDraftStore implements DraftStore {
         recursive: true,
         followLinks: false,
       )) {
-        if (entry is File && entry.path.endsWith(_row)) await entry.delete();
+        if (entry is File && isDraftRowPath(entry.path)) await entry.delete();
       }
     } on Object catch (error) {
       _failure('cleanup', error: error);
@@ -285,7 +293,7 @@ class DurableDraftStore implements DraftStore {
         recursive: true,
         followLinks: false,
       )) {
-        if (entry is! File || !entry.path.endsWith('/$_row')) continue;
+        if (entry is! File || !isDraftRowPath(entry.path)) continue;
         rows.add((file: entry, at: await entry.lastModified()));
       }
       if (rows.length <= kMaxStoredDrafts) return;

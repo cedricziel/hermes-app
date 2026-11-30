@@ -36,7 +36,7 @@ Conversation id is `ChatController.selectedId`, the thread's id. Hermes ids are 
 
 ### Screen wiring: one autosave, one restore pass
 
-`DraftAutosave` (plain class, no widgets) owns the debounce, the per-scope write chain and failure reporting; it calls the persistence (`write`, `delete`), never the store, so the persistence's chain decides the order against a sign-out. The screen holds one per `ChatScreen` state, created only when `DraftPersistence` is provided (the main window).
+`DraftAutosave` (plain class, no widgets) owns the debounce and the per-scope write chain; it calls the persistence (`write`, `delete`), never the store, so the persistence's chain decides the order against a sign-out. It reports no failure itself: the store (or the persistence, for a store that cannot be opened) records it, and the autosave only swallows it so the composer keeps working. The screen holds one per `ChatScreen` state, created only when `DraftPersistence` is provided (the main window).
 
 - `_composerController` gets a second listener, `_draftTextChanged` (`chat_screen_drafts.dart`), which ignores programmatic sets (`_applyingDraft`, set by `_setComposerQuietly`) and calls `_draftAutosave.changed(scope, text)`, bumping `_draftEdit`. An empty text clears the stored draft: that is how a send's local `clear()` and a delete-by-hand both land. The send path itself is unchanged.
 - `_changed()` flushes the autosave for the owner being left before swapping `_composerOwner`, then asks for a restore once per owner (`_draftRestored`, a set of owners this screen has asked for), and leaves the owner unmarked when no scope was available (locked, not ready) so unlocking retries through `_appLockChanged`.

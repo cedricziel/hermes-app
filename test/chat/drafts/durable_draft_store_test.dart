@@ -196,6 +196,20 @@ void main() {
         .where((file) => file.path.endsWith('draft.rec'))
         .toList();
     expect(rows, hasLength(kMaxStoredDrafts));
+    // The row check must not depend on the platform's separator: a listing on
+    // Windows hands back `C:\...\draft.rec`, so a check for `/draft.rec`
+    // would find no row there, keep the count at zero and never evict.
+    final row = rows.first.path;
+    expect(DurableDraftStore.isDraftRowPath(row), isTrue);
+    expect(
+      DurableDraftStore.isDraftRowPath(r'C:\Users\me\DurableQueues\draft.rec'),
+      isTrue,
+    );
+    expect(
+      DurableDraftStore.isDraftRowPath(r'C:\Users\me\draft.rec.tmp'),
+      isFalse,
+    );
+    expect(DurableDraftStore.isDraftRowPath('draft.rec'), isTrue);
     expect(await store().read(last), 'draft 50');
     final remaining = <String?>[];
     for (var i = 0; i < 50; i++) {
