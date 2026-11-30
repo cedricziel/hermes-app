@@ -181,6 +181,8 @@ void main() {
       );
       expect(calls.single.$1, 'billing.keep_going_on_credits');
       expect(calls.single.$2, {'profile': 'work', 'enabled': true});
+      expect(timeouts.single, kUsageAllowanceTimeout);
+      expect(timeouts.single, lessThan(const Duration(seconds: 30)));
     });
 
     test('a scope refusal needs approval', () async {

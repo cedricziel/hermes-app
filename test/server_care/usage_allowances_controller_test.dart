@@ -453,6 +453,31 @@ void main() {
     },
   );
 
+  test(
+    'an agreeing read ends the acknowledgement, so a reversal can show',
+    () async {
+      var serverOn = false;
+      gateway.state = (_) => windowState(keepGoing: serverOn);
+      gateway.toggle = (_, enabled) {
+        serverOn = enabled;
+        return {'ok': true};
+      };
+      final controller = build('default');
+      await controller.load();
+      await controller.setKeepGoingOnCredits(true);
+      await _settle();
+      // The read after the change agrees, so nothing is left to outrank.
+      expect(controller.plan!.keepGoingOnCredits, isTrue);
+
+      // Someone turns it off elsewhere; the next plain read must win.
+      serverOn = false;
+      await controller.load();
+      expect(controller.plan!.keepGoingOnCredits, isFalse);
+      expect(controller.plan!.creditsPay, isNotNull);
+      controller.dispose();
+    },
+  );
+
   test('a plan with no allowances is still a plan', () async {
     gateway.state = (_) => windowState(gauges: <Object?>[]);
     final controller = build('default');

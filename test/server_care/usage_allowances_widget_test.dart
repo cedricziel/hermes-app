@@ -268,6 +268,23 @@ void main() {
     }
   });
 
+  testWidgets("a server without the method says it can't change the setting", (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      plan(
+        keepGoing: false,
+        allowances: [
+          gauge(left: 0.5, refillsIn: const Duration(hours: 5, minutes: 1)),
+        ],
+      ),
+      keepGoingFailure: UsageAllowanceToggleOutcome.unsupported,
+    );
+    expect(find.text("This server can't change the setting."), findsOneWidget);
+    expect(find.textContaining("Couldn't change it"), findsNothing);
+  });
+
   testWidgets('a refused change says it did not happen', (tester) async {
     await pump(
       tester,

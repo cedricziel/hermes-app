@@ -38,6 +38,8 @@ One PR, `feat(server-care): show subscription allowances in the usage view`.
 
 - [x] 4.8 Sixth review: the person's-read wiring is pinned (a page test for Refresh and for the row's Try again, each red when its `recheck` goes), an acknowledgement no longer crosses a profile switch, and a read that stops offering the setting drops the acknowledgement. The proposal's App Lock sentence matches the design, the catalog has the exhausted large-model board with no `credits_pay`, and the brief records the decision against a "may be out of date" hint.
 
+- [x] 4.9 Seventh review: the agreement branch is pinned — an acknowledging read clears the position, so a later plain read that reports a reversal wins (red with the clear removed). The write's 20 s deadline and the "server can't change the setting" line have tests like the read's and the other four outcomes'.
+
 ## Not verified
 
 The gateway payloads were verified against the pinned OpenRPC contract and the Hermes source at `a428f53`, not against a live usage-window account: no paid plan was read. The switch's confirmation and the whole page were checked in workflow tests with a fake socket, not against a real gateway; the German copy is a draft for the owner.
