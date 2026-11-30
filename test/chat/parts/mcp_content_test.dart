@@ -190,6 +190,17 @@ void main() {
       expect(decodeMcpImage(mcpPngHeaderBase64(500, 500)), isNotNull);
     });
 
+    test('keeps an image claiming 30 MP for the view to refuse', () {
+      // The parse's only image cap is the encoded length, so this item is
+      // kept; the mounted view refuses it and says so, uncounted.
+      final result = parseMcpContent(
+        mcpCallResult([mcpImage(mcpPngHeaderBase64(6000, 5000))]),
+      );
+
+      expect(result!.items.single, isA<McpImageItem>());
+      expect(result.omitted, 0);
+    });
+
     test('decodeMcpImage accepts base64 that carries whitespace', () {
       final spaced = mcpOnePixelPngBase64.replaceAllMapped(
         RegExp('.{20}'),

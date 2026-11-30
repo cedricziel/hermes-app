@@ -214,6 +214,7 @@ class _McpImageState extends State<_McpImage> {
       // rather than the gallery's failed tile, which offers a tap.
       return Semantics(
         label: '${widget.name}. ${context.l10n.chatWidgetsImageCouldntLoad}',
+        excludeSemantics: true,
         child: CodeNoteView(
           CodeNote(
             CodeNoteTone.warning,

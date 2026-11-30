@@ -155,6 +155,33 @@ void main() {
     expect(trail.recent, hasLength(1));
   });
 
+  testWidgets('a 30 MP image draws the note and is not counted', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        McpContentView(
+          result: _result([
+            McpImageItem(
+              data: mcpPngHeaderBase64(6000, 5000),
+              mimeType: 'image/png',
+            ),
+          ]),
+        ),
+      ),
+    );
+
+    expect(find.text("Couldn't load"), findsOneWidget);
+    expect(find.textContaining('not shown'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp(r"^image 1 of 1\. Couldn't load$")),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp(r"^Couldn't load$")), findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('a JSON resource uses the existing JSON body', (tester) async {
     await tester.pumpWidget(
       _host(
