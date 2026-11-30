@@ -148,6 +148,22 @@ void main() {
       );
     });
 
+    test('reserves the box of a long edge label in a left-right flow', () {
+      final diagram = parseMermaid(
+        'flowchart LR\n'
+        'A[Start] -->|a label that is much longer than yes| B[End]',
+      )!;
+      final layout = layoutMermaid(
+        diagram,
+        textStyle: _style,
+        edgeLabelStyle: _style,
+        textScaler: TextScaler.linear(2),
+      );
+      final a = layout.nodes.firstWhere((p) => p.node.id == 'A').rect;
+      final b = layout.nodes.firstWhere((p) => p.node.id == 'B').rect;
+      expect(b.left - a.right, greaterThanOrEqualTo(kMermaidMaxEdgeLabelWidth));
+    });
+
     test('grows with a larger text scale', () {
       final diagram = parseMermaid('flowchart LR\nA --> B')!;
       final normal = _layout(diagram);

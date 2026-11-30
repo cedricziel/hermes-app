@@ -1,6 +1,6 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/renderers/chat_chart.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'renderer_host.dart';
 
@@ -75,6 +75,13 @@ void main() {
   });
 
   group('chart labels', () {
+    test('keeps significant digits for a small value', () {
+      expect(chatChartTickLabel(0.004), '4e-3');
+      expect(chatChartTickLabel(0.0065), '6.5e-3');
+      expect(chatChartTickLabel(-0.001), '-1e-3');
+      expect(chatChartTickLabel(1000), '1000');
+    });
+
     test('keeps an axis tick short for a huge value', () {
       expect(chatChartTickLabel(1234567890123456789.0).length, lessThan(10));
       expect(chatChartTickLabel(1234567890123456789.0), contains('e'));
@@ -218,6 +225,26 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.text('No chart data'), findsNothing);
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(chatChartPlotBoundaryKey),
+      );
+      final image = await tester.runAsync(
+        () => boundary.toImage(pixelRatio: 1),
+      );
+      expect(image, isNotNull);
+      final data = await tester.runAsync(() => image!.toByteData());
+      expect(data, isNotNull);
+      final bytes = data!.buffer.asUint8List();
+      var painted = 0;
+      for (var i = 0; i + 3 < bytes.length; i += 4) {
+        if (bytes[i + 3] != 0) painted++;
+      }
+      image?.dispose();
+      expect(
+        painted,
+        greaterThan(0),
+        reason: 'the painter returned without drawing a plot',
+      );
     });
 
     testWidgets('shows the empty state when the plot would be too narrow', (
@@ -257,6 +284,48 @@ void main() {
         final label = tester.getSemantics(find.byType(ChatChart)).label;
         expect(label, contains('200 points'));
         expect(label, isNot(contains('201 points')));
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('states a small range without inventing zero', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        rendererHost(
+          const ChatChart(
+            kind: ChatChartKind.line,
+            series: [
+              ChatChartSeries(label: 'Small', values: [0.004, 0.0065]),
+            ],
+          ),
+        ),
+      );
+      try {
+        final label = tester.getSemantics(find.byType(ChatChart)).label;
+        expect(label, contains('Values from 0.004 to 0.0065'));
+        expect(label, isNot(contains('Values from 0 to')));
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('never states a negative zero', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        rendererHost(
+          const ChatChart(
+            kind: ChatChartKind.line,
+            series: [
+              ChatChartSeries(label: 'Around zero', values: [-0.001, 0.001]),
+            ],
+          ),
+        ),
+      );
+      try {
+        final label = tester.getSemantics(find.byType(ChatChart)).label;
+        expect(label, isNot(contains('-0 ')));
+        expect(label, contains('0.001'));
       } finally {
         semantics.dispose();
       }

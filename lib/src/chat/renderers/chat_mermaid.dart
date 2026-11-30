@@ -59,6 +59,10 @@ class MermaidDiagram {
 const int kMermaidMaxNodes = 80;
 const int kMermaidMaxEdges = 160;
 
+/// The widest an edge label may be drawn before it is ellipsised. The layout
+/// reserves this box, so a long label never sits under a node.
+const double kMermaidMaxEdgeLabelWidth = 140;
+
 /// One node's place in a laid-out diagram.
 @immutable
 class MermaidPlacement {
@@ -294,6 +298,7 @@ MermaidLayout layoutMermaid(
   MermaidDiagram diagram, {
   required TextStyle textStyle,
   required TextScaler textScaler,
+  TextStyle? edgeLabelStyle,
   double maxNodeWidth = 180,
   double gap = 32,
   double padding = 12,
@@ -354,6 +359,25 @@ MermaidLayout layoutMermaid(
       ),
   ];
 
+  final labelStyle = edgeLabelStyle ?? textStyle;
+  var labelWidth = 0.0;
+  var labelHeight = 0.0;
+  for (final edge in diagram.edges) {
+    if (edge.label.trim().isEmpty) continue;
+    final text = _measureText(
+      edge.label,
+      labelStyle,
+      textScaler,
+      maxWidth: kMermaidMaxEdgeLabelWidth,
+      maxLines: 1,
+    );
+    labelWidth = math.max(labelWidth, text.width + 12);
+    labelHeight = math.max(labelHeight, text.height + 4);
+  }
+  final rankGap = diagram.direction == MermaidDirection.topDown
+      ? math.max(gap, labelHeight + 8)
+      : math.max(gap, labelWidth + 8);
+
   final placements = <MermaidPlacement>[];
   double totalWidth;
   double totalHeight;
@@ -365,9 +389,9 @@ MermaidLayout layoutMermaid(
       rowHeight[rank[i]] = math.max(rowHeight[rank[i]], sizes[i].height);
     }
     final columnX = _prefixOffsets(columnWidth, gap);
-    final rowY = _prefixOffsets(rowHeight, gap);
+    final rowY = _prefixOffsets(rowHeight, rankGap);
     totalWidth = _span(columnWidth, gap);
-    totalHeight = _span(rowHeight, gap);
+    totalHeight = _span(rowHeight, rankGap);
     for (var i = 0; i < count; i++) {
       final size = sizes[i];
       placements.add(
@@ -393,9 +417,9 @@ MermaidLayout layoutMermaid(
       rankWidth[rank[i]] = math.max(rankWidth[rank[i]], sizes[i].width);
       rowHeight[order[i]] = math.max(rowHeight[order[i]], sizes[i].height);
     }
-    final rankX = _prefixOffsets(rankWidth, gap);
+    final rankX = _prefixOffsets(rankWidth, rankGap);
     final rowY = _prefixOffsets(rowHeight, gap);
-    totalWidth = _span(rankWidth, gap);
+    totalWidth = _span(rankWidth, rankGap);
     totalHeight = _span(rowHeight, gap);
     for (var i = 0; i < count; i++) {
       final size = sizes[i];
@@ -518,6 +542,7 @@ class ChatMermaid extends StatelessWidget {
     final layout = layoutMermaid(
       diagram,
       textStyle: textStyle,
+      edgeLabelStyle: labelStyle,
       textScaler: MediaQuery.textScalerOf(context),
     );
     final nodeLabels = diagram.nodes
@@ -759,7 +784,13 @@ class _MermaidPainter extends CustomPainter {
   }
 
   void _edgeLabel(Canvas canvas, String label, Offset center) {
-    final text = _measureText(label, edgeLabelStyle, scaler, maxLines: 2);
+    final text = _measureText(
+      label,
+      edgeLabelStyle,
+      scaler,
+      maxWidth: kMermaidMaxEdgeLabelWidth,
+      maxLines: 1,
+    );
     final rect = Rect.fromCenter(
       center: center,
       width: text.width + 12,

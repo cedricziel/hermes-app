@@ -142,6 +142,17 @@ and execute nothing.
 - **WHEN** the source wraps its nodes in `subgraph one` and `end`
 - **THEN** the nodes and edges inside are still drawn, with no group drawn around them
 
+### Requirement: Mermaid edge labels
+
+An edge label SHALL be drawn as plain text at a bounded width, with an ellipsis when it is longer.
+The label's box SHALL be part of the layout, so the gap between layers holds it and it never sits
+under a node.
+
+#### Scenario: A long label in a left-to-right flow
+
+- **WHEN** an edge label is wider than the gap between its nodes
+- **THEN** it is ellipsised to the bounded width and the layout widens the gap to hold its box
+
 ### Requirement: Mermaid fallback
 
 A source the renderer cannot parse SHALL be shown as its original text in a plain code block with

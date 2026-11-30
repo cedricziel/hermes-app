@@ -373,6 +373,19 @@ WidgetbookNode chatRendererNode() => WidgetbookFolder(
               frame(const ChatMermaid(source: _wideFlow), maxWidth: 480),
         ),
         WidgetbookUseCase(
+          name: 'Left to right, a long edge label',
+          builder: (_) => frame(
+            const ChatMermaid(
+              source: '''
+graph LR
+  A[Start] -->|a label much longer than yes| B[Parse]
+  B --> C[Done]
+''',
+            ),
+            maxWidth: 480,
+          ),
+        ),
+        WidgetbookUseCase(
           name: 'Shapes and a chain',
           builder: (_) => frame(
             const ChatMermaid(

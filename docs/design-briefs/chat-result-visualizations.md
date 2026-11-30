@@ -20,8 +20,9 @@
     drive-lettered or containing `..` becomes a separate untrusted row with its original text.
   - The Mermaid subset is small on purpose; everything else is source in a code block with a
     one-line note. There is no WebView, no JavaScript, no network.
-  - The Mermaid summary names its node and edge labels. A large diagram scrolls sideways and
-    vertically in a capped panel; no zoom, pan or export.
+  - The Mermaid summary names its node and edge labels. An edge label is ellipsised to a bounded
+    width and its box is part of the layout, so it never sits under a node. A large diagram
+    scrolls sideways and vertically in a capped panel; no zoom, pan or export.
 - New components: `ChatChart`, `ChatFileTree`, `ChatMermaid` under
   `lib/src/chat/renderers/`. Closest existing pieces: `UsageChart` for painted axes,
   `MiddleEllipsisText` for file names, `HermesCodeBlock` for the Mermaid fallback.

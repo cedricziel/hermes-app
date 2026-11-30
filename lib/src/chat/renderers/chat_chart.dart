@@ -7,6 +7,10 @@ import '../../../l10n/l10n.dart';
 import '../../theme/hermes_theme.dart';
 import 'renderer_theme.dart';
 
+/// The key of the chart's plot boundary, so a test can read what the painter
+/// actually drew.
+const Key chatChartPlotBoundaryKey = ValueKey('chat-chart-plot');
+
 /// How a [ChatChart] draws its series.
 enum ChatChartKind { bar, line, area }
 
@@ -228,18 +232,21 @@ class ChatChart extends StatelessWidget {
                         ),
                       );
                     }
-                    return CustomPaint(
-                      painter: _ChatChartPainter(
-                        kind: kind,
-                        series: series,
-                        palette: palette,
-                        bounds: bounds,
-                        xLabels: xLabels ?? const [],
-                        labelStyle: labelStyle,
-                        scaler: MediaQuery.textScalerOf(context),
-                        gridColor: rendererHairline(scheme)
-                            .withValues(alpha: 0.55),
-                        baselineColor: rendererHairline(scheme),
+                    return RepaintBoundary(
+                      key: chatChartPlotBoundaryKey,
+                      child: CustomPaint(
+                        painter: _ChatChartPainter(
+                          kind: kind,
+                          series: series,
+                          palette: palette,
+                          bounds: bounds,
+                          xLabels: xLabels ?? const [],
+                          labelStyle: labelStyle,
+                          scaler: MediaQuery.textScalerOf(context),
+                          gridColor: rendererHairline(scheme)
+                              .withValues(alpha: 0.55),
+                          baselineColor: rendererHairline(scheme),
+                        ),
                       ),
                     );
                   },
@@ -309,11 +316,17 @@ class _ChartPanel extends StatelessWidget {
 String chatChartTickLabel(double value) {
   if (!value.isFinite) return '—';
   final magnitude = value.abs();
-  if (magnitude >= 1e6 || (magnitude > 0 && magnitude < 0.001)) {
-    final text = value.toStringAsExponential(1);
-    return text.replaceFirst('e+', 'e').replaceFirst('.0e', 'e');
+  if (magnitude >= 1e6 || (magnitude > 0 && magnitude < 0.01)) {
+    return _exponentialTick(value);
   }
   return _formatNumber(value);
+}
+
+String _exponentialTick(double value) {
+  final parts = value.toStringAsExponential(1).split('e');
+  final mantissa = parts.first.replaceFirst(RegExp(r'\.0$'), '');
+  final exponent = parts.last.replaceFirst('+', '');
+  return '${mantissa}e$exponent';
 }
 
 /// The x-label indices a chart draws when [room] labels fit. Labels past the
@@ -334,10 +347,27 @@ List<int> chatChartXLabelIndices({
 
 String _formatNumber(double value) {
   if (!value.isFinite) return '—';
-  if (value == value.truncateToDouble() && value.abs() < 1e15) {
-    return value.toInt().toString();
+  if (value == 0) return '0';
+  final text = value.toStringAsPrecision(4);
+  if (text.contains('e')) {
+    final parts = text.split('e');
+    var mantissa = parts.first;
+    if (mantissa.contains('.')) {
+      mantissa = mantissa.replaceFirst(RegExp(r'0+$'), '');
+      if (mantissa.endsWith('.')) {
+        mantissa = mantissa.substring(0, mantissa.length - 1);
+      }
+    }
+    return '${mantissa}e${parts.last.replaceFirst('+', '')}';
   }
-  return value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  var trimmed = text;
+  if (trimmed.contains('.')) {
+    trimmed = trimmed.replaceFirst(RegExp(r'0+$'), '');
+    if (trimmed.endsWith('.')) {
+      trimmed = trimmed.substring(0, trimmed.length - 1);
+    }
+  }
+  return trimmed == '-0' ? '0' : trimmed;
 }
 
 TextPainter _measure(
