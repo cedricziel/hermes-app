@@ -26,4 +26,4 @@ One PR, `feat(chat): keep composer drafts across launches`. Every behaviour task
 
 - [x] 4.1 Allowlist the new intentional catch-alls in `test/architecture/architecture_guards_test.dart` with reasons (telemetry, corrupt rows, cleanup) and run `flutter test test/architecture`
 - [x] 4.2 Update `docs/architecture/chat.md` with the draft store's scope, protection, caps, clearing and known limits
-- [ ] 4.3 `dart format .`, `flutter analyze`, the draft, composer, chat-screen, queue, l10n and architecture tests, every file naming a changed symbol, and `npx --yes @fission-ai/openspec@2.1.1 validate chat-draft-persistence --strict`
+- [x] 4.3 `dart format .`, `flutter analyze`, the draft, composer, chat-screen, queue, l10n and architecture tests, every file naming a changed symbol, and `npx --yes @fission-ai/openspec@2.1.1 validate chat-draft-persistence --strict`
