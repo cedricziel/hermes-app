@@ -3485,6 +3485,68 @@
   "@chatWidgetsReasoningThinking": {
     "description": "Label of the reasoning block while the agent thinks and has named no activity yet."
   },
+  "chatWidgetsReplyTookHours": "took {hours, plural, =1{1 hour} other{{hours} hours}}",
+  "@chatWidgetsReplyTookHours": {
+    "description": "How long a finished reply took, in whole hours, shown after the reply's time in its action row. Lower case because it follows the time; the minutes are zero so they are left out.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "chatWidgetsReplyTookHoursMinutes": "took {hours, plural, =1{1 hour} other{{hours} hours}} {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@chatWidgetsReplyTookHoursMinutes": {
+    "description": "How long a finished reply took, in hours and minutes, shown after the reply's time in its action row. Lower case because it follows the time.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "1"
+      },
+      "minutes": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "chatWidgetsReplyTookMinutes": "took {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@chatWidgetsReplyTookMinutes": {
+    "description": "How long a finished reply took, in whole minutes, shown after the reply's time in its action row. Lower case because it follows the time; the seconds are zero so they are left out.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "chatWidgetsReplyTookMinutesSeconds": "took {minutes, plural, =1{1 minute} other{{minutes} minutes}} {seconds, plural, =1{1 second} other{{seconds} seconds}}",
+  "@chatWidgetsReplyTookMinutesSeconds": {
+    "description": "How long a finished reply took, in minutes and seconds, shown after the reply's time in its action row. Lower case because it follows the time.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "1"
+      },
+      "seconds": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "chatWidgetsReplyTookSeconds": "took {seconds, plural, =1{1 second} other{{seconds} seconds}}",
+  "@chatWidgetsReplyTookSeconds": {
+    "description": "How long a finished reply took, in whole seconds under a minute, shown after the reply's time in its action row. Lower case because it follows the time.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "chatWidgetsReplyTookUnderSecond": "took under a second",
+  "@chatWidgetsReplyTookUnderSecond": {
+    "description": "How long a finished reply took when it settled in less than one second, shown after the reply's time in its action row. Lower case because it follows the time."
+  },
   "chatWidgetsRowsCapped": "Showing the first {shown} of {total}",
   "@chatWidgetsRowsCapped": {
     "description": "Line under a table that shows the most rows it ever shows (500) while Hermes sent more.",
