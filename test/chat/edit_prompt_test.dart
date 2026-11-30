@@ -547,6 +547,51 @@ void main() {
     expect(transport.undos.single.$1, 's1');
   });
 
+  test('the target turn of an earlier edit whose undo removed nothing is a '
+      'refusal', () async {
+    await openChat(
+      rows: [
+        messageRow(id: 1, role: 'user', content: 'First prompt'),
+        messageRow(id: 2, role: 'assistant', content: 'First answer'),
+        messageRow(id: 3, role: 'user', content: 'Last prompt'),
+      ],
+    );
+    final target = prompts().last;
+    final plan = chat.promptEditPlan(thread, target.id)!;
+    expect(plan.droppedTurns, 0);
+    transport.undoRemoved = 0;
+
+    await chat.editPrompt(thread, target.id, confirmed: plan);
+    await pumpEventQueue();
+
+    expect(transport.undos, hasLength(1));
+    expect(prefilled, isNull);
+    expect(transport.sends, isEmpty);
+    expect(
+      chat.turnActionStatus(thread).problem?.kind,
+      TurnProblemKind.rejected,
+    );
+  });
+
+  test(
+    'editing the last prompt whose undo removed nothing is a refusal',
+    () async {
+      await openChat();
+      transport.undoRemoved = 0;
+
+      await chat.editLastPrompt(thread);
+      await pumpEventQueue();
+
+      expect(transport.undos, hasLength(1));
+      expect(prefilled, isNull);
+      expect(transport.sends, isEmpty);
+      expect(
+        chat.turnActionStatus(thread).problem?.kind,
+        TurnProblemKind.rejected,
+      );
+    },
+  );
+
   test('the edit breadcrumb carries an outcome and a bucket only', () async {
     final trail = BreadcrumbTrail();
     await openChat(trail: trail);
