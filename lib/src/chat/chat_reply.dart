@@ -293,6 +293,7 @@ void applyReplyEvent(ChatMessage reply, ChatEvent event) {
         PromptAcknowledged() ||
         PromptAccepted() ||
         UnsolicitedEvent() ||
+        ToolProgressUpdated() ||
         ThreadNeedsRefetch():
       break;
   }

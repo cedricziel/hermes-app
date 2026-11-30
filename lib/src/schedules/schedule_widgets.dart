@@ -28,7 +28,7 @@ String? nextRunText(CronJob job, DateTime now) {
 }
 
 /// How a run went, in a word or its length.
-String runOutcomeText(CronRun run) => run.isActive
+String runOutcomeText(CronRun run) => run.isLive
     ? 'Running'
     : run.duration == null
     ? 'Unfinished'

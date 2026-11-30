@@ -10,6 +10,7 @@ import '../chat/session_export.dart';
 import '../chat/widgets/session_export_failure.dart';
 import '../files/files_failure.dart';
 import '../files/files_models.dart' show FsDownload;
+import 'response_status.dart';
 import '../models/auth_provider_info.dart';
 import '../models/hermes_session.dart';
 import '../models/hermes_status.dart';
@@ -121,6 +122,59 @@ class HermesApiClient {
   /// would corrupt a binary file, and takes no way to ask for raw bytes.
   Future<Uint8List> fetchKanbanAttachment(int id, {String? board}) =>
       _getBytes('/api/plugins/kanban/attachments/$id', {'board': ?board});
+
+  /// `POST /api/plugins/kanban/boards` — creates a board and returns the
+  /// response's status with its text body. The generated method decodes the
+  /// body before it attaches the status, follows redirects, and takes no way
+  /// to record the status for the managed 401 replay, so this asks for text,
+  /// records the status on the request, and never follows a redirect.
+  Future<({int status, String? body})> createKanbanBoard({
+    required String slug,
+    String? name,
+    String? description,
+  }) async {
+    final responseStatus = ResponseStatus();
+    try {
+      final response = await _dio.post<dynamic>(
+        '/api/plugins/kanban/boards',
+        data: jsonEncode({
+          'slug': slug,
+          'name': ?name,
+          'description': ?description,
+        }),
+        options: Options(
+          contentType: Headers.jsonContentType,
+          responseType: ResponseType.plain,
+          followRedirects: false,
+          validateStatus: (value) {
+            responseStatus.value = value;
+            return value != null && value >= 200 && value < 300;
+          },
+          extra: {kResponseStatusExtra: responseStatus},
+        ),
+      );
+      final data = response.data;
+      return (
+        status: response.statusCode ?? 0,
+        body: data is String ? data : null,
+      );
+    } on DioException catch (e) {
+      // A 401 must reach the managed interceptors so they can recover. Any
+      // other answer, including one whose body stream failed, is reported by
+      // the status recorded before decoding.
+      final status = e.response?.statusCode ?? responseStatus.value;
+      if (status != null && status != 401) {
+        final data = e.response?.data;
+        return (
+          status: status,
+          body: data is String
+              ? data
+              : (data == null ? null : jsonEncode(data)),
+        );
+      }
+      rethrow;
+    }
+  }
 
   /// `GET /api/files/download?path=` — the bytes of a file on the server, by
   /// its absolute path. The generated method decodes the body as JSON, which

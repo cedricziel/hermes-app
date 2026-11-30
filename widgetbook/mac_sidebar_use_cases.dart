@@ -18,6 +18,7 @@ import 'package:hermes_app/src/shell/shell_navigation.dart';
 import 'package:hermes_app/src/macos/mac_toolbar_search_field.dart';
 import 'package:hermes_app/src/profiles/widgets/mac_profile_switcher.dart';
 import 'package:hermes_app/src/profiles/widgets/mac_profiles_view.dart';
+import 'package:hermes_app/src/profiles/widgets/profile_create_failure_banner.dart';
 import 'package:hermes_app/src/settings/widgets/mac_account_footer.dart';
 import 'package:hermes_app/src/theme/app_icons.dart';
 import 'package:hermes_app/src/widgets/adaptive_popup_menu_button.dart';
@@ -593,6 +594,58 @@ WidgetbookNode macSidebarNode() => WidgetbookFolder(
               ),
             ),
           ),
+        _case(
+          'Create failed banner',
+          () => frame(
+            ProfileCreateFailureBanner(
+              message: 'Could not create the profile: the server answered 500.',
+              onDismissed: () {},
+            ),
+            maxWidth: 560,
+          ),
+        ),
+        _case(
+          'Create failed, rows kept',
+          () => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: 860,
+              height: 640,
+              child: MacProfilesView(
+                profiles: macProfiles,
+                selected: 'work',
+                onSelect: (_) {},
+                counts: const {
+                  ProfileSection.skills: 12,
+                  ProfileSection.memory: 3,
+                },
+                onOpen: (_) {},
+              ),
+            ),
+          ),
+        ),
+        _case(
+          'Refresh failed, rows kept',
+          () => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: 860,
+              height: 640,
+              child: MacProfilesView(
+                profiles: macProfiles,
+                selected: 'work',
+                onSelect: (_) {},
+                counts: const {
+                  ProfileSection.skills: 12,
+                  ProfileSection.memory: 3,
+                },
+                onOpen: (_) {},
+                refreshFailed: true,
+                onRetry: () {},
+              ),
+            ),
+          ),
+        ),
       ],
     ),
     WidgetbookComponent(

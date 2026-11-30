@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/l10n.dart';
 import '../api/hermes_repositories.dart';
+import '../chat/chat_transport.dart' show GatewayRequester;
 import '../settings/account_actions.dart';
 import '../telemetry/breadcrumbs.dart';
 import '../theme/app_icons.dart';
@@ -22,6 +23,7 @@ import 'hermes_update_run.dart';
 import 'replies_in_progress.dart';
 import 'server_care_repository.dart';
 import 'server_care_controller.dart';
+import 'server_care_scope.dart';
 import 'server_check_controller.dart';
 import 'server_check_page.dart';
 import 'server_logs_page.dart';
@@ -44,6 +46,7 @@ Future<void> showServerScreen(BuildContext context, {required String source}) {
   final update = context.read<HermesUpdateRun>();
   final check = context.read<ServerCheckController>();
   final replies = maybeRepliesInProgress(context);
+  final gateway = gatewayRequesterOf(context);
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => _carry(
@@ -52,6 +55,7 @@ Future<void> showServerScreen(BuildContext context, {required String source}) {
         update,
         check,
         replies,
+        gateway,
         ServerScreen(source: source),
       ),
     ),
@@ -64,10 +68,12 @@ Widget _carry(
   HermesUpdateRun update,
   ServerCheckController check,
   RepliesInProgress? replies,
+  GatewayRequester? gateway,
   Widget page,
 ) => MultiProvider(
   providers: [
     if (replies != null) Provider<RepliesInProgress>.value(value: replies),
+    Provider<GatewayRequester?>.value(value: gateway),
     ChangeNotifierProvider<ServerCareController>.value(value: care),
     ChangeNotifierProvider<GatewayRestart>.value(value: run),
     ChangeNotifierProvider<HermesUpdateRun>.value(value: update),
@@ -238,9 +244,11 @@ class _ServerScreenState extends State<ServerScreen> {
     final update = context.read<HermesUpdateRun>();
     final check = context.read<ServerCheckController>();
     final replies = maybeRepliesInProgress(context);
+    final gateway = gatewayRequesterOf(context);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => _carry(care, run, update, check, replies, page),
+        builder: (_) =>
+            _carry(care, run, update, check, replies, gateway, page),
       ),
     );
   }

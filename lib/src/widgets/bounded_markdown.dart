@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 
+import '../chat/artifacts/artifact_index.dart';
 import 'hermes_code_block.dart';
 
 /// The longest line of a code block that still gets syntax colours.
@@ -113,6 +114,8 @@ class BoundedMarkdown extends StatefulWidget {
     this.linkBuilder,
     this.checkboxBuilder,
     this.radioOptionBuilder,
+    this.artifacts = false,
+    this.artifactBuilder,
   });
 
   final String data;
@@ -123,12 +126,27 @@ class BoundedMarkdown extends StatefulWidget {
   final CheckboxBuilder? checkboxBuilder;
   final RadioOptionBuilder? radioOptionBuilder;
 
+  /// Whether a long fence of this document may be drawn as an artifact card.
+  /// Off for everything that is not an assistant reply.
+  final bool artifacts;
+
+  /// Draws [artifact] with [versions] of it; null shows the plain code block.
+  /// The caller supplies it so this shared widget pulls in no chat UI.
+  final Widget Function(
+    BuildContext context,
+    Artifact artifact,
+    List<Artifact> versions,
+  )?
+  artifactBuilder;
+
   @override
   State<BoundedMarkdown> createState() => _BoundedMarkdownState();
 }
 
 class _BoundedMarkdownState extends State<BoundedMarkdown> {
   final _budget = CodeHighlightBudget();
+  String? _artifactsData;
+  ArtifactIndex? _artifactsIndex;
 
   @override
   void didUpdateWidget(BoundedMarkdown old) {
@@ -137,7 +155,20 @@ class _BoundedMarkdownState extends State<BoundedMarkdown> {
     if (!widget.data.startsWith(old.data)) _budget.clear();
   }
 
+  ArtifactIndex? _artifacts() {
+    if (!widget.artifacts) return null;
+    if (_artifactsData == widget.data) return _artifactsIndex;
+    _artifactsData = widget.data;
+    return _artifactsIndex = ArtifactIndex.scan(widget.data);
+  }
+
   Widget _code(BuildContext context, String name, String code, bool closed) {
+    final index = _artifacts();
+    final artifact = closed ? index?.artifactFor(code) : null;
+    final builder = widget.artifactBuilder;
+    if (artifact != null && builder != null) {
+      return builder(context, artifact, index!.versionsOf(artifact));
+    }
     const config = GptMarkdownConfig();
     final style =
         (resolvedStyleSheet(context, config).codeBlock ??

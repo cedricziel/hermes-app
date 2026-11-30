@@ -8,6 +8,7 @@ import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/kanban_screen.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_card.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_inspector_layout.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_board_switcher.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_mac_toolbar.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_task_panel.dart';
 import 'package:hermes_app/src/macos/mac_commands.dart';
@@ -96,11 +97,145 @@ void main() {
   final inspector = find.byKey(const Key('kanban-inspector'));
   final toggle = find.byKey(const Key('kanban-inspector-toggle'));
 
+  /// Gives the fake server real turns until it has served the board read for
+  /// [slug], alternating with widget pumps so both clocks move.
+  Future<void> waitForBoardRead(WidgetTester tester, String slug) async {
+    bool seen() => server
+        .requestsTo('GET', '/api/plugins/kanban/board')
+        .any((r) => r.queryParameters['board'] == slug);
+    for (var i = 0; i < 200 && !seen(); i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(seen(), isTrue, reason: 'no board read for $slug');
+    await tester.pumpAndSettle();
+  }
+
   bool cardSelected(WidgetTester tester, String title) => tester
       .widget<KanbanCard>(
         find.ancestor(of: find.text(title), matching: find.byType(KanbanCard)),
       )
       .selected;
+
+  testWidgets('creating a board closes the task the inspector held', (
+    tester,
+  ) async {
+    var created = false;
+    server
+      ..onRequest(
+        'GET',
+        '/api/plugins/kanban/boards',
+        (_) => (
+          status: 200,
+          body: kanbanBoardsBody([
+            (slug: 'default', name: 'Default', total: 2, current: true),
+            if (created)
+              (slug: 'ops-team', name: 'Ops team', total: 0, current: false),
+          ]),
+        ),
+      )
+      ..onRequest('POST', '/api/plugins/kanban/boards', (_) {
+        created = true;
+        return (
+          status: 200,
+          body: {
+            'board': {'slug': 'ops-team'},
+          },
+        );
+      })
+      ..on(
+        'GET',
+        '/api/plugins/kanban/board',
+        kanbanBoardBody([]),
+        query: {'board': 'ops-team'},
+      );
+    await pumpBoard(tester);
+
+    await tester.tap(find.text('Write docs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Details here'), findsOneWidget);
+
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New board…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Board name'),
+      'Ops team',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+    await waitForBoardRead(tester, 'ops-team');
+
+    // The old task is not carried onto the new board, nor read for it, and
+    // the new board itself was fetched.
+    expect(find.byType(KanbanTaskPanel), findsNothing);
+    expect(find.text('No task selected'), findsOneWidget);
+    expect(
+      server
+          .requestsTo('GET', '/api/plugins/kanban/tasks/t_todo')
+          .where((r) => r.queryParameters['board'] == 'ops-team'),
+      isEmpty,
+    );
+    expect(
+      server
+          .requestsTo('GET', '/api/plugins/kanban/board')
+          .where((r) => r.queryParameters['board'] == 'ops-team'),
+      isNotEmpty,
+    );
+  });
+
+  testWidgets('a list fallback under the manager closes the inspector task', (
+    tester,
+  ) async {
+    server.on(
+      'GET',
+      '/api/plugins/kanban/board',
+      kanbanBoardBody([]),
+      query: {'board': 'ops'},
+    );
+    await pumpBoard(tester);
+
+    await tester.tap(find.text('Write docs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Details here'), findsOneWidget);
+
+    // The refreshed list no longer has the board on screen, so the controller
+    // falls back to the current one while the manager is open.
+    server.on(
+      'GET',
+      '/api/plugins/kanban/boards',
+      kanbanBoardsBody([(slug: 'ops', name: 'Ops', total: 0, current: true)]),
+    );
+    await tester.tap(find.tooltip('Switch board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage boards…'));
+    await tester.pumpAndSettle();
+    await waitForBoardRead(tester, 'ops');
+
+    // The manager covers the board; look at the inspector once it is gone.
+    await tester.tap(find.byKey(const Key('settings-back')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(KanbanTaskPanel), findsNothing);
+    expect(find.text('No task selected'), findsOneWidget);
+    expect(
+      server
+          .requestsTo('GET', '/api/plugins/kanban/tasks/t_todo')
+          .where((r) => r.queryParameters['board'] == 'ops'),
+      isEmpty,
+    );
+  });
+
+  testWidgets('the Mac toolbar keeps its last action at the trailing inset', (
+    tester,
+  ) async {
+    await pumpBoard(tester);
+
+    final more = tester.getRect(find.tooltip('More'));
+    expect(more.right, closeTo(1400 - 12, 0.5));
+  });
 
   testWidgets('View > Reload reads the board again', (tester) async {
     final commands = MacCommandRegistry();
@@ -147,22 +282,30 @@ void main() {
     });
   }
 
-  testWidgets('the Mac toolbar names the board, the filter and the count', (
-    tester,
-  ) async {
-    await pumpBoard(tester);
+  testWidgets(
+    'the Mac toolbar names the board in its switcher, the filter and the count',
+    (tester) async {
+      await pumpBoard(tester);
 
-    expect(find.text('Kanban'), findsOneWidget);
-    expect(find.text('Default · all profiles · 2 tasks'), findsOneWidget);
-    expect(find.tooltip('New Task ⌘N'), findsOneWidget);
-    expect(find.tooltip('Hide Inspector ⌥⌘I'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsNothing);
-    expect(find.byType(AppBar), findsNothing);
-    expect(
-      tester.getSize(find.byType(KanbanMacToolbar)).height,
-      kMacToolbarHeight,
-    );
-  });
+      expect(find.text('Kanban'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(KanbanBoardSwitcher),
+          matching: find.text('Default'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('all profiles · 2 tasks'), findsOneWidget);
+      expect(find.tooltip('New Task ⌘N'), findsOneWidget);
+      expect(find.tooltip('Hide Inspector ⌥⌘I'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(AppBar), findsNothing);
+      expect(
+        tester.getSize(find.byType(KanbanMacToolbar)).height,
+        kMacToolbarHeight,
+      );
+    },
+  );
 
   testWidgets('the profile filter in the toolbar narrows the board', (
     tester,
@@ -177,7 +320,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Default · coder · 1 task'), findsOneWidget);
+    expect(find.text('coder · 1 task'), findsOneWidget);
     expect(find.text('Write docs'), findsNothing);
   });
 

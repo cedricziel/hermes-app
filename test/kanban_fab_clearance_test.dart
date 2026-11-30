@@ -4,6 +4,7 @@ import 'package:hermes_app/src/auth/auth_controller.dart';
 import 'package:hermes_app/src/kanban/kanban_repository.dart';
 import 'package:hermes_app/src/kanban/kanban_screen.dart';
 import 'package:hermes_app/src/kanban/widgets/kanban_card.dart';
+import 'package:hermes_app/src/kanban/widgets/kanban_board_switcher.dart';
 import 'package:hermes_app/src/shell/shell_navigation.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:provider/provider.dart';
@@ -167,5 +168,32 @@ void main() {
           .first,
     );
     expect(list.padding, isNull);
+  });
+
+  testWidgets('a long board name does not overflow the 400 pt Mac toolbar', (
+    tester,
+  ) async {
+    server.on(
+      'GET',
+      '/api/plugins/kanban/boards',
+      kanbanBoardsBody([
+        (
+          slug: 'ops',
+          name:
+              'Operations and infrastructure for the whole platform '
+              'engineering organisation',
+          total: 0,
+          current: true,
+        ),
+      ]),
+    );
+    await pump(
+      tester,
+      size: const Size(400, 800),
+      platform: TargetPlatform.macOS,
+    );
+    // A layout overflow fails the test; the pill keeps its say by cutting the
+    // name and dropping its glyph and chevron.
+    expect(find.byType(KanbanBoardSwitcher), findsOneWidget);
   });
 }

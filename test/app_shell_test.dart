@@ -32,6 +32,8 @@ import 'package:hermes_app/src/server_care/gateway_restart.dart';
 import 'package:hermes_app/src/server_care/hermes_update_run.dart';
 import 'package:hermes_app/src/server_care/server_care_controller.dart';
 import 'package:hermes_app/src/server_care/server_check_controller.dart';
+import 'package:hermes_app/src/profiles/mac_profiles_page.dart';
+import 'package:hermes_app/src/profiles/widgets/mac_profiles_view.dart';
 import 'package:hermes_app/src/shell/app_shell.dart';
 import 'package:hermes_app/src/skills/skill_editor_screen.dart';
 import 'package:hermes_app/src/shell/shell_navigation.dart';
@@ -3016,6 +3018,440 @@ void main() {
       auth.depart();
       await tester.pump();
       expect(check.report, isNull);
+    });
+  });
+
+  group('profiles made elsewhere', () {
+    /// The shell on a Mac, with a server whose profile list [server] answers.
+    Future<void> pumpProfilesShell(WidgetTester tester) async {
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+    }
+
+    void profileRoutes(List<Map<String, Object?>> rows) => server
+      ..on('GET', '/api/profiles', profileListBody(rows))
+      ..on('GET', '/api/profiles/active', activeProfileBody(active: 'default'))
+      ..on('GET', '/api/sessions', sessionListBody([]))
+      ..on('POST', '/api/auth/ws-ticket', {'detail': 'offline'}, status: 503);
+
+    int reads() => server.requestsTo('GET', '/api/profiles').length;
+
+    testWidgets('coming back to the app lists them again', (tester) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      await pumpProfilesShell(tester);
+      final before = reads();
+
+      profileRoutes([
+        profileRow(name: 'default', isDefault: true),
+        profileRow(name: 'writer'),
+      ]);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(reads(), before + 1);
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      expect(find.text('writer'), findsOneWidget);
+    });
+
+    testWidgets('opening Profiles lists them again', (tester) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      await pumpProfilesShell(tester);
+      final before = reads();
+
+      profileRoutes([
+        profileRow(name: 'default', isDefault: true),
+        profileRow(name: 'writer'),
+      ]);
+      await openInSidebar(tester, 'Profiles');
+
+      expect(reads(), before + 1);
+      expect(find.text('writer'), findsOneWidget);
+    });
+
+    testWidgets('a phone does not read this list when it resumes', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(400, 800),
+        platform: TargetPlatform.iOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+      final before = reads();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      // The recipient picker reads its own list; nothing here consumes it.
+      expect(reads(), before);
+    });
+
+    testWidgets('a create does not speak after the session ended', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+      await openInSidebar(tester, 'Profiles');
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      // The session ends, and the answer lands before the frame that would
+      // take the page away.
+      auth.depart();
+      post.complete((
+        status: 500,
+        body: {'detail': 'Traceback (most recent call last):'},
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Could not create the profile'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a sidebar create stays quiet after its session ends', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+
+      // Started from the switcher, with Chat still the destination after.
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Profile…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      auth.depart();
+      post.complete((
+        status: 500,
+        body: {'detail': 'Traceback (most recent call last):'},
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Could not create the profile'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets(
+      'a create the session expired under stays quiet after recovery',
+      (tester) async {
+        profileRoutes([profileRow(name: 'default', isDefault: true)]);
+        final post = Completer<FakeResponse>();
+        server.onRequest('POST', '/api/profiles', (_) => post.future);
+        final auth = FakeSessionAuth();
+        addTearDown(auth.dispose);
+        await pumpShell(
+          tester,
+          size: const Size(1400, 900),
+          platform: TargetPlatform.macOS,
+          auth: auth,
+          repositories: HermesRepositories(server.client()),
+        );
+        await openInSidebar(tester, 'Profiles');
+        await tester.tap(find.byKey(const Key('profiles-new')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('new-profile-name')),
+          'writer',
+        );
+        await tester.pump();
+        await tester.tap(find.text('Create'));
+        await tester.pumpAndSettle();
+
+        // Same owner, allowed again: only the expiry in between marks it.
+        auth.expire();
+        auth.recover();
+        post.complete((status: 500, body: {'detail': 'Traceback'}));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Could not create the profile'),
+          findsNothing,
+        );
+        expect(find.byType(SnackBar), findsNothing);
+      },
+    );
+
+    testWidgets('a sidebar create the session expired under stays quiet', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Profile…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      auth.expire();
+      auth.recover();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Could not create the profile'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a create submitted after a recovery still says why', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+      await openInSidebar(tester, 'Profiles');
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+
+      // The session expires and recovers under the same owner while the form
+      // is open; the create is submitted afterwards.
+      auth.expire();
+      auth.recover();
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Could not create the profile: the server answered 500.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a sidebar create submitted after a recovery says why', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      final auth = FakeSessionAuth();
+      addTearDown(auth.dispose);
+      await pumpShell(
+        tester,
+        size: const Size(1400, 900),
+        platform: TargetPlatform.macOS,
+        auth: auth,
+        repositories: HermesRepositories(server.client()),
+      );
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Profile…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+
+      auth.expire();
+      auth.recover();
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Could not create the profile: the server answered 500.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a create refusal stays in the page that asked for it', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await pumpProfilesShell(tester);
+      await openInSidebar(tester, 'Profiles');
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      // A shell notice is showing while the page's refusal arrives.
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .showSnackBar(const SnackBar(content: Text('An earlier notice')));
+      await tester.pump();
+      post.complete((status: 500, body: {'detail': 'Traceback'}));
+      await tester.pumpAndSettle();
+
+      final refusal = find.text(
+        'Could not create the profile: the server answered 500.',
+      );
+      expect(refusal, findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(MacProfilesPage), matching: refusal),
+        findsOneWidget,
+      );
+      // The shell's own notice is untouched by it.
+      expect(find.text('An earlier notice'), findsOneWidget);
+
+      // A route pushed over the page does not carry the refusal.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MacProfilesView),
+          matching: find.text('Skills'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(refusal.hitTestable(), findsNothing);
+    });
+
+    testWidgets('a sidebar create does not open its refusal over Chat', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await pumpProfilesShell(tester);
+
+      // The switcher shows on every destination: this one is Chat.
+      await tester.tap(find.byKey(const Key('mac-profile-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Profile…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ShellNavigation),
+          matching: find.text('Profiles'),
+        ),
+      );
+      post.complete((status: 400, body: {'detail': 'That name is reserved.'}));
+      await tester.pumpAndSettle();
+
+      expect(find.text('That name is reserved.'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a refusal from Profiles does not open over Chat', (
+      tester,
+    ) async {
+      profileRoutes([profileRow(name: 'default', isDefault: true)]);
+      final post = Completer<FakeResponse>();
+      server.onRequest('POST', '/api/profiles', (_) => post.future);
+      await pumpProfilesShell(tester);
+      await openInSidebar(tester, 'Profiles');
+      await tester.tap(find.byKey(const Key('profiles-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('new-profile-name')),
+        'writer',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      // Both destinations share one route, so the Profiles page stays mounted
+      // and current while Chat is in front of it. The request completes
+      // before the frame that would show Chat.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ShellNavigation),
+          matching: find.text('Chat'),
+        ),
+      );
+      // No frame between the tap and the answer: the shell already knows Chat
+      // is in front, while the Profiles page's own visibility does not yet.
+      post.complete((status: 400, body: {'detail': 'That name is reserved.'}));
+      await tester.pumpAndSettle();
+
+      expect(find.text('That name is reserved.'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
     });
   });
 

@@ -14,6 +14,7 @@ import 'package:hermes_app/src/chat/chat_models.dart'
         ThreadSearchHit,
         ToolCall,
         ToolCallStatus;
+import 'package:hermes_app/src/chat/tool_progress.dart';
 import 'package:hermes_app/src/chat/media/media_store.dart';
 import 'package:hermes_app/src/chat/queued_prompt.dart';
 import 'package:hermes_app/src/chat/slash_command.dart';
@@ -58,6 +59,7 @@ import 'package:hermes_app/src/chat/activity/widgets/activity_panel.dart'
 import 'package:hermes_app/src/profiles/widgets/profile_avatar.dart';
 import 'package:hermes_app/src/chat/widgets/thread_search_view.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
+import 'package:hermes_app/src/chat/widgets/tool_call_progress.dart';
 import 'package:hermes_app/src/chat/widgets/tool_arguments_view.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
 import 'package:hermes_app/src/chat/widgets/unsupported_request_card.dart';
@@ -215,6 +217,41 @@ WidgetbookUseCase _phoneBar(
 
 WidgetbookUseCase _tool(String name, Widget card) =>
     WidgetbookUseCase(name: name, builder: (_) => frame(card));
+
+/// A running [progressToolCall] with the report its server would send: the
+/// store is made once per use case and disposed with it.
+class _ProgressCard extends StatefulWidget {
+  const _ProgressCard({this.percent, this.message});
+
+  final int? percent;
+  final String? message;
+
+  @override
+  State<_ProgressCard> createState() => _ProgressCardState();
+}
+
+class _ProgressCardState extends State<_ProgressCard> {
+  late final ToolProgressStore _store = ToolProgressStore()
+    ..update(
+      progressToolCall.id,
+      ToolProgress(
+        progress: 42,
+        total: 100,
+        percent: widget.percent,
+        message: widget.message,
+      ),
+    );
+
+  @override
+  void dispose() {
+    _store.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ToolCallCard(call: progressToolCall, toolProgress: _store);
+}
 
 /// A run that grows by one call per press, to open a card and then see it
 /// survive the next call starting.
@@ -391,6 +428,35 @@ WidgetbookNode chatNode() => WidgetbookFolder(
         ),
         _tool('Running', const ToolCallCard(call: runningToolCall)),
         _tool('Running, timed', ToolCallCard(call: timedToolCall())),
+        _tool(
+          'Running with progress',
+          const _ProgressCard(percent: 42, message: 'Indexing lib/src'),
+        ),
+        _tool(
+          'Running, progress without a percentage',
+          const _ProgressCard(message: 'Indexing lib/src'),
+        ),
+        _tool(
+          'Progress line',
+          const ToolCallProgress(
+            progress: ToolProgress(
+              progress: 42,
+              total: 100,
+              percent: 42,
+              message: 'Indexing lib/src',
+            ),
+          ),
+        ),
+        _tool(
+          'Progress line, message only',
+          const ToolCallProgress(
+            progress: ToolProgress(
+              progress: 3,
+              total: 12,
+              message: 'Reading lib/src/chat',
+            ),
+          ),
+        ),
         _tool('Preparing', const ToolCallCard(call: preparingToolCall)),
         _tool('Finished', const ToolCallCard(call: finishedToolCall)),
         _tool('Failed', const ToolCallCard(call: failedToolCall)),
