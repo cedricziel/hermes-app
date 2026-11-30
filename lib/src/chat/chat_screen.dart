@@ -1044,6 +1044,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       routeVisible: _routeVisible,
       detailVisible: _wide || _mac || _detailOpen,
       detailReady:
+          _chat.active &&
           !_chat.loadingThreads &&
           !_chat.threadsFailed &&
           _chat.selectedThread != null,
