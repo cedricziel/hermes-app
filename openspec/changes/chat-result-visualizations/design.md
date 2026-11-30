@@ -47,8 +47,10 @@ nodes deterministically by a DFS over the edges with a visiting set (a back edge
 cycle cannot loop), lays out layers with measured node boxes, and reserves the bounded box of an
 edge label in the gap between layers; a label on an edge that skips a layer, or on a self-loop,
 is kept in the summary and not drawn. A self-loop is drawn as an extra curve; a cycle's edges are
-laid out like any other edges. The result sits in a horizontal scroll view so a wide graph scrolls at 320 pt
-instead of overflowing.
+laid out like any other edges. A graph over 80 nodes or 160 edges is treated as unsupported and
+shows its source. Known limit: an edge that skips a layer is a straight line and may pass under an
+intermediate node; its label is summary-only. The result sits in a horizontal scroll view so a wide
+graph scrolls at 320 pt instead of overflowing.
 
 **Tokens only.** Colours come from `ColorScheme`, `HermesColors` and `HermesChatColors`; text
 styles from the `TextTheme` with no literal `fontSize`; paddings and radii from the style scale.

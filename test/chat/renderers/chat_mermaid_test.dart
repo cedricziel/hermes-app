@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/renderers/chat_mermaid.dart';
 import 'package:hermes_app/src/widgets/hermes_code_block.dart';
@@ -52,6 +53,15 @@ void main() {
       expect(diagram.edges.last.dashed, isFalse);
     });
 
+    test('marks an open link as having no arrowhead', () {
+      final open = parseMermaid('flowchart TD\nA --- B')!;
+      expect(open.edges.single.arrow, isFalse);
+      final arrow = parseMermaid('flowchart TD\nA --> B')!;
+      expect(arrow.edges.single.arrow, isTrue);
+      final dashed = parseMermaid('flowchart TD\nA -.-> B')!;
+      expect(dashed.edges.single.arrow, isTrue);
+    });
+
     test('parses a chain into one edge per hop', () {
       final diagram = parseMermaid('flowchart TB\nA --> B --> C');
       expect(diagram, isNotNull);
@@ -101,6 +111,8 @@ void main() {
     });
 
     test('caps a graph that is too large', () {
+      expect(kMermaidMaxNodes, 80);
+      expect(kMermaidMaxEdges, 160);
       final tooManyNodes = [
         'flowchart TD',
         for (var i = 0; i < kMermaidMaxNodes; i++) 'N$i --> N${i + 1}',
@@ -379,6 +391,12 @@ void main() {
       }
     });
 
+    testWidgets('an open link paints no arrowhead', (tester) async {
+      final arrow = await _paintedPixels(tester, 'flowchart TD\nA --> B');
+      final open = await _paintedPixels(tester, 'flowchart TD\nA --- B');
+      expect(open, lessThan(arrow));
+    });
+
     testWidgets('draws a cycle without failing', (tester) async {
       await tester.pumpWidget(
         rendererHost(
@@ -390,4 +408,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+}
+
+Future<int> _paintedPixels(WidgetTester tester, String source) async {
+  await tester.pumpWidget(
+    rendererHost(ChatMermaid(source: source), width: 320, textScale: 2),
+  );
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(chatMermaidPlotBoundaryKey),
+  );
+  final image = await tester.runAsync(() => boundary.toImage(pixelRatio: 1));
+  final data = await tester.runAsync(() => image!.toByteData());
+  final bytes = data!.buffer.asUint8List();
+  var painted = 0;
+  for (var i = 0; i + 3 < bytes.length; i += 4) {
+    if (bytes[i + 3] != 0) painted++;
+  }
+  image?.dispose();
+  return painted;
 }

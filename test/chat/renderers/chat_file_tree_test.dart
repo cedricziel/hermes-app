@@ -67,6 +67,26 @@ void main() {
       expect(entry.children.single.name, 'file.dart');
     });
 
+    test('counts a repeated path over a limit once', () {
+      final over = _change('src/over.dart', added: 1);
+      final model = ChatFileTreeModel.fromChanges([
+        for (var i = 0; i < 300; i++) _change('src/file$i.dart'),
+        over,
+        over,
+      ]);
+      expect(model.shownFiles, 300);
+      expect(model.omittedCount, 1);
+      expect(model.totalFiles, 301);
+
+      final deep = [for (var i = 0; i < 12; i++) 'd$i'].join('/');
+      final repeatedDeep = ChatFileTreeModel.fromChanges([
+        _change('$deep/file.dart'),
+        _change('$deep/file.dart'),
+      ]);
+      expect(repeatedDeep.omittedCount, 1);
+      expect(repeatedDeep.totalFiles, 1);
+    });
+
     test('keeps escaping and absolute paths out of the tree', () {
       final model = ChatFileTreeModel.fromChanges([
         _change('../../etc/passwd'),

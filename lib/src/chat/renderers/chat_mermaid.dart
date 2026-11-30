@@ -33,12 +33,16 @@ class MermaidEdge {
     required this.to,
     this.label = '',
     this.dashed = false,
+    this.arrow = true,
   });
 
   final String from;
   final String to;
   final String label;
   final bool dashed;
+
+  /// Whether the edge ends in an arrowhead. `---` is an open link.
+  final bool arrow;
 }
 
 @immutable
@@ -62,6 +66,10 @@ const int kMermaidMaxEdges = 160;
 /// The widest an edge label may be drawn before it is ellipsised. The layout
 /// reserves this box, so a long label never sits under a node.
 const double kMermaidMaxEdgeLabelWidth = 140;
+
+/// The key of the diagram's plot boundary, so a test can read what the
+/// painter actually drew.
+const Key chatMermaidPlotBoundaryKey = ValueKey('chat-mermaid-plot');
 
 /// One node's place in a laid-out diagram.
 @immutable
@@ -209,6 +217,7 @@ bool _parseStatement(
         to: target.id,
         label: label,
         dashed: arrow.dashed,
+        arrow: arrow.arrow,
       ),
     );
     current = target;
@@ -275,7 +284,7 @@ _NodeRef? _readNode(String text) {
 _Arrow? _readArrow(String text) {
   if (text.startsWith('-.->')) return const _Arrow(4, dashed: true);
   if (text.startsWith('-->')) return const _Arrow(3);
-  if (text.startsWith('---')) return const _Arrow(3);
+  if (text.startsWith('---')) return const _Arrow(3, arrow: false);
   return null;
 }
 
@@ -297,10 +306,11 @@ class _NodeRef {
 }
 
 class _Arrow {
-  const _Arrow(this.consumed, {this.dashed = false});
+  const _Arrow(this.consumed, {this.dashed = false, this.arrow = true});
 
   final int consumed;
   final bool dashed;
+  final bool arrow;
 }
 
 /// Lays [diagram] out in layers, deterministically, and without looping on a
@@ -640,17 +650,20 @@ class ChatMermaid extends StatelessWidget {
                 child: SizedBox(
                   width: layout.size.width,
                   height: layout.size.height,
-                  child: CustomPaint(
-                    painter: _MermaidPainter(
-                      layout: layout,
-                      edges: diagram.edges,
-                      nodeStyle: textStyle,
-                      edgeLabelStyle: labelStyle,
-                      scaler: MediaQuery.textScalerOf(context),
-                      nodeFill: scheme.surfaceContainerHighest,
-                      nodeBorder: rendererHairline(scheme),
-                      edgeColor: scheme.onSurfaceVariant,
-                      labelBackground: scheme.surfaceContainerHighest,
+                  child: RepaintBoundary(
+                    key: chatMermaidPlotBoundaryKey,
+                    child: CustomPaint(
+                      painter: _MermaidPainter(
+                        layout: layout,
+                        edges: diagram.edges,
+                        nodeStyle: textStyle,
+                        edgeLabelStyle: labelStyle,
+                        scaler: MediaQuery.textScalerOf(context),
+                        nodeFill: scheme.surfaceContainerHighest,
+                        nodeBorder: rendererHairline(scheme),
+                        edgeColor: scheme.onSurfaceVariant,
+                        labelBackground: scheme.surfaceContainerHighest,
+                      ),
                     ),
                   ),
                 ),
@@ -775,7 +788,7 @@ class _MermaidPainter extends CustomPainter {
       final to = byId[edge.to];
       if (from == null || to == null) continue;
       if (edge.from == edge.to) {
-        _paintSelfLoop(canvas, from, edgePaint);
+        _paintSelfLoop(canvas, from, edgePaint, edge.arrow);
         continue;
       }
       final start = mermaidBoundary(from.rect, to.rect.center, from.node.shape);
@@ -785,7 +798,9 @@ class _MermaidPainter extends CustomPainter {
       } else {
         canvas.drawLine(start, end, edgePaint);
       }
-      _arrowHead(canvas, end, start, edgeColor);
+      if (edge.arrow) {
+        _arrowHead(canvas, end, start, edgeColor);
+      }
     }
     for (final placement in layout.nodes) {
       _node(canvas, placement);
@@ -795,7 +810,12 @@ class _MermaidPainter extends CustomPainter {
     }
   }
 
-  void _paintSelfLoop(Canvas canvas, MermaidPlacement placement, Paint paint) {
+  void _paintSelfLoop(
+    Canvas canvas,
+    MermaidPlacement placement,
+    Paint paint,
+    bool arrow,
+  ) {
     final rect = placement.rect;
     final path = Path()
       ..moveTo(rect.right, rect.center.dy)
@@ -808,12 +828,14 @@ class _MermaidPainter extends CustomPainter {
         rect.top,
       );
     canvas.drawPath(path, paint);
-    _arrowHead(
-      canvas,
-      Offset(rect.center.dx + 8, rect.top),
-      Offset(rect.center.dx + 20, rect.top - 12),
-      edgeColor,
-    );
+    if (arrow) {
+      _arrowHead(
+        canvas,
+        Offset(rect.center.dx + 8, rect.top),
+        Offset(rect.center.dx + 20, rect.top - 12),
+        edgeColor,
+      );
+    }
   }
 
   void _node(Canvas canvas, MermaidPlacement placement) {

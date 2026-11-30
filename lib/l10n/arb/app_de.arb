@@ -414,7 +414,7 @@
   "chatRenderersChartSeriesName": "Datenreihe {index}",
   "chatRenderersFilesAdded": "{count} hinzugefügt",
   "chatRenderersFilesEmpty": "Keine geänderten Dateien",
-  "chatRenderersFilesOmitted": "{count, plural, =1{1 Pfad nicht angezeigt} other{{count} Pfade nicht angezeigt}} (über dem Listenlimit).",
+  "chatRenderersFilesOmitted": "{count, plural, =1{1 Pfad nicht angezeigt} other{{count} Pfade nicht angezeigt}} (über dem Limit von 300 Pfaden oder 12 Ebenen).",
   "chatRenderersFilesRemoved": "{count} entfernt",
   "chatRenderersFilesSummary": "{files, plural, =0{Keine Dateien geändert} =1{1 Datei geändert} other{{files} Dateien geändert}}, +{added} −{removed}.",
   "chatRenderersFilesUnnamed": "Unbenannter Pfad",

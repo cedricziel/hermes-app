@@ -79,7 +79,7 @@ class ChatFileTreeModel {
   factory ChatFileTreeModel.fromChanges(List<ChatFileChange> changes) {
     final files = <String, ChatFileChange>{};
     final untrusted = <String, ChatFileChange>{};
-    var omitted = 0;
+    final omitted = <String>{};
     var added = 0;
     var removed = 0;
     for (final change in changes) {
@@ -102,7 +102,7 @@ class ChatFileTreeModel {
         }
         if (files.length + untrusted.length >= maxPaths ||
             segments.length > maxDepth) {
-          omitted++;
+          omitted.add('tree:$key');
           continue;
         }
         files[key] = ChatFileChange(
@@ -122,7 +122,7 @@ class ChatFileTreeModel {
         continue;
       }
       if (files.length + untrusted.length >= maxPaths) {
-        omitted++;
+        omitted.add('untrusted:$original');
         continue;
       }
       untrusted[original] = ChatFileChange(
@@ -152,7 +152,7 @@ class ChatFileTreeModel {
           ),
       ],
       shownFiles: files.length,
-      omittedCount: omitted,
+      omittedCount: omitted.length,
       added: added,
       removed: removed,
     );

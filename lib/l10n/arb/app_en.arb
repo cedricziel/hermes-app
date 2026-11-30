@@ -1984,7 +1984,7 @@
   "@chatRenderersFilesEmpty": {
     "description": "Empty state of a changed-files result that holds no paths."
   },
-  "chatRenderersFilesOmitted": "{count, plural, =1{1 path not shown} other{{count} paths not shown}} (over the list limit).",
+  "chatRenderersFilesOmitted": "{count, plural, =1{1 path not shown} other{{count} paths not shown}} (over the 300-path or 12-level limit).",
   "@chatRenderersFilesOmitted": {
     "description": "Line under a file tree saying how many paths were left out because the result holds more than 300 changed paths or a path deeper than 12 levels.",
     "placeholders": {

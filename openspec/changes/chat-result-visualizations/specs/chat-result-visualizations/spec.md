@@ -123,9 +123,10 @@ colour alone. The renderer SHALL fetch nothing and open nothing.
 
 A Mermaid renderer SHALL parse and draw `flowchart` or `graph` with direction `TD`, `TB` or `LR`;
 nodes written as `id[text]`, `id(text)` or `id{text}` or as a bare id; and edges `-->`, `---` and
-`-.->` with an optional `|label|`, including a chain such as `A --> B --> C`. It SHALL ignore
-`subgraph`/`end`, comments and styling lines. It SHALL render node and edge labels as plain text
-and execute nothing.
+`-.->` with an optional `|label|`, including a chain such as `A --> B --> C`. Only `-->` and
+`-.->` SHALL end in an arrowhead; `---` is an open link. It SHALL ignore `subgraph`/`end`,
+comments and styling lines. It SHALL render node and edge labels as plain text and execute
+nothing.
 
 #### Scenario: A top-down flow
 
@@ -141,6 +142,17 @@ and execute nothing.
 
 - **WHEN** the source wraps its nodes in `subgraph one` and `end`
 - **THEN** the nodes and edges inside are still drawn, with no group drawn around them
+
+### Requirement: Mermaid drawable limits
+
+A source with more than 80 nodes or more than 160 edges SHALL be shown as its original text in a
+code block with the fallback note, as unsupported syntax is, so a caller can tell a supported
+source from a drawable graph.
+
+#### Scenario: A graph above the limits
+
+- **WHEN** a supported source declares 81 nodes or 161 edges
+- **THEN** the app shows the original source in a code block instead of a diagram
 
 ### Requirement: Mermaid edge labels
 
@@ -180,7 +192,8 @@ for it.
 The flowchart layout SHALL be deterministic for one source and cycle-safe: a cycle SHALL not hang
 or duplicate a node. Nodes SHALL be placed in layers by their edges, and the diagram SHALL scroll
 horizontally when it is wider than its 320 pt container. Node and edge text SHALL follow the app's
-text scale.
+text scale. An edge that skips a layer SHALL be drawn as a straight line and MAY pass under an
+intermediate node; its label is not drawn.
 
 #### Scenario: The same source twice
 
