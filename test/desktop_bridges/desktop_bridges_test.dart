@@ -200,6 +200,13 @@ void main() {
                 'pid': 7,
               },
               {
+                'app': 'Hermes',
+                'title': 'Main',
+                'bounds': {'x': 0.0, 'y': 0.0, 'width': 100.0, 'height': 100.0},
+                'id': 1,
+                'pid': 7,
+              },
+              {
                 'app': 'Browser',
                 'title': 'Docs',
                 'bounds': {
@@ -210,13 +217,6 @@ void main() {
                 },
                 'id': 2,
                 'pid': 9,
-              },
-              {
-                'app': 'Hermes',
-                'title': 'Main',
-                'bounds': {'x': 0.0, 'y': 0.0, 'width': 100.0, 'height': 100.0},
-                'id': 1,
-                'pid': 7,
               },
             ],
           };
@@ -279,9 +279,19 @@ void main() {
       expect(_answer(result), {'success': true, 'mode': 'dark'});
     });
 
-    test('refuses an accent without touching the appearance', () async {
+    test('refuses an accent even with a valid mode', () async {
       final result = await bridges().answer(
-        _request('theme.apply', params: {'accent': '#ff0000'}),
+        _request('theme.apply', params: {'mode': 'dark', 'accent': '#ff0000'}),
+        stillShown: () => true,
+      );
+
+      expect(theme.modes, isEmpty);
+      expect(_answer(result)['success'], isFalse);
+    });
+
+    test('refuses a layout even with a valid mode', () async {
+      final result = await bridges().answer(
+        _request('theme.apply', params: {'mode': 'dark', 'layout': 'wide'}),
         stillShown: () => true,
       );
 
@@ -351,6 +361,7 @@ void main() {
       bool visible = true,
       bool routeVisible = true,
       bool detailVisible = true,
+      bool detailReady = true,
       bool covered = false,
     }) => showsDesktopBridgeSession(
       requestSession: request,
@@ -359,6 +370,7 @@ void main() {
       visible: visible,
       routeVisible: routeVisible,
       detailVisible: detailVisible,
+      detailReady: detailReady,
       covered: covered,
     );
 
@@ -370,6 +382,7 @@ void main() {
       expect(shown(visible: false), isFalse);
       expect(shown(routeVisible: false), isFalse);
       expect(shown(detailVisible: false), isFalse);
+      expect(shown(detailReady: false), isFalse);
       expect(shown(covered: true), isFalse);
     });
   });

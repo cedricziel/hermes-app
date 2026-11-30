@@ -117,8 +117,9 @@ The system SHALL answer `terminal.read`, `preview.read`, `preview.act` and `tour
 
 #### Scenario: Agent asks for onboarding
 
-- **WHEN** `setup_beat` arrives
+- **WHEN** `setup_beat` arrives for a session this app is replying in
 - **THEN** the response is JSON-RPC error `-32601` and no onboarding card is drawn
+- **AND** a `setup_beat` for a session this app is not replying in is left for the client that is
 
 ### Requirement: Desktop bridge privacy
 

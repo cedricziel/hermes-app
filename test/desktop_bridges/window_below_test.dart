@@ -30,6 +30,7 @@ void main() {
       windows: [self, behind, further],
       selfPid: selfPid,
       selfBounds: self.bounds,
+      selfWindowId: self.id,
     );
 
     expect(window?.app, 'Browser');
@@ -45,6 +46,7 @@ void main() {
       windows: [self, other, browser],
       selfPid: selfPid,
       selfBounds: self.bounds,
+      selfWindowId: self.id,
     );
 
     expect(window?.app, 'Browser');
@@ -60,6 +62,7 @@ void main() {
       windows: [terminal, self, browser],
       selfPid: selfPid,
       selfBounds: self.bounds,
+      selfWindowId: self.id,
     );
 
     expect(frontmost?.app, 'Terminal');
@@ -74,6 +77,7 @@ void main() {
       windows: [self, far],
       selfPid: selfPid,
       selfBounds: self.bounds,
+      selfWindowId: self.id,
     );
 
     expect(window, isNull);
@@ -87,6 +91,7 @@ void main() {
       windows: [self],
       selfPid: selfPid,
       selfBounds: self.bounds,
+      selfWindowId: self.id,
     );
 
     expect(window, isNull);
@@ -102,6 +107,23 @@ void main() {
 
     expect(window, isNull);
     expect(frontmost, isNull);
+  });
+
+  test('the walk starts after the main window, not the first own window', () {
+    final conversation = _window(selfPid, 3, app: 'Conversation');
+    final self = _window(selfPid, 1);
+    final browser = _window(9, 2, app: 'Browser');
+    final editor = _window(10, 4, app: 'Editor');
+
+    final (window, frontmost) = pickWindowBelow(
+      windows: [conversation, browser, self, editor],
+      selfPid: selfPid,
+      selfBounds: self.bounds,
+      selfWindowId: self.id,
+    );
+
+    expect(frontmost?.app, 'Browser');
+    expect(window?.app, 'Editor');
   });
 
   test('with no own window the walk starts at the frontmost other window', () {

@@ -747,10 +747,13 @@ with real data is `read_window_below`, and its channel exists on macOS only.
 - Use the macOS loop above with `scripts/fake_tool_model.py` set up as in
   "Scripted tool calls"; send a prompt containing "window" and the model calls
   `read_window_below`.
-- Keep the chat open and the app in front. The tool card shows
-  `{window, frontmost, platform}` for the desktop session; with the chat
-  closed, App Lock on, or another chat selected, the app declines with `4404`
-  and the tool answers "No Hermes Desktop window is showing this chat …".
+- Keep the chat open and the app in front. The tool card must show the fixed
+  sentence ("Window details are sent to the agent and are not shown in this
+  chat."), never the app names, titles or bounds; read the `{window,
+  frontmost, platform}` payload at the throwaway agent endpoint if you need to
+  confirm it. With the chat closed, App Lock on, another chat selected, or a
+  profile switch still loading, the app declines with `4404` and the tool
+  answers "No Hermes Desktop window is showing this chat …".
 - In System Settings > Privacy & Security > Screen Recording, leave Hermes
   ungranted first: the answer has empty `title` values and a `note`, and no
   permission dialog opens. Grant it, relaunch, and titles appear.

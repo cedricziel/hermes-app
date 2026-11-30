@@ -202,6 +202,45 @@ void main() {
     expect(find.textContaining('"bounds"'), findsNothing);
   });
 
+  testWidgets('a stored bridge call to the window tool is never painted', (
+    tester,
+  ) async {
+    const call = ToolCall(
+      name: 'tool_call',
+      summary: '',
+      args: {'name': 'read_window_below', 'arguments': <String, Object?>{}},
+      result: '{"window":{"app":"Browser","title":"Private tab"},"platform":"macos"}',
+      resultData: {
+        'window': {
+          'app': 'Browser',
+          'title': 'Private tab',
+          'bounds': {'x': 1, 'y': 2, 'width': 3, 'height': 4},
+        },
+        'frontmost': {'app': 'Browser', 'title': 'Private tab'},
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: const Scaffold(
+          body: SizedBox(
+            width: 320,
+            child: ToolCallCard(call: call, initiallyOpen: true),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text(
+        'Window details are sent to the agent and are not shown in this chat.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Browser'), findsNothing);
+    expect(find.textContaining('Private tab'), findsNothing);
+  });
+
   testWidgets('batch cards name every target on expansion and keep raw input', (
     tester,
   ) async {

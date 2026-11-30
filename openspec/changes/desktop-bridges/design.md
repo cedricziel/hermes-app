@@ -72,7 +72,7 @@ The handler captures the shown state, awaits the native enumeration, then asks t
 
 The pinned gateway (`openrpc/HERMES_REF`, `a428f534`) declares window-owned bridges `preview.read`, `preview.act`, `terminal.read`, `window.read` and `tour`. It sends them to every client attached to the session and settles the tool as soon as every answering client declined with `4404`; a decline does not beat the owner while another client may still answer. The app therefore answers `4404` whenever it receives one of these for a session it holds open but is not showing, unlocked and in front. The backend turns a unanimous decline into its own "No Hermes Desktop window is showing this chat…" tool failure, so the agent stops at once.
 
-`theme.apply` and `theme.pick` are not in that window-owned list in the pinned source (`server_requests.py` names the five above), so they are answered directly by the shown window; a request for another chat is still declined with `4404` for symmetry, which the backend treats as an ordinary error for those methods.
+`theme.apply` and `theme.pick` are not in that window-owned list in the pinned source (`server_requests.py` names the five above), so a window that shows the chat answers them directly. The pinned `resolve_response` still treats **any** `4404` response as the not-shown decline, whatever the method, so a `theme.apply` or `theme.pick` declined here enters the same unanimous-decline path and settles with the not-shown refusal once every answering client declined; no method-specific error is invented.
 
 ## Compatibility
 

@@ -6,6 +6,7 @@ import '../../theme/app_icons.dart';
 import '../../bot_mode/widgets/bot_handoff_body.dart';
 import '../../theme/hermes_theme.dart';
 import '../chat_models.dart';
+import '../tool_call_presentation.dart';
 import '../tool_result.dart';
 import '../web_search_result.dart';
 import 'code_tool_bodies.dart';
@@ -31,10 +32,17 @@ const standardToolBodyEntries = <ToolBodyEntry>[
   ToolBodyEntry(names: {'browser_get_images'}, build: ToolImagesBody.getImages),
   ToolBodyEntry(names: {'image_generate'}, build: ToolImagesBody.generate),
   ToolBodyEntry(names: {'browser_vision'}, build: ToolImagesBody.vision),
-  ToolBodyEntry(names: {'read_window_below'}, build: WindowToolBody.of),
+  ToolBodyEntry(matches: _isWindowBridge, build: WindowToolBody.of),
   // Last: a list of flat rows from a tool with no view of its own.
   ToolBodyEntry(fallback: true, build: RowsToolBody.of),
 ];
+
+/// A deferred `tool_call` keeps the window tool's name in its arguments, and
+/// its result is the window metadata. Both shapes must hide it.
+bool _isWindowBridge(ToolCall call) =>
+    call.name == 'read_window_below' ||
+    (call.isToolBridge &&
+        call.displayTools.any((tool) => tool.name == 'read_window_below'));
 
 Widget? _diffBody(ToolCall call) {
   // Live calls carry Hermes' rendered diff; a patch read from history has

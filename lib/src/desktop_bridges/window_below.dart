@@ -109,10 +109,13 @@ class WindowsUnavailable extends WindowEnumeration {
   required List<WindowInfo> windows,
   required int selfPid,
   required WindowBounds selfBounds,
+  int? selfWindowId,
 }) {
   final others = windows.where((window) => window.pid != selfPid).toList();
   final frontmost = others.isEmpty ? null : others.first;
-  final selfIndex = windows.indexWhere((window) => window.pid == selfPid);
+  final selfIndex = selfWindowId == null
+      ? windows.indexWhere((window) => window.pid == selfPid)
+      : windows.indexWhere((window) => window.id == selfWindowId);
   final behind = selfIndex == -1
       ? others
       : windows
@@ -160,6 +163,7 @@ Map<String, Object?> windowReadAnswer(WindowEnumeration enumeration) {
               windows: windows,
               selfPid: selfPid,
               selfBounds: bounds,
+              selfWindowId: selfWindowId,
             );
       return {
         'window': below?.toJson(),

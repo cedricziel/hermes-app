@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/platform_hint/platform_hint_offer.dart';
 import 'package:hermes_app/src/platform_hint/platform_hint_repository.dart';
 import 'package:hermes_app/src/platform_hint/show_platform_hint_prompt.dart';
@@ -179,6 +180,48 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('platform_hints.desktop'), findsOneWidget);
+  });
+
+  testWidgets('the German disclosure names the desktop key', (tester) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final server = FakeHermesServer();
+    final repository = PlatformHintRepository(
+      server.client().raw,
+      key: 'desktop',
+    );
+    final offer = PlatformHintOffer(
+      repository: repository,
+      profileList: HermesProfilesRepository(server.client().raw),
+      server: 'server',
+    );
+    offer.profiles = ['default'];
+    offer.selected = {'default'};
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: kTestLocalizationsDelegates,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showPlatformHintPrompt(context, offer),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show the note'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Gespeichert als platform_hints.desktop'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('no button answers while saving', (tester) async {

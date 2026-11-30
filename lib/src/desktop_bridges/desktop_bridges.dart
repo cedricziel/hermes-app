@@ -19,6 +19,7 @@ bool showsDesktopBridgeSession({
   required bool visible,
   required bool routeVisible,
   required bool detailVisible,
+  required bool detailReady,
   required bool covered,
 }) =>
     runtimeSession != null &&
@@ -27,6 +28,7 @@ bool showsDesktopBridgeSession({
     visible &&
     routeVisible &&
     detailVisible &&
+    detailReady &&
     !covered;
 
 /// Answers the desktop bridges for the chat this window shows, and declines

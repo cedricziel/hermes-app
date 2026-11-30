@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show SizedBox;
 import 'package:hermes_app/src/chat/gateway/gateway_rpc_client.dart';
 import 'package:hermes_app/src/chat/gateway/hermes_gateway_transport.dart';
+import 'package:hermes_app/src/profiles/chat_profiles.dart';
+import 'package:hermes_app/src/profiles/hermes_profiles_repository.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -22,6 +24,10 @@ class _RecordingTransport extends HermesGatewayTransport {
   final handlers = <String, ServerRequestHandler>{};
   var released = 0;
 
+  /// Null accepts any connection; set to another object to model a connection
+  /// this transport no longer owns.
+  Object? owner;
+
   @override
   String? runtimeSessionOf(String threadId, {String? profile}) =>
       switch (threadId) {
@@ -31,7 +37,8 @@ class _RecordingTransport extends HermesGatewayTransport {
       };
 
   @override
-  bool ownsGatewayConnection(Object connection) => true;
+  bool ownsGatewayConnection(Object connection) =>
+      owner == null || identical(connection, owner);
 
   @override
   void Function() registerServerRequestHandler(
@@ -95,8 +102,9 @@ void main() {
 
   Future<void> mount(
     WidgetTester tester,
-    HermesGatewayTransport transport,
-  ) async {
+    HermesGatewayTransport transport, {
+    ChatProfiles? chatProfiles,
+  }) async {
     final server = FakeHermesServer()
       ..on(
         'GET',
@@ -120,6 +128,7 @@ void main() {
       tester,
       server: server,
       transport: transport,
+      chatProfiles: chatProfiles,
       settle: false,
     );
     for (var i = 0; i < 20 && find.text('Programs').evaluate().isEmpty; i++) {
@@ -160,6 +169,77 @@ void main() {
       await mount(tester, transport);
       await openThread(tester, 'Notes', settle: false);
       await tester.pump(const Duration(milliseconds: 100));
+
+      await expectLater(
+        transport.handlers['window.read']!(
+          request(_RecordingTransport.programsRuntime),
+          transport,
+        ),
+        throwsA(
+          isA<GatewayRpcException>().having(
+            (error) => error.code,
+            'code',
+            kDesktopBridgeNotShownCode,
+          ),
+        ),
+      );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('a profile switch in progress declines the bridge', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      final profilesServer = FakeHermesServer()
+        ..on(
+          'GET',
+          '/api/profiles',
+          profileListBody([
+            profileRow(name: 'default', isDefault: true),
+            profileRow(name: 'work'),
+          ]),
+        );
+      final profiles = ChatProfiles(
+        HermesProfilesRepository(profilesServer.client().raw),
+      );
+      addTearDown(profiles.dispose);
+      await profiles.load();
+      final transport = _RecordingTransport(connect: FakeGateway().connect);
+      addTearDown(transport.close);
+      await mount(tester, transport, chatProfiles: profiles);
+
+      await profiles.switchTo('work');
+      // The new list is still loading: the old detail is no longer shown.
+      await expectLater(
+        transport.handlers['window.read']!(
+          request(_RecordingTransport.programsRuntime),
+          transport,
+        ),
+        throwsA(
+          isA<GatewayRpcException>().having(
+            (error) => error.code,
+            'code',
+            kDesktopBridgeNotShownCode,
+          ),
+        ),
+      );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('a connection the transport lost declines the bridge', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      final transport = _RecordingTransport(connect: FakeGateway().connect);
+      addTearDown(transport.close);
+      await mount(tester, transport);
+      transport.owner = Object();
 
       await expectLater(
         transport.handlers['window.read']!(
