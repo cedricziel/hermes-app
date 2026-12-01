@@ -208,6 +208,8 @@ mixin AttachmentFileActions<T extends StatefulWidget> on State<T> {
   }) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final telemetry = QuickLookTelemetry.of(context);
+    // Read before the await: the card may be gone when the panel answers.
+    final failed = context.l10n.chatAttachmentsQuickLookFailed;
     switch (await store.showQuickLook(file, toggle: toggle)) {
       case QuickLookToggle.shown:
         telemetry.opened(QuickLookSource.chat, trigger);
@@ -220,9 +222,7 @@ mixin AttachmentFileActions<T extends StatefulWidget> on State<T> {
           stage: QuickLookStage.native,
           reason: 'unavailable',
         );
-        messenger?.showSnackBar(
-          SnackBar(content: Text(context.l10n.chatAttachmentsQuickLookFailed)),
-        );
+        messenger?.showSnackBar(SnackBar(content: Text(failed)));
     }
   }
 }

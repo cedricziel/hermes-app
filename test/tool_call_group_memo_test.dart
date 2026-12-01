@@ -42,7 +42,7 @@ class _HostState extends State<_Host> {
   Widget build(BuildContext context) => MaterialApp(
     theme: theme,
     locale: locale,
-    supportedLocales: const [Locale('en'), Locale('ar')],
+    supportedLocales: const [Locale('en'), Locale('ar'), Locale('de')],
     // The shared delegates, less the app's own strings, which have no Arabic;
     // the locale test needs a right-to-left locale.
     localizationsDelegates: [
@@ -329,6 +329,24 @@ void main() {
 
     expect(iconBeforeName(), greaterThan(0));
     expect(input, findsOneWidget);
+  });
+
+  testWidgets('a locale change reaches the cached group header', (
+    tester,
+  ) async {
+    await mount(tester, [_call('a'), _call('b')]);
+    expect(find.text('Used 2 tools'), findsOneWidget);
+
+    host.currentState!.update(
+      () => host.currentState!.locale = const Locale('de'),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    // The calls, approvals and store are unchanged, so the header comes from
+    // the cached pieces; its words must still follow the new locale.
+    expect(find.text('2 Werkzeuge verwendet'), findsOneWidget);
+    expect(find.text('Used 2 tools'), findsNothing);
   });
 
   // Guard: the toggle clears the cache; open, close, open shows the card.

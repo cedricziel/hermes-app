@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/session_usage/session_usage_card.dart';
 import 'package:hermes_app/src/chat/session_usage/session_usage_controller.dart';
+import 'package:hermes_app/src/chat/queued_prompt.dart';
 import 'package:hermes_app/src/chat/widgets/approval_card.dart';
+import 'package:hermes_app/src/chat/widgets/queued_prompts.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +19,25 @@ Widget _german(Widget child) => MaterialApp(
   localizationsDelegates: kTestLocalizationsDelegates,
   supportedLocales: const [Locale('en'), Locale('de')],
   home: Scaffold(body: SingleChildScrollView(child: child)),
+);
+
+/// A phone of 320 pt at 2x, where the longest German queue header still fits.
+Widget _narrowGerman(Widget child) => MaterialApp(
+  theme: buildHermesLightTheme(platform: TargetPlatform.iOS),
+  locale: const Locale('de'),
+  localizationsDelegates: kTestLocalizationsDelegates,
+  supportedLocales: const [Locale('en'), Locale('de')],
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context)
+        .copyWith(textScaler: const TextScaler.linear(2)),
+    child: child!,
+  ),
+  home: Scaffold(
+    body: Align(
+      alignment: Alignment.bottomCenter,
+      child: SizedBox(width: 320, child: child),
+    ),
+  ),
 );
 
 void main() {
@@ -89,6 +110,42 @@ void main() {
     expect(find.text('Modell: scripted'), findsOneWidget);
     expect(find.text('Input tokens: 5'), findsNothing);
     expect(find.text('Estimated context'), findsNothing);
+  });
+
+  testWidgets('the paused queue header fits a 320 pt phone at 2x in German', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _narrowGerman(
+        QueuedPrompts(
+          prompts: const [QueuedPrompt('Erste Nachricht', [])],
+          onRemove: (_) {},
+          onSendNow: () {},
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Warteschlange pausiert'), findsOneWidget);
+    expect(find.text('Jetzt senden'), findsOneWidget);
+    expect(find.text('Nächste senden'), findsNothing);
+
+    // The recovered-queue wording is the longest one the card shows.
+    await tester.pumpWidget(
+      _narrowGerman(
+        QueuedPrompts(
+          prompts: const [QueuedPrompt('Erste Nachricht', [])],
+          reviewRequired: true,
+          onRemove: (_) {},
+          onSendNow: () {},
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      find.text('Wiederhergestellte Warteschlange. Vor dem Senden prüfen.'),
+      findsOneWidget,
+    );
+    expect(find.text('Nächste senden'), findsOneWidget);
   });
 
   testWidgets('an opened tool call names its sections in German', (

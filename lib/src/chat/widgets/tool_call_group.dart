@@ -223,19 +223,28 @@ class _ToolCallGroupState extends State<ToolCallGroup> {
       // Calls run in order, so the one running is the first that started; the
       // rest are still being written.
       final started = running.where((c) => !c.preparing);
-      final l10n = context.l10n;
-      final label = waiting.isNotEmpty
-          ? l10n.chatWidgetsToolGroupWaiting(waiting.first.displayName(l10n))
-          : started.isNotEmpty
-          ? l10n.chatWidgetsToolGroupRunning(started.first.displayName(l10n))
-          : running.isNotEmpty
-          ? l10n.chatWidgetsToolGroupPreparing(running.first.displayName(l10n))
-          : l10n.chatWidgetsToolGroupUsed(calls.length);
       final isWaiting = waiting.isNotEmpty;
       final showsOpen = open || isWaiting;
       final warns = calls.any((call) => call.outputRisk != null);
       header = Builder(
         builder: (context) {
+          // Read here, not in _make: the pieces outlive a locale change, so a
+          // label made above would keep the language of the build it was
+          // cached in.
+          final l10n = context.l10n;
+          final label = waiting.isNotEmpty
+              ? l10n.chatWidgetsToolGroupWaiting(
+                  waiting.first.displayName(l10n),
+                )
+              : started.isNotEmpty
+              ? l10n.chatWidgetsToolGroupRunning(
+                  started.first.displayName(l10n),
+                )
+              : running.isNotEmpty
+              ? l10n.chatWidgetsToolGroupPreparing(
+                  running.first.displayName(l10n),
+                )
+              : l10n.chatWidgetsToolGroupUsed(calls.length);
           final scheme = Theme.of(context).colorScheme;
           final subtle = context.hermesColors.subtleText;
           final minTap = platformChromeOf(context) == PlatformChrome.ios

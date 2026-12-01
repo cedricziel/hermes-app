@@ -2334,6 +2334,18 @@ void main() {
       );
     });
 
+    test('flags the other quote inside a literal, and triple quotes', () {
+      expect(hits('Widget f() => const Text("Don\'t stop");'), hasLength(1));
+      expect(hits('Widget f() => Text(\'say "hi"\');'), hasLength(1));
+      expect(hits('Widget f() => Text(\'It\\\'s done\');'), hasLength(1));
+      expect(
+        hits('Widget f() => Text("""\n  Don\'t say "never".\n""");'),
+        hasLength(1),
+      );
+      expect(hits('Widget f() => Text(r\'raw \\\\n words\');'), hasLength(1));
+      expect(hits('Widget f() => Text(\'\'\'one\ntwo\'\'\');'), hasLength(1));
+    });
+
     test('accepts a localization read and a literal without words', () {
       expect(hits("Widget f(c) => Text(c.l10n.settingsTitle);"), isEmpty);
       expect(hits("Widget f(int n) => Text('\$n');"), isEmpty);

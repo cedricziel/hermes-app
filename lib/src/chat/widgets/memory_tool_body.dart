@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../memory/memory_decisions.dart';
+import '../../memory/memory_tab_label.dart';
 import '../../memory/memory_tool_outcome.dart';
 import '../../memory/memory_usage.dart';
 import '../../theme/app_icons.dart';
@@ -54,13 +55,11 @@ class MemoryToolBody extends StatelessWidget {
   }
 
   String _saved(AppLocalizations l10n, int? percent) => percent == null
-      ? l10n.chatWidgetsMemorySaved(_tabName(l10n))
-      : l10n.chatWidgetsMemorySavedFull(_tabName(l10n), percent);
-
-  String _tabName(AppLocalizations l10n) => switch (outcome.tab) {
-    MemoryTab.aboutYou => l10n.memoryTabAboutYou,
-    MemoryTab.agentNotes => l10n.memoryTabAgentNotes,
-  };
+      ? l10n.chatWidgetsMemorySaved(outcome.tab.localizedLabel(l10n))
+      : l10n.chatWidgetsMemorySavedFull(
+          outcome.tab.localizedLabel(l10n),
+          percent,
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +77,7 @@ class MemoryToolBody extends StatelessWidget {
         _saved(l10n, null),
       MemoryOutcomeKind.staged
           when decision.phase == MemoryDecisionPhase.rejected =>
-        l10n.chatWidgetsMemoryRejected(_tabName(l10n)),
+        l10n.chatWidgetsMemoryRejected(outcome.tab.localizedLabel(l10n)),
       _ => null,
     };
     final running = decision.phase == MemoryDecisionPhase.running;

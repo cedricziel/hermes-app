@@ -117,19 +117,24 @@ class QueuedPrompts extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          // A Wrap, not a Row: at large text sizes the German label and the
+          // send button do not fit one line on a 320 pt phone, and the button
+          // moves under the label instead of overflowing the card.
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  busy
-                      ? context.l10n.chatWidgetsQueueSaving
-                      : reviewRequired
-                      ? context.l10n.chatWidgetsQueueRecovered
-                      : onSendNow == null
-                      ? context.l10n.chatWidgetsQueueWaiting
-                      : context.l10n.chatWidgetsQueuePaused,
-                  style: TextStyle(color: subtle),
-                ),
+              Text(
+                busy
+                    ? context.l10n.chatWidgetsQueueSaving
+                    : reviewRequired
+                    ? context.l10n.chatWidgetsQueueRecovered
+                    : onSendNow == null
+                    ? context.l10n.chatWidgetsQueueWaiting
+                    : context.l10n.chatWidgetsQueuePaused,
+                style: TextStyle(color: subtle),
               ),
               if (onSendNow != null)
                 TextButton.icon(

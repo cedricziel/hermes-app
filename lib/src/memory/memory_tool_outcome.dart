@@ -4,7 +4,6 @@ enum MemoryOutcomeKind { saved, staged, full }
 
 /// One line of a proposed or saved change: [added] text is new, the rest
 /// is replaced or removed.
-
 typedef MemoryLine = ({bool added, String text});
 
 final _pendingId = RegExp(r'^[0-9a-f]{8}$');
