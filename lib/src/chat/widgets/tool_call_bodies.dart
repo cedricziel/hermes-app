@@ -8,7 +8,6 @@ import '../../theme/hermes_theme.dart';
 import '../chat_models.dart';
 import '../parts/chat_data_part_ingress.dart';
 import '../parts/mcp/widgets/mcp_content_view.dart';
-import '../tool_call_presentation.dart';
 import '../tool_result.dart';
 import '../web_search_result.dart';
 import 'code_tool_bodies.dart';
