@@ -484,9 +484,6 @@ extension _Reconnect on HermesGatewayTransport {
         injected.add((const ThreadNeedsRefetch(), false));
       }
       final dropped = snapshot == null ? 0 : _heldBySnapshot(before, snapshot);
-      injected.addAll([
-        for (final finished in _finishedCalls(resumed)) (finished, false),
-      ]);
       injected.addAll(
         _parked(
           before,
@@ -500,6 +497,11 @@ extension _Reconnect on HermesGatewayTransport {
       injected.addAll(
         _parked(after, runtimeId, shown, epoch: epoch, client: client),
       );
+      // After the frames parked during the reconnect, so a completion they
+      // carry keeps its own result instead of the history's.
+      injected.addAll([
+        for (final finished in _finishedCalls(resumed)) (finished, false),
+      ]);
       _bindOwnedRuntime(owner, client, runtimeId, replyInFlight: replyInFlight);
       _openRequests(injected, openRows, runtimeId, shown, client: client);
     }

@@ -942,6 +942,51 @@ void main() {
       });
     });
 
+    test('a completion parked during the reconnect keeps its own result over '
+        "the history's", () {
+      fake((async) {
+        gateway.truncateReplay = true;
+        gateway.beforeResumeAnswer = (g) {
+          g.event('tool.complete', 'rt-1', {
+            'tool_id': 't1',
+            'name': 'terminal',
+            'result': 'real',
+          });
+        };
+        gateway.resumeResult = {
+          'session_id': 'rt-1',
+          'running': true,
+          'inflight': {'assistant': 'Looking.'},
+          'messages': [
+            {'role': 'user', 'text': 'hi'},
+            {'role': 'tool', 'tool_call_id': 't1', 'name': 'terminal'},
+          ],
+        };
+        gateway.turn = (g, sid) {
+          g.event('message.start', sid);
+          g.event('tool.start', sid, {'tool_id': 't1', 'name': 'terminal'});
+          g.drop();
+        };
+
+        final seen = _listen(transport.send(text: 'hi'));
+        async.flushMicrotasks();
+        final reply = ChatMessage(
+          id: 'r',
+          role: ChatRole.assistant,
+          content: '',
+          createdAt: DateTime(2026),
+          status: MessageStatus.thinking,
+        );
+        for (final event in seen.events) {
+          applyReplyEvent(reply, event);
+        }
+
+        final call = reply.toolCalls.single;
+        expect(call.status, ToolCallStatus.completed);
+        expect(call.result, 'real');
+      });
+    });
+
     test('a changed epoch with no snapshot reads the thread again', () {
       fake((async) {
         gateway.resumeResult = {'session_id': 'rt-1', 'running': true};
