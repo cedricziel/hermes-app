@@ -484,6 +484,9 @@ extension _Reconnect on HermesGatewayTransport {
         injected.add((const ThreadNeedsRefetch(), false));
       }
       final dropped = snapshot == null ? 0 : _heldBySnapshot(before, snapshot);
+      injected.addAll([
+        for (final finished in _finishedCalls(resumed)) (finished, false),
+      ]);
       injected.addAll(
         _parked(
           before,
@@ -688,6 +691,46 @@ List<GatewayEvent> _eventsOf(List<Object> frames, String sid) => [
 String? _inflightText(Object? inflight) {
   if (inflight case {'assistant': final String text}) return text;
   return null;
+}
+
+/// The calls the resume answer's transcript shows finished, as settles for a
+/// reply whose gap the replay could not fill.
+///
+/// A `tool` row with a call id means that call ran and came back, whatever the
+/// frames the replay lost said. Only the turn Hermes is running now can name a
+/// call still open in the reply, so its rows alone are read: those after the
+/// last prompt. The settle names the call by its id alone
+/// ([ToolFinished.byIdOnly]): the history leaves most results out, and may name
+/// a same-tool call this reply never saw start.
+List<ToolFinished> _finishedCalls(Map<String, Object?> resumed) {
+  final rows = resumed['messages'];
+  if (rows is! List) return const [];
+  final start = rows.lastIndexWhere(
+    (row) => row is Map && row['role'] == 'user',
+  );
+  final seen = <String>{};
+  final finished = <ToolFinished>[];
+  for (final row in rows.skip(start + 1)) {
+    if (row is! Map || row['role'] != 'tool') continue;
+    final id = row['tool_call_id'];
+    if (id is! String || id.isEmpty || !seen.add(id)) continue;
+    final name = row['name'] is String ? row['name'] as String : '';
+    final result = row['content'];
+    final status = toolResultStatus(result, name: name);
+    finished.add(
+      ToolFinished(
+        id: id,
+        name: name,
+        byIdOnly: true,
+        result: toolResultText(result),
+        resultData: result,
+        failed: status == ToolCallStatus.error,
+        warning: status == ToolCallStatus.warning,
+        interrupted: status == ToolCallStatus.cancelled,
+      ),
+    );
+  }
+  return finished;
 }
 
 /// How many leading deltas of [before] the snapshot already holds: the
