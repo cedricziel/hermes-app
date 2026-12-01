@@ -8,6 +8,7 @@ import 'package:hermes_app/src/chat/widgets/queued_prompts.dart';
 import 'package:hermes_app/src/chat/widgets/vault_request_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/test_localizations.dart';
@@ -19,6 +20,7 @@ Widget _german(Widget child) => MaterialApp(
   locale: const Locale('de'),
   localizationsDelegates: kTestLocalizationsDelegates,
   supportedLocales: const [Locale('en'), Locale('de')],
+  builder: (_, child) => AppThemeScopes(child: child!),
   home: Scaffold(body: SingleChildScrollView(child: child)),
 );
 
@@ -28,10 +30,12 @@ Widget _narrowGerman(Widget child) => MaterialApp(
   locale: const Locale('de'),
   localizationsDelegates: kTestLocalizationsDelegates,
   supportedLocales: const [Locale('en'), Locale('de')],
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context)
-        .copyWith(textScaler: const TextScaler.linear(2)),
-    child: child!,
+  builder: (context, child) => AppThemeScopes(
+    child: MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: const TextScaler.linear(2)),
+      child: child!,
+    ),
   ),
   home: Scaffold(
     body: Align(
