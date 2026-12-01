@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../memory/memory_tool_outcome.dart';
 import 'chat_models.dart';
+import 'report_chat_bug.dart';
 
 /// How a tool call ended, read from what it returned: Hermes sends no status
 /// of its own, live or in history.
@@ -59,6 +60,23 @@ String toolResultError(Object? result) => switch (result) {
   {'error': final String error} => error.trim(),
   _ => '',
 };
+
+/// A result as the card shows it: a string as it is, an object's `output` when
+/// it has one (the rest is bookkeeping such as the exit code), and any other
+/// object as JSON.
+String toolResultText(Object? result) {
+  if (result == null) return '';
+  if (result is String) return result;
+  if (result is Map && result['output'] is String) {
+    return result['output'] as String;
+  }
+  try {
+    return const JsonEncoder.withIndent('  ').convert(result);
+  } on Object catch (error, stack) {
+    reportChatBug(error, stack, 'a tool result encode');
+    return result.toString();
+  }
+}
 
 /// What a call's result is as JSON, for the views that read its keys: the
 /// decoded [ToolCall.resultData] when it is an object or a list, else the
