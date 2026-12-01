@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../macos/mac_source_list.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/focus_ring.dart';
@@ -75,14 +76,14 @@ class MacSearchResults extends StatelessWidget {
                 onValueChanged: (value) {
                   if (value != null) onScopeChanged(value);
                 },
-                children: const {
+                children: {
                   ThreadSearchScope.profile: Text(
-                    'This profile',
-                    style: TextStyle(fontSize: 12),
+                    context.l10n.chatWidgetsSearchThisProfile,
+                    style: const TextStyle(fontSize: 12),
                   ),
                   ThreadSearchScope.allProfiles: Text(
-                    'All profiles',
-                    style: TextStyle(fontSize: 12),
+                    context.l10n.chatWidgetsSearchAllProfiles,
+                    style: const TextStyle(fontSize: 12),
                   ),
                 },
               ),
@@ -108,15 +109,19 @@ class MacSearchResults extends StatelessWidget {
         ),
       );
     }
+    final l10n = context.l10n;
     if (status == ThreadSearchStatus.failed) {
-      return const _Note('Search failed. Check the connection.');
+      return _Note(l10n.chatWidgetsSearchFailed);
     }
-    if (hits.isEmpty) return _Note('No results for “$trimmed”');
+    if (hits.isEmpty) return _Note(l10n.chatWidgetsSearchNoResults(trimmed));
     final (:chats, :messages) = splitSearchHits(query, hits);
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       children: [
-        for (final (label, group) in [('Chats', chats), ('Messages', messages)])
+        for (final (label, group) in [
+          (l10n.chatWidgetsSearchGroupChats, chats),
+          (l10n.chatWidgetsSearchGroupMessages, messages),
+        ])
           if (group.isNotEmpty) ...[
             _GroupHeader(label: label, count: group.length),
             for (final hit in group)
@@ -137,13 +142,13 @@ class MacSearchResults extends StatelessWidget {
 
   Widget _recent(BuildContext context) {
     if (recent.isEmpty) {
-      return const _Note('Search your chats by title or text.');
+      return _Note(context.l10n.chatWidgetsSearchHintMac);
     }
     final subtle = context.hermesColors.subtleText;
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       children: [
-        const _GroupHeader(label: 'Recent searches'),
+        _GroupHeader(label: context.l10n.chatWidgetsSearchRecent),
         for (final query in recent)
           Semantics(
             button: true,
@@ -257,7 +262,7 @@ class MacSearchHitRow extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        relativeTime(hit.updatedAt),
+                        relativeTime(context.l10n, hit.updatedAt),
                         style: TextStyle(fontSize: 11, color: subtle),
                       ),
                     ],

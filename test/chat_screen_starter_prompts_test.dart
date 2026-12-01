@@ -11,6 +11,10 @@ import 'support/cron_fixtures.dart';
 import 'support/fake_hermes_server.dart';
 import 'support/pump_chat.dart';
 
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 /// The welcome view's starter prompts, built from the dashboard's jobs,
 /// chats and skills.
 void main() {
@@ -57,7 +61,7 @@ void main() {
   List<String> promptTexts(WidgetTester tester) => tester
       .widget<WelcomeView>(find.byType(WelcomeView))
       .prompts
-      .map((p) => p.text)
+      .map((p) => p.text(_l10n))
       .toList();
 
   String composerText(WidgetTester tester) =>
@@ -70,7 +74,7 @@ void main() {
     server.onRequest('GET', '/api/cron/jobs', (_) => jobs.future);
     await pump(tester);
 
-    expect(promptTexts(tester), kStarterPrompts);
+    expect(promptTexts(tester), kStarterPrompts.map((b) => b(_l10n)));
 
     jobs.complete((status: 200, body: []));
     await tester.pumpAndSettle();
@@ -78,7 +82,7 @@ void main() {
     expect(promptTexts(tester), [
       "Pick up 'Telegram pairing'",
       'Use the nextcloud-notes skill to ',
-      ...kStarterPrompts.take(2),
+      ...kStarterPrompts.take(2).map((b) => b(_l10n)),
     ]);
   });
 

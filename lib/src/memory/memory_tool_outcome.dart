@@ -1,7 +1,10 @@
+import 'memory_usage.dart' show MemoryTab;
+
 enum MemoryOutcomeKind { saved, staged, full }
 
 /// One line of a proposed or saved change: [added] text is new, the rest
 /// is replaced or removed.
+
 typedef MemoryLine = ({bool added, String text});
 
 final _pendingId = RegExp(r'^[0-9a-f]{8}$');
@@ -24,8 +27,8 @@ class MemoryToolOutcome {
 
   final MemoryOutcomeKind kind;
 
-  /// "About you" for the user profile, "Agent notes" for the agent's own.
-  final String tab;
+  /// Which memory tab the change went to; the view names it.
+  final MemoryTab tab;
 
   /// One block per operation, in the order the agent wrote them.
   final List<List<MemoryLine>> blocks;
@@ -46,8 +49,8 @@ class MemoryToolOutcome {
   }) {
     if (result is! Map) return null;
     final tab = switch (args?['target'] ?? result['target']) {
-      'user' => 'About you',
-      _ => 'Agent notes',
+      'user' => MemoryTab.aboutYou,
+      _ => MemoryTab.agentNotes,
     };
     MemoryToolOutcome outcome(
       MemoryOutcomeKind kind, {

@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../telemetry/report_bug.dart';
 import '../../theme/hermes_theme.dart';
 import '../chat_models.dart';
@@ -144,7 +145,7 @@ mixin AttachmentFileActions<T extends StatefulWidget> on State<T> {
       reportBug(e, stack, 'an attachment action');
       if (mounted) {
         messenger?.showSnackBar(
-          const SnackBar(content: Text('Something went wrong. Try again.')),
+          SnackBar(content: Text(context.l10n.chatAttachmentsGenericError)),
         );
       }
     } finally {
@@ -181,10 +182,9 @@ mixin AttachmentFileActions<T extends StatefulWidget> on State<T> {
   /// Hands [file] to the app the system has for its type.
   Future<void> openWithSystem(MediaStore store, File file) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final noApp = context.l10n.chatAttachmentsNoApp;
     if (!await store.open(file)) {
-      messenger?.showSnackBar(
-        const SnackBar(content: Text('No app can open this file.')),
-      );
+      messenger?.showSnackBar(SnackBar(content: Text(noApp)));
     }
   }
 
@@ -192,8 +192,9 @@ mixin AttachmentFileActions<T extends StatefulWidget> on State<T> {
   Future<void> saveToDevice(MediaStore store, File file) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final name = attachment.name;
+    final saved = context.l10n.chatAttachmentsSaved(name);
     if (await store.save(name, await file.readAsBytes())) {
-      messenger?.showSnackBar(SnackBar(content: Text('Saved $name')));
+      messenger?.showSnackBar(SnackBar(content: Text(saved)));
     }
   }
 
@@ -220,9 +221,7 @@ mixin AttachmentFileActions<T extends StatefulWidget> on State<T> {
           reason: 'unavailable',
         );
         messenger?.showSnackBar(
-          const SnackBar(
-            content: Text("Quick Look couldn't preview this file."),
-          ),
+          SnackBar(content: Text(context.l10n.chatAttachmentsQuickLookFailed)),
         );
     }
   }

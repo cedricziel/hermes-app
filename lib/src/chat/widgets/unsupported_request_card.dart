@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../telemetry/report_bug.dart';
 import '../../theme/app_icons.dart';
 import '../chat_models.dart';
-import 'approval_card.dart' show kAnswerFailedMessage;
 import 'input_card_frame.dart';
 
 /// The agent waits on something this app cannot ask for yet. The card says
@@ -24,19 +24,19 @@ class UnsupportedRequestCard extends StatefulWidget {
 
 class _UnsupportedRequestCardState extends State<UnsupportedRequestCard> {
   var _busy = false;
-  String? _error;
+  var _failed = false;
 
   Future<void> _skip() async {
     if (_busy) return;
     setState(() {
       _busy = true;
-      _error = null;
+      _failed = false;
     });
     try {
       await widget.onSkip!();
     } on Object catch (e, stack) {
       reportBug(e, stack, 'an unsupported request skip');
-      if (mounted) setState(() => _error = kAnswerFailedMessage);
+      if (mounted) setState(() => _failed = true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -45,35 +45,33 @@ class _UnsupportedRequestCardState extends State<UnsupportedRequestCard> {
   @override
   Widget build(BuildContext context) {
     final request = widget.request;
+    final l10n = context.l10n;
     final asked = switch (request.kind) {
-      UnsupportedKind.secret => 'a secret value, such as an API key',
-      UnsupportedKind.sudo => 'your sudo password',
+      UnsupportedKind.secret => l10n.chatWidgetsUnsupportedSecret,
+      UnsupportedKind.sudo => l10n.chatWidgetsUnsupportedSudo,
     };
     return InputCardFrame(
       icon: AppIcons.lock,
-      title: 'Hermes needs something else',
+      title: l10n.chatWidgetsUnsupportedTitle,
       child: switch (request.status) {
-        InputRequestStatus.expired => const InputCardNote(
-          'This request timed out',
+        InputRequestStatus.expired => InputCardNote(
+          l10n.chatWidgetsRequestTimedOut,
         ),
-        InputRequestStatus.answered => const InputCardNote(
-          'You skipped this request',
+        InputRequestStatus.answered => InputCardNote(
+          l10n.chatWidgetsRequestSkipped,
         ),
         InputRequestStatus.pending => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Hermes asked for $asked. This app cannot ask for it yet. '
-              'Answer it in the Hermes terminal or dashboard.',
-            ),
+            Text(l10n.chatWidgetsUnsupportedBody(asked)),
             const SizedBox(height: 8),
             TextButton(
               onPressed: _busy || widget.onSkip == null ? null : _skip,
-              child: const Text('Skip'),
+              child: Text(l10n.chatWidgetsRequestSkip),
             ),
-            if (_error != null)
+            if (_failed)
               Text(
-                _error!,
+                l10n.chatWidgetsAnswerFailed,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
           ],

@@ -2,14 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../share/shared_item.dart';
 import '../../widgets/adaptive_sheet.dart';
 import '../report_chat_bug.dart';
 import 'attachment_paste.dart';
 import 'attachment_source.dart';
 import 'widgets/attach_menu.dart';
-
-const _couldNotAttach = 'Could not attach that.';
 
 /// Adds the ways of attaching that are not the share sheet around [builder]'s
 /// chat: the attach menu, drops onto the chat and paste in the composer.
@@ -66,14 +65,18 @@ class _AttachmentSurfaceState extends State<AttachmentSurface> {
   }
 
   Future<void> _pick(AttachOrigin origin) async {
+    final l10n = context.l10n;
     try {
       final files = await widget.source.pick(origin);
       if (mounted) widget.onAdd(files);
     } on AttachmentUnavailable catch (e) {
-      _say(e.message);
+      _say(switch (e.reason) {
+        AttachmentUnavailableReason.camera =>
+          l10n.chatAttachmentsCameraUnavailable,
+      });
     } on Object catch (error, stack) {
       reportChatBug(error, stack, 'an attachment pick');
-      _say(_couldNotAttach);
+      _say(l10n.chatAttachmentsCouldNotAttach);
     }
   }
 
@@ -100,12 +103,13 @@ class _AttachmentSurfaceState extends State<AttachmentSurface> {
   }
 
   Future<void> _inserted(KeyboardInsertedContent content) async {
+    final couldNotAttach = context.l10n.chatAttachmentsCouldNotAttach;
     try {
       final files = await widget.source.inserted(content);
       if (mounted && files.isNotEmpty) widget.onAdd(files);
     } on Object catch (error, stack) {
       reportChatBug(error, stack, 'an inserted attachment');
-      _say(_couldNotAttach);
+      _say(couldNotAttach);
     }
   }
 
@@ -179,7 +183,7 @@ class _DropHint extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
-          'Drop files to attach',
+          context.l10n.chatAttachmentsDropHint,
           style: TextStyle(
             color: scheme.primary,
             fontSize: 16,

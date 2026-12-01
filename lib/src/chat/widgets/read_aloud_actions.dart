@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../../l10n/l10n.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../telemetry/breadcrumbs.dart';
@@ -72,14 +75,11 @@ class ReadAloudActions extends StatelessWidget {
     }
     breadcrumbs('chat.read_aloud', {'action': 'start'});
     final id = ReadAloud.playbackId(messageId, text);
+    final failed = context.l10n.chatWidgetsReadAloudFailed;
     await playback.toggle(id, () => readAloud.fetch(text));
     if (playback.active == id && playback.error != null) {
       breadcrumbs('chat.read_aloud', {'action': 'failed'});
-      messenger?.showSnackBar(
-        const SnackBar(
-          content: Text("Couldn't read this reply aloud. Try again."),
-        ),
-      );
+      messenger?.showSnackBar(SnackBar(content: Text(failed)));
     }
   }
 

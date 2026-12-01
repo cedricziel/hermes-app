@@ -386,7 +386,7 @@ void main() {
     });
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await tapIt(tester, find.text(approvalChoiceLabels['once'] ?? 'once'));
+    await tapIt(tester, find.text('Allow once'));
 
     expect(first, isEmpty);
     expect(second, ['r1:once']);
@@ -404,7 +404,7 @@ void main() {
     host.currentState!.update(() => host.currentState!.approvals = {1: _ask});
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    final once = find.text(approvalChoiceLabels['once'] ?? 'once');
+    final once = find.text('Allow once');
     expect(once, findsOneWidget);
     // No callback yet: the choice is shown but cannot be pressed.
     expect(

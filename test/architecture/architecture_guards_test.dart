@@ -19,6 +19,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'catch_all_scan.dart';
+import 'chat_widget_text_scan.dart';
 import 'gateway_request_timeout_scan.dart';
 import 'ratchet.dart';
 import 'source_scan.dart';
@@ -1721,6 +1722,30 @@ final guardRules = <Rule>[
     hits: gatewayRequestTimeoutHits,
   ),
 
+  // docs/architecture/localization.md: a chat widget's own words come from the
+  // ARB files, read with `context.l10n`, never a literal at the call site.
+  _custom(
+    name: 'chat-widget-english-text',
+    message:
+        'write chat widget text as context.l10n.<key> from '
+        'lib/l10n/arb/app_en.arb and app_de.arb (docs/architecture/'
+        'localization.md), so the German translation covers the chat; a '
+        'literal that is not visible text (an id, a symbol, a server value '
+        'passed through) takes its site off this guard, with its reason.',
+    hits: chatWidgetTextHits,
+    exact: {
+      'lib/src/chat/widgets/quick_look_target.dart': ExactAllow(
+        1,
+        'Quick Look is Apple\'s feature name and stays as it is; the rows '
+        'beside it (Open, Save…) read the ARB files',
+      ),
+      'lib/src/chat/widgets/thread_sidebar.dart': ExactAllow(
+        1,
+        'Hermes is the product\'s name, which stays as it is',
+      ),
+    },
+  ),
+
   // openspec/changes/tool-views-and-sources: a tool result's card requests
   // nothing from a third-party host until the user taps it.
   _guard(
@@ -2266,6 +2291,45 @@ final guardRules = <Rule>[
 
 void main() {
   ratchetTests(guardRules, namespace: 'arch');
+
+  group('chat widget text scan', () {
+    List<Hit> hits(
+      String source, {
+      String path = 'lib/src/chat/widgets/x.dart',
+    }) => chatWidgetTextHitsIn(SourceFile(path, source));
+
+    test('flags an English literal, also when the call opens a line', () {
+      expect(hits("Widget f() => Text('Hello there');"), hasLength(1));
+      expect(
+        hits("Widget f() => const Text(\n  'Approval needed',\n);"),
+        hasLength(1),
+      );
+    });
+
+    test('accepts a localization read and a literal without words', () {
+      expect(hits("Widget f(c) => Text(c.l10n.settingsTitle);"), isEmpty);
+      expect(hits("Widget f(int n) => Text('\$n');"), isEmpty);
+      expect(hits("Widget f(String s) => Text(s);"), isEmpty);
+      expect(hits("Widget f() => const Text('·');"), isEmpty);
+    });
+
+    test('reads Text only, not the widgets that take text too', () {
+      expect(
+        hits("Widget f(String s) => SelectableText('Server text');"),
+        isEmpty,
+      );
+    });
+
+    test('reads chat widget files only', () {
+      expect(
+        hits(
+          "Widget f() => Text('Hello there');",
+          path: 'lib/src/chat/chat_screen.dart',
+        ),
+        isEmpty,
+      );
+    });
+  });
 
   group('gateway request timeout scan', () {
     int hits(String source, {String path = 'lib/src/x.dart'}) =>

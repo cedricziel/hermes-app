@@ -34,12 +34,12 @@ class ToolArgumentsView extends StatelessWidget {
               children: [
                 if (entry.value is Map || entry.value is List)
                   _StructuredValue(
-                    label: wellFormedText(_label(entry.key)),
+                    label: wellFormedText(_label(context.l10n, entry.key)),
                     value: entry.value!,
                   )
                 else ...[
                   Text(
-                    wellFormedText(_label(entry.key)),
+                    wellFormedText(_label(context.l10n, entry.key)),
                     style: TextStyle(
                       color: context.hermesColors.subtleText,
                       fontSize: 11.5,
@@ -64,13 +64,13 @@ class ToolArgumentsView extends StatelessWidget {
         : const JsonEncoder.withIndent('  ').convert(value),
   );
 
-  static String _label(String key) => switch (key) {
-    'cwd' || 'workdir' => 'Working directory',
-    'timeout_s' => 'Timeout (seconds)',
-    'timeout_ms' => 'Timeout (milliseconds)',
+  static String _label(AppLocalizations l10n, String key) => switch (key) {
+    'cwd' || 'workdir' => l10n.chatWidgetsArgumentWorkingDirectory,
+    'timeout_s' => l10n.chatWidgetsArgumentTimeoutSeconds,
+    'timeout_ms' => l10n.chatWidgetsArgumentTimeoutMilliseconds,
     _ =>
       key.isEmpty
-          ? 'Value'
+          ? l10n.chatWidgetsArgumentValue
           : '${key[0].toUpperCase()}${key.substring(1).replaceAll('_', ' ')}',
   };
 }

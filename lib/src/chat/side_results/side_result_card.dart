@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
+
 import '../../widgets/disclosure_tile.dart';
 import 'side_result_state.dart';
 
@@ -17,9 +19,9 @@ class SideResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = result;
     if (value == null) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: Text('Side result unavailable'),
+      return Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(context.l10n.chatSideResultsUnavailable),
       );
     }
     return DisclosureTile(
@@ -30,8 +32,8 @@ class SideResultCard extends StatelessWidget {
       },
       title: Text(
         value.kind == SideResultKind.background
-            ? 'Background result'
-            : 'Side question answer',
+            ? context.l10n.chatSideResultsBackgroundTitle
+            : context.l10n.chatSideResultsQuestionTitle,
       ),
       children: [
         ConstrainedBox(
@@ -42,10 +44,12 @@ class SideResultCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (value.question != null)
-                    Text('Question: ${value.question}'),
+                  if (value.question case final question?)
+                    Text(context.l10n.chatSideResultsQuestion(question)),
                   SelectableText(
-                    value.text.isEmpty ? 'No result text reported' : value.text,
+                    value.text.isEmpty
+                        ? context.l10n.chatSideResultsNoText
+                        : value.text,
                   ),
                 ],
               ),

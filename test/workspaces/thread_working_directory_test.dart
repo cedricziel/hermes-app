@@ -1,9 +1,14 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
 import 'package:hermes_app/src/chat/thread_sections.dart';
 
 import '../support/fake_hermes_server.dart';
+
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
 
 Map<String, Object?> _row(String id, Map<String, Object?> extra) => {
   'id': id,
@@ -68,7 +73,10 @@ void main() {
       ]),
     );
 
-    final sections = groupThreadsByFolder(await repository.loadThreads());
+    final sections = groupThreadsByFolder(
+      _l10n,
+      await repository.loadThreads(),
+    );
 
     expect(sections.map((s) => s.threads.map((t) => t.id).toList()), [
       ['a', 'b'],

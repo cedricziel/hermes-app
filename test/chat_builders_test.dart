@@ -33,6 +33,8 @@ import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 import 'support/test_localizations.dart';
 
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 Message _custom(Map<String, dynamic> metadata) => Message.custom(
   id: 'm-${metadata.hashCode}',
   authorId: kAssistantAuthorId,
@@ -536,8 +538,8 @@ void main() {
       final picked = <StarterPrompt>[];
       await _pumpChat(tester, onPickPrompt: picked.add);
 
-      await tester.tap(find.text(kStarterPrompts.first));
-      expect(picked.map((p) => p.text), [kStarterPrompts.first]);
+      await tester.tap(find.text(kStarterPrompts.first(_l10n)));
+      expect(picked.map((p) => p.text(_l10n)), [kStarterPrompts.first(_l10n)]);
     });
 
     testWidgets('is not shown once there are messages', (tester) async {

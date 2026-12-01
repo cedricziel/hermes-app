@@ -28,6 +28,10 @@ import '../support/pump_chat.dart';
 
 import 'package:hermes_app/src/theme/app_icons.dart';
 
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 const _notes = '/srv/notes';
 const _other = '/srv/other';
 
@@ -248,7 +252,7 @@ void main() {
     final universe = folderLabelUniverse([c, d]);
 
     final sections = {
-      for (final s in groupThreadsByFolder([c, d])) s.id: s.label,
+      for (final s in groupThreadsByFolder(_l10n, [c, d])) s.id: s.label,
     };
 
     expect(sections['folder:/y/src'], 'src');

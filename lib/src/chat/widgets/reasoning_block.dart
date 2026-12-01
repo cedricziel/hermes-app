@@ -78,9 +78,10 @@ class _ReasoningBlockState extends State<ReasoningBlock> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final subtle = context.hermesColors.subtleText;
+    final l10n = context.l10n;
     final label = widget.active
-        ? widget.activity ?? context.l10n.chatWidgetsReasoningThinking
-        : 'Reasoning';
+        ? widget.activity ?? l10n.chatWidgetsReasoningThinking
+        : l10n.chatWidgetsReasoningTitle;
     final elapsed = widget.active && widget.startedAt != null
         ? '${formatThinkingElapsed(DateTime.now().difference(widget.startedAt!))} · '
         : '';
@@ -149,8 +150,8 @@ class _ReasoningBlockState extends State<ReasoningBlock> {
             child: Text(
               widget.text.isEmpty
                   ? widget.active
-                        ? 'Waiting for reasoning…'
-                        : 'No reasoning text was provided.'
+                        ? l10n.chatWidgetsReasoningWaiting
+                        : l10n.chatWidgetsReasoningNone
                   : widget.text,
               style: TextStyle(fontSize: 13.5, height: 1.5, color: subtle),
             ),

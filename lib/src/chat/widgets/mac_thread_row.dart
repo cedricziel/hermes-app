@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../macos/mac_source_list.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/focus_ring.dart';
@@ -112,7 +113,7 @@ class _MacThreadRowState extends State<MacThreadRow> {
                 children: [
                   if (onArchive != null)
                     NamedIconButton(
-                      label: 'Archive',
+                      label: context.l10n.chatWidgetsThreadMenuArchive,
                       icon: AppIcons.archive,
                       iconSize: 14,
                       color: subtle,
@@ -124,8 +125,8 @@ class _MacThreadRowState extends State<MacThreadRow> {
                   const SizedBox(width: 4),
                   NamedPopupMenuButton<ThreadAction>(
                     controller: _menu,
-                    label: 'More actions for ${widget.title}',
-                    tooltip: 'More',
+                    label: context.l10n.chatWidgetsMoreActionsFor(widget.title),
+                    tooltip: context.l10n.chatWidgetsMore,
                     icon: AppIcons.more,
                     iconSize: 14,
                     color: subtle,

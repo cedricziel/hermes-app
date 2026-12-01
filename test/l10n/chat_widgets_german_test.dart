@@ -1,0 +1,116 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/src/chat/chat_models.dart';
+import 'package:hermes_app/src/chat/session_usage/session_usage_card.dart';
+import 'package:hermes_app/src/chat/session_usage/session_usage_controller.dart';
+import 'package:hermes_app/src/chat/widgets/approval_card.dart';
+import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
+import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/test_localizations.dart';
+
+/// The chat widgets' own words, drawn in German: the area's extraction reads
+/// the ARB files, so none of them falls back to English.
+Widget _german(Widget child) => MaterialApp(
+  theme: buildHermesLightTheme(platform: TargetPlatform.macOS),
+  locale: const Locale('de'),
+  localizationsDelegates: kTestLocalizationsDelegates,
+  supportedLocales: const [Locale('en'), Locale('de')],
+  home: Scaffold(body: SingleChildScrollView(child: child)),
+);
+
+void main() {
+  testWidgets('the approval card and its choices read in German', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _german(
+        const ApprovalCard(
+          request: ApprovalRequest(
+            requestId: 'r1',
+            command: 'rm -rf build',
+            description: '',
+            choices: ['once', 'session', 'always', 'deny'],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Bestätigung nötig'), findsOneWidget);
+    expect(find.text('Einmal erlauben'), findsOneWidget);
+    expect(find.text('Für diese Sitzung erlauben'), findsOneWidget);
+    expect(find.text('Immer erlauben'), findsOneWidget);
+    expect(find.text('Ablehnen'), findsOneWidget);
+    expect(find.text('Approval needed'), findsNothing);
+    expect(find.text('Allow once'), findsNothing);
+  });
+
+  testWidgets('an expired approval request reads in German', (tester) async {
+    await tester.pumpWidget(
+      _german(
+        const ApprovalCard(
+          request: ApprovalRequest(
+            requestId: 'r1',
+            command: 'rm -rf build',
+            description: '',
+            choices: ['once', 'deny'],
+            status: InputRequestStatus.expired,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Diese Anfrage ist abgelaufen'), findsOneWidget);
+    expect(find.text('This request timed out'), findsNothing);
+  });
+
+  testWidgets('the session usage card and its metrics read in German', (
+    tester,
+  ) async {
+    final owner = UsageScope(
+      connection: Object(),
+      sessionId: 'runtime',
+      profile: 'work',
+    );
+    final controller = SessionUsageController()
+      ..bind(
+        owner,
+        (_, _) async => {
+          'model': 'scripted',
+          'input': 5,
+          'total': 8,
+          'context_estimated': true,
+        },
+      );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_german(SessionUsageCard(controller: controller)));
+    await tester.tap(find.text('Sitzungsnutzung'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eingabe-Tokens: 5'), findsOneWidget);
+    expect(find.text('Geschätzter Kontext'), findsOneWidget);
+    expect(find.text('Modell: scripted'), findsOneWidget);
+    expect(find.text('Input tokens: 5'), findsNothing);
+    expect(find.text('Estimated context'), findsNothing);
+  });
+
+  testWidgets('an opened tool call names its sections in German', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _german(
+        const ToolCallCard(
+          initiallyOpen: true,
+          call: ToolCall(
+            name: 'terminal',
+            summary: 'ls',
+            args: {'command': 'ls', 'cwd': '/tmp'},
+            result: 'notes.txt',
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Rohe Argumente'), findsOneWidget);
+    // The terminal view's own argument section, besides the raw arguments.
+    expect(find.text('Argumente'), findsOneWidget);
+    expect(find.text('Raw arguments'), findsNothing);
+    expect(find.text('Arguments'), findsNothing);
+  });
+}

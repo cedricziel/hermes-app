@@ -29,8 +29,8 @@ extension _ChatScreenCalls on _ChatScreenState {
       : NamedIconButton(
           key: const Key('header-voice-call'),
           label: _voiceCall?.ended == false
-              ? 'Return to call'
-              : 'Start voice call',
+              ? context.l10n.chatCallReturnToCall
+              : context.l10n.chatCallStartVoiceCall,
           icon: AppIcons.call,
           onPressed: _openVoiceCall,
         );
@@ -41,8 +41,8 @@ extension _ChatScreenCalls on _ChatScreenState {
       : MacToolbarButton(
           key: const Key('header-voice-call'),
           label: _voiceCall?.ended == false
-              ? 'Return to call'
-              : 'Start voice call',
+              ? context.l10n.chatCallReturnToCall
+              : context.l10n.chatCallStartVoiceCall,
           icon: AppIcons.call,
           onPressed: _openVoiceCall,
         );

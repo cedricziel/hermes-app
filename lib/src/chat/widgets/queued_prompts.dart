@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
+
 import '../../theme/app_icons.dart';
 import '../../theme/hermes_theme.dart';
 import '../queued_prompt.dart';
@@ -38,9 +40,9 @@ class QueuedPrompts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (locked) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: Text('Unlock to review queued prompts.'),
+      return Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(context.l10n.chatWidgetsQueueLocked),
       );
     }
     if (prompts.isEmpty &&
@@ -56,15 +58,16 @@ class QueuedPrompts extends StatelessWidget {
         !available ||
         storageError != null ||
         prompts.any((p) => p.uncertain);
+    final l10n = context.l10n;
     final label = busy
-        ? 'Queueing…'
+        ? l10n.chatWidgetsQueueQueueing
         : reviewRequired
-        ? 'Review queued messages'
+        ? l10n.chatWidgetsQueueReview
         : onSendNow != null
-        ? 'Queue paused · ${prompts.length}'
+        ? l10n.chatWidgetsQueuePausedCount(prompts.length)
         : attention
-        ? 'Queue needs attention'
-        : '${prompts.length} queued';
+        ? l10n.chatWidgetsQueueAttention
+        : l10n.chatWidgetsQueueCount(prompts.length);
     final preview = !attention && !busy && prompts.isNotEmpty
         ? ' · ${_label(prompts.first)}'
         : '';
@@ -119,12 +122,12 @@ class QueuedPrompts extends StatelessWidget {
               Expanded(
                 child: Text(
                   busy
-                      ? 'Saving queued messages…'
+                      ? context.l10n.chatWidgetsQueueSaving
                       : reviewRequired
-                      ? 'Recovered queue. Review before sending.'
+                      ? context.l10n.chatWidgetsQueueRecovered
                       : onSendNow == null
-                      ? 'Queued, sent when Hermes is done'
-                      : 'Queue paused',
+                      ? context.l10n.chatWidgetsQueueWaiting
+                      : context.l10n.chatWidgetsQueuePaused,
                   style: TextStyle(color: subtle),
                 ),
               ),
@@ -132,21 +135,24 @@ class QueuedPrompts extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onSendNow,
                   icon: const AppIcon(AppIcons.sendOutlined),
-                  label: Text(reviewRequired ? 'Send next' : 'Send now'),
+                  label: Text(
+                    reviewRequired
+                        ? context.l10n.chatWidgetsQueueSendNext
+                        : context.l10n.chatWidgetsQueueSendNow,
+                  ),
                 ),
             ],
           ),
-          if (!available) const Text('Original conversation unavailable.'),
+          if (!available)
+            Text(context.l10n.chatWidgetsQueueOriginalUnavailable),
           if (storageError != null) Text(storageError!),
           if (uncertain) ...[
-            const Text('Submission outcome unknown'),
-            const Text(
-              'An earlier attempt may already have reached Hermes. To send it again, enter a new prompt.',
-            ),
+            Text(context.l10n.chatWidgetsQueueOutcomeUnknown),
+            Text(context.l10n.chatWidgetsQueueOutcomeUnknownDetail),
             if (onInspect != null)
               TextButton(
                 onPressed: onInspect,
-                child: const Text('Inspect conversation'),
+                child: Text(context.l10n.chatWidgetsQueueInspect),
               ),
           ],
           for (final prompt in prompts)
@@ -169,8 +175,8 @@ class QueuedPrompts extends StatelessWidget {
                   ),
                 ],
                 NamedIconButton(
-                  label: 'Remove ${_label(prompt)} from queue',
-                  tooltip: 'Remove from queue',
+                  label: context.l10n.chatWidgetsQueueRemove(_label(prompt)),
+                  tooltip: context.l10n.chatWidgetsQueueRemoveTooltip,
                   visualDensity: VisualDensity.compact,
                   icon: AppIcons.close,
                   iconSize: 18,

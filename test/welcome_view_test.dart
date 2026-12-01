@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/starter_prompts.dart';
 import 'package:hermes_app/src/chat/widgets/welcome_view.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   Future<double> cardWidth(WidgetTester tester, double width) async {
@@ -25,7 +28,7 @@ void main() {
     return tester
         .getSize(
           find.ancestor(
-            of: find.text(kStarterPrompts.first),
+            of: find.text(kStarterPrompts.first(_l10n)),
             matching: find.byType(InkWell),
           ),
         )
@@ -73,7 +76,7 @@ void main() {
           ),
         )
         .map((t) => t.data);
-    expect(texts, prompts.map((p) => p.text));
+    expect(texts, prompts.map((p) => p.text(_l10n)));
     expect(find.byIcon(Icons.schedule), findsOneWidget);
     expect(find.byIcon(Icons.chat_bubble_outline), findsOneWidget);
     expect(find.byIcon(Icons.lightbulb_outline), findsNWidgets(2));
@@ -104,7 +107,7 @@ void main() {
       ),
     );
 
-    final last = find.text(prompts.last.label);
+    final last = find.text(prompts.last.label(_l10n));
     await tester.scrollUntilVisible(last, 100);
     await tester.pumpAndSettle();
     expect(tester.getBottomLeft(last).dy, lessThan(500 - 120));

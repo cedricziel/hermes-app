@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hermes_app/src/chat/chat_models.dart';
-import 'package:hermes_app/src/chat/widgets/approval_card.dart'
-    show kAnswerFailedMessage;
 import 'package:hermes_app/src/chat/widgets/unsupported_request_card.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 
@@ -117,7 +115,7 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pump();
 
-    expect(find.text(kAnswerFailedMessage), findsOneWidget);
+    expect(find.text('Could not send your answer. Try again.'), findsOneWidget);
     expect(
       tester.widget<TextButton>(find.byType(TextButton)).onPressed,
       isNotNull,

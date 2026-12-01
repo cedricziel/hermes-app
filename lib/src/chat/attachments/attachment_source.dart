@@ -5,15 +5,17 @@ import '../../share/shared_item.dart';
 /// Where the user can attach something from.
 enum AttachOrigin { files, photos, camera }
 
-/// Thrown when an origin cannot deliver, for example a denied camera. The
-/// [message] is fit to show to the user.
-class AttachmentUnavailable implements Exception {
-  const AttachmentUnavailable(this.message);
+/// Why an origin could not deliver; the view words it.
+enum AttachmentUnavailableReason { camera }
 
-  final String message;
+/// Thrown when an origin cannot deliver, for example a denied camera.
+class AttachmentUnavailable implements Exception {
+  const AttachmentUnavailable(this.reason);
+
+  final AttachmentUnavailableReason reason;
 
   @override
-  String toString() => 'AttachmentUnavailable: $message';
+  String toString() => 'AttachmentUnavailable: ${reason.name}';
 }
 
 /// Everything that can produce a [SharedFile] for the composer other than the

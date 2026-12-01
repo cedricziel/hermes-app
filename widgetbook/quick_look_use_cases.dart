@@ -10,6 +10,7 @@ import 'package:hermes_app/src/chat/widgets/attachment_views.dart';
 import 'package:hermes_app/src/chat/widgets/quick_look_target.dart';
 import 'package:hermes_app/src/kanban/kanban_models.dart';
 import 'package:hermes_app/src/kanban/widgets/task_panel/kanban_task_attachments.dart';
+import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:widgetbook/widgetbook.dart';
 
@@ -154,7 +155,7 @@ WidgetbookNode quickLookNode() => WidgetbookComponent(
   useCases: [
     WidgetbookUseCase(
       name: 'File card states',
-      builder: (_) => _states([
+      builder: (context) => _states([
         ('Idle', _card(selected: false)),
         ('Selected', _card(selected: true)),
         ('Loading', _card(selected: false, loading: true)),
@@ -163,7 +164,7 @@ WidgetbookNode quickLookNode() => WidgetbookComponent(
           'Failed',
           _card(
             selected: false,
-            notice: mediaFailureMessage(MediaFailure.missing),
+            notice: mediaFailureMessage(context.l10n, MediaFailure.missing),
             error: true,
           ),
         ),
@@ -171,7 +172,7 @@ WidgetbookNode quickLookNode() => WidgetbookComponent(
           'Selected and failed',
           _card(
             selected: true,
-            notice: mediaFailureMessage(MediaFailure.tooLarge),
+            notice: mediaFailureMessage(context.l10n, MediaFailure.tooLarge),
             error: true,
           ),
         ),

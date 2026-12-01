@@ -57,7 +57,7 @@ class _KanbanTaskCommentsState extends State<KanbanTaskComments> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${c.author}${c.createdAt == null ? '' : ' · ${relativeTime(c.createdAt!)}'}',
+                  '${c.author}${c.createdAt == null ? '' : ' · ${relativeTime(context.l10n, c.createdAt!)}'}',
                   style: theme.textTheme.bodySmall?.copyWith(color: subtle),
                 ),
                 SelectableText(c.body),

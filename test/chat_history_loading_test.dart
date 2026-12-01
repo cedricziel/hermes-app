@@ -19,6 +19,10 @@ import 'support/screenshot_recorder.dart';
 import 'support/find_app_icon.dart';
 import 'support/workflow_app.dart';
 
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 /// What the transcript shows between picking a stored chat and its messages
 /// being on screen, through the real screen, controller and client.
 void main() {
@@ -81,7 +85,7 @@ void main() {
   });
 
   final skeleton = find.byType(LoadingSkeleton);
-  final welcome = find.text(kStarterPrompts.first);
+  final welcome = find.text(kStarterPrompts.first(_l10n));
 
   Future<void> pick(WidgetTester tester, String id) async {
     // A phone shows the chat list as a page, and a chat opens over it.

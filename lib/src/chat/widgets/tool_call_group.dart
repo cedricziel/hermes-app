@@ -2,6 +2,7 @@ import '../../files/widgets/safe_path_text.dart' show wellFormedText;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/focus_ring.dart';
 import '../../theme/hermes_theme.dart';
@@ -222,13 +223,14 @@ class _ToolCallGroupState extends State<ToolCallGroup> {
       // Calls run in order, so the one running is the first that started; the
       // rest are still being written.
       final started = running.where((c) => !c.preparing);
+      final l10n = context.l10n;
       final label = waiting.isNotEmpty
-          ? 'Waiting on ${waiting.first.displayName}'
+          ? l10n.chatWidgetsToolGroupWaiting(waiting.first.displayName(l10n))
           : started.isNotEmpty
-          ? 'Running ${started.first.displayName}…'
+          ? l10n.chatWidgetsToolGroupRunning(started.first.displayName(l10n))
           : running.isNotEmpty
-          ? 'Preparing ${running.first.displayName}…'
-          : 'Used ${calls.length} tools';
+          ? l10n.chatWidgetsToolGroupPreparing(running.first.displayName(l10n))
+          : l10n.chatWidgetsToolGroupUsed(calls.length);
       final isWaiting = waiting.isNotEmpty;
       final showsOpen = open || isWaiting;
       final warns = calls.any((call) => call.outputRisk != null);
@@ -287,7 +289,7 @@ class _ToolCallGroupState extends State<ToolCallGroup> {
                           const SizedBox(width: 2),
                           if (warns)
                             Tooltip(
-                              message: 'Tool output warning',
+                              message: l10n.chatWidgetsToolOutputWarning,
                               child: AppIcon(
                                 AppIcons.warning,
                                 size: 16,

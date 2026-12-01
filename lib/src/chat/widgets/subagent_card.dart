@@ -64,13 +64,14 @@ class _SubagentGroupCardState extends State<SubagentGroupCard> {
     final running = subagents.where((s) => s.status == SubagentStatus.running);
     final failed = subagents.where((s) => s.status == SubagentStatus.failed);
     final waiting = _waiting(subagents);
+    final l10n = context.l10n;
     final label = waiting
-        ? 'Running ${running.first.goal}…'
+        ? l10n.chatWidgetsSubagentsRunning(running.first.goal)
         : running.isNotEmpty
-        ? '${subagents.length} agents · ${running.first.goal}…'
+        ? l10n.chatWidgetsSubagentsWorking(subagents.length, running.first.goal)
         : failed.isNotEmpty
-        ? '${subagents.length} agents · ${failed.length} failed'
-        : 'Used ${subagents.length} agents';
+        ? l10n.chatWidgetsSubagentsFailed(subagents.length, failed.length)
+        : l10n.chatWidgetsSubagentsUsed(subagents.length);
     final scheme = Theme.of(context).colorScheme;
     final subtle = context.hermesColors.subtleText;
     return Container(

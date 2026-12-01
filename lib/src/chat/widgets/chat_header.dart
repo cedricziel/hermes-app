@@ -160,7 +160,7 @@ class ConnectionInfoButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => NamedIconButton(
     key: const Key('header-connection'),
-    label: 'Connection details',
+    label: context.l10n.serverCareConnectionDetails,
     icon: AppIcons.info,
     onPressed: onPressed,
   );

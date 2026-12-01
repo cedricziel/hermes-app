@@ -167,7 +167,7 @@ void main() {
     testWidgets('a denied camera says so and attaches nothing', (tester) async {
       final source = FakeAttachmentSource()
         ..pickFailure = const AttachmentUnavailable(
-          'The camera is not available.',
+          AttachmentUnavailableReason.camera,
         );
       await pumpChatScreen(tester, attachmentSource: source);
 
@@ -177,7 +177,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(source.requested, [AttachOrigin.camera]);
-      expect(find.text('The camera is not available.'), findsOneWidget);
+      expect(
+        find.text(
+          'The camera is not available. '
+          'Check that Hermes may use it in Settings.',
+        ),
+        findsOneWidget,
+      );
       expect(find.byType(InputChip), findsNothing);
     });
 

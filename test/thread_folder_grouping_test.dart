@@ -1,9 +1,14 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/thread_sections.dart';
 import 'package:hermes_app/src/chat/hermes_chat_repository.dart';
 
 import 'support/fake_hermes_server.dart';
+
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
 
 ChatThread thread(String id, {String? folder, bool pinned = false}) =>
     ChatThread(
@@ -39,7 +44,7 @@ void main() {
   );
 
   test('pinned chats appear once; missing folders remain accessible', () {
-    final groups = groupThreadsByFolder([
+    final groups = groupThreadsByFolder(_l10n, [
       thread('pinned', folder: '/code/app', pinned: true),
       thread('first', folder: '/code/app'),
       thread('second', folder: '/code/app'),
@@ -56,7 +61,7 @@ void main() {
   });
 
   test('same basename folders stay distinct with unambiguous labels', () {
-    final groups = groupThreadsByFolder([
+    final groups = groupThreadsByFolder(_l10n, [
       thread('work', folder: '/work/app'),
       thread('personal', folder: '/personal/app'),
       thread('windows', folder: r'C:\code\app'),

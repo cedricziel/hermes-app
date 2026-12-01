@@ -18,6 +18,8 @@ import 'support/fake_chat_transport.dart';
 import 'support/fake_hermes_server.dart';
 import 'support/test_localizations.dart';
 
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 class _Link implements ConversationWindowLink {
   // ignore: close_sinks
   final _c = StreamController<String>.broadcast(sync: true);
@@ -105,11 +107,11 @@ void main() {
 
       await frames();
       expect(find.byType(LoadingSkeleton), findsOneWidget);
-      expect(find.text(kStarterPrompts.first), findsNothing);
+      expect(find.text(kStarterPrompts.first(_l10n)), findsNothing);
       gate!.complete();
       await frames();
       expect(find.text('Could not load the messages'), findsOneWidget);
-      expect(find.text(kStarterPrompts.first), findsNothing);
+      expect(find.text(kStarterPrompts.first(_l10n)), findsNothing);
       failing = false;
       await tester.tap(find.text('Retry'));
       await frames();

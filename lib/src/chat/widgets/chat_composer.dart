@@ -317,7 +317,7 @@ class _ChatComposerState extends State<ChatComposer>
       children: [
         if (_mentions.isNotEmpty)
           ChatSuggestions(
-            header: 'Mention a teammate',
+            header: context.l10n.chatComposerMentionHeader,
             maxHeight: 180,
             items: [
               for (final mention in _mentions)
@@ -401,10 +401,12 @@ class _ChatComposerState extends State<ChatComposer>
                               paste?.contentInsertion,
                           decoration: InputDecoration(
                             hintText: widget.replying
-                                ? 'Queue a message…'
+                                ? context.l10n.chatComposerQueueHint
                                 : widget.botContext == null
-                                ? 'Message Hermes…'
-                                : 'Message ${widget.botContext!.title}…',
+                                ? context.l10n.chatComposerHint
+                                : context.l10n.chatComposerBotHint(
+                                    widget.botContext!.title,
+                                  ),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -425,7 +427,7 @@ class _ChatComposerState extends State<ChatComposer>
                     children: [
                       if (recordingActive)
                         NamedIconButton(
-                          label: 'Cancel voice message',
+                          label: context.l10n.chatComposerCancelVoiceMessage,
                           icon: AppIcons.close,
                           color: subtle,
                           style: tonal,
@@ -433,7 +435,7 @@ class _ChatComposerState extends State<ChatComposer>
                         )
                       else if (dictating)
                         NamedIconButton(
-                          label: 'Cancel voice input',
+                          label: context.l10n.chatComposerCancelVoiceInput,
                           icon: AppIcons.close,
                           color: subtle,
                           style: tonal,
@@ -441,7 +443,7 @@ class _ChatComposerState extends State<ChatComposer>
                         )
                       else if (widget.onAttach case final onAttach?)
                         NamedIconButton(
-                          label: 'Add attachment',
+                          label: context.l10n.chatComposerAddAttachment,
                           icon: AppIcons.add,
                           color: subtle,
                           style: tonal,
@@ -528,7 +530,7 @@ class _DictationButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (dictation.phase) {
     DictationPhase.recording => NamedIconButton(
-      label: 'Stop voice input',
+      label: context.l10n.chatComposerStopVoiceInput,
       icon: AppIcons.stopRecording,
       color: Theme.of(context).colorScheme.onSurface,
       style: style,
@@ -536,7 +538,7 @@ class _DictationButton extends StatelessWidget {
     ),
     DictationPhase.settling => const SizedBox.shrink(),
     _ => NamedIconButton(
-      label: 'Dictate',
+      label: context.l10n.chatComposerDictate,
       icon: AppIcons.mic,
       color: color,
       style: style,
@@ -572,7 +574,8 @@ class _AttachmentChips extends StatelessWidget {
                   size: 16,
                 ),
                 label: Text(file.name),
-                deleteButtonTooltipMessage: 'Remove ${file.name}',
+                deleteButtonTooltipMessage: context.l10n
+                    .chatComposerRemoveAttachment(file.name),
                 onDeleted: () => onRemove(file),
               ),
           ],

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/focus_ring.dart';
 import '../../theme/hermes_theme.dart';
@@ -32,12 +33,13 @@ String formatFileSize(int bytes) {
 const double _thumbnailSize = 240;
 
 /// What the card of a file that could not be fetched says.
-String mediaFailureMessage(MediaFailure failure) => switch (failure) {
-  MediaFailure.missing => 'This file is no longer available.',
-  MediaFailure.refused => "This file can't be opened from here.",
-  MediaFailure.tooLarge => 'This file is too large to download.',
-  MediaFailure.failed => 'Could not download the file. Tap to try again.',
-};
+String mediaFailureMessage(AppLocalizations l10n, MediaFailure failure) =>
+    switch (failure) {
+      MediaFailure.missing => l10n.chatWidgetsMediaMissing,
+      MediaFailure.refused => l10n.chatWidgetsMediaRefused,
+      MediaFailure.tooLarge => l10n.chatWidgetsMediaTooLarge,
+      MediaFailure.failed => l10n.chatWidgetsMediaFailed,
+    };
 
 /// An image attachment as a thumbnail: from the file the user picked, the
 /// data the history embedded, or the server, which it is fetched from with
@@ -65,9 +67,10 @@ class _AttachmentThumbnailState extends State<AttachmentThumbnail>
   ChatAttachment get attachment => _attachment;
 
   @override
-  void failedToFetch(MediaFailure reason) =>
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(mediaFailureMessage(reason))));
+  void failedToFetch(MediaFailure reason) => ScaffoldMessenger.maybeOf(context)
+      ?.showSnackBar(
+        SnackBar(content: Text(mediaFailureMessage(context.l10n, reason))),
+      );
 
   /// The path to fetch from the server, when nothing on this device shows it.
   String? get _remotePath =>
@@ -129,7 +132,7 @@ class _AttachmentThumbnailState extends State<AttachmentThumbnail>
     if (failure != null) {
       return AttachmentCardFrame(
         attachment: _attachment,
-        notice: mediaFailureMessage(failure),
+        notice: mediaFailureMessage(context.l10n, failure),
         noticeIsError: true,
         onTap: failure == MediaFailure.failed ? _load : null,
       );
@@ -210,8 +213,8 @@ class _AttachmentThumbnailState extends State<AttachmentThumbnail>
             return;
           }
           ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            const SnackBar(
-              content: Text('Could not open this photo. Try again.'),
+            SnackBar(
+              content: Text(context.l10n.chatWidgetsAttachmentPhotoFailed),
             ),
           );
         },
@@ -354,10 +357,10 @@ class _AttachmentCardState extends State<AttachmentCard>
       child: AttachmentCardFrame(
         attachment: attachment,
         notice: busy
-            ? 'Downloading…'
+            ? context.l10n.chatWidgetsDownloading
             : failure == null
             ? null
-            : mediaFailureMessage(failure),
+            : mediaFailureMessage(context.l10n, failure),
         noticeIsError: !busy && failure != null,
         // On a Mac a click selects; opening is the double-click.
         onTap: !quickLookTargetsAt(context) && available && !busy
@@ -371,8 +374,10 @@ class _AttachmentCardState extends State<AttachmentCard>
                 child: CircularProgressIndicator.adaptive(strokeWidth: 2),
               )
             : NamedIconButton(
-                label: 'Save ${attachment.name}',
-                tooltip: 'Save',
+                label: context.l10n.chatWidgetsAttachmentSaveNamed(
+                  attachment.name,
+                ),
+                tooltip: context.l10n.chatWidgetsAttachmentSave,
                 icon: AppIcons.download,
                 iconSize: 20,
                 visualDensity: VisualDensity.compact,

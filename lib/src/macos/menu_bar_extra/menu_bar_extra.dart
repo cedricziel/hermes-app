@@ -13,6 +13,7 @@ import '../../telemetry/breadcrumbs.dart';
 import 'menu_bar_extra_link.dart';
 import 'menu_bar_extra_model.dart';
 import 'menu_bar_extra_settings.dart';
+import '../../../l10n/l10n.dart';
 import 'menu_bar_menu.dart';
 import 'menu_bar_tray.dart';
 
@@ -150,7 +151,12 @@ class MenuBarExtra {
     _shown = visible;
     _model = model;
     final menu = visible
-        ? buildMenuBarMenu(model, locked: _locked, inFlight: _inFlight)
+        ? buildMenuBarMenu(
+            model,
+            l10n: l10nForPlatformLocale(),
+            locked: _locked,
+            inFlight: _inFlight,
+          )
         : const MenuBarMenu([], {});
     _actions = menu.actions;
     unawaited(
@@ -304,7 +310,7 @@ class MenuBarExtra {
   /// [choice] if it is one of the four Hermes defines, else `other`: the
   /// agent can send any string.
   static String _fixedChoice(String choice) =>
-      approvalChoiceLabels.containsKey(choice) ? choice : 'other';
+      approvalChoices.contains(choice) ? choice : 'other';
 
   void dispose() {
     if (_disposed) return;

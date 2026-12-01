@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
+
 import '../../theme/app_icons.dart';
 import '../../theme/hermes_theme.dart';
 
@@ -16,7 +18,7 @@ class ReviewSummaryNote extends StatelessWidget {
     final subtle = context.hermesColors.subtleText;
     final text = items.join(' · ');
     return Semantics(
-      label: 'Background review: $text',
+      label: context.l10n.chatWidgetsReviewSummaryLabel(text),
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

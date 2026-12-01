@@ -18,6 +18,8 @@ import 'package:hermes_app/src/chat/widgets/tool_body_registry.dart';
 import '../support/fake_hermes_server.dart';
 import '../support/test_localizations.dart';
 
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 ChatEvent event(String type, Map<String, Object?> payload) => mapGatewayEvent(
   GatewayEvent(type: type, sessionId: 'runtime', payload: payload),
 )!;
@@ -58,8 +60,8 @@ void main() {
     );
     expect(reply.toolCalls, hasLength(1));
     final call = reply.toolCalls.single;
-    expect(call.displayName, 'GitHub · list issues');
-    expect(call.displaySummary, 'Release bugs');
+    expect(call.displayName(_l10n), 'GitHub · list issues');
+    expect(call.displaySummary(_l10n), 'Release bugs');
     expect(call.name, 'tool_call');
     expect(call.id, 'call-1');
     applyReplyEvent(
@@ -71,7 +73,7 @@ void main() {
       }),
     );
     expect(reply.toolCalls.single.status, ToolCallStatus.completed);
-    expect(reply.toolCalls.single.displayName, 'GitHub · list issues');
+    expect(reply.toolCalls.single.displayName(_l10n), 'GitHub · list issues');
 
     // Some hosts only attach the human label to the completion payload.
     applyReplyEvent(reply, const ToolStarted(id: 'call-2', name: 'tool_call'));
@@ -84,7 +86,7 @@ void main() {
         'result': 'Done',
       }),
     );
-    expect(reply.toolCalls.last.displayName, 'GitHub · list issues');
+    expect(reply.toolCalls.last.displayName(_l10n), 'GitHub · list issues');
   });
 
   test(
@@ -116,8 +118,8 @@ void main() {
       final messages = await HermesChatRepository(server.client().raw)
           .loadMessages('history');
       final call = messages.single.toolCalls.single;
-      expect(call.displayName, 'read_file');
-      expect(call.displaySummary, 'lib/main.dart');
+      expect(call.displayName(_l10n), 'read_file');
+      expect(call.displaySummary(_l10n), 'lib/main.dart');
       expect(call.id, 'history-call');
       expect(call.name, 'tool_call');
     },
@@ -133,7 +135,7 @@ void main() {
           args: {
             'queries': ['find github issues'],
           },
-        ).displaySummary,
+        ).displaySummary(_l10n),
         'find github issues',
       );
       expect(
@@ -143,7 +145,7 @@ void main() {
           args: {
             'names': ['read_file'],
           },
-        ).displayName,
+        ).displayName(_l10n),
         'Tool details',
       );
       expect(
@@ -151,7 +153,7 @@ void main() {
           name: 'tool_call',
           summary: '',
           args: {'calls': 'invalid'},
-        ).displayName,
+        ).displayName(_l10n),
         'Unnamed tool',
       );
       expect(
@@ -159,11 +161,11 @@ void main() {
           name: 'tool_call',
           summary: '',
           preparing: true,
-        ).displayName,
+        ).displayName(_l10n),
         'Tool call',
       );
       expect(
-        const ToolCall(name: 'terminal', summary: 'ls').displayName,
+        const ToolCall(name: 'terminal', summary: 'ls').displayName(_l10n),
         'terminal',
       );
     },

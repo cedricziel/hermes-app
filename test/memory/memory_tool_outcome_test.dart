@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/tool_result.dart';
 import 'package:hermes_app/src/memory/memory_tool_outcome.dart';
+import 'package:hermes_app/src/memory/memory_usage.dart';
 
 import 'memory_tool_fixtures.dart';
 
@@ -13,7 +14,7 @@ void main() {
     test('reads the tab, the percentage and the saved text', () {
       final saved = outcome(savedResult, addArgs)!;
       expect(saved.kind, MemoryOutcomeKind.saved);
-      expect(saved.tab, 'About you');
+      expect(saved.tab, MemoryTab.aboutYou);
       expect(saved.percent, 66);
       expect(saved.blocks, [
         [(added: true, text: 'Prefers short answers')],
@@ -27,8 +28,11 @@ void main() {
     });
 
     test('target memory is Agent notes and defaults to it', () {
-      expect(outcome(savedResult, replaceArgs)!.tab, 'Agent notes');
-      expect(outcome({'success': true}, {'action': 'add'})!.tab, 'Agent notes');
+      expect(outcome(savedResult, replaceArgs)!.tab, MemoryTab.agentNotes);
+      expect(
+        outcome({'success': true}, {'action': 'add'})!.tab,
+        MemoryTab.agentNotes,
+      );
     });
   });
 
@@ -53,7 +57,7 @@ void main() {
       expect(full.kind, MemoryOutcomeKind.full);
       expect(full.used, '2,180');
       expect(full.limit, '2,200');
-      expect(full.tab, 'Agent notes');
+      expect(full.tab, MemoryTab.agentNotes);
     });
 
     test('is not full without the Memory at prefix or a usage of X/Y', () {

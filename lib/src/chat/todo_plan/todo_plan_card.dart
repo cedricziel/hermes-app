@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
+
 import '../../widgets/disclosure_tile.dart';
 import 'todo_plan_state.dart';
 
@@ -19,9 +21,10 @@ class TodoPlanCard extends StatelessWidget {
       final snapshot = state.hasPlan ? state.snapshot! : null;
       if (snapshot == null) return const SizedBox.shrink();
       final completed = snapshot.completedCount;
+      final l10n = context.l10n;
       final title = completed == null
-          ? 'Plan · Some task details unavailable'
-          : 'Plan · $completed of ${snapshot.entries.length} completed';
+          ? l10n.chatTodoPlanPartial
+          : l10n.chatTodoPlanCompleted(completed, snapshot.entries.length);
       return DisclosureTile(
         initiallyExpanded: initiallyOpen,
         dense: true,
@@ -40,9 +43,9 @@ class TodoPlanCard extends StatelessWidget {
                   children: [
                     for (final entry in snapshot.entries)
                       if (entry == null)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Text('Task details unavailable'),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(l10n.chatTodoPlanDetailsUnavailable),
                         )
                       else
                         Padding(
@@ -56,10 +59,14 @@ class TodoPlanCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(switch (entry.status) {
-                                TodoStatus.pending => 'Pending',
-                                TodoStatus.inProgress => 'In progress',
-                                TodoStatus.completed => 'Completed',
-                                TodoStatus.cancelled => 'Cancelled',
+                                TodoStatus.pending =>
+                                  l10n.chatTodoPlanStatusPending,
+                                TodoStatus.inProgress =>
+                                  l10n.chatTodoPlanStatusInProgress,
+                                TodoStatus.completed =>
+                                  l10n.chatTodoPlanStatusCompleted,
+                                TodoStatus.cancelled =>
+                                  l10n.chatTodoPlanStatusCancelled,
                               }, style: Theme.of(context).textTheme.labelSmall),
                               SelectableText(entry.content),
                             ],

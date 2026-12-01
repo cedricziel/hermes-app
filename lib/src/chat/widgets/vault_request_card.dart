@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../telemetry/report_bug.dart';
 import '../../theme/app_icons.dart';
 import '../chat_models.dart';
-import 'approval_card.dart' show kAnswerFailedMessage;
 import 'input_card_frame.dart';
 
 /// The agent asks for a credential through a masked prompt: a login to save
@@ -39,7 +39,7 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
   final _password = TextEditingController();
   final _code = TextEditingController();
   var _busy = false;
-  String? _error;
+  var _failed = false;
 
   @override
   void dispose() {
@@ -60,7 +60,7 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
     if (_busy || !_canSend) return;
     setState(() {
       _busy = true;
-      _error = null;
+      _failed = false;
     });
     try {
       await widget.onAnswer!(
@@ -75,7 +75,7 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
       }
     } on Object catch (e, stack) {
       reportBug(e, stack, 'a vault answer');
-      if (mounted) setState(() => _error = kAnswerFailedMessage);
+      if (mounted) setState(() => _failed = true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -85,52 +85,59 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
     if (_busy) return;
     setState(() {
       _busy = true;
-      _error = null;
+      _failed = false;
     });
     try {
       await widget.onSkip!();
     } on Object catch (e, stack) {
       reportBug(e, stack, 'a vault skip');
-      if (mounted) setState(() => _error = kAnswerFailedMessage);
+      if (mounted) setState(() => _failed = true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  String get _title => switch (widget.request.kind) {
-    VaultKind.saveLogin => 'Save a login for ${widget.request.site}?',
-    VaultKind.unlock => 'Unlock $_managerName',
-    VaultKind.code => 'One-time code for ${widget.request.site}',
+  String _title(AppLocalizations l10n) => switch (widget.request.kind) {
+    VaultKind.saveLogin => l10n.chatWidgetsVaultSaveTitle(widget.request.site),
+    VaultKind.unlock => switch (_managerName(l10n)) {
+      final name? => l10n.chatWidgetsVaultUnlockTitle(name),
+      null => l10n.chatWidgetsVaultUnlockDefaultTitle,
+    },
+    VaultKind.code => l10n.chatWidgetsVaultCodeTitle(widget.request.site),
   };
 
-  String get _managerName {
-    final name = widget.request.displayName;
-    return name.isEmpty ? 'the password manager' : name;
-  }
+  /// The password manager's own name, or null when Hermes sent none.
+  String? _managerName(AppLocalizations l10n) =>
+      widget.request.displayName.isEmpty ? null : widget.request.displayName;
 
   @override
   Widget build(BuildContext context) {
     final request = widget.request;
+    final l10n = context.l10n;
     final enabled = request.status == InputRequestStatus.pending;
     final actionable = enabled && widget.onAnswer != null;
     return InputCardFrame(
       icon: AppIcons.lock,
-      title: _title,
+      title: _title(l10n),
       child: switch (request.status) {
-        InputRequestStatus.expired => const InputCardNote(
-          'This request timed out',
+        InputRequestStatus.expired => InputCardNote(
+          l10n.chatWidgetsRequestTimedOut,
         ),
         InputRequestStatus.answered => InputCardNote(switch (request.kind) {
           VaultKind.saveLogin =>
             request.provided
-                ? 'Login saved for ${request.site}'
-                : 'You declined to save a login',
+                ? l10n.chatWidgetsVaultSaved(request.site)
+                : l10n.chatWidgetsVaultSaveDeclined,
           VaultKind.unlock =>
             request.provided
-                ? '$_managerName unlocked'
-                : 'You declined to unlock',
+                ? l10n.chatWidgetsVaultUnlocked(
+                    _managerName(l10n) ?? l10n.chatWidgetsVaultManagerFallback,
+                  )
+                : l10n.chatWidgetsVaultUnlockDeclined,
           VaultKind.code =>
-            request.provided ? 'Code sent' : 'You skipped this request',
+            request.provided
+                ? l10n.chatWidgetsVaultCodeSent
+                : l10n.chatWidgetsRequestSkipped,
         }),
         InputRequestStatus.pending => AutofillGroup(
           child: Column(
@@ -141,9 +148,7 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
-                      'Hermes will fill this login the next time it meets '
-                      '${request.origin}. The password is stored in your '
-                      "vault, it never enters the conversation.",
+                      l10n.chatWidgetsVaultSaveExplanation(request.origin),
                     ),
                   ),
                 TextField(
@@ -151,8 +156,8 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
                   autofillHints: const [AutofillHints.username],
                   textInputAction: TextInputAction.next,
                   enabled: actionable,
-                  decoration: const InputDecoration(
-                    labelText: 'Username or email',
+                  decoration: InputDecoration(
+                    labelText: l10n.chatWidgetsVaultUsername,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -171,7 +176,9 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
                   keyboardType: TextInputType.visiblePassword,
                   enabled: actionable,
                   onSubmitted: (_) => _send(),
-                  decoration: const InputDecoration(labelText: 'Code'),
+                  decoration: InputDecoration(
+                    labelText: l10n.chatWidgetsVaultCode,
+                  ),
                   onChanged: (_) => setState(() {}),
                 ),
               ] else
@@ -187,8 +194,8 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
                   onSubmitted: (_) => _send(),
                   decoration: InputDecoration(
                     labelText: switch (request.kind) {
-                      VaultKind.saveLogin => 'Password',
-                      _ => 'Master password',
+                      VaultKind.saveLogin => l10n.chatWidgetsVaultPassword,
+                      _ => l10n.chatWidgetsVaultMasterPassword,
                     },
                   ),
                   onChanged: (_) => setState(() {}),
@@ -201,20 +208,21 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
                   FilledButton(
                     onPressed: !actionable || !_canSend || _busy ? null : _send,
                     child: Text(switch (request.kind) {
-                      VaultKind.saveLogin => 'Save login',
-                      VaultKind.unlock => 'Unlock',
-                      VaultKind.code => 'Send code',
+                      VaultKind.saveLogin => l10n.chatWidgetsVaultSaveAction,
+                      VaultKind.unlock => l10n.chatWidgetsVaultUnlockAction,
+                      VaultKind.code => l10n.chatWidgetsVaultSendCodeAction,
                     }),
                   ),
                   TextButton(
                     onPressed: !enabled || widget.onSkip == null || _busy
                         ? null
                         : _skip,
-                    child: const Text('Not now'),
+                    child: Text(l10n.chatWidgetsVaultNotNow),
                   ),
                 ],
               ),
-              if (_error != null) InputCardNote(_error!, error: true),
+              if (_failed)
+                InputCardNote(l10n.chatWidgetsAnswerFailed, error: true),
             ],
           ),
         ),

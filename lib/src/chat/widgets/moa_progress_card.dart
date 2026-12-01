@@ -44,10 +44,10 @@ class MoaProgressCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          if (counts) Text('$done / $total references'),
-          if (progress.aggregator != null)
+          if (counts) Text(l10n.chatWidgetsMoaReferences(done, total)),
+          if (progress.aggregator case final aggregator?)
             Text(
-              'Aggregator: ${progress.aggregator}',
+              l10n.chatWidgetsMoaAggregator(aggregator),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -62,9 +62,9 @@ class MoaProgressCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!progress.referencesAvailable)
-                const Text('Reference details unavailable.')
+                Text(l10n.chatWidgetsMoaReferencesUnavailable)
               else if (progress.references.isEmpty)
-                const Text('No reference answers received yet.'),
+                Text(l10n.chatWidgetsMoaNoReferences),
               if (progress.referencesAvailable)
                 for (final reference in progress.references)
                   Padding(
@@ -75,7 +75,7 @@ class MoaProgressCard extends StatelessWidget {
                         Text(
                           wellFormedText(
                             reference.label.isEmpty
-                                ? 'Advisor reference'
+                                ? l10n.chatWidgetsMoaAdvisorReference
                                 : reference.label,
                           ),
                         ),

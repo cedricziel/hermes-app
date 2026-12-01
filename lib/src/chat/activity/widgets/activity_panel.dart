@@ -41,6 +41,7 @@ class ActivityPanel extends StatelessWidget {
     final plan = this.plan;
     final onClose = this.onClose;
     final detail = this.detail;
+    final l10n = context.l10n;
     final list = Column(
       key: const Key('activity-panel'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -53,7 +54,7 @@ class ActivityPanel extends StatelessWidget {
                 child: Semantics(
                   header: true,
                   child: Text(
-                    'Activity',
+                    l10n.chatActivityButtonShow,
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
@@ -62,7 +63,7 @@ class ActivityPanel extends StatelessWidget {
               if (onClose != null)
                 NamedIconButton(
                   key: const Key('activity-close'),
-                  label: 'Close activity',
+                  label: l10n.chatActivityPanelClose,
                   icon: AppIcons.close,
                   onPressed: onClose,
                 ),
@@ -77,26 +78,27 @@ class ActivityPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: isEmpty
-                  ? const [
+                  ? [
                       Padding(
-                        padding: EdgeInsets.only(top: 48),
+                        padding: const EdgeInsets.only(top: 48),
                         child: StateMessage(
                           icon: AppIcons.inspector,
-                          title: 'No activity for this chat',
-                          detail:
-                              'Plans, running work and session details show '
-                              'up here.',
+                          title: l10n.chatActivityEmptyTitle,
+                          detail: l10n.chatActivityEmptyDetail,
                         ),
                       ),
                     ]
                   : [
                       if (now.isNotEmpty) ...[
-                        const _SectionTitle('Now'),
+                        _SectionTitle(l10n.chatActivitySectionNow),
                         ...now,
                       ],
-                      if (plan != null) ...[const _SectionTitle('Plan'), plan],
+                      if (plan != null) ...[
+                        _SectionTitle(l10n.chatActivitySectionPlan),
+                        plan,
+                      ],
                       if (session.isNotEmpty) ...[
-                        const _SectionTitle('This session'),
+                        _SectionTitle(l10n.chatActivitySectionSession),
                         ...session,
                       ],
                     ],
