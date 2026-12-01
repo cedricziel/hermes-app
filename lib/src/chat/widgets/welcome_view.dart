@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/focus_ring.dart';
 import '../../theme/hermes_theme.dart';
@@ -43,7 +44,7 @@ class WelcomeView extends StatelessWidget {
         children: [
           for (final prompt in prompts)
             _SuggestionCard(
-              text: prompt.label,
+              text: prompt.label(context.l10n),
               icon: _icon(prompt.source),
               width: width,
               onTap: () => onPick(prompt),
@@ -56,11 +57,12 @@ class WelcomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final greeting = assistantName != null
-        ? 'What can $assistantName help you with?'
+        ? l10n.chatWidgetsWelcomeGreeting(assistantName!)
         : greetingName == null || greetingName!.isEmpty
-        ? 'Where should we begin?'
-        : 'Where should we begin, $greetingName?';
+        ? l10n.chatWidgetsWelcomeGreetingPlain
+        : l10n.chatWidgetsWelcomeGreetingNamed(greetingName!);
 
     return LayoutBuilder(
       builder: (context, viewport) => SingleChildScrollView(
@@ -106,9 +108,8 @@ class WelcomeView extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       assistantName == null
-                          ? 'Ask Hermes Agent about your server, your codebase, or '
-                                'anything it has tools for.'
-                          : 'Start a conversation with $assistantName. Your Bot Chat stays available whenever you return.',
+                          ? l10n.chatWidgetsWelcomeDetail
+                          : l10n.chatWidgetsWelcomeBotDetail(assistantName!),
                       style: TextStyle(
                         color: context.hermesColors.subtleText,
                         fontSize: 14,

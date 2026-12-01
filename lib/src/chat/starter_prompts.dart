@@ -1,5 +1,7 @@
 import 'package:characters/characters.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Where a starter prompt came from; it picks the card's icon.
 enum StarterSource { generic, schedule, kanban, chat, skill }
 
@@ -8,21 +10,28 @@ enum StarterAction { send, prefill, openThread }
 
 class StarterPrompt {
   const StarterPrompt(
-    this.text, {
+    this.build, {
     this.source = StarterSource.generic,
     this.action = StarterAction.send,
     this.threadId,
   });
 
-  final String text;
+  /// Makes the prompt's text in the app's language; read it where a context
+  /// is available, never once at startup.
+  final String Function(AppLocalizations l10n) build;
   final StarterSource source;
   final StarterAction action;
 
   /// The chat to open, for [StarterAction.openThread].
   final String? threadId;
 
+  String text(AppLocalizations l10n) => build(l10n);
+
   /// The card's text: a prompt left open for the user to finish ends in "…".
-  String get label => text.endsWith(' ') ? '${text.trimRight()}…' : text;
+  String label(AppLocalizations l10n) {
+    final text = build(l10n);
+    return text.endsWith(' ') ? '${text.trimRight()}…' : text;
+  }
 }
 
 class StarterTask {
@@ -56,14 +65,18 @@ class StarterContext {
   final String? skill;
 }
 
-/// Starter prompts that fit any server, used where the user's context has
-/// none to offer.
-const List<String> kStarterPrompts = [
-  'What can you help me with?',
-  'Which skills and tools can you use?',
-  'Draft a status update for the team',
-  'Help me think through a problem',
+/// The generic prompts, in the order they pad a short list.
+const List<String Function(AppLocalizations)> kStarterPrompts = [
+  _genericHelp,
+  _genericSkills,
+  _genericStatus,
+  _genericProblem,
 ];
+
+String _genericHelp(AppLocalizations l10n) => l10n.chatStarterGenericHelp;
+String _genericSkills(AppLocalizations l10n) => l10n.chatStarterGenericSkills;
+String _genericStatus(AppLocalizations l10n) => l10n.chatStarterGenericStatus;
+String _genericProblem(AppLocalizations l10n) => l10n.chatStarterGenericProblem;
 
 /// The generic prompts, for a welcome view shown before any context.
 final List<StarterPrompt> kGenericStarterPrompts = List.unmodifiable(
@@ -86,38 +99,37 @@ List<StarterPrompt> buildStarterPrompts(StarterContext context) {
   final prompts = <StarterPrompt>[
     if (context.failedJob case final job?)
       StarterPrompt(
-        "Why did the scheduled job '${_cut(job)}' fail on its last run?",
+        (l10n) => l10n.chatStarterFailedJob(_cut(job)),
         source: StarterSource.schedule,
         action: StarterAction.prefill,
       ),
     if (context.kanbanTask case final task?)
       StarterPrompt(
         task.blocked
-            ? "What's blocking the Kanban task '${_cut(task.title)}'?"
-            : "What's left before the Kanban task '${_cut(task.title)}' is "
-                  'done?',
+            ? (l10n) => l10n.chatStarterKanbanBlocked(_cut(task.title))
+            : (l10n) => l10n.chatStarterKanbanLeft(_cut(task.title)),
         source: StarterSource.kanban,
         action: StarterAction.prefill,
       ),
     if (context.recentChat case final chat?)
       StarterPrompt(
-        "Pick up '${_cut(chat.title)}'",
+        (l10n) => l10n.chatStarterRecentChat(_cut(chat.title)),
         source: StarterSource.chat,
         action: StarterAction.openThread,
         threadId: chat.id,
       ),
     if (context.skill case final skill?)
       StarterPrompt(
-        'Use the ${_cut(skill)} skill to ',
+        (l10n) => l10n.chatStarterSkill(_cut(skill)),
         source: StarterSource.skill,
         action: StarterAction.prefill,
       ),
   ];
   return [
     ...prompts,
-    for (final text in kStarterPrompts.take(
+    for (final build in kStarterPrompts.take(
       _starterPromptCount - prompts.length,
     ))
-      StarterPrompt(text),
+      StarterPrompt(build),
   ];
 }

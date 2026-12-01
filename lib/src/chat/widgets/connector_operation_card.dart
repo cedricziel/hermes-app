@@ -39,13 +39,14 @@ class ConnectorOperationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled =
         !readOnly && !operation.settled && !awaitingFinalStatus && !pending;
+    final l10n = context.l10n;
     final status = operation.settled
-        ? 'Settled'
+        ? l10n.chatWidgetsConnectorSettled
         : awaitingFinalStatus
-        ? 'Awaiting final status'
+        ? l10n.chatWidgetsConnectorAwaitingFinalStatus
         : pending
-        ? 'Sending response'
-        : 'Connection operation';
+        ? l10n.chatWidgetsConnectorSendingResponse
+        : l10n.chatWidgetsConnectorOperation;
     return DisclosureTile(
       dense: true,
       initiallyExpanded: initiallyOpen,
@@ -104,12 +105,12 @@ class ConnectorOperationBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (readOnly) const Text('Read-only operation.'),
-        if (operation.targets.isEmpty)
-          const Text('No connection targets reported.'),
+        if (readOnly) Text(l10n.chatWidgetsConnectorReadOnly),
+        if (operation.targets.isEmpty) Text(l10n.chatWidgetsConnectorNoTargets),
         for (final target in operation.targets)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -123,14 +124,14 @@ class ConnectorOperationBody extends StatelessWidget {
                 if (target.instructions case final instructions?)
                   SelectableText(wellFormedText(instructions)),
                 if (!target.canCompleteHere)
-                  const Text('This target cannot be completed in this app.'),
+                  Text(l10n.chatWidgetsConnectorCannotComplete),
                 if (target.browserUri case final uri? when !readOnly)
-                  Text('Browser destination: ${uri.host}'),
+                  Text(l10n.chatWidgetsBrowserDestination(uri.host)),
                 if (!readOnly &&
                     target.connectUrl != null &&
                     target.browserUri == null &&
                     target.canCompleteHere)
-                  const Text('Browser opening unavailable.'),
+                  Text(l10n.chatWidgetsBrowserUnavailable),
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
@@ -142,14 +143,14 @@ class ConnectorOperationBody extends StatelessWidget {
                         onPressed: enabled && canOpen?.call(target.name) == true
                             ? () => onOpen!(target.name)
                             : null,
-                        child: const Text('Open connection'),
+                        child: Text(l10n.chatWidgetsConnectorOpen),
                       ),
                     if (!readOnly && target.supportsSkip && onSkip != null)
                       TextButton(
                         onPressed: enabled && canSkip?.call(target.name) == true
                             ? () => onSkip!(target.name)
                             : null,
-                        child: const Text('Skip'),
+                        child: Text(l10n.chatWidgetsRequestSkip),
                       ),
                   ],
                 ),
@@ -158,16 +159,17 @@ class ConnectorOperationBody extends StatelessWidget {
           ),
         if (error case final text?) Text(text),
         if (answer == ConnectorAnswer.unconfirmed)
-          Text(context.l10n.chatActivityNeedsYouUnconfirmedNotice),
+          Text(l10n.chatActivityNeedsYouUnconfirmedNotice),
         if (answer == ConnectorAnswer.refused)
-          Text(context.l10n.chatActivityNeedsYouRefusedNotice),
-        if (operation.settledBy case final reason?) Text('Settlement: $reason'),
+          Text(l10n.chatActivityNeedsYouRefusedNotice),
+        if (operation.settledBy case final reason?)
+          Text(l10n.chatWidgetsConnectorSettlement(reason)),
         if (!readOnly && onContinue != null)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: enabled ? onContinue : null,
-              child: const Text('Continue'),
+              child: Text(l10n.chatWidgetsConnectorContinue),
             ),
           ),
       ],

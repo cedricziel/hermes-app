@@ -15,6 +15,14 @@ class FakeQuickLook implements QuickLook {
   /// Every path handed to [preview] or opened by [toggle], in order.
   final previewed = <String>[];
 
+  /// When set, [preview] and [toggle] wait for it before answering, so a test
+  /// can dispose the card while the panel has not answered yet.
+  Completer<void>? hold;
+
+  /// Completes as soon as the panel is asked to show something.
+  bool get requested => _requested.isCompleted;
+  final _requested = Completer<void>();
+
   /// Completes when this fake finishes handling a preview request.
   final _previewCompleted = Completer<void>();
 
@@ -30,6 +38,8 @@ class FakeQuickLook implements QuickLook {
 
   @override
   Future<bool> preview(String path) async {
+    if (!_requested.isCompleted) _requested.complete();
+    if (hold case final hold?) await hold.future;
     if (shows) {
       previewed.add(path);
       shown = path;

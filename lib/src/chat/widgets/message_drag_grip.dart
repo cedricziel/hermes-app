@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../l10n/l10n.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../drag_out/drag_out_item.dart';
@@ -77,7 +80,7 @@ class _Grip extends StatelessWidget {
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
         child: Tooltip(
-          message: 'Drag message text',
+          message: context.l10n.chatWidgetsDragMessage,
           child: Padding(
             padding: const EdgeInsets.all(3),
             child: AppIcon(

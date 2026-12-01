@@ -174,6 +174,17 @@ const _noPlural = <String, _Reason>{
   ),
   'chatWidgetsCodeLines': _Reason('line numbers, no noun after them'),
   'chatWidgetsCodeLinesNoTotal': _Reason('line numbers, no noun after them'),
+  'chatTodoPlanCompleted': _Reason(
+    'a ratio "2 of 5 completed": a participle, with no noun that agrees',
+  ),
+  'chatWidgetsToolExitCode': _Reason('an exit code takes no inflection'),
+  'chatWidgetsRelativeDays': _Reason('a unit abbreviation (d, T.)'),
+  'chatWidgetsRelativeHours': _Reason('a unit abbreviation (h, Std.)'),
+  'chatWidgetsRelativeMinutes': _Reason('a unit abbreviation (m, Min.)'),
+  'chatWidgetsQueuePausedCount': _Reason(
+    'a label, a separator and a number, no noun after it',
+  ),
+  'chatWidgetsMemorySavedFull': _Reason('a percentage'),
   'chatWidgetsRowsCapped': _Reason('numbers, no noun after them'),
   'chatWidgetsRowsRowLabel': _Reason('a row position, no noun after it'),
   'chatWidgetsRowsShowMore': _Reason('a count with no noun after it'),

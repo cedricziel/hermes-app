@@ -7,6 +7,7 @@ import '../../telemetry/breadcrumbs.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../files/widgets/safe_path_text.dart' show wellFormedText;
 import '../../theme/app_icons.dart';
 import '../../bot_mode/widgets/bot_handoff_body.dart';
@@ -83,11 +84,13 @@ class ToolCallCard extends StatelessWidget {
           );
     final windowBridge = isWindowBridge(call);
     final body = windowBridge ? const WindowToolBody() : registry.bodyFor(call);
+    final l10n = context.l10n;
     final details = [
       if (!windowBridge && call.isToolBridge) ...[
-        if (call.argumentGroups.isEmpty && call.displayTools.isNotEmpty)
+        if (call.argumentGroups(l10n).isEmpty &&
+            call.displayTools(l10n).isNotEmpty)
           _Section(call: call, kind: _SectionKind.tools)
-        else if (call.name == 'tool_call' && call.argumentGroups.isEmpty)
+        else if (call.name == 'tool_call' && call.argumentGroups(l10n).isEmpty)
           _Section(call: call, kind: _SectionKind.toolDetails),
       ],
       if (call.outputRisk != null)
@@ -98,18 +101,21 @@ class ToolCallCard extends StatelessWidget {
           if (call.name == 'terminal' &&
               call.args?.keys.any((key) => key != 'command') == true)
             ToolArgumentsView(
-              title: 'Arguments',
+              title: l10n.chatWidgetsToolArgumentsHeader,
               arguments: Map.of(call.args!)..remove('command'),
             ),
         ],
-        null => _genericSections(call),
+        null => _genericSections(call, l10n),
       },
       if (!windowBridge && (call.isToolBridge || call.args?.isNotEmpty == true))
         DisclosureTile(
           dense: true,
           shape: const Border(),
           collapsedShape: const Border(),
-          title: const Text('Raw arguments', style: TextStyle(fontSize: 12)),
+          title: Text(
+            l10n.chatWidgetsToolRawArguments,
+            style: const TextStyle(fontSize: 12),
+          ),
           children: [
             if (call.isToolBridge)
               _Section(call: call, kind: _SectionKind.dispatcher),
@@ -132,9 +138,9 @@ class ToolCallCard extends StatelessWidget {
             !call.preparing
         ? toolProgress
         : null;
-    final summary = wellFormedText(handoff?.label ?? call.displaySummary);
+    final summary = wellFormedText(handoff?.label ?? call.displaySummary(l10n));
     final name = Text(
-      wellFormedText(call.displayName),
+      wellFormedText(call.displayName(l10n)),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
@@ -245,7 +251,9 @@ class ToolCallCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
               child: Text(
                 wellFormedText(
-                  'Output risk: ${risk.risk}${risk.redacted ? ' · Redacted' : ''}',
+                  risk.redacted
+                      ? l10n.chatWidgetsToolOutputRiskRedacted(risk.risk)
+                      : l10n.chatWidgetsToolOutputRisk(risk.risk),
                 ),
                 style: TextStyle(fontSize: 12, color: scheme.error),
               ),
@@ -258,11 +266,12 @@ class ToolCallCard extends StatelessWidget {
 
 /// The generic view of a call: what it was given and what it returned. Only
 /// the sections are made here; their text is made when the card is opened.
-List<Widget> _genericSections(ToolCall call) {
+List<Widget> _genericSections(ToolCall call, AppLocalizations l10n) {
   final args = call.args;
+  final groups = call.argumentGroups(l10n);
   return [
-    if (call.argumentGroups.isNotEmpty)
-      for (final group in call.argumentGroups)
+    if (groups.isNotEmpty)
+      for (final group in groups)
         ToolArgumentsView(title: group.title, arguments: group.arguments)
     else if (args != null && args.isNotEmpty)
       ToolArgumentsView(arguments: args)
@@ -392,8 +401,8 @@ class _SectionState extends State<_Section> {
   late String? _language;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _make();
   }
 
@@ -408,6 +417,7 @@ class _SectionState extends State<_Section> {
 
   void _make() {
     final call = widget.call;
+    final l10n = context.l10n;
     switch (widget.kind) {
       case _SectionKind.input:
         final args = call.args;
@@ -429,7 +439,8 @@ class _SectionState extends State<_Section> {
         _text = call.name;
         _language = null;
       case _SectionKind.tools:
-        _text = call.displayTools
+        _text = call
+            .displayTools(l10n)
             .map(
               (tool) =>
                   '${tool.text}${tool.name.isNotEmpty && tool.name != tool.text ? ' (${tool.name})' : ''}${tool.preview.isNotEmpty ? '\n${tool.preview}' : ''}',
@@ -438,13 +449,13 @@ class _SectionState extends State<_Section> {
         _language = null;
       case _SectionKind.toolDetails:
         _text = call.preparing
-            ? 'The tool name will appear when Hermes starts the call.'
-            : 'Hermes did not include the underlying tool name.';
+            ? l10n.chatWidgetsToolNamePending
+            : l10n.chatWidgetsToolNameMissing;
         _language = null;
       case _SectionKind.outputRisk:
         final risk = call.outputRisk;
         _text = risk == null || risk.findings.isEmpty
-            ? 'No further details'
+            ? l10n.chatWidgetsToolNoFurtherDetails
             : risk.findings.join('\n');
         _language = null;
     }
@@ -463,14 +474,16 @@ class _SectionState extends State<_Section> {
   @override
   Widget build(BuildContext context) {
     final kind = widget.kind;
+    final l10n = context.l10n;
     final label = switch (kind) {
-      _SectionKind.input || _SectionKind.rawInput => 'Input',
-      _SectionKind.result => 'Result',
-      _SectionKind.error => 'Error',
-      _SectionKind.dispatcher => 'Dispatcher',
-      _SectionKind.tools => 'Tools',
-      _SectionKind.toolDetails => 'Tool details',
-      _SectionKind.outputRisk => 'Output risk',
+      _SectionKind.input ||
+      _SectionKind.rawInput => l10n.chatWidgetsToolArgumentsTitle,
+      _SectionKind.result => l10n.chatWidgetsToolSectionResult,
+      _SectionKind.error => l10n.chatWidgetsToolSectionError,
+      _SectionKind.dispatcher => l10n.chatWidgetsToolSectionDispatcher,
+      _SectionKind.tools => l10n.chatWidgetsToolSectionTools,
+      _SectionKind.toolDetails => l10n.chatWidgetsToolSectionDetails,
+      _SectionKind.outputRisk => l10n.chatWidgetsToolSectionOutputRisk,
     };
     return ToolValuePanel(
       label: label,

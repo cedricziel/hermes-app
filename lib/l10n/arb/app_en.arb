@@ -341,6 +341,49 @@
       }
     }
   },
+  "chatCallReturnToCall": "Return to call",
+  "@chatCallReturnToCall": {
+    "description": "Accessibility label of the header button that reopens the running voice call."
+  },
+  "chatCallStartVoiceCall": "Start voice call",
+  "@chatCallStartVoiceCall": {
+    "description": "Accessibility label of the header button that starts a voice call."
+  },
+  "chatChatsLoadFailed": "Could not load your chats",
+  "@chatChatsLoadFailed": {
+    "description": "Title of the error view over the chat list when it could not be read."
+  },
+  "chatChatsTitle": "Chats",
+  "@chatChatsTitle": {
+    "description": "Title of the chat list, in the app bar and above the desktop sidebar."
+  },
+  "chatComposerAddAttachment": "Add attachment",
+  "@chatComposerAddAttachment": {
+    "description": "Accessibility label of the composer button that opens the attachment picker."
+  },
+  "chatComposerBotHint": "Message {bot}…",
+  "@chatComposerBotHint": {
+    "description": "Placeholder of the composer field in a Bot Chat. {bot} is the bot's name.",
+    "placeholders": {
+      "bot": {"type": "String", "example": "Hermes"}
+    }
+  },
+  "chatComposerCancelVoiceInput": "Cancel voice input",
+  "@chatComposerCancelVoiceInput": {
+    "description": "Accessibility label of the composer button that cancels dictation."
+  },
+  "chatComposerCancelVoiceMessage": "Cancel voice message",
+  "@chatComposerCancelVoiceMessage": {
+    "description": "Accessibility label of the composer button that cancels a voice recording."
+  },
+  "chatComposerDictate": "Dictate",
+  "@chatComposerDictate": {
+    "description": "Accessibility label of the composer button that starts dictation."
+  },
+  "chatComposerHint": "Message Hermes…",
+  "@chatComposerHint": {
+    "description": "Placeholder of an empty composer field."
+  },
   "chatComposerHoldHandedBack": "Your last message is back in the box.",
   "@chatComposerHoldHandedBack": {
     "description": "Line above the message box after restoring files removed the user's last message and put it back into the box, unsent. Disappears on the next edit."
@@ -348,6 +391,33 @@
   "chatComposerHoldRestoring": "Restoring files…",
   "@chatComposerHoldRestoring": {
     "description": "Line above the message box while files are restored from a checkpoint; Send is off until it finishes, typing is not."
+  },
+  "chatComposerMentionHeader": "Mention a teammate",
+  "@chatComposerMentionHeader": {
+    "description": "Heading above the suggestions that insert a teammate mention."
+  },
+  "chatComposerQueueHint": "Queue a message…",
+  "@chatComposerQueueHint": {
+    "description": "Placeholder of the composer field while a reply runs and a typed message is queued."
+  },
+  "chatComposerRemoveAttachment": "Remove {name}",
+  "@chatComposerRemoveAttachment": {
+    "description": "Tooltip of an attachment chip's delete button. {name} is the file's name.",
+    "placeholders": {
+      "name": {"type": "String", "example": "notes.pdf"}
+    }
+  },
+  "chatComposerRemoveAttachmentsForCommand": "Remove attachments before running a slash command.",
+  "@chatComposerRemoveAttachmentsForCommand": {
+    "description": "Snackbar when a slash command is run while files are attached to the draft."
+  },
+  "chatComposerSendFailedDraftKept": "Could not send this prompt. Your draft was kept.",
+  "@chatComposerSendFailedDraftKept": {
+    "description": "Snackbar when the composer could not send a prompt and kept its text."
+  },
+  "chatComposerStopVoiceInput": "Stop voice input",
+  "@chatComposerStopVoiceInput": {
+    "description": "Accessibility label of the composer button that stops dictation while it records."
   },
   "chatDataPartEmpty": "Nothing to show",
   "@chatDataPartEmpty": {
@@ -397,6 +467,38 @@
         "type": "int"
       }
     }
+  },
+  "chatDestinationAppLock": "App lock",
+  "@chatDestinationAppLock": {
+    "description": "Account menu row that opens the App Lock settings."
+  },
+  "chatDestinationChangeServer": "Change server",
+  "@chatDestinationChangeServer": {
+    "description": "Account menu row that opens the server entry screen."
+  },
+  "chatDestinationMcpServers": "MCP servers",
+  "@chatDestinationMcpServers": {
+    "description": "Sidebar destination that opens the MCP servers screen."
+  },
+  "chatDestinationMessaging": "Messaging",
+  "@chatDestinationMessaging": {
+    "description": "Sidebar destination that opens the messaging screen."
+  },
+  "chatDestinationPlugins": "Plugins",
+  "@chatDestinationPlugins": {
+    "description": "Sidebar destination that opens the plugins screen."
+  },
+  "chatDestinationProfiles": "Profiles",
+  "@chatDestinationProfiles": {
+    "description": "Sidebar destination that opens the profiles screen."
+  },
+  "chatDestinationSignOut": "Sign out",
+  "@chatDestinationSignOut": {
+    "description": "Account menu row that signs out of the dashboard."
+  },
+  "chatDestinationSkills": "Skills",
+  "@chatDestinationSkills": {
+    "description": "Sidebar destination that opens the skills screen."
   },
   "chatMcpAppKind": "MCP app",
   "@chatMcpAppKind": {
@@ -476,6 +578,10 @@
   "chatNoticeThreadBusy": "Hermes is still working in this chat. Try again when it is done.",
   "@chatNoticeThreadBusy": {
     "description": "Notice when Hermes refused to rename, pin, archive or delete a chat (HTTP 409) because its turn is still writing to it. Nothing was changed; the same action works once the turn ends."
+  },
+  "chatProfileSwitchFailed": "Could not switch profile",
+  "@chatProfileSwitchFailed": {
+    "description": "Snackbar when opening a screen for another profile failed."
   },
   "chatPromptEditConfirm": "Edit prompt",
   "@chatPromptEditConfirm": {
@@ -642,6 +748,57 @@
   "@chatSessionExportTryAgain": {
     "description": "Button of an export failure that returns to the confirmation. Fits next to Close."
   },
+  "chatStarterFailedJob": "Why did the scheduled job '{job}' fail on its last run?",
+  "@chatStarterFailedJob": {
+    "description": "Starter prompt on the welcome view for a failed scheduled job. {job} is its name.",
+    "placeholders": {
+      "job": {"type": "String", "example": "nightly-backup"}
+    }
+  },
+  "chatStarterGenericHelp": "What can you help me with?",
+  "@chatStarterGenericHelp": {
+    "description": "Starter prompt on the welcome view when the server offers no context."
+  },
+  "chatStarterGenericProblem": "Help me think through a problem",
+  "@chatStarterGenericProblem": {
+    "description": "Starter prompt on the welcome view when the server offers no context."
+  },
+  "chatStarterGenericSkills": "Which skills and tools can you use?",
+  "@chatStarterGenericSkills": {
+    "description": "Starter prompt on the welcome view when the server offers no context."
+  },
+  "chatStarterGenericStatus": "Draft a status update for the team",
+  "@chatStarterGenericStatus": {
+    "description": "Starter prompt on the welcome view when the server offers no context."
+  },
+  "chatStarterKanbanBlocked": "What's blocking the Kanban task '{task}'?",
+  "@chatStarterKanbanBlocked": {
+    "description": "Starter prompt on the welcome view for a blocked Kanban task. {task} is its title.",
+    "placeholders": {
+      "task": {"type": "String", "example": "Ship 1.2"}
+    }
+  },
+  "chatStarterKanbanLeft": "What's left before the Kanban task '{task}' is done?",
+  "@chatStarterKanbanLeft": {
+    "description": "Starter prompt on the welcome view for a Kanban task in review. {task} is its title.",
+    "placeholders": {
+      "task": {"type": "String", "example": "Ship 1.2"}
+    }
+  },
+  "chatStarterRecentChat": "Pick up '{chat}'",
+  "@chatStarterRecentChat": {
+    "description": "Starter prompt on the welcome view that reopens the latest chat. {chat} is its title.",
+    "placeholders": {
+      "chat": {"type": "String", "example": "Release notes"}
+    }
+  },
+  "chatStarterSkill": "Use the {skill} skill to ",
+  "@chatStarterSkill": {
+    "description": "Starter prompt on the welcome view that starts a sentence about a skill. It ends with a space, so the card shows an ellipsis and the user finishes it. {skill} is the skill's name.",
+    "placeholders": {
+      "skill": {"type": "String", "example": "deploy"}
+    }
+  },
   "chatStatusCompacting": "Compacting the conversation…",
   "@chatStatusCompacting": {
     "description": "Status line under the agent’s thinking row while Hermes compacts the conversation on its own."
@@ -649,6 +806,34 @@
   "chatStatusCompressing": "Compressing the conversation…",
   "@chatStatusCompressing": {
     "description": "Status line under the agent’s thinking row while the conversation is being compressed."
+  },
+  "chatThreadSectionNoFolder": "No folder",
+  "@chatThreadSectionNoFolder": {
+    "description": "Heading of the folder-grouped chat list's chats that sit in no folder."
+  },
+  "chatThreadSectionOlder": "Older",
+  "@chatThreadSectionOlder": {
+    "description": "Heading of the Mac sidebar's chats last active more than 30 days ago."
+  },
+  "chatThreadSectionPinned": "Pinned",
+  "@chatThreadSectionPinned": {
+    "description": "Heading of the pinned chats."
+  },
+  "chatThreadSectionPrevious30Days": "Previous 30 days",
+  "@chatThreadSectionPrevious30Days": {
+    "description": "Heading of the Mac sidebar's chats last active 8 to 30 days ago."
+  },
+  "chatThreadSectionPrevious7Days": "Previous 7 days",
+  "@chatThreadSectionPrevious7Days": {
+    "description": "Heading of the Mac sidebar's chats last active 2 to 7 days ago."
+  },
+  "chatThreadSectionToday": "Today",
+  "@chatThreadSectionToday": {
+    "description": "Heading of the Mac sidebar's chats last active today."
+  },
+  "chatThreadSectionYesterday": "Yesterday",
+  "@chatThreadSectionYesterday": {
+    "description": "Heading of the Mac sidebar's chats last active yesterday."
   },
   "chatTurnBusy": "Hermes is still working on this. Try again when it is done.",
   "@chatTurnBusy": {
@@ -699,6 +884,18 @@
         "type": "int"
       }
     }
+  },
+  "chatActivityConnectionActivity": "Connection activity",
+  "@chatActivityConnectionActivity": {
+    "description": "Heading above the connection-wide operations the Activity panel lists."
+  },
+  "chatActivityEmptyDetail": "Plans, running work and session details show up here.",
+  "@chatActivityEmptyDetail": {
+    "description": "Detail under the empty Activity panel's title."
+  },
+  "chatActivityEmptyTitle": "No activity for this chat",
+  "@chatActivityEmptyTitle": {
+    "description": "Title of the empty Activity panel."
   },
   "chatActivityInspectorHide": "Hide Inspector",
   "@chatActivityInspectorHide": {
@@ -1041,15 +1238,51 @@
   "@chatActivityNeedsYouUnconfirmedNotice": {
     "description": "Warning line on the Needs-you card when no confirmation of an answer arrived in time."
   },
-
+  "chatActivityPanelClose": "Close activity",
+  "@chatActivityPanelClose": {
+    "description": "Accessibility label of the Activity panel's close button."
+  },
   "chatActivityProcessesOmitted": "Earlier process cards omitted.",
   "@chatActivityProcessesOmitted": {
     "description": "Note under the process output cards in the Activity panel when older cards were dropped."
   },
+  "chatActivitySectionNow": "Now",
+  "@chatActivitySectionNow": {
+    "description": "Heading of the Activity panel's live section."
+  },
+  "chatActivitySectionPlan": "Plan",
+  "@chatActivitySectionPlan": {
+    "description": "Heading of the Activity panel's section that holds the agent's plan."
+  },
+  "chatActivitySectionSession": "This session",
+  "@chatActivitySectionSession": {
+    "description": "Heading of the Activity panel's section with details of the session."
+  },
+
   "@@x-area-chat/attachments": "",
+  "chatAttachmentsCameraUnavailable": "The camera is not available. Check that Hermes may use it in Settings.",
+  "@chatAttachmentsCameraUnavailable": {
+    "description": "Snackbar when the camera cannot be opened for an attachment."
+  },
+  "chatAttachmentsCouldNotAttach": "Could not attach that.",
+  "@chatAttachmentsCouldNotAttach": {
+    "description": "Snackbar when a picked, pasted or inserted file could not be attached."
+  },
+  "chatAttachmentsDropHint": "Drop files to attach",
+  "@chatAttachmentsDropHint": {
+    "description": "Overlay over the chat while files are dragged onto it."
+  },
+  "chatAttachmentsGenericError": "Something went wrong. Try again.",
+  "@chatAttachmentsGenericError": {
+    "description": "Snackbar when an attachment action failed for an unknown reason."
+  },
   "chatAttachmentsMenuTitle": "Attach",
   "@chatAttachmentsMenuTitle": {
     "description": "Title of the attach menu when it opens as a dialog on wide screens and macOS."
+  },
+  "chatAttachmentsNoApp": "No app can open this file.",
+  "@chatAttachmentsNoApp": {
+    "description": "Snackbar when the system has no app for an attachment's type."
   },
   "chatAttachmentsOriginCamera": "Take a photo",
   "@chatAttachmentsOriginCamera": {
@@ -1062,6 +1295,17 @@
   "chatAttachmentsOriginPhotos": "Photo library",
   "@chatAttachmentsOriginPhotos": {
     "description": "Attach menu row that opens the photo library."
+  },
+  "chatAttachmentsQuickLookFailed": "Quick Look couldn't preview this file.",
+  "@chatAttachmentsQuickLookFailed": {
+    "description": "Snackbar when Quick Look could not show an attachment."
+  },
+  "chatAttachmentsSaved": "Saved {name}",
+  "@chatAttachmentsSaved": {
+    "description": "Snackbar after an attachment was saved. {name} is the file's name.",
+    "placeholders": {
+      "name": {"type": "String", "example": "notes.pdf"}
+    }
   },
 
   "@@x-area-chat/checkpoints": "",
@@ -2151,6 +2395,37 @@
   "@@x-area-chat/media": "",
 
   "@@x-area-chat/memory": "",
+  "chatMemoryActivityContextNote": "The agent received recalled memory as context. Hermes did not include the note titles or contents in this event.",
+  "@chatMemoryActivityContextNote": {
+    "description": "Explanation under the latest memory recall in the Activity panel."
+  },
+  "chatMemoryActivityCountNote": "The same count can refer to different memories on each turn.",
+  "@chatMemoryActivityCountNote": {
+    "description": "Explanation under the memory recall counts in the Activity panel."
+  },
+  "chatMemoryActivityEarlier": "Earlier recalls",
+  "@chatMemoryActivityEarlier": {
+    "description": "Heading of the older memory recalls in the Activity panel."
+  },
+  "chatMemoryActivityOmitted": "Earlier recall events omitted.",
+  "@chatMemoryActivityOmitted": {
+    "description": "Note when older memory recall events were left out."
+  },
+  "chatMemoryActivityReceivedAt": "Received at {time}",
+  "@chatMemoryActivityReceivedAt": {
+    "description": "Line under the latest memory recall naming when it arrived. {time} is a formatted clock time.",
+    "placeholders": {
+      "time": {"type": "String", "example": "10:40"}
+    }
+  },
+  "chatMemoryActivityReview": "Latest background review",
+  "@chatMemoryActivityReview": {
+    "description": "Heading of the background review notes in the Activity panel's memory card."
+  },
+  "chatMemoryActivityTitle": "Memory & review",
+  "@chatMemoryActivityTitle": {
+    "description": "Title of the Activity panel's card that holds memory recalls and review notes."
+  },
   "chatMemoryReviewFallback": "Background review",
   "@chatMemoryReviewFallback": {
     "description": "Second line of the Memory & review card when no review has a summary yet."
@@ -2348,6 +2623,29 @@
   "@@x-area-chat/queue_storage": "",
 
   "@@x-area-chat/reactions": "",
+  "chatReactionsAcknowledgementBody": "An acknowledgement was reported for this session.",
+  "@chatReactionsAcknowledgementBody": {
+    "description": "Body of the card that holds a session acknowledgement."
+  },
+  "chatReactionsAcknowledgementTitle": "Session acknowledgement",
+  "@chatReactionsAcknowledgementTitle": {
+    "description": "Title of the card that holds a session acknowledgement."
+  },
+  "chatReactionsAuthor": "Author: {author}",
+  "@chatReactionsAuthor": {
+    "description": "Line naming who reacted to a message. {author} is the person's name.",
+    "placeholders": {
+      "author": {"type": "String", "example": "Ada"}
+    }
+  },
+  "chatReactionsTitle": "Message reactions",
+  "@chatReactionsTitle": {
+    "description": "Title of the card that lists a message's reactions."
+  },
+  "chatReactionsUnavailable": "Reaction details unavailable",
+  "@chatReactionsUnavailable": {
+    "description": "Line in place of a message's reactions when the server sent no details."
+  },
 
   "@@x-area-chat/renderers": "",
   "chatRenderersChartNoData": "No chart data",
@@ -2459,8 +2757,120 @@
   },
 
   "@@x-area-chat/session_usage": "",
+  "chatSessionUsageCalls": "Calls",
+  "@chatSessionUsageCalls": {
+    "description": "Usage metric: how many model calls the session made."
+  },
+  "chatSessionUsageCompressions": "Compressions",
+  "@chatSessionUsageCompressions": {
+    "description": "Usage metric: how often the session's context was compressed."
+  },
+  "chatSessionUsageContextCapacity": "Context capacity",
+  "@chatSessionUsageContextCapacity": {
+    "description": "Usage metric: the context window's size in tokens."
+  },
+  "chatSessionUsageContextPercent": "Context percent",
+  "@chatSessionUsageContextPercent": {
+    "description": "Usage metric: how much of the context window is used, as a percentage."
+  },
+  "chatSessionUsageContextUsed": "Context used",
+  "@chatSessionUsageContextUsed": {
+    "description": "Usage metric: how many tokens of the context window are used."
+  },
+  "chatSessionUsageCostStatus": "Cost status: {status}",
+  "@chatSessionUsageCostStatus": {
+    "description": "Line of the session usage card naming what Hermes reported about cost. {status} is the server's text.",
+    "placeholders": {
+      "status": {"type": "String", "example": "included"}
+    }
+  },
+  "chatSessionUsageCostUsd": "Cost (USD)",
+  "@chatSessionUsageCostUsd": {
+    "description": "Usage metric: the session's cost in US dollars."
+  },
+  "chatSessionUsageEstimatedContext": "Estimated context",
+  "@chatSessionUsageEstimatedContext": {
+    "description": "Note in the session usage card that the context numbers are estimates."
+  },
+  "chatSessionUsageInputTokens": "Input tokens",
+  "@chatSessionUsageInputTokens": {
+    "description": "Usage metric: tokens the session sent to the model."
+  },
+  "chatSessionUsageLoading": "Loading session usage…",
+  "@chatSessionUsageLoading": {
+    "description": "Line in the session usage card while it reads the usage."
+  },
+  "chatSessionUsageModel": "Model: {model}",
+  "@chatSessionUsageModel": {
+    "description": "Line of the session usage card naming the model. {model} is the model id.",
+    "placeholders": {
+      "model": {"type": "String", "example": "deepseek-v4-pro"}
+    }
+  },
+  "chatSessionUsageOutputTokens": "Output tokens",
+  "@chatSessionUsageOutputTokens": {
+    "description": "Usage metric: tokens the model produced for the session."
+  },
+  "chatSessionUsageReasoningTokens": "Reasoning tokens",
+  "@chatSessionUsageReasoningTokens": {
+    "description": "Usage metric: reasoning tokens the model produced for the session."
+  },
+  "chatSessionUsageRefresh": "Refresh usage",
+  "@chatSessionUsageRefresh": {
+    "description": "Button that reads the session usage again."
+  },
+  "chatSessionUsageRefreshFailed": "Could not refresh session usage.",
+  "@chatSessionUsageRefreshFailed": {
+    "description": "Line in the session usage card when a re-read failed."
+  },
+  "chatSessionUsageStale": "Stale session usage",
+  "@chatSessionUsageStale": {
+    "description": "Line in the session usage card when the shown numbers are old."
+  },
+  "chatSessionUsageTitle": "Session usage",
+  "@chatSessionUsageTitle": {
+    "description": "Title of the collapsed card that shows the session's usage."
+  },
+  "chatSessionUsageTitleTokens": "Session usage · {tokens} tokens",
+  "@chatSessionUsageTitleTokens": {
+    "description": "Title of the collapsed usage card with the session's total tokens. {tokens} is already formatted for the locale.",
+    "placeholders": {
+      "tokens": {"type": "String", "example": "18,420"}
+    }
+  },
+  "chatSessionUsageTotalTokens": "Total tokens",
+  "@chatSessionUsageTotalTokens": {
+    "description": "Usage metric: all tokens the session used."
+  },
+  "chatSessionUsageUnavailable": "Session usage unavailable",
+  "@chatSessionUsageUnavailable": {
+    "description": "Line in the session usage card when the server offers no usage."
+  },
 
   "@@x-area-chat/side_results": "",
+  "chatSideResultsBackgroundTitle": "Background result",
+  "@chatSideResultsBackgroundTitle": {
+    "description": "Title of a card that holds the answer of a background task."
+  },
+  "chatSideResultsNoText": "No result text reported",
+  "@chatSideResultsNoText": {
+    "description": "Line of a side result card whose answer came without text."
+  },
+  "chatSideResultsQuestion": "Question: {question}",
+  "@chatSideResultsQuestion": {
+    "description": "Line of a side result card naming the question it answered. {question} is the user's question.",
+    "placeholders": {
+      "question": {"type": "String", "example": "Which release is live?"}
+    }
+  },
+  "chatSideResultsQuestionTitle": "Side question answer",
+  "@chatSideResultsQuestionTitle": {
+    "description": "Title of a card that holds the answer to a question asked beside the chat."
+  },
+  "chatSideResultsUnavailable": "Side result unavailable",
+  "@chatSideResultsUnavailable": {
+    "description": "Line in place of a side result when the server sent none."
+  },
 
   "@@x-area-chat/subagents": "",
   "chatSubagentsActionShowDetails": "Show details",
@@ -2855,12 +3265,182 @@
   },
 
   "@@x-area-chat/todo_plan": "",
+  "chatTodoPlanCompleted": "Plan · {completed} of {total} completed",
+  "@chatTodoPlanCompleted": {
+    "description": "Title of the agent's plan card. {completed} and {total} are task counts.",
+    "placeholders": {
+      "completed": {"type": "int", "example": "2"},
+      "total": {"type": "int", "example": "5"}
+    }
+  },
+  "chatTodoPlanDetailsUnavailable": "Task details unavailable",
+  "@chatTodoPlanDetailsUnavailable": {
+    "description": "Line in the plan card in place of a task it cannot show."
+  },
+  "chatTodoPlanPartial": "Plan · Some task details unavailable",
+  "@chatTodoPlanPartial": {
+    "description": "Title of the agent's plan card when not every task could be read."
+  },
+  "chatTodoPlanStatusCancelled": "Cancelled",
+  "@chatTodoPlanStatusCancelled": {
+    "description": "Status of a planned task the agent cancelled."
+  },
+  "chatTodoPlanStatusCompleted": "Completed",
+  "@chatTodoPlanStatusCompleted": {
+    "description": "Status of a planned task the agent finished."
+  },
+  "chatTodoPlanStatusInProgress": "In progress",
+  "@chatTodoPlanStatusInProgress": {
+    "description": "Status of a planned task the agent works on."
+  },
+  "chatTodoPlanStatusPending": "Pending",
+  "@chatTodoPlanStatusPending": {
+    "description": "Status of a planned task the agent has not started."
+  },
 
   "@@x-area-chat/widgets": "",
-
+  "chatWidgetsAnswerFailed": "Could not send your answer. Try again.",
+  "@chatWidgetsAnswerFailed": {
+    "description": "Error note under an approval, clarify, vault or unsupported request whose answer did not reach Hermes."
+  },
+  "chatWidgetsApprovalAllowOnce": "Allow once",
+  "@chatWidgetsApprovalAllowOnce": {
+    "description": "Button of an approval request that allows the one command in front of the user."
+  },
+  "chatWidgetsApprovalAllowSession": "Allow for session",
+  "@chatWidgetsApprovalAllowSession": {
+    "description": "Button of an approval request that allows matching commands for the rest of the session."
+  },
+  "chatWidgetsApprovalAllowedOnce": "Allowed once",
+  "@chatWidgetsApprovalAllowedOnce": {
+    "description": "Outcome note of an approval request the user allowed once."
+  },
+  "chatWidgetsApprovalAllowedSession": "Allowed for this session",
+  "@chatWidgetsApprovalAllowedSession": {
+    "description": "Outcome note of an approval request the user allowed for the session."
+  },
+  "chatWidgetsApprovalAlwaysAllow": "Always allow",
+  "@chatWidgetsApprovalAlwaysAllow": {
+    "description": "Button of an approval request that allows matching commands from now on; asks once more before granting."
+  },
+  "chatWidgetsApprovalAlwaysAllowed": "Always allowed",
+  "@chatWidgetsApprovalAlwaysAllowed": {
+    "description": "Outcome note of an approval request the user allowed from now on."
+  },
   "chatWidgetsApprovalAnswered": "Answered",
   "@chatWidgetsApprovalAnswered": {
     "description": "Note on an approval card that was answered, when the answer is not one the app knows."
+  },
+  "chatWidgetsApprovalConfirmAction": "Yes, always allow",
+  "@chatWidgetsApprovalConfirmAction": {
+    "description": "Confirm button of the question asked before an approval is answered Always allow."
+  },
+  "chatWidgetsApprovalConfirmMessage": "Hermes will run matching commands without asking again.",
+  "@chatWidgetsApprovalConfirmMessage": {
+    "description": "Body of the question asked before an approval is answered Always allow."
+  },
+  "chatWidgetsApprovalConfirmTitle": "Always allow this?",
+  "@chatWidgetsApprovalConfirmTitle": {
+    "description": "Title of the question asked before an approval is answered Always allow."
+  },
+  "chatWidgetsApprovalDenied": "Denied",
+  "@chatWidgetsApprovalDenied": {
+    "description": "Outcome note of an approval request the user refused."
+  },
+  "chatWidgetsApprovalDeny": "Deny",
+  "@chatWidgetsApprovalDeny": {
+    "description": "Button of an approval request that refuses the command."
+  },
+  "chatWidgetsApprovalTitle": "Approval needed",
+  "@chatWidgetsApprovalTitle": {
+    "description": "Title of the card that asks the user to allow or deny a command."
+  },
+  "chatWidgetsArgumentTimeoutMilliseconds": "Timeout (milliseconds)",
+  "@chatWidgetsArgumentTimeoutMilliseconds": {
+    "description": "Label of a tool argument that holds a timeout in milliseconds."
+  },
+  "chatWidgetsArgumentTimeoutSeconds": "Timeout (seconds)",
+  "@chatWidgetsArgumentTimeoutSeconds": {
+    "description": "Label of a tool argument that holds a timeout in seconds."
+  },
+  "chatWidgetsArgumentValue": "Value",
+  "@chatWidgetsArgumentValue": {
+    "description": "Label of a tool argument whose key is empty."
+  },
+  "chatWidgetsArgumentWorkingDirectory": "Working directory",
+  "@chatWidgetsArgumentWorkingDirectory": {
+    "description": "Label of a tool argument that holds the directory a command runs in."
+  },
+  "chatWidgetsAttachmentPhotoFailed": "Could not open this photo. Try again.",
+  "@chatWidgetsAttachmentPhotoFailed": {
+    "description": "Snackbar when a photo attachment could not be opened in the system viewer."
+  },
+  "chatWidgetsAttachmentSave": "Save",
+  "@chatWidgetsAttachmentSave": {
+    "description": "Tooltip of the button that saves an attachment where the system asks."
+  },
+  "chatWidgetsAttachmentSaveNamed": "Save {name}",
+  "@chatWidgetsAttachmentSaveNamed": {
+    "description": "Accessibility label of the button that saves an attachment. {name} is the file's name.",
+    "placeholders": {
+      "name": {"type": "String", "example": "notes.pdf"}
+    }
+  },
+  "chatWidgetsAudioUnavailable": "This audio is unavailable on this device.",
+  "@chatWidgetsAudioUnavailable": {
+    "description": "Error shown on a voice message whose audio cannot be played here."
+  },
+  "chatWidgetsBillingAccess": "Billing access",
+  "@chatWidgetsBillingAccess": {
+    "description": "Title of the billing verification card before anything was requested."
+  },
+  "chatWidgetsBillingAwaiting": "Awaiting billing verification",
+  "@chatWidgetsBillingAwaiting": {
+    "description": "Title of the billing verification card while it waits for the browser step."
+  },
+  "chatWidgetsBillingCopyCode": "Copy code",
+  "@chatWidgetsBillingCopyCode": {
+    "description": "Button of the billing verification card that copies the user code."
+  },
+  "chatWidgetsBillingExplanation": "Verification grants billing access. It does not make a charge.",
+  "@chatWidgetsBillingExplanation": {
+    "description": "Sentence at the top of the billing verification details."
+  },
+  "chatWidgetsBillingFailed": "Billing verification failed",
+  "@chatWidgetsBillingFailed": {
+    "description": "Title of the billing verification card when the verification failed."
+  },
+  "chatWidgetsBillingGranted": "Billing access granted",
+  "@chatWidgetsBillingGranted": {
+    "description": "Title of the billing verification card once access was granted."
+  },
+  "chatWidgetsBillingLocked": "Unlock the app to receive fresh verification details.",
+  "@chatWidgetsBillingLocked": {
+    "description": "Note in the billing verification details while App Lock covers the app."
+  },
+  "chatWidgetsBillingNoDetails": "No verification details received.",
+  "@chatWidgetsBillingNoDetails": {
+    "description": "Note in the billing verification details when none arrived."
+  },
+  "chatWidgetsBillingOpen": "Open verification",
+  "@chatWidgetsBillingOpen": {
+    "description": "Button of the billing verification card that opens the browser page."
+  },
+  "chatWidgetsBillingRefused": "Billing access refused",
+  "@chatWidgetsBillingRefused": {
+    "description": "Title of the billing verification card when access was refused."
+  },
+  "chatWidgetsBillingRetryPending": "Retry is available after the server delay.",
+  "@chatWidgetsBillingRetryPending": {
+    "description": "Note in the billing verification card while the server's retry delay runs."
+  },
+  "chatWidgetsBillingUnavailable": "Billing verification unavailable",
+  "@chatWidgetsBillingUnavailable": {
+    "description": "Title of the billing verification card when the server does not offer it."
+  },
+  "chatWidgetsBillingVerifyAction": "Verify billing access",
+  "@chatWidgetsBillingVerifyAction": {
+    "description": "Button that starts billing verification."
   },
   "chatWidgetsBranchFamilyCurrent": "Current chat",
   "@chatWidgetsBranchFamilyCurrent": {
@@ -2970,6 +3550,37 @@
   "chatWidgetsBranchesMenu": "Branches",
   "@chatWidgetsBranchesMenu": {
     "description": "Thread menu entry that opens the sheet listing the chats of this chat's branch family."
+  },
+  "chatWidgetsBrowserDestination": "Browser destination: {host}",
+  "@chatWidgetsBrowserDestination": {
+    "description": "Line naming the site a connector or billing step opens in the browser. {host} is the host name only, never a full address.",
+    "placeholders": {
+      "host": {"type": "String", "example": "example.com"}
+    }
+  },
+  "chatWidgetsBrowserUnavailable": "Browser opening unavailable.",
+  "@chatWidgetsBrowserUnavailable": {
+    "description": "Line when the app cannot open the browser for a connector or billing step."
+  },
+  "chatWidgetsClarifyConfirm": "Confirm",
+  "@chatWidgetsClarifyConfirm": {
+    "description": "Button that sends the answers of a multi-question clarify request."
+  },
+  "chatWidgetsClarifyHint": "Type your answer",
+  "@chatWidgetsClarifyHint": {
+    "description": "Placeholder of the field in a clarify request that offers no choices."
+  },
+  "chatWidgetsClarifySend": "Send",
+  "@chatWidgetsClarifySend": {
+    "description": "Button that sends the single answer of a clarify request."
+  },
+  "chatWidgetsClarifySkipped": "Skipped",
+  "@chatWidgetsClarifySkipped": {
+    "description": "Outcome note of a clarify request the user skipped."
+  },
+  "chatWidgetsClarifyTitle": "Hermes has a question",
+  "@chatWidgetsClarifyTitle": {
+    "description": "Title of the card that asks the agent's clarifying questions."
   },
   "chatWidgetsCodeCheckedOnDisk": "Checked on disk.",
   "@chatWidgetsCodeCheckedOnDisk": {
@@ -3167,6 +3778,49 @@
       }
     }
   },
+  "chatWidgetsConnectorAwaitingFinalStatus": "Awaiting final status",
+  "@chatWidgetsConnectorAwaitingFinalStatus": {
+    "description": "Title of a connector operation card while it waits for the server's final status."
+  },
+  "chatWidgetsConnectorCannotComplete": "This target cannot be completed in this app.",
+  "@chatWidgetsConnectorCannotComplete": {
+    "description": "Line under a connector target the user must finish somewhere else."
+  },
+  "chatWidgetsConnectorContinue": "Continue",
+  "@chatWidgetsConnectorContinue": {
+    "description": "Button that tells Hermes to carry on after a connector operation."
+  },
+  "chatWidgetsConnectorNoTargets": "No connection targets reported.",
+  "@chatWidgetsConnectorNoTargets": {
+    "description": "Line in a connector operation card whose operation lists no targets."
+  },
+  "chatWidgetsConnectorOpen": "Open connection",
+  "@chatWidgetsConnectorOpen": {
+    "description": "Button that opens a connector target's page in the browser."
+  },
+  "chatWidgetsConnectorOperation": "Connection operation",
+  "@chatWidgetsConnectorOperation": {
+    "description": "Title of a connector operation card that waits for the user."
+  },
+  "chatWidgetsConnectorReadOnly": "Read-only operation.",
+  "@chatWidgetsConnectorReadOnly": {
+    "description": "Line in a connector operation card the user cannot act on here."
+  },
+  "chatWidgetsConnectorSendingResponse": "Sending response",
+  "@chatWidgetsConnectorSendingResponse": {
+    "description": "Title of a connector operation card while the user's answer is in flight."
+  },
+  "chatWidgetsConnectorSettled": "Settled",
+  "@chatWidgetsConnectorSettled": {
+    "description": "Title of a connector operation card the server finished."
+  },
+  "chatWidgetsConnectorSettlement": "Settlement: {reason}",
+  "@chatWidgetsConnectorSettlement": {
+    "description": "Line naming why a connector operation settled. {reason} is the server's text.",
+    "placeholders": {
+      "reason": {"type": "String", "example": "approved"}
+    }
+  },
   "chatWidgetsDayToday": "Today",
   "@chatWidgetsDayToday": {
     "description": "Separator above the first message of the device's current local day in the transcript. Keep it short; it is a heading."
@@ -3174,6 +3828,34 @@
   "chatWidgetsDayYesterday": "Yesterday",
   "@chatWidgetsDayYesterday": {
     "description": "Separator above the first message of the day before the current one in the transcript. Keep it short; it is a heading."
+  },
+  "chatWidgetsDismissNotice": "Dismiss notice",
+  "@chatWidgetsDismissNotice": {
+    "description": "Tooltip of the button that dismisses an agent notice."
+  },
+  "chatWidgetsDownloading": "Downloading…",
+  "@chatWidgetsDownloading": {
+    "description": "Notice on a file card while its bytes are being fetched."
+  },
+  "chatWidgetsDragMessage": "Drag message text",
+  "@chatWidgetsDragMessage": {
+    "description": "Tooltip of the grip that drags a message's text out of the app."
+  },
+  "chatWidgetsGroupBy": "Group by",
+  "@chatWidgetsGroupBy": {
+    "description": "Disabled heading of the chat list's grouping menu."
+  },
+  "chatWidgetsGroupChats": "Group chats",
+  "@chatWidgetsGroupChats": {
+    "description": "Accessibility label of the chat list's grouping button."
+  },
+  "chatWidgetsGroupFolder": "Folder",
+  "@chatWidgetsGroupFolder": {
+    "description": "Grouping choice that groups the chat list by folder."
+  },
+  "chatWidgetsGroupRecent": "Recent",
+  "@chatWidgetsGroupRecent": {
+    "description": "Grouping choice that groups the chat list by recency."
   },
   "chatWidgetsHistoryEarlierFailedTitle": "Couldn't load earlier messages",
   "@chatWidgetsHistoryEarlierFailedTitle": {
@@ -3198,6 +3880,10 @@
   "chatWidgetsHistoryLoading": "Loading chat",
   "@chatWidgetsHistoryLoading": {
     "description": "Screen reader label of the placeholder lines shown in a stored chat's transcript while its messages load; announced once."
+  },
+  "chatWidgetsImageClose": "Close",
+  "@chatWidgetsImageClose": {
+    "description": "Accessibility label of the full-screen image viewer's close button."
   },
   "chatWidgetsImageCouldntLoad": "Couldn't load",
   "@chatWidgetsImageCouldntLoad": {
@@ -3253,6 +3939,17 @@
       "total": {
         "type": "int"
       }
+    }
+  },
+  "chatWidgetsImageSave": "Save",
+  "@chatWidgetsImageSave": {
+    "description": "Accessibility label of the full-screen image viewer's save button."
+  },
+  "chatWidgetsImageSaved": "Saved {name}",
+  "@chatWidgetsImageSaved": {
+    "description": "Snackbar after the image viewer saved a picture. {name} is the file's name.",
+    "placeholders": {
+      "name": {"type": "String", "example": "photo.png"}
     }
   },
   "chatWidgetsImageSaw": "What Hermes saw",
@@ -3352,9 +4049,90 @@
   "@chatWidgetsMacToolbarSearch": {
     "description": "Mac chat toolbar button that opens the search of the open chat; the short form of Find."
   },
+  "chatWidgetsMediaFailed": "Could not download the file. Tap to try again.",
+  "@chatWidgetsMediaFailed": {
+    "description": "Notice on a file card whose download failed; a tap retries."
+  },
+  "chatWidgetsMediaMissing": "This file is no longer available.",
+  "@chatWidgetsMediaMissing": {
+    "description": "Notice on a file card whose file the server no longer has."
+  },
+  "chatWidgetsMediaRefused": "This file can't be opened from here.",
+  "@chatWidgetsMediaRefused": {
+    "description": "Notice on a file card the server refuses to serve."
+  },
+  "chatWidgetsMediaTooLarge": "This file is too large to download.",
+  "@chatWidgetsMediaTooLarge": {
+    "description": "Notice on a file card above the download size limit."
+  },
+  "chatWidgetsMemoryApprove": "Approve",
+  "@chatWidgetsMemoryApprove": {
+    "description": "Button that approves a remembered change the agent staged."
+  },
+  "chatWidgetsMemoryFullAboutYou": "About you is at {used} of {limit} characters, so this entry did not fit. Nothing was saved; Hermes usually makes room and tries again.",
+  "@chatWidgetsMemoryFullAboutYou": {
+    "description": "Warning when the user-profile memory tab is full. {used} and {limit} are character counts Hermes reported.",
+    "placeholders": {
+      "used": {"type": "String", "example": "4,000"},
+      "limit": {"type": "String", "example": "4,000"}
+    }
+  },
+  "chatWidgetsMemoryFullAgentNotes": "Agent notes are at {used} of {limit} characters, so this entry did not fit. Nothing was saved; Hermes usually makes room and tries again.",
+  "@chatWidgetsMemoryFullAgentNotes": {
+    "description": "Warning when the agent-notes memory tab is full. {used} and {limit} are character counts Hermes reported.",
+    "placeholders": {
+      "used": {"type": "String", "example": "8,000"},
+      "limit": {"type": "String", "example": "8,000"}
+    }
+  },
+  "chatWidgetsMemoryNotSavedYet": "Not saved yet.",
+  "@chatWidgetsMemoryNotSavedYet": {
+    "description": "Note under a remembered change that waits for the user's approval."
+  },
+  "chatWidgetsMemoryReject": "Reject",
+  "@chatWidgetsMemoryReject": {
+    "description": "Button that rejects a remembered change the agent staged."
+  },
+  "chatWidgetsMemoryRejected": "Rejected · {tab}",
+  "@chatWidgetsMemoryRejected": {
+    "description": "Summary of a remembered change the user rejected. {tab} is the memory tab's localized name.",
+    "placeholders": {
+      "tab": {"type": "String", "example": "About you"}
+    }
+  },
+  "chatWidgetsMemorySaved": "Saved to memory · {tab}",
+  "@chatWidgetsMemorySaved": {
+    "description": "Summary of a remembered change that was saved. {tab} is the memory tab's localized name.",
+    "placeholders": {
+      "tab": {"type": "String", "example": "About you"}
+    }
+  },
+  "chatWidgetsMemorySavedFull": "Saved to memory · {tab} · {percent}% full",
+  "@chatWidgetsMemorySavedFull": {
+    "description": "Summary of a remembered change that was saved, with how full the tab now is. {tab} is the memory tab's localized name; {percent} is a percentage.",
+    "placeholders": {
+      "tab": {"type": "String", "example": "About you"},
+      "percent": {"type": "int", "example": "62"}
+    }
+  },
+  "chatWidgetsMoaAdvisorReference": "Advisor reference",
+  "@chatWidgetsMoaAdvisorReference": {
+    "description": "Label of a mixture-of-agents reference answer that came without a label."
+  },
+  "chatWidgetsMoaAggregator": "Aggregator: {name}",
+  "@chatWidgetsMoaAggregator": {
+    "description": "Line of the mixture-of-agents progress card naming the model that combines the answers. {name} is a model name.",
+    "placeholders": {
+      "name": {"type": "String", "example": "deepseek-v4-pro"}
+    }
+  },
   "chatWidgetsMoaFinished": "Finished",
   "@chatWidgetsMoaFinished": {
     "description": "Shown in the advisor progress card title once the advisors are done."
+  },
+  "chatWidgetsMoaNoReferences": "No reference answers received yet.",
+  "@chatWidgetsMoaNoReferences": {
+    "description": "Empty state of the mixture-of-agents reference list."
   },
   "chatWidgetsMoaPhaseAdvisors": "Advisors",
   "@chatWidgetsMoaPhaseAdvisors": {
@@ -3371,6 +4149,29 @@
       "phase": {"type": "String", "example": "Finished"}
     }
   },
+  "chatWidgetsMoaReferences": "{total, plural, =1{{done} / 1 reference} other{{done} / {total} references}}",
+  "@chatWidgetsMoaReferences": {
+    "description": "Progress of the mixture-of-agents turn: answers received of the models asked.",
+    "placeholders": {
+      "done": {"type": "int", "example": "2"},
+      "total": {"type": "int", "example": "4"}
+    }
+  },
+  "chatWidgetsMoaReferencesUnavailable": "Reference details unavailable.",
+  "@chatWidgetsMoaReferencesUnavailable": {
+    "description": "Line of the mixture-of-agents card when the server sent no reference details."
+  },
+  "chatWidgetsMore": "More",
+  "@chatWidgetsMore": {
+    "description": "Tooltip of a row's More button, in the chat sidebar and the Mac thread row."
+  },
+  "chatWidgetsMoreActionsFor": "More actions for {title}",
+  "@chatWidgetsMoreActionsFor": {
+    "description": "Accessibility label of a thread row's More button. {title} is the chat's title.",
+    "placeholders": {
+      "title": {"type": "String", "example": "Release notes"}
+    }
+  },
   "chatWidgetsNewChat": "New chat",
   "@chatWidgetsNewChat": {
     "description": "Name and hover text of the buttons that start a new chat."
@@ -3378,6 +4179,30 @@
   "chatWidgetsNewMessage": "New message",
   "@chatWidgetsNewMessage": {
     "description": "Name and hover text of the button that starts a new chat on the messenger-style chat list."
+  },
+  "chatWidgetsNoChats": "No chats yet. Start a new message.",
+  "@chatWidgetsNoChats": {
+    "description": "Empty state of the chat list."
+  },
+  "chatWidgetsProcessCardsOmitted": "Earlier process cards omitted.",
+  "@chatWidgetsProcessCardsOmitted": {
+    "description": "Note in a process card when older cards were left out."
+  },
+  "chatWidgetsProcessEarlierOutputOmitted": "Earlier output omitted.",
+  "@chatWidgetsProcessEarlierOutputOmitted": {
+    "description": "Note in a process card when older output was left out."
+  },
+  "chatWidgetsProcessTitle": "Process {id} · {state, select, closed{Closed} other{Output received}}",
+  "@chatWidgetsProcessTitle": {
+    "description": "Title of a process output card without the program's own details. {id} is the process id.",
+    "placeholders": {
+      "id": {"type": "String", "example": "p-17"},
+      "state": {"type": "String", "example": "closed"}
+    }
+  },
+  "chatWidgetsProcessUnavailable": "Process output unavailable",
+  "@chatWidgetsProcessUnavailable": {
+    "description": "Line of a process card whose output is missing."
   },
   "chatWidgetsProgramConfirmCancel": "Cancel",
   "@chatWidgetsProgramConfirmCancel": {
@@ -3477,13 +4302,155 @@
   "@chatWidgetsProgramStopButton": {
     "description": "Button that asks whether to stop a background program, and the confirmation's destructive button."
   },
+  "chatWidgetsQueueAttention": "Queue needs attention",
+  "@chatWidgetsQueueAttention": {
+    "description": "Title of the queued prompts card when something needs the user's attention."
+  },
+  "chatWidgetsQueueCount": "{count, plural, =1{1 queued} other{{count} queued}}",
+  "@chatWidgetsQueueCount": {
+    "description": "Title of the queued prompts card with how many prompts wait.",
+    "placeholders": {
+      "count": {"type": "int", "example": "2"}
+    }
+  },
+  "chatWidgetsQueueInspect": "Inspect conversation",
+  "@chatWidgetsQueueInspect": {
+    "description": "Button of the queued prompts card that opens the chat a prompt was queued in."
+  },
+  "chatWidgetsQueueLocked": "Unlock to review queued prompts.",
+  "@chatWidgetsQueueLocked": {
+    "description": "Note in place of the queued prompts while App Lock covers the app."
+  },
+  "chatWidgetsQueueOriginalUnavailable": "Original conversation unavailable.",
+  "@chatWidgetsQueueOriginalUnavailable": {
+    "description": "Note in the queued prompts card when the chat a prompt belongs to is gone."
+  },
+  "chatWidgetsQueueOutcomeUnknown": "Submission outcome unknown",
+  "@chatWidgetsQueueOutcomeUnknown": {
+    "description": "Heading of the explanation for a queued prompt that may already have reached Hermes."
+  },
+  "chatWidgetsQueueOutcomeUnknownDetail": "An earlier attempt may already have reached Hermes. To send it again, enter a new prompt.",
+  "@chatWidgetsQueueOutcomeUnknownDetail": {
+    "description": "Explanation under chatWidgetsQueueOutcomeUnknown."
+  },
+  "chatWidgetsQueuePaused": "Queue paused",
+  "@chatWidgetsQueuePaused": {
+    "description": "Detail of the queued prompts card while the queue is paused."
+  },
+  "chatWidgetsQueuePausedCount": "Queue paused · {count}",
+  "@chatWidgetsQueuePausedCount": {
+    "description": "Title of the queued prompts card while the queue is paused, with how many prompts wait.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"}
+    }
+  },
+  "chatWidgetsQueueQueueing": "Queueing…",
+  "@chatWidgetsQueueQueueing": {
+    "description": "Title of the queued prompts card while a prompt is being stored."
+  },
+  "chatWidgetsQueueRecovered": "Recovered queue. Review before sending.",
+  "@chatWidgetsQueueRecovered": {
+    "description": "Detail of the queued prompts card after the app restored stored prompts."
+  },
+  "chatWidgetsQueueRemove": "Remove {label} from queue",
+  "@chatWidgetsQueueRemove": {
+    "description": "Accessibility label of a queued prompt's remove button. {label} is the prompt's first line.",
+    "placeholders": {
+      "label": {"type": "String", "example": "Summarize the logs"}
+    }
+  },
+  "chatWidgetsQueueRemoveTooltip": "Remove from queue",
+  "@chatWidgetsQueueRemoveTooltip": {
+    "description": "Tooltip of a queued prompt's remove button."
+  },
+  "chatWidgetsQueueReview": "Review queued messages",
+  "@chatWidgetsQueueReview": {
+    "description": "Title of the queued prompts card when the queue must be reviewed first."
+  },
+  "chatWidgetsQueueSaving": "Saving queued messages…",
+  "@chatWidgetsQueueSaving": {
+    "description": "Detail of the queued prompts card while it stores them."
+  },
+  "chatWidgetsQueueSendNext": "Send next",
+  "@chatWidgetsQueueSendNext": {
+    "description": "Button that sends the next queued prompt after a review."
+  },
+  "chatWidgetsQueueSendNow": "Send now",
+  "@chatWidgetsQueueSendNow": {
+    "description": "Button that sends a paused queue's prompt now."
+  },
+  "chatWidgetsQueueWaiting": "Queued, sent when Hermes is done",
+  "@chatWidgetsQueueWaiting": {
+    "description": "Detail of the queued prompts card while a reply still runs."
+  },
+  "chatWidgetsQuickLookDoubleClick": "Double-click",
+  "@chatWidgetsQuickLookDoubleClick": {
+    "description": "Shortcut hint of the context menu row that opens an attachment."
+  },
+  "chatWidgetsQuickLookOpen": "Open",
+  "@chatWidgetsQuickLookOpen": {
+    "description": "Context menu row that opens an attachment."
+  },
+  "chatWidgetsQuickLookSave": "Save…",
+  "@chatWidgetsQuickLookSave": {
+    "description": "Context menu row that saves an attachment where the system asks."
+  },
+  "chatWidgetsQuickLookSaveShort": "Save",
+  "@chatWidgetsQuickLookSaveShort": {
+    "description": "Screen-reader action and tooltip that saves an attachment."
+  },
   "chatWidgetsQuote": "Quote",
   "@chatWidgetsQuote": {
     "description": "Selection action that puts the selected reply text into the message box as a quoted block; also the hover label of the small floating button that offers it on a desktop."
   },
+  "chatWidgetsReadAloudFailed": "Couldn't read this reply aloud. Try again.",
+  "@chatWidgetsReadAloudFailed": {
+    "description": "Snackbar when reading a reply aloud failed."
+  },
+  "chatWidgetsReasoningNone": "No reasoning text was provided.",
+  "@chatWidgetsReasoningNone": {
+    "description": "Body of an opened reasoning block that received no text."
+  },
   "chatWidgetsReasoningThinking": "Thinking…",
   "@chatWidgetsReasoningThinking": {
     "description": "Label of the reasoning block while the agent thinks and has named no activity yet."
+  },
+  "chatWidgetsReasoningTitle": "Reasoning",
+  "@chatWidgetsReasoningTitle": {
+    "description": "Header of a finished reasoning block before it is opened."
+  },
+  "chatWidgetsReasoningWaiting": "Waiting for reasoning…",
+  "@chatWidgetsReasoningWaiting": {
+    "description": "Body of an opened reasoning block while the model reasons."
+  },
+  "chatWidgetsRelativeDays": "{days}d ago",
+  "@chatWidgetsRelativeDays": {
+    "description": "Short relative time on a chat list row, four to six days old. {days} is a number of days.",
+    "placeholders": {
+      "days": {"type": "int", "example": "5"}
+    }
+  },
+  "chatWidgetsRelativeHours": "{hours}h ago",
+  "@chatWidgetsRelativeHours": {
+    "description": "Short relative time on a chat list row, one to 23 hours old. {hours} is a number of hours.",
+    "placeholders": {
+      "hours": {"type": "int", "example": "3"}
+    }
+  },
+  "chatWidgetsRelativeMinutes": "{minutes}m ago",
+  "@chatWidgetsRelativeMinutes": {
+    "description": "Short relative time on a chat list row, under an hour old. {minutes} is a number of minutes.",
+    "placeholders": {
+      "minutes": {"type": "int", "example": "12"}
+    }
+  },
+  "chatWidgetsRelativeNow": "Just now",
+  "@chatWidgetsRelativeNow": {
+    "description": "Short relative time on a chat list row changed less than a minute ago."
+  },
+  "chatWidgetsRelativeYesterday": "Yesterday",
+  "@chatWidgetsRelativeYesterday": {
+    "description": "Short relative time on a chat list row changed the day before today."
   },
   "chatWidgetsReplyTookHours": "took {hours, plural, =1{1 hour} other{{hours} hours}}",
   "@chatWidgetsReplyTookHours": {
@@ -3546,6 +4513,25 @@
   "chatWidgetsReplyTookUnderSecond": "took under a second",
   "@chatWidgetsReplyTookUnderSecond": {
     "description": "How long a finished reply took when it settled in less than one second, shown after the reply's time in its action row. Lower case because it follows the time."
+  },
+  "chatWidgetsRequestSkip": "Skip",
+  "@chatWidgetsRequestSkip": {
+    "description": "Button that tells Hermes to carry on without the value a request asked for."
+  },
+  "chatWidgetsRequestSkipped": "You skipped this request",
+  "@chatWidgetsRequestSkipped": {
+    "description": "Outcome note of a request the user skipped."
+  },
+  "chatWidgetsRequestTimedOut": "This request timed out",
+  "@chatWidgetsRequestTimedOut": {
+    "description": "Outcome note of an approval, clarify, vault or unsupported request that expired before it was answered."
+  },
+  "chatWidgetsReviewSummaryLabel": "Background review: {text}",
+  "@chatWidgetsReviewSummaryLabel": {
+    "description": "Screen-reader label of the legacy background-review note. {text} is the joined list of changes.",
+    "placeholders": {
+      "text": {"type": "String", "example": "Memory updated · Skill 'deploy' patched"}
+    }
   },
   "chatWidgetsRowsCapped": "Showing the first {shown} of {total}",
   "@chatWidgetsRowsCapped": {
@@ -3705,9 +4691,184 @@
       }
     }
   },
+  "chatWidgetsSearchAllProfiles": "All profiles",
+  "@chatWidgetsSearchAllProfiles": {
+    "description": "Search scope that searches every profile's chats."
+  },
+  "chatWidgetsSearchClear": "Clear search",
+  "@chatWidgetsSearchClear": {
+    "description": "Accessibility label of the button that clears the chat search field."
+  },
+  "chatWidgetsSearchFailed": "Search failed. Check the connection.",
+  "@chatWidgetsSearchFailed": {
+    "description": "Note in place of the chat search results when the search failed."
+  },
+  "chatWidgetsSearchGroupChats": "Chats",
+  "@chatWidgetsSearchGroupChats": {
+    "description": "Heading of the chat search results that matched a chat's title."
+  },
+  "chatWidgetsSearchGroupMessages": "Messages",
+  "@chatWidgetsSearchGroupMessages": {
+    "description": "Heading of the chat search results that matched a message's text."
+  },
+  "chatWidgetsSearchHint": "Search chats",
+  "@chatWidgetsSearchHint": {
+    "description": "Placeholder of the chat search field."
+  },
+  "chatWidgetsSearchHintMac": "Search your chats by title or text.",
+  "@chatWidgetsSearchHintMac": {
+    "description": "Note in the Mac search list before anything was typed or searched."
+  },
+  "chatWidgetsSearchNoChats": "No chats match \"{query}\".",
+  "@chatWidgetsSearchNoChats": {
+    "description": "Note in place of the chat search results when nothing matched. {query} is what the user typed.",
+    "placeholders": {
+      "query": {"type": "String", "example": "release"}
+    }
+  },
+  "chatWidgetsSearchNoResults": "No results for “{query}”",
+  "@chatWidgetsSearchNoResults": {
+    "description": "Note in the Mac search list when nothing matched. {query} is what the user typed.",
+    "placeholders": {
+      "query": {"type": "String", "example": "release"}
+    }
+  },
+  "chatWidgetsSearchRecent": "Recent searches",
+  "@chatWidgetsSearchRecent": {
+    "description": "Heading of the Mac search list's recent queries."
+  },
+  "chatWidgetsSearchThisProfile": "This profile",
+  "@chatWidgetsSearchThisProfile": {
+    "description": "Search scope that searches only the open profile's chats."
+  },
+  "chatWidgetsSessionStatusFieldFireCount": "Fire count",
+  "@chatWidgetsSessionStatusFieldFireCount": {
+    "description": "Field label of a heartbeat: how often it fired."
+  },
+  "chatWidgetsSessionStatusFieldIntervalSeconds": "Interval in seconds",
+  "@chatWidgetsSessionStatusFieldIntervalSeconds": {
+    "description": "Field label of a loop or heartbeat: how often it runs."
+  },
+  "chatWidgetsSessionStatusFieldLastReason": "Last reason",
+  "@chatWidgetsSessionStatusFieldLastReason": {
+    "description": "Field label of a goal: the reason of its last verdict."
+  },
+  "chatWidgetsSessionStatusFieldLastStopReason": "Last stop reason",
+  "@chatWidgetsSessionStatusFieldLastStopReason": {
+    "description": "Field label of a loop: why it last stopped."
+  },
+  "chatWidgetsSessionStatusFieldLastVerdict": "Last verdict",
+  "@chatWidgetsSessionStatusFieldLastVerdict": {
+    "description": "Field label of a goal: the verdict of its last check."
+  },
+  "chatWidgetsSessionStatusFieldMaxTicks": "Maximum ticks",
+  "@chatWidgetsSessionStatusFieldMaxTicks": {
+    "description": "Field label of a loop: its tick limit."
+  },
+  "chatWidgetsSessionStatusFieldMaxTurns": "Maximum turns",
+  "@chatWidgetsSessionStatusFieldMaxTurns": {
+    "description": "Field label of a goal: its turn limit."
+  },
+  "chatWidgetsSessionStatusFieldMode": "Mode",
+  "@chatWidgetsSessionStatusFieldMode": {
+    "description": "Field label of a loop: how it runs."
+  },
+  "chatWidgetsSessionStatusFieldNextDue": "Next due",
+  "@chatWidgetsSessionStatusFieldNextDue": {
+    "description": "Field label of a loop: when it runs next."
+  },
+  "chatWidgetsSessionStatusFieldObjective": "Objective",
+  "@chatWidgetsSessionStatusFieldObjective": {
+    "description": "Field label of a goal: what it works towards."
+  },
+  "chatWidgetsSessionStatusFieldPausedReason": "Paused reason",
+  "@chatWidgetsSessionStatusFieldPausedReason": {
+    "description": "Field label of a goal or loop: why it is paused."
+  },
+  "chatWidgetsSessionStatusFieldPrompt": "Prompt",
+  "@chatWidgetsSessionStatusFieldPrompt": {
+    "description": "Field label of a loop or heartbeat: the prompt it sends."
+  },
+  "chatWidgetsSessionStatusFieldStatus": "Status",
+  "@chatWidgetsSessionStatusFieldStatus": {
+    "description": "Field label of a goal, loop or heartbeat: its state."
+  },
+  "chatWidgetsSessionStatusFieldTicksFired": "Ticks fired",
+  "@chatWidgetsSessionStatusFieldTicksFired": {
+    "description": "Field label of a loop: how often it ran."
+  },
+  "chatWidgetsSessionStatusFieldTurnsUsed": "Turns used",
+  "@chatWidgetsSessionStatusFieldTurnsUsed": {
+    "description": "Field label of a goal: how many turns it used."
+  },
+  "chatWidgetsSessionStatusGoalLine": "Goal: {status}",
+  "@chatWidgetsSessionStatusGoalLine": {
+    "description": "Part of the session status card's summary while a goal runs. {status} is the server's status word, or a localized 'unavailable'.",
+    "placeholders": {
+      "status": {"type": "String", "example": "active"}
+    }
+  },
+  "chatWidgetsSessionStatusGoalTitle": "Goal",
+  "@chatWidgetsSessionStatusGoalTitle": {
+    "description": "Heading of the session status card's goal section."
+  },
+  "chatWidgetsSessionStatusHeartbeatLine": "Heartbeat: {status}",
+  "@chatWidgetsSessionStatusHeartbeatLine": {
+    "description": "Part of the session status card's summary while a heartbeat runs. {status} is the server's status word, or a localized 'unavailable'.",
+    "placeholders": {
+      "status": {"type": "String", "example": "active"}
+    }
+  },
+  "chatWidgetsSessionStatusHeartbeatTitle": "Heartbeat",
+  "@chatWidgetsSessionStatusHeartbeatTitle": {
+    "description": "Heading of the session status card's heartbeat section."
+  },
+  "chatWidgetsSessionStatusLoopLine": "Loop: {status}",
+  "@chatWidgetsSessionStatusLoopLine": {
+    "description": "Part of the session status card's summary while a loop runs. {status} is the server's status word, or a localized 'unavailable'.",
+    "placeholders": {
+      "status": {"type": "String", "example": "active"}
+    }
+  },
+  "chatWidgetsSessionStatusLoopTitle": "Loop",
+  "@chatWidgetsSessionStatusLoopTitle": {
+    "description": "Heading of the session status card's loop section."
+  },
+  "chatWidgetsSessionStatusOtherClient": "Another client took control of this session.",
+  "@chatWidgetsSessionStatusOtherClient": {
+    "description": "Detail of the session status card when the session was reclaimed and the server gave no reason."
+  },
+  "chatWidgetsSessionStatusProgress": "{phase}: {status}",
+  "@chatWidgetsSessionStatusProgress": {
+    "description": "Progress line of the session status card while a session is restored. Both values come from the server.",
+    "placeholders": {
+      "phase": {"type": "String", "example": "replaying"},
+      "status": {"type": "String", "example": "12 of 40"}
+    }
+  },
+  "chatWidgetsSessionStatusReclaimed": "Session reclaimed",
+  "@chatWidgetsSessionStatusReclaimed": {
+    "description": "Part of the session status card's summary when another client took the session."
+  },
+  "chatWidgetsSessionStatusReopen": "Reopen session",
+  "@chatWidgetsSessionStatusReopen": {
+    "description": "Button of the session status card that opens the session again."
+  },
+  "chatWidgetsSessionStatusRestoring": "Restoring session: {phase} · {status}",
+  "@chatWidgetsSessionStatusRestoring": {
+    "description": "Part of the session status card's summary while a session is restored. Both values come from the server.",
+    "placeholders": {
+      "phase": {"type": "String", "example": "replaying"},
+      "status": {"type": "String", "example": "12 of 40"}
+    }
+  },
   "chatWidgetsSessionStatusUnavailable": "Unavailable",
   "@chatWidgetsSessionStatusUnavailable": {
     "description": "Status of the goal, loop or heartbeat in the session status summary when the server reports none."
+  },
+  "chatWidgetsShowMore": "Show more",
+  "@chatWidgetsShowMore": {
+    "description": "Button under the chat list that loads more chats."
   },
   "chatWidgetsSourcesChipLabel": "{title}, {host}",
   "@chatWidgetsSourcesChipLabel": {
@@ -3749,6 +4910,44 @@
         "type": "int",
         "format": "decimalPattern"
       }
+    }
+  },
+  "chatWidgetsStop": "Stop",
+  "@chatWidgetsStop": {
+    "description": "Tooltip of the composer's stop button."
+  },
+  "chatWidgetsStopResponse": "Stop response",
+  "@chatWidgetsStopResponse": {
+    "description": "Accessibility label of the composer's stop button."
+  },
+  "chatWidgetsSubagentsFailed": "{count, plural, =1{1 agent} other{{count} agents}} · {failed} failed",
+  "@chatWidgetsSubagentsFailed": {
+    "description": "Header of a run of subagents when some failed. {failed} is how many failed.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"},
+      "failed": {"type": "int", "example": "1"}
+    }
+  },
+  "chatWidgetsSubagentsRunning": "Running {goal}…",
+  "@chatWidgetsSubagentsRunning": {
+    "description": "Header of a run of subagents the user's answer unblocks. {goal} is the agent's goal.",
+    "placeholders": {
+      "goal": {"type": "String", "example": "Review the diff"}
+    }
+  },
+  "chatWidgetsSubagentsUsed": "{count, plural, =1{Used 1 agent} other{Used {count} agents}}",
+  "@chatWidgetsSubagentsUsed": {
+    "description": "Header of a finished run of subagents.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"}
+    }
+  },
+  "chatWidgetsSubagentsWorking": "{count, plural, =1{1 agent} other{{count} agents}} · {goal}…",
+  "@chatWidgetsSubagentsWorking": {
+    "description": "Header of a run of running subagents. {goal} is the goal of the one that most recently worked.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"},
+      "goal": {"type": "String", "example": "Review the diff"}
     }
   },
   "chatWidgetsThreadListRefreshFailedDetail": "Pull down to try again.",
@@ -3863,9 +5062,98 @@
   "@chatWidgetsThreadSidebarNotConnected": {
     "description": "Name on the account tile at the bottom of the thread sidebar when there is no user and no server address."
   },
+  "chatWidgetsToolArgumentsHeader": "Arguments",
+  "@chatWidgetsToolArgumentsHeader": {
+    "description": "Label above the terminal arguments Hermes passed besides the command itself."
+  },
   "chatWidgetsToolArgumentsTitle": "Input",
   "@chatWidgetsToolArgumentsTitle": {
     "description": "Label above the arguments Hermes passed to a tool, in an expanded tool call."
+  },
+  "chatWidgetsToolExitCode": "Exit code {code}",
+  "@chatWidgetsToolExitCode": {
+    "description": "Line under a failed terminal call with its exit code.",
+    "placeholders": {
+      "code": {"type": "int", "example": "1"}
+    }
+  },
+  "chatWidgetsToolGroupPreparing": "Preparing {tool}…",
+  "@chatWidgetsToolGroupPreparing": {
+    "description": "Header of a run of tool calls while the first one is being prepared. {tool} is the tool's name.",
+    "placeholders": {
+      "tool": {"type": "String", "example": "terminal"}
+    }
+  },
+  "chatWidgetsToolGroupRunning": "Running {tool}…",
+  "@chatWidgetsToolGroupRunning": {
+    "description": "Header of a run of tool calls while one is running. {tool} is the tool's name.",
+    "placeholders": {
+      "tool": {"type": "String", "example": "terminal"}
+    }
+  },
+  "chatWidgetsToolGroupUsed": "{count, plural, =1{Used 1 tool} other{Used {count} tools}}",
+  "@chatWidgetsToolGroupUsed": {
+    "description": "Header of a finished run of tool calls, with how many it held.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"}
+    }
+  },
+  "chatWidgetsToolGroupWaiting": "Waiting on {tool}",
+  "@chatWidgetsToolGroupWaiting": {
+    "description": "Header of a run of tool calls that waits for the user to answer one of them. {tool} is the tool's name.",
+    "placeholders": {
+      "tool": {"type": "String", "example": "terminal"}
+    }
+  },
+  "chatWidgetsToolNameCall": "Tool call",
+  "@chatWidgetsToolNameCall": {
+    "description": "Name of a tool call the server did not name."
+  },
+  "chatWidgetsToolNameFallback": "Tool",
+  "@chatWidgetsToolNameFallback": {
+    "description": "Name of a tool call whose protocol name is empty."
+  },
+  "chatWidgetsToolNameMissing": "Hermes did not include the underlying tool name.",
+  "@chatWidgetsToolNameMissing": {
+    "description": "Detail of the tool-details section when the dispatch entry names no tool."
+  },
+  "chatWidgetsToolNamePending": "The tool name will appear when Hermes starts the call.",
+  "@chatWidgetsToolNamePending": {
+    "description": "Detail of the tool-details section while a call is still being prepared."
+  },
+  "chatWidgetsToolNameSearch": "Search tools",
+  "@chatWidgetsToolNameSearch": {
+    "description": "Name of the dispatch call that searches the tool list."
+  },
+  "chatWidgetsToolNameUnnamed": "Unnamed tool",
+  "@chatWidgetsToolNameUnnamed": {
+    "description": "Name of a tool a dispatch entry ran without naming."
+  },
+  "chatWidgetsToolNoFurtherDetails": "No further details",
+  "@chatWidgetsToolNoFurtherDetails": {
+    "description": "Detail of the output-risk section when Hermes reported a risk without findings."
+  },
+  "chatWidgetsToolOutputRisk": "Output risk: {risk}",
+  "@chatWidgetsToolOutputRisk": {
+    "description": "Line under a tool call whose output Hermes flagged. {risk} is the server's risk name.",
+    "placeholders": {
+      "risk": {"type": "String", "example": "prompt_injection"}
+    }
+  },
+  "chatWidgetsToolOutputRiskRedacted": "Output risk: {risk} · Redacted",
+  "@chatWidgetsToolOutputRiskRedacted": {
+    "description": "Line under a tool call whose output Hermes flagged and redacted. {risk} is the server's risk name.",
+    "placeholders": {
+      "risk": {"type": "String", "example": "prompt_injection"}
+    }
+  },
+  "chatWidgetsToolOutputWarning": "Tool output warning",
+  "@chatWidgetsToolOutputWarning": {
+    "description": "Accessible label of the warning mark on a run of tool calls whose output Hermes flagged."
+  },
+  "chatWidgetsToolPreparing": "Preparing…",
+  "@chatWidgetsToolPreparing": {
+    "description": "Summary of a tool call the agent has announced but not started."
   },
   "chatWidgetsToolProgressPercent": "{percent}%",
   "@chatWidgetsToolProgressPercent": {
@@ -3876,6 +5164,45 @@
         "example": "42"
       }
     }
+  },
+  "chatWidgetsToolRawArguments": "Raw arguments",
+  "@chatWidgetsToolRawArguments": {
+    "description": "Title of the collapsed section that holds the call's arguments as Hermes sent them."
+  },
+  "chatWidgetsToolSearchNoResults": "No results",
+  "@chatWidgetsToolSearchNoResults": {
+    "description": "Label above a web search that found nothing."
+  },
+  "chatWidgetsToolSearchResults": "{count, plural, =1{1 result} other{{count} results}}",
+  "@chatWidgetsToolSearchResults": {
+    "description": "Label above the hits of a web search.",
+    "placeholders": {
+      "count": {"type": "int", "example": "5"}
+    }
+  },
+  "chatWidgetsToolSectionDetails": "Tool details",
+  "@chatWidgetsToolSectionDetails": {
+    "description": "Label of the section that shows which tool a dispatch entry ran."
+  },
+  "chatWidgetsToolSectionDispatcher": "Dispatcher",
+  "@chatWidgetsToolSectionDispatcher": {
+    "description": "Label of the section that names the dispatch entry that ran a tool."
+  },
+  "chatWidgetsToolSectionError": "Error",
+  "@chatWidgetsToolSectionError": {
+    "description": "Label of the section that holds what a failed tool call returned."
+  },
+  "chatWidgetsToolSectionOutputRisk": "Output risk",
+  "@chatWidgetsToolSectionOutputRisk": {
+    "description": "Label of the section that lists what Hermes found risky in a tool's output."
+  },
+  "chatWidgetsToolSectionResult": "Result",
+  "@chatWidgetsToolSectionResult": {
+    "description": "Label of the section that holds what a tool call returned."
+  },
+  "chatWidgetsToolSectionTools": "Tools",
+  "@chatWidgetsToolSectionTools": {
+    "description": "Label of the section that lists the tools a dispatch entry ran."
   },
   "chatWidgetsToolValueCopied": "Copied",
   "@chatWidgetsToolValueCopied": {
@@ -3968,11 +5295,157 @@
   "@chatWidgetsToolValueViewTree": {
     "description": "Option of the view switch that shows a tool call's JSON as a collapsible tree."
   },
-
+  "chatWidgetsUnsupportedBody": "Hermes asked for {asked}. This app cannot ask for it yet. Answer it in the Hermes terminal or dashboard.",
+  "@chatWidgetsUnsupportedBody": {
+    "description": "Body of the card for a request this app cannot answer. {asked} is what Hermes wants, a phrase such as 'your sudo password'.",
+    "placeholders": {
+      "asked": {"type": "String", "example": "your sudo password"}
+    }
+  },
+  "chatWidgetsUnsupportedSecret": "a secret value, such as an API key",
+  "@chatWidgetsUnsupportedSecret": {
+    "description": "What Hermes asked for in an unsupported request: a secret. Used inside chatWidgetsUnsupportedBody, which German puts in the dative."
+  },
+  "chatWidgetsUnsupportedSudo": "your sudo password",
+  "@chatWidgetsUnsupportedSudo": {
+    "description": "What Hermes asked for in an unsupported request: the sudo password. Used inside chatWidgetsUnsupportedBody, which German puts in the dative."
+  },
+  "chatWidgetsUnsupportedTitle": "Hermes needs something else",
+  "@chatWidgetsUnsupportedTitle": {
+    "description": "Title of the card for a request this app cannot answer."
+  },
+  "chatWidgetsVaultCode": "Code",
+  "@chatWidgetsVaultCode": {
+    "description": "Label of the one-time code field in a vault request."
+  },
+  "chatWidgetsVaultCodeSent": "Code sent",
+  "@chatWidgetsVaultCodeSent": {
+    "description": "Outcome note of a vault request for a one-time code the user sent."
+  },
+  "chatWidgetsVaultCodeTitle": "One-time code for {site}",
+  "@chatWidgetsVaultCodeTitle": {
+    "description": "Title of a vault request for a one-time code. {site} is the site's name.",
+    "placeholders": {
+      "site": {"type": "String", "example": "github.com"}
+    }
+  },
+  "chatWidgetsVaultManagerFallback": "the password manager",
+  "@chatWidgetsVaultManagerFallback": {
+    "description": "Name used for an external password manager whose display name Hermes did not send."
+  },
+  "chatWidgetsVaultMasterPassword": "Master password",
+  "@chatWidgetsVaultMasterPassword": {
+    "description": "Label of the master password field in a vault unlock request."
+  },
+  "chatWidgetsVaultNotNow": "Not now",
+  "@chatWidgetsVaultNotNow": {
+    "description": "Button of a vault request that declines it."
+  },
+  "chatWidgetsVaultPassword": "Password",
+  "@chatWidgetsVaultPassword": {
+    "description": "Label of the password field in a vault request that saves a login."
+  },
+  "chatWidgetsVaultSaveAction": "Save login",
+  "@chatWidgetsVaultSaveAction": {
+    "description": "Button that sends the login of a vault save request."
+  },
+  "chatWidgetsVaultSaveDeclined": "You declined to save a login",
+  "@chatWidgetsVaultSaveDeclined": {
+    "description": "Outcome note of a vault request whose login the user declined to save."
+  },
+  "chatWidgetsVaultSaveExplanation": "Hermes will fill this login the next time it meets {origin}. The password is stored in your vault, it never enters the conversation.",
+  "@chatWidgetsVaultSaveExplanation": {
+    "description": "Explanation above the fields of a vault request that saves a login. {origin} is the site's address.",
+    "placeholders": {
+      "origin": {"type": "String", "example": "https://github.com"}
+    }
+  },
+  "chatWidgetsVaultSaveTitle": "Save a login for {site}?",
+  "@chatWidgetsVaultSaveTitle": {
+    "description": "Title of a vault request that offers to save a login. {site} is the site's name.",
+    "placeholders": {
+      "site": {"type": "String", "example": "github.com"}
+    }
+  },
+  "chatWidgetsVaultSaved": "Login saved for {site}",
+  "@chatWidgetsVaultSaved": {
+    "description": "Outcome note of a vault request whose login the user saved. {site} is the site's name.",
+    "placeholders": {
+      "site": {"type": "String", "example": "github.com"}
+    }
+  },
+  "chatWidgetsVaultSendCodeAction": "Send code",
+  "@chatWidgetsVaultSendCodeAction": {
+    "description": "Button that sends the one-time code of a vault request."
+  },
+  "chatWidgetsVaultUnlockAction": "Unlock",
+  "@chatWidgetsVaultUnlockAction": {
+    "description": "Button that sends the master password of a vault unlock request."
+  },
+  "chatWidgetsVaultUnlockDeclined": "You declined to unlock",
+  "@chatWidgetsVaultUnlockDeclined": {
+    "description": "Outcome note of a vault unlock request the user declined."
+  },
+  "chatWidgetsVaultUnlockDefaultTitle": "Unlock the password manager",
+  "@chatWidgetsVaultUnlockDefaultTitle": {
+    "description": "Title of a vault unlock request whose password manager sent no display name."
+  },
+  "chatWidgetsVaultUnlockTitle": "Unlock {manager}",
+  "@chatWidgetsVaultUnlockTitle": {
+    "description": "Title of a vault unlock request. {manager} is the password manager's name.",
+    "placeholders": {
+      "manager": {"type": "String", "example": "1Password"}
+    }
+  },
+  "chatWidgetsVaultUnlocked": "{manager} unlocked",
+  "@chatWidgetsVaultUnlocked": {
+    "description": "Outcome note of an unlocked password manager. {manager} is its name, or the localized fallback when Hermes sent none.",
+    "placeholders": {
+      "manager": {"type": "String", "example": "1Password"}
+    }
+  },
+  "chatWidgetsVaultUsername": "Username or email",
+  "@chatWidgetsVaultUsername": {
+    "description": "Label of the account field in a vault request that saves a login."
+  },
+  "chatWidgetsWelcomeBotDetail": "Start a conversation with {assistant}. Your Bot Chat stays available whenever you return.",
+  "@chatWidgetsWelcomeBotDetail": {
+    "description": "Sentence under the welcome view's greeting when the chat has an assistant. {assistant} is its name.",
+    "placeholders": {
+      "assistant": {"type": "String", "example": "Hermes"}
+    }
+  },
+  "chatWidgetsWelcomeDetail": "Ask Hermes Agent about your server, your codebase, or anything it has tools for.",
+  "@chatWidgetsWelcomeDetail": {
+    "description": "Sentence under the welcome view's greeting."
+  },
+  "chatWidgetsWelcomeGreeting": "What can {assistant} help you with?",
+  "@chatWidgetsWelcomeGreeting": {
+    "description": "Greeting on the welcome view of a chat with an assistant. {assistant} is its name.",
+    "placeholders": {
+      "assistant": {"type": "String", "example": "Hermes"}
+    }
+  },
+  "chatWidgetsWelcomeGreetingNamed": "Where should we begin, {name}?",
+  "@chatWidgetsWelcomeGreetingNamed": {
+    "description": "Greeting on the welcome view, addressing the signed-in user. {name} is their name.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Cedric"}
+    }
+  },
+  "chatWidgetsWelcomeGreetingPlain": "Where should we begin?",
+  "@chatWidgetsWelcomeGreetingPlain": {
+    "description": "Greeting on the welcome view when no name is known."
+  },
   "chatWidgetsWindowDetailsHidden": "Window details are sent to the agent and are not shown in this chat.",
   "@chatWidgetsWindowDetailsHidden": {
     "description": "Body of an opened read_window_below tool card. The card never shows the window titles, app names or bounds the bridge sent."
   },
+  "chatWidgetsWorking": "Working",
+  "@chatWidgetsWorking": {
+    "description": "Screen-reader label of the spinner beside a chat a turn is running in."
+  },
+
   "@@x-area-command_palette": "",
   "commandPaletteContentLoading": "Still loading…",
   "@commandPaletteContentLoading": {
@@ -6839,7 +8312,6 @@
       }
     }
   },
-
 
   "@@x-area-plugins": "",
   "pluginsAutoUpdateLost": "Couldn't confirm the setting. Pull to refresh.",
@@ -11645,7 +13117,6 @@
   "@skillsUninstall": {
     "description": "Row that removes a hub skill from the profile after a confirmation."
   },
-
   "skillsUpdatesAvailable": "{count, plural, =1{1 update available} other{{count} updates available}}",
   "@skillsUpdatesAvailable": {
     "description": "Header of the hub updates section on the Installed tab.",

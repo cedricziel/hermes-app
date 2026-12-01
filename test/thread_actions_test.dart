@@ -13,6 +13,10 @@ import 'support/fake_hermes_server.dart';
 import 'support/pump_chat.dart';
 import 'support/tooltip_finder.dart';
 
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 /// Rename, pin, archive and delete on the sidebar's threads, against a fake
 /// dashboard through the real generated client.
 final _renameField = find.descendant(
@@ -531,7 +535,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(row('s1'), findsNothing);
-      expect(find.text(kStarterPrompts.first), findsOneWidget);
+      expect(find.text(kStarterPrompts.first(_l10n)), findsOneWidget);
     });
   });
 
@@ -561,7 +565,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(headerActions), findsNothing);
-      expect(find.text(kStarterPrompts.first), findsOneWidget);
+      expect(find.text(kStarterPrompts.first(_l10n)), findsOneWidget);
     });
 
     testWidgets('keeps connection details for wide windows only', (

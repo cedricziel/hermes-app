@@ -373,9 +373,9 @@ class BoundActivityPanel extends StatelessWidget {
                   )
                   case final cards when cards.isNotEmpty) ...[
                 // Connection-wide operations belong to no chat; say so.
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Text('Connection activity'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Text(context.l10n.chatActivityConnectionActivity),
                 ),
                 ...cards,
               ],

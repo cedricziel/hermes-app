@@ -92,7 +92,10 @@ class ProcessOutputCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final process = output;
-    if (process == null) return const Text('Process output unavailable');
+    final l10n = context.l10n;
+    if (process == null) {
+      return Text(l10n.chatWidgetsProcessUnavailable);
+    }
     final info = this.info;
     return DisclosureTile(
       initiallyExpanded: initiallyOpen,
@@ -100,7 +103,10 @@ class ProcessOutputCard extends StatelessWidget {
       title: info == null
           ? Text(
               wellFormedText(
-                'Process ${process.processId} · ${process.closed ? 'Closed' : 'Output received'}',
+                l10n.chatWidgetsProcessTitle(
+                  process.processId,
+                  process.closed ? 'closed' : 'open',
+                ),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -127,11 +133,7 @@ class ProcessOutputCard extends StatelessWidget {
                     ),
                   ),
                 if (process.text.isEmpty)
-                  Text(
-                    info == null
-                        ? 'No output received.'
-                        : context.l10n.chatWidgetsProgramNoOutput,
-                  )
+                  Text(l10n.chatWidgetsProgramNoOutput)
                 else
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 180),
@@ -142,14 +144,14 @@ class ProcessOutputCard extends StatelessWidget {
                 if (process.omitted && !(info?.seeded ?? false))
                   Text(
                     info == null
-                        ? 'Earlier output omitted.'
-                        : context.l10n.chatWidgetsProgramEarlierOmitted,
+                        ? l10n.chatWidgetsProcessEarlierOutputOmitted
+                        : l10n.chatWidgetsProgramEarlierOmitted,
                   ),
                 if (omittedCards)
                   Text(
                     info == null
-                        ? 'Earlier process cards omitted.'
-                        : context.l10n.chatWidgetsProgramOmittedCards,
+                        ? l10n.chatWidgetsProcessCardsOmitted
+                        : l10n.chatWidgetsProgramOmittedCards,
                   ),
                 if (info != null) _Controls(info: info, onStop: onStop),
               ],

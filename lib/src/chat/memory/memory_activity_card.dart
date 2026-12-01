@@ -47,7 +47,7 @@ class MemoryActivityCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Memory & review'),
+                Text(context.l10n.chatMemoryActivityTitle),
                 Text(
                   latest?.summary ?? context.l10n.chatMemoryReviewFallback,
                   maxLines: 2,
@@ -68,24 +68,20 @@ class MemoryActivityCard extends StatelessWidget {
             children: [
               if (latest != null) ...[
                 Text(
-                  'Received at ${time(latest)}',
+                  context.l10n.chatMemoryActivityReceivedAt(time(latest)),
                   style: Theme.of(context).textTheme.labelSmall
                       ?.copyWith(color: subtle),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'The agent received recalled memory as context. Hermes did not include the note titles or contents in this event.',
-                ),
+                Text(context.l10n.chatMemoryActivityContextNote),
                 const SizedBox(height: 8),
-                const Text(
-                  'The same count can refer to different memories on each turn.',
-                ),
+                Text(context.l10n.chatMemoryActivityCountNote),
               ],
               if (recalls.length > 1) ...[
                 const SizedBox(height: 12),
-                const Text(
-                  'Earlier recalls',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                Text(
+                  context.l10n.chatMemoryActivityEarlier,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 for (final recall
                     in recalls.take(recalls.length - 1).toList().reversed)
@@ -95,15 +91,15 @@ class MemoryActivityCard extends StatelessWidget {
                   ),
               ],
               if (earlierRecallsOmitted)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text('Earlier recall events omitted.'),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(context.l10n.chatMemoryActivityOmitted),
                 ),
               if (reviewNotes.isNotEmpty) ...[
                 if (latest != null) const SizedBox(height: 16),
-                const Text(
-                  'Latest background review',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                Text(
+                  context.l10n.chatMemoryActivityReview,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 for (final note in reviewNotes)
                   Padding(
@@ -115,7 +111,7 @@ class MemoryActivityCard extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton(
                       onPressed: open,
-                      child: const Text('Memory'),
+                      child: Text(context.l10n.memoryTitle),
                     ),
                   ),
               ],

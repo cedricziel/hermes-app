@@ -67,16 +67,31 @@ class UsageSnapshot {
         : null;
   }
 
-  Map<String, num?> get metrics => {
-    'Input tokens': input,
-    'Output tokens': output,
-    'Reasoning tokens': reasoning,
-    'Total tokens': total,
-    'Calls': calls,
-    'Context used': contextUsed,
-    'Context capacity': contextMax,
-    'Context percent': contextPercent,
-    'Compressions': compressions,
-    'Cost (USD)': costUsd,
+  /// Preserves reported metrics; missing or invalid values remain unavailable.
+  Map<UsageMetric, num?> get metrics => {
+    UsageMetric.input: input,
+    UsageMetric.output: output,
+    UsageMetric.reasoning: reasoning,
+    UsageMetric.total: total,
+    UsageMetric.calls: calls,
+    UsageMetric.contextUsed: contextUsed,
+    UsageMetric.contextMax: contextMax,
+    UsageMetric.contextPercent: contextPercent,
+    UsageMetric.compressions: compressions,
+    UsageMetric.costUsd: costUsd,
   };
+}
+
+/// One number the session usage card lists, in the order it shows them.
+enum UsageMetric {
+  input,
+  output,
+  reasoning,
+  total,
+  calls,
+  contextUsed,
+  contextMax,
+  contextPercent,
+  compressions,
+  costUsd,
 }

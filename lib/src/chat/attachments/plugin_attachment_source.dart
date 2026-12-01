@@ -16,8 +16,6 @@ import '../report_chat_bug.dart';
 import 'attachment_source.dart';
 import '../../telemetry/report_bug.dart';
 
-const _cameraUnavailable =
-    'The camera is not available. Check that Hermes may use it in Settings.';
 const _clipboardChannel = MethodChannel('hermes_app/clipboard');
 
 Future<List<String>> _macosClipboardFiles() async =>
@@ -162,7 +160,7 @@ class PluginAttachmentSource implements AttachmentSource {
           final photo = await _images.pickImage(source: ImageSource.camera);
           return photo == null ? const [] : [_fromPicked(photo)];
         } on PlatformException {
-          throw const AttachmentUnavailable(_cameraUnavailable);
+          throw const AttachmentUnavailable(AttachmentUnavailableReason.camera);
         }
     }
   }

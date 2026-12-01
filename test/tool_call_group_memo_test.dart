@@ -42,7 +42,7 @@ class _HostState extends State<_Host> {
   Widget build(BuildContext context) => MaterialApp(
     theme: theme,
     locale: locale,
-    supportedLocales: const [Locale('en'), Locale('ar')],
+    supportedLocales: const [Locale('en'), Locale('ar'), Locale('de')],
     // The shared delegates, less the app's own strings, which have no Arabic;
     // the locale test needs a right-to-left locale.
     localizationsDelegates: [
@@ -331,6 +331,24 @@ void main() {
     expect(input, findsOneWidget);
   });
 
+  testWidgets('a locale change reaches the cached group header', (
+    tester,
+  ) async {
+    await mount(tester, [_call('a'), _call('b')]);
+    expect(find.text('Used 2 tools'), findsOneWidget);
+
+    host.currentState!.update(
+      () => host.currentState!.locale = const Locale('de'),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    // The calls, approvals and store are unchanged, so the header comes from
+    // the cached pieces; its words must still follow the new locale.
+    expect(find.text('2 Werkzeuge verwendet'), findsOneWidget);
+    expect(find.text('Used 2 tools'), findsNothing);
+  });
+
   // Guard: the toggle clears the cache; open, close, open shows the card.
   testWidgets('folding and opening again shows the card the reader opened', (
     tester,
@@ -389,7 +407,7 @@ void main() {
     });
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await tapIt(tester, find.text(approvalChoiceLabels['once'] ?? 'once'));
+    await tapIt(tester, find.text('Allow once'));
 
     expect(first, isEmpty);
     expect(second, ['r1:once']);
@@ -407,7 +425,7 @@ void main() {
     host.currentState!.update(() => host.currentState!.approvals = {1: _ask});
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    final once = find.text(approvalChoiceLabels['once'] ?? 'once');
+    final once = find.text('Allow once');
     expect(once, findsOneWidget);
     // No callback yet: the choice is shown but cannot be pressed.
     expect(

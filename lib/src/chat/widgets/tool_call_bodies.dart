@@ -8,7 +8,6 @@ import '../../theme/hermes_theme.dart';
 import '../chat_models.dart';
 import '../parts/chat_data_part_ingress.dart';
 import '../parts/mcp/widgets/mcp_content_view.dart';
-import '../tool_call_presentation.dart';
 import '../tool_result.dart';
 import '../web_search_result.dart';
 import 'code_tool_bodies.dart';
@@ -55,7 +54,7 @@ const standardToolBodyEntries = <ToolBodyEntry>[
 bool isWindowBridge(ToolCall call) {
   if (call.name == 'read_window_below') return true;
   if (call.name != 'tool_call') return false;
-  if (call.displayTools.any((tool) => tool.name == 'read_window_below')) {
+  if (call.labels.any((tool) => tool.name == 'read_window_below')) {
     return true;
   }
   final args = call.args;
@@ -238,7 +237,7 @@ class TerminalToolBody extends StatelessWidget {
           if (failed) ...[
             const SizedBox(height: 6),
             Text(
-              'Exit code $exitCode',
+              context.l10n.chatWidgetsToolExitCode(exitCode!),
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
@@ -269,8 +268,8 @@ class WebSearchToolBody extends StatelessWidget {
     final subtle = context.hermesColors.subtleText;
     return ToolBodyFrame(
       label: hits.isEmpty
-          ? 'No results'
-          : '${hits.length} result${hits.length == 1 ? '' : 's'}',
+          ? context.l10n.chatWidgetsToolSearchNoResults
+          : context.l10n.chatWidgetsToolSearchResults(hits.length),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

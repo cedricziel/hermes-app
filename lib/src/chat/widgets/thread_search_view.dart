@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/hermes_theme.dart';
 import '../../theme/platform_chrome.dart';
@@ -57,13 +58,13 @@ class _ThreadSearchFieldState extends State<ThreadSearchField> {
       style: const TextStyle(fontSize: 13),
       decoration: InputDecoration(
         isDense: true,
-        hintText: 'Search chats',
+        hintText: context.l10n.chatWidgetsSearchHint,
         prefixIcon: AppIcon(AppIcons.search, size: 18, color: subtle),
         prefixIconConstraints: const BoxConstraints(minWidth: 36),
         suffixIcon: widget.query.isEmpty
             ? null
             : NamedIconButton(
-                label: 'Clear search',
+                label: context.l10n.chatWidgetsSearchClear,
                 iconSize: 16,
                 visualDensity: VisualDensity.compact,
                 style: isAndroid(context)
@@ -115,10 +116,10 @@ class ThreadSearchResults extends StatelessWidget {
           ),
         ),
       ),
-      ThreadSearchStatus.failed => _Note(
-        'Search failed. Check the connection.',
+      ThreadSearchStatus.failed => _Note(context.l10n.chatWidgetsSearchFailed),
+      _ when hits.isEmpty => _Note(
+        context.l10n.chatWidgetsSearchNoChats(query.trim()),
       ),
-      _ when hits.isEmpty => _Note('No chats match "${query.trim()}".'),
       _ => ListView.builder(
         padding: EdgeInsets.fromLTRB(8, 0, 8, bottomPadding),
         itemCount: hits.length,
@@ -196,7 +197,7 @@ class _HitRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                relativeTime(hit.updatedAt),
+                relativeTime(context.l10n, hit.updatedAt),
                 style: TextStyle(fontSize: 11, color: subtle),
               ),
             ],

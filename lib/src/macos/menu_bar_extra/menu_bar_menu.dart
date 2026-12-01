@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import '../../chat/widgets/approval_card.dart';
 import 'menu_bar_extra_model.dart';
 
@@ -95,6 +96,7 @@ const kMenuBarFullCommandLength = 300;
 /// to pick.
 MenuBarMenu buildMenuBarMenu(
   MenuBarExtraModel model, {
+  required AppLocalizations l10n,
   bool locked = false,
   Set<String> inFlight = const {},
 }) {
@@ -163,7 +165,7 @@ MenuBarMenu buildMenuBarMenu(
                           pickable(
                             'approve:${request.threadId}:${request.requestId}:'
                             '$choice',
-                            approvalChoiceLabels[choice] ?? choice,
+                            approvalChoiceLabel(l10n, choice),
                             AnswerApprovalAction(request, choice),
                           ),
                       ],

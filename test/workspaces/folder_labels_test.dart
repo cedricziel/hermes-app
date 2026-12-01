@@ -1,7 +1,12 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/thread_sections.dart';
 import 'package:hermes_app/src/workspaces/folder_labels.dart';
+
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
 
 ChatThread _thread(String id, String? folder) => ChatThread(
   id: id,
@@ -50,7 +55,7 @@ void main() {
   });
 
   test('the chat list\'s section headers use the same labels', () {
-    final sections = groupThreadsByFolder([
+    final sections = groupThreadsByFolder(_l10n, [
       _thread('1', '/a/app'),
       _thread('2', '/b/app'),
       _thread('3', '/c/solo'),
@@ -63,7 +68,7 @@ void main() {
       'under its folder', () {
     final chat = _thread('1', '/a/app');
     final other = _thread('2', '/b/app');
-    expect(groupThreadsByFolder([chat, other]).map((s) => s.id), [
+    expect(groupThreadsByFolder(_l10n, [chat, other]).map((s) => s.id), [
       'folder:/a/app',
       'folder:/b/app',
     ]);
@@ -74,7 +79,7 @@ void main() {
       'git_repo_root': null,
       'cwd': '/b/app/api/',
     });
-    final sections = groupThreadsByFolder([chat, other]);
+    final sections = groupThreadsByFolder(_l10n, [chat, other]);
 
     expect(sections.map((s) => (s.id, s.label)), [
       ('folder:/b/app/api', 'api'),

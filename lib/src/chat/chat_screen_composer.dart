@@ -186,14 +186,15 @@ extension _ChatScreenComposer on _ChatScreenState {
   }
 
   void _pickStarter(StarterPrompt prompt) {
+    final text = prompt.text(context.l10n);
     switch (prompt.action) {
       case StarterAction.send:
-        _send(prompt.text);
+        _send(text);
       case StarterAction.prefill:
         _rebuild(
           () => _composerController.value = TextEditingValue(
-            text: prompt.text,
-            selection: TextSelection.collapsed(offset: prompt.text.length),
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
           ),
         );
       case StarterAction.openThread:
@@ -240,7 +241,7 @@ extension _ChatScreenComposer on _ChatScreenState {
     if (typed.isEmpty && files.isEmpty) return false;
     if (typed.startsWith('/')) {
       if (files.isNotEmpty) {
-        _showMessage('Remove attachments before running a slash command.');
+        _showMessage(context.l10n.chatComposerRemoveAttachmentsForCommand);
         return false;
       }
       unawaited(_sendSlash(typed));
@@ -250,12 +251,13 @@ extension _ChatScreenComposer on _ChatScreenState {
     _rebuild(() => _queueSending = true);
     final target = _chat.selectedThread;
     final profile = _chat.profile;
+    final sendFailed = context.l10n.chatComposerSendFailedDraftKept;
     bool accepted;
     try {
       accepted = await _chat.submit(typed, files);
     } on Object catch (error, stack) {
       reportChatBug(error, stack, 'a prompt send');
-      _showMessage('Could not send this prompt. Your draft was kept.');
+      _showMessage(sendFailed);
       return false;
     } finally {
       if (mounted) _rebuild(() => _queueSending = false);

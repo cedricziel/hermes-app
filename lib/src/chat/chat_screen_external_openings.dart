@@ -129,6 +129,7 @@ extension _ChatScreenExternalOpenings on _ChatScreenState {
   /// text in the composer, sending nothing, and with dictation running when
   /// asked for and offered.
   Future<void> _openNewChat(NewChatRequest request, int link) async {
+    final switchFailed = context.l10n.chatProfileSwitchFailed;
     bool overtaken() => !mounted || link != _linkSeq;
     unawaited(_windows?.showMainWindow());
     widget.onShowChat?.call();
@@ -140,7 +141,7 @@ extension _ChatScreenExternalOpenings on _ChatScreenState {
       await _chat.loadThreads(profile);
       if (overtaken()) return;
       if (_chat.profile != profile) {
-        _showMessage('Could not switch profile');
+        _showMessage(switchFailed);
         return;
       }
     }

@@ -291,6 +291,30 @@ void main() {
       expect(find.text("Quick Look couldn't preview this file."), findsOne);
     });
 
+    testWidgets('a panel that answers after the card is gone says so without '
+        'a dead context', (tester) async {
+      server.onDownload('/srv/report.pdf', pdf);
+      quickLook
+        ..shows = false
+        ..hold = Completer<void>();
+      await pump(tester, const AttachmentCard(attachment: remote));
+      await select(tester);
+      await pressSpace(tester);
+      await waitUntil(
+        tester,
+        () => quickLook.requested,
+        reason: 'the panel to be asked',
+      );
+
+      // The card goes away while the panel has not answered.
+      await pump(tester, const SizedBox.shrink());
+      quickLook.hold!.complete();
+      await waitForText(tester, "Quick Look couldn't preview this file.");
+
+      expect(tester.takeException(), isNull);
+      expect(find.text("Quick Look couldn't preview this file."), findsOne);
+    });
+
     testWidgets('signing out while it downloads opens nothing', (tester) async {
       final gate = Completer<void>();
       server.onRequest('GET', '/api/files/download', (_) async {

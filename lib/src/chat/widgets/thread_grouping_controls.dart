@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../macos/mac_source_list.dart';
 import '../../theme/hermes_theme.dart';
@@ -38,16 +39,23 @@ class ThreadGroupingMenu extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.standard,
       ),
-      label: 'Group chats',
+      label: context.l10n.chatWidgetsGroupChats,
       icon: AppIcons.more,
       onSelected: onChanged,
       itemBuilder: (_) => [
-        const PopupMenuItem(enabled: false, child: Text('Group by')),
+        PopupMenuItem(
+          enabled: false,
+          child: Text(context.l10n.chatWidgetsGroupBy),
+        ),
         for (final value in ThreadGrouping.values)
           CheckedPopupMenuItem(
             value: value,
             checked: grouping == value,
-            child: Text(value == ThreadGrouping.recent ? 'Recent' : 'Folder'),
+            child: Text(
+              value == ThreadGrouping.recent
+                  ? context.l10n.chatWidgetsGroupRecent
+                  : context.l10n.chatWidgetsGroupFolder,
+            ),
           ),
       ],
     );

@@ -2,8 +2,11 @@ import '../../files/widgets/safe_path_text.dart' show wellFormedText;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../memory/memory_decisions.dart';
+import '../../memory/memory_tab_label.dart';
 import '../../memory/memory_tool_outcome.dart';
+import '../../memory/memory_usage.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/hermes_theme.dart';
 import '../chat_models.dart';
@@ -51,26 +54,30 @@ class MemoryToolBody extends StatelessWidget {
     return outcome == null ? null : _BoundMemoryToolBody(outcome);
   }
 
-  String _saved(int? percent) =>
-      'Saved to memory · ${outcome.tab}'
-      '${percent == null ? '' : ' · $percent% full'}';
+  String _saved(AppLocalizations l10n, int? percent) => percent == null
+      ? l10n.chatWidgetsMemorySaved(outcome.tab.localizedLabel(l10n))
+      : l10n.chatWidgetsMemorySavedFull(
+          outcome.tab.localizedLabel(l10n),
+          percent,
+        );
 
   @override
   Widget build(BuildContext context) {
     final colors = context.hermesColors;
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final waiting =
         outcome.kind == MemoryOutcomeKind.staged &&
         decision.phase != MemoryDecisionPhase.saved &&
         decision.phase != MemoryDecisionPhase.rejected;
     final summary = switch (outcome.kind) {
-      MemoryOutcomeKind.saved => _saved(outcome.percent),
+      MemoryOutcomeKind.saved => _saved(l10n, outcome.percent),
       MemoryOutcomeKind.staged
           when decision.phase == MemoryDecisionPhase.saved =>
-        _saved(null),
+        _saved(l10n, null),
       MemoryOutcomeKind.staged
           when decision.phase == MemoryDecisionPhase.rejected =>
-        'Rejected · ${outcome.tab}',
+        l10n.chatWidgetsMemoryRejected(outcome.tab.localizedLabel(l10n)),
       _ => null,
     };
     final running = decision.phase == MemoryDecisionPhase.running;
@@ -79,12 +86,16 @@ class MemoryToolBody extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (outcome.kind == MemoryOutcomeKind.full)
-            _Warning(
-              '${outcome.tab} ${outcome.tab == 'About you' ? 'is' : 'are'} at '
-              '${outcome.used} of ${outcome.limit} characters, so this entry '
-              'did not fit. Nothing was saved; Hermes usually makes room and '
-              'tries again.',
-            )
+            _Warning(switch (outcome.tab) {
+              MemoryTab.aboutYou => l10n.chatWidgetsMemoryFullAboutYou(
+                '${outcome.used}',
+                '${outcome.limit}',
+              ),
+              MemoryTab.agentNotes => l10n.chatWidgetsMemoryFullAgentNotes(
+                '${outcome.used}',
+                '${outcome.limit}',
+              ),
+            })
           else ...[
             if (summary != null)
               Padding(
@@ -119,7 +130,7 @@ class MemoryToolBody extends StatelessWidget {
           ],
           if (waiting) ...[
             Text(
-              'Not saved yet.',
+              l10n.chatWidgetsMemoryNotSavedYet,
               style: TextStyle(color: colors.subtleText, fontSize: 12.5),
             ),
             if (decision.phase == MemoryDecisionPhase.failed)
@@ -140,11 +151,11 @@ class MemoryToolBody extends StatelessWidget {
                   children: [
                     TextButton(
                       onPressed: running ? null : () => onDecide!(false),
-                      child: const Text('Reject'),
+                      child: Text(l10n.chatWidgetsMemoryReject),
                     ),
                     FilledButton(
                       onPressed: running ? null : () => onDecide!(true),
-                      child: const Text('Approve'),
+                      child: Text(l10n.chatWidgetsMemoryApprove),
                     ),
                   ],
                 ),

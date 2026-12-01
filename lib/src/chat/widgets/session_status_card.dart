@@ -23,17 +23,24 @@ class SessionStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!state.visible) return const SizedBox.shrink();
     final control = state.control;
-    final unavailable = context.l10n.chatWidgetsSessionStatusUnavailable;
+    final l10n = context.l10n;
+    final unavailable = l10n.chatWidgetsSessionStatusUnavailable;
     final summary = [
-      if (state.reclaimedReason != null) 'Session reclaimed',
+      if (state.reclaimedReason != null) l10n.chatWidgetsSessionStatusReclaimed,
       if (state.resume case final progress?)
-        'Restoring session: ${progress.phase} · ${progress.status}',
+        l10n.chatWidgetsSessionStatusRestoring(progress.phase, progress.status),
       if (control?.goal case final goal?)
-        'Goal: ${goal['status'] ?? unavailable}',
+        l10n.chatWidgetsSessionStatusGoalLine(
+          '${goal['status'] ?? unavailable}',
+        ),
       if (control?.loop case final loop?)
-        'Loop: ${loop['status'] ?? unavailable}',
+        l10n.chatWidgetsSessionStatusLoopLine(
+          '${loop['status'] ?? unavailable}',
+        ),
       if (control?.heartbeat case final heartbeat?)
-        'Heartbeat: ${heartbeat['status'] ?? unavailable}',
+        l10n.chatWidgetsSessionStatusHeartbeatLine(
+          '${heartbeat['status'] ?? unavailable}',
+        ),
       ...state.waits.values,
     ].join(' · ');
     return DisclosureTile(
@@ -56,43 +63,69 @@ class SessionStatusCard extends StatelessWidget {
               if (state.reclaimedReason case final reason?)
                 SelectableText(
                   reason.isEmpty
-                      ? 'Another client took control of this session.'
+                      ? l10n.chatWidgetsSessionStatusOtherClient
                       : reason,
                 ),
               if (state.resume case final progress?) ...[
-                Text('${progress.phase}: ${progress.status}'),
+                Text(
+                  l10n.chatWidgetsSessionStatusProgress(
+                    progress.phase,
+                    progress.status,
+                  ),
+                ),
                 if (progress.message case final message?)
                   SelectableText(message),
               ],
               if (control?.goal case final goal?)
-                ..._section(context, 'Goal', goal, {
-                  'title': 'Objective',
-                  'status': 'Status',
-                  'turns_used': 'Turns used',
-                  'max_turns': 'Maximum turns',
-                  'paused_reason': 'Paused reason',
-                  'last_verdict': 'Last verdict',
-                  'last_reason': 'Last reason',
-                }),
+                ..._section(
+                  context,
+                  l10n.chatWidgetsSessionStatusGoalTitle,
+                  goal,
+                  {
+                    'title': l10n.chatWidgetsSessionStatusFieldObjective,
+                    'status': l10n.chatWidgetsSessionStatusFieldStatus,
+                    'turns_used': l10n.chatWidgetsSessionStatusFieldTurnsUsed,
+                    'max_turns': l10n.chatWidgetsSessionStatusFieldMaxTurns,
+                    'paused_reason':
+                        l10n.chatWidgetsSessionStatusFieldPausedReason,
+                    'last_verdict':
+                        l10n.chatWidgetsSessionStatusFieldLastVerdict,
+                    'last_reason': l10n.chatWidgetsSessionStatusFieldLastReason,
+                  },
+                ),
               if (control?.loop case final loop?)
-                ..._section(context, 'Loop', loop, {
-                  'prompt': 'Prompt',
-                  'status': 'Status',
-                  'mode': 'Mode',
-                  'ticks_fired': 'Ticks fired',
-                  'max_ticks': 'Maximum ticks',
-                  'interval_seconds': 'Interval in seconds',
-                  'next_due_at': 'Next due',
-                  'paused_reason': 'Paused reason',
-                  'last_stop_reason': 'Last stop reason',
-                }),
+                ..._section(
+                  context,
+                  l10n.chatWidgetsSessionStatusLoopTitle,
+                  loop,
+                  {
+                    'prompt': l10n.chatWidgetsSessionStatusFieldPrompt,
+                    'status': l10n.chatWidgetsSessionStatusFieldStatus,
+                    'mode': l10n.chatWidgetsSessionStatusFieldMode,
+                    'ticks_fired': l10n.chatWidgetsSessionStatusFieldTicksFired,
+                    'max_ticks': l10n.chatWidgetsSessionStatusFieldMaxTicks,
+                    'interval_seconds':
+                        l10n.chatWidgetsSessionStatusFieldIntervalSeconds,
+                    'next_due_at': l10n.chatWidgetsSessionStatusFieldNextDue,
+                    'paused_reason':
+                        l10n.chatWidgetsSessionStatusFieldPausedReason,
+                    'last_stop_reason':
+                        l10n.chatWidgetsSessionStatusFieldLastStopReason,
+                  },
+                ),
               if (control?.heartbeat case final heartbeat?)
-                ..._section(context, 'Heartbeat', heartbeat, {
-                  'prompt': 'Prompt',
-                  'status': 'Status',
-                  'fire_count': 'Fire count',
-                  'interval_seconds': 'Interval in seconds',
-                }),
+                ..._section(
+                  context,
+                  l10n.chatWidgetsSessionStatusHeartbeatTitle,
+                  heartbeat,
+                  {
+                    'prompt': l10n.chatWidgetsSessionStatusFieldPrompt,
+                    'status': l10n.chatWidgetsSessionStatusFieldStatus,
+                    'fire_count': l10n.chatWidgetsSessionStatusFieldFireCount,
+                    'interval_seconds':
+                        l10n.chatWidgetsSessionStatusFieldIntervalSeconds,
+                  },
+                ),
               for (final text in state.waits.values) SelectableText(text),
               if (onReopen != null &&
                   (state.reclaimedReason != null ||
@@ -101,7 +134,7 @@ class SessionStatusCard extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: onReopen,
-                    child: const Text('Reopen session'),
+                    child: Text(l10n.chatWidgetsSessionStatusReopen),
                   ),
                 ),
             ],

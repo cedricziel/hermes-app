@@ -1,12 +1,19 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hermes_app/src/chat/starter_prompts.dart';
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   test('an empty context gives the four generic prompts that send', () {
     final prompts = buildStarterPrompts(const StarterContext());
 
-    expect(prompts.map((p) => p.text), kStarterPrompts);
+    expect(
+      prompts.map((p) => p.text(_l10n)),
+      kStarterPrompts.map((b) => b(_l10n)),
+    );
     expect(prompts.map((p) => p.source), everyElement(StarterSource.generic));
     expect(prompts.map((p) => p.action), everyElement(StarterAction.send));
   });
@@ -21,7 +28,7 @@ void main() {
       ),
     );
 
-    expect(prompts.map((p) => (p.text, p.source, p.action)), [
+    expect(prompts.map((p) => (p.text(_l10n), p.source, p.action)), [
       (
         "Why did the scheduled job 'Nightly backup' fail on its last run?",
         StarterSource.schedule,
@@ -44,7 +51,7 @@ void main() {
       ),
     ]);
     expect(prompts[2].threadId, 't1');
-    expect(prompts[3].label, 'Use the nextcloud-notes skill to…');
+    expect(prompts[3].label(_l10n), 'Use the nextcloud-notes skill to…');
   });
 
   test('a partial context goes first and generic prompts fill the rest', () {
@@ -54,9 +61,9 @@ void main() {
       ),
     );
 
-    expect(prompts.map((p) => p.text), [
+    expect(prompts.map((p) => p.text(_l10n)), [
       "Pick up 'Telegram pairing'",
-      ...kStarterPrompts.take(3),
+      ...kStarterPrompts.take(3).map((b) => b(_l10n)),
     ]);
   });
 
@@ -68,7 +75,7 @@ void main() {
     );
 
     expect(
-      prompts.first.text,
+      prompts.first.text(_l10n),
       "What's left before the Kanban task 'Migrate auth' is done?",
     );
   });
@@ -78,7 +85,7 @@ void main() {
     final prompts = buildStarterPrompts(StarterContext(failedJob: name));
 
     expect(
-      prompts.first.text,
+      prompts.first.text(_l10n),
       "Why did the scheduled job '${'x' * 58}🙂…' fail on its last run?",
     );
   });
@@ -88,7 +95,7 @@ void main() {
     final prompts = buildStarterPrompts(StarterContext(failedJob: name));
 
     expect(
-      prompts.first.text,
+      prompts.first.text(_l10n),
       "Why did the scheduled job '${'x' * 59}…' fail on its last run?",
     );
   });

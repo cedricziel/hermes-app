@@ -1,6 +1,11 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/chat/thread_sections.dart';
+
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
 
 ChatThread _thread(String id, DateTime at, {bool pinned = false}) =>
     ChatThread(id: id, title: id, updatedAt: at, pinned: pinned, remote: true);
@@ -21,7 +26,7 @@ void main() {
     expect(
       [
         for (final s in sections)
-          '${s.kind.label}: ${s.threads.map((t) => t.id).join(', ')}',
+          '${threadSectionLabel(_l10n, s.kind)}: ${s.threads.map((t) => t.id).join(', ')}',
       ],
       [
         'Pinned: pinned-old',
@@ -64,7 +69,7 @@ void main() {
   });
 
   test('labels each section', () {
-    expect(ThreadSectionKind.values.map((k) => k.label), [
+    expect(ThreadSectionKind.values.map((k) => threadSectionLabel(_l10n, k)), [
       'Pinned',
       'Today',
       'Yesterday',

@@ -1,19 +1,27 @@
 import '../workspaces/folder_labels.dart';
+import '../../l10n/l10n.dart';
 import 'chat_models.dart';
 
 /// The sections a Mac sidebar sorts its threads into.
 enum ThreadSectionKind {
-  pinned('Pinned'),
-  today('Today'),
-  yesterday('Yesterday'),
-  previous7Days('Previous 7 days'),
-  previous30Days('Previous 30 days'),
-  older('Older');
-
-  const ThreadSectionKind(this.label);
-
-  final String label;
+  pinned,
+  today,
+  yesterday,
+  previous7Days,
+  previous30Days,
+  older,
 }
+
+/// The heading of [kind] in the app's language.
+String threadSectionLabel(AppLocalizations l10n, ThreadSectionKind kind) =>
+    switch (kind) {
+      ThreadSectionKind.pinned => l10n.chatThreadSectionPinned,
+      ThreadSectionKind.today => l10n.chatThreadSectionToday,
+      ThreadSectionKind.yesterday => l10n.chatThreadSectionYesterday,
+      ThreadSectionKind.previous7Days => l10n.chatThreadSectionPrevious7Days,
+      ThreadSectionKind.previous30Days => l10n.chatThreadSectionPrevious30Days,
+      ThreadSectionKind.older => l10n.chatThreadSectionOlder,
+    };
 
 typedef ThreadSection = ({ThreadSectionKind kind, List<ChatThread> threads});
 
@@ -77,7 +85,10 @@ typedef FolderThreadSection = ({
   List<ChatThread> threads,
 });
 
-List<FolderThreadSection> groupThreadsByFolder(Iterable<ChatThread> threads) {
+List<FolderThreadSection> groupThreadsByFolder(
+  AppLocalizations l10n,
+  Iterable<ChatThread> threads,
+) {
   final pinned = <ChatThread>[];
   final unassigned = <ChatThread>[];
   final folders = <String, List<ChatThread>>{};
@@ -92,7 +103,8 @@ List<FolderThreadSection> groupThreadsByFolder(Iterable<ChatThread> threads) {
   }
   final labels = folderLabels(folderLabelUniverse(threads));
   return [
-    if (pinned.isNotEmpty) (id: 'pinned', label: 'Pinned', threads: pinned),
+    if (pinned.isNotEmpty)
+      (id: 'pinned', label: l10n.chatThreadSectionPinned, threads: pinned),
     for (final entry in folders.entries)
       (
         id: 'folder:${entry.key}',
@@ -100,6 +112,10 @@ List<FolderThreadSection> groupThreadsByFolder(Iterable<ChatThread> threads) {
         threads: entry.value,
       ),
     if (unassigned.isNotEmpty)
-      (id: 'no-folder', label: 'No folder', threads: unassigned),
+      (
+        id: 'no-folder',
+        label: l10n.chatThreadSectionNoFolder,
+        threads: unassigned,
+      ),
   ];
 }

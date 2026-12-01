@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
+
 import '../../widgets/disclosure_tile.dart';
 import 'reaction_state.dart';
 
@@ -17,9 +19,9 @@ class MessageReactionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final values = reactions;
     if (values == null) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: Text('Reaction details unavailable'),
+      return Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(context.l10n.chatReactionsUnavailable),
       );
     }
     if (values.isEmpty) return const SizedBox.shrink();
@@ -38,7 +40,7 @@ class MessageReactionCard extends StatelessWidget {
         ),
         DisclosureTile(
           dense: true,
-          title: const Text('Message reactions'),
+          title: Text(context.l10n.chatReactionsTitle),
           initiallyExpanded: initiallyOpen,
           onExpansionChanged: (open) {
             if (open) onDetails?.call();
@@ -53,7 +55,9 @@ class MessageReactionCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final value in values)
-                        SelectableText('Author: ${value.author}'),
+                        SelectableText(
+                          context.l10n.chatReactionsAuthor(value.author),
+                        ),
                     ],
                   ),
                 ),
@@ -81,15 +85,15 @@ class SessionAcknowledgementCard extends StatelessWidget {
       ? const SizedBox.shrink()
       : DisclosureTile(
           dense: true,
-          title: const Text('Session acknowledgement'),
+          title: Text(context.l10n.chatReactionsAcknowledgementTitle),
           initiallyExpanded: initiallyOpen,
           onExpansionChanged: (open) {
             if (open) onDetails?.call();
           },
-          children: const [
+          children: [
             Padding(
-              padding: EdgeInsets.all(12),
-              child: Text('An acknowledgement was reported for this session.'),
+              padding: const EdgeInsets.all(12),
+              child: Text(context.l10n.chatReactionsAcknowledgementBody),
             ),
           ],
         );

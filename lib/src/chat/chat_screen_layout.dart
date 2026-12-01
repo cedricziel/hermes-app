@@ -12,7 +12,7 @@ extension _ChatScreenLayout on _ChatScreenState {
       title: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Chats'),
+          Text(context.l10n.chatChatsTitle),
           if (_chat.profile != null)
             Text(
               _recipient.label,
@@ -46,11 +46,11 @@ extension _ChatScreenLayout on _ChatScreenState {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Could not load your chats'),
+              Text(context.l10n.chatChatsLoadFailed),
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: chat.loadThreads,
-                child: const Text('Retry'),
+                child: Text(context.l10n.commonRetry),
               ),
             ],
           ),
@@ -429,13 +429,13 @@ extension _ChatScreenLayout on _ChatScreenState {
                             if (_profiles != null)
                               SidebarAction(
                                 icon: AppIcons.person,
-                                label: 'Profiles',
+                                label: context.l10n.chatDestinationProfiles,
                                 onTap: _openProfiles,
                               ),
                             if (_skills != null)
                               SidebarAction(
                                 icon: AppIcons.extension,
-                                label: 'Skills',
+                                label: context.l10n.chatDestinationSkills,
                                 onTap: _openSkills,
                               ),
                             if (_skills != null)
@@ -456,19 +456,19 @@ extension _ChatScreenLayout on _ChatScreenState {
                             if (_messaging != null)
                               SidebarAction(
                                 icon: AppIcons.bot,
-                                label: 'Messaging',
+                                label: context.l10n.chatDestinationMessaging,
                                 onTap: _openMessaging,
                               ),
                             if (_plugins != null)
                               SidebarAction(
                                 icon: AppIcons.extension,
-                                label: 'Plugins',
+                                label: context.l10n.chatDestinationPlugins,
                                 onTap: _openPlugins,
                               ),
                             if (_mcp != null)
                               SidebarAction(
                                 icon: AppIcons.power,
-                                label: 'MCP servers',
+                                label: context.l10n.chatDestinationMcpServers,
                                 onTap: _openMcp,
                               ),
                             if (_providersOffered)
@@ -487,7 +487,7 @@ extension _ChatScreenLayout on _ChatScreenState {
                             if (_models != null)
                               SidebarAction(
                                 icon: AppIcons.tune,
-                                label: 'Helper models',
+                                label: context.l10n.settingsHelperModelsTitle,
                                 onTap: _openHelperModels,
                               ),
                           ],
@@ -499,7 +499,7 @@ extension _ChatScreenLayout on _ChatScreenState {
                       title: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text('Chats'),
+                          Text(context.l10n.chatChatsTitle),
                           if (_chat.profile != null)
                             Text(
                               _recipient.label,

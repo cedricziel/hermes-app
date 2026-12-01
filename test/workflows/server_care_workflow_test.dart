@@ -34,6 +34,9 @@ import '../support/workflow_app.dart' show letSocketsIdle;
 import '../support/test_localizations.dart';
 import '../support/tooltip_finder.dart';
 
+import 'package:hermes_app/src/server_care/widgets/server_attention_dot.dart'
+    show ServerMenuItemLabel;
+
 /// Server care through the real shell: the account menu's Server entry with
 /// its attention dot (phone) or the sidebar row with its caption (Mac), the
 /// status, the Update page, Usage, Logs and the server check, in light and dark.
@@ -356,16 +359,25 @@ void main() {
     'lines': ['=== $name started 2026-11-14 09:00:00 ===', 'ok'],
   };
 
-  Future<void> openServer(WidgetTester tester) async {
+  Future<void> openServer(
+    WidgetTester tester, {
+    String accountTooltip = 'Account',
+  }) async {
     await tester.tap(findAppIcon(AppIcons.menu).first);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(find.tooltip('Account'));
+    await tester.tap(find.tooltip(accountTooltip));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.ensureVisible(find.textContaining('Server'));
+    // The account menu's server row, which says "Server" or "Server · needs
+    // attention" and reads in German too.
+    final serverRow = find.descendant(
+      of: find.byType(ServerMenuItemLabel),
+      matching: find.byType(Text),
+    );
+    await tester.ensureVisible(serverRow);
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.textContaining('Server').first);
+    await tester.tap(serverRow);
     await tester.pump(const Duration(milliseconds: 600));
     await answered(tester);
   }
@@ -914,7 +926,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 600));
         await answered(tester);
       } else {
-        await openServer(tester);
+        await openServer(tester, accountTooltip: t('Account', 'Konto'));
       }
       await tester.scrollUntilVisible(
         find.text(t('Logs', 'Protokolle')),

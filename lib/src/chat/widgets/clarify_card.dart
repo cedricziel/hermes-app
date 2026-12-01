@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../telemetry/report_bug.dart';
 import '../../theme/app_icons.dart';
 import '../chat_models.dart';
-import 'approval_card.dart' show kAnswerFailedMessage;
 import 'input_card_frame.dart';
 
 /// The agent asks one question, or a batch, and waits. Answers stay on the card
@@ -26,7 +26,7 @@ class _ClarifyCardState extends State<ClarifyCard> {
   final _picked = <String, List<String>>{};
   final _texts = <String, TextEditingController>{};
   var _busy = false;
-  String? _error;
+  var _failed = false;
 
   @override
   void dispose() {
@@ -68,26 +68,26 @@ class _ClarifyCardState extends State<ClarifyCard> {
     if (_busy) return;
     setState(() {
       _busy = true;
-      _error = null;
+      _failed = false;
     });
     try {
       await widget.onAnswer!(answers);
     } on Object catch (e, stack) {
       reportBug(e, stack, 'a clarify answer');
-      if (mounted) setState(() => _error = kAnswerFailedMessage);
+      if (mounted) setState(() => _failed = true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Widget _input(ClarifyQuestion q) {
+  Widget _input(ClarifyQuestion q, AppLocalizations l10n) {
     if (q.choices.isEmpty) {
       return TextField(
         controller: _textFor(q.qid),
         enabled: !_busy,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           isDense: true,
-          hintText: 'Type your answer',
+          hintText: l10n.chatWidgetsClarifyHint,
         ),
       );
     }
@@ -106,7 +106,7 @@ class _ClarifyCardState extends State<ClarifyCard> {
     );
   }
 
-  Widget _pending(ClarifyRequest request) {
+  Widget _pending(ClarifyRequest request, AppLocalizations l10n) {
     final enabled = !_busy && widget.onAnswer != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +114,7 @@ class _ClarifyCardState extends State<ClarifyCard> {
         for (final q in request.questions) ...[
           Text(q.question),
           const SizedBox(height: 8),
-          _input(q),
+          _input(q, l10n),
           const SizedBox(height: 12),
         ],
         Wrap(
@@ -126,21 +126,27 @@ class _ClarifyCardState extends State<ClarifyCard> {
                       for (final q in request.questions) q.qid: _answerFor(q),
                     })
                   : null,
-              child: Text(request.batch ? 'Confirm' : 'Send'),
+              child: Text(
+                request.batch
+                    ? l10n.chatWidgetsClarifyConfirm
+                    : l10n.chatWidgetsClarifySend,
+              ),
             ),
             TextButton(
               onPressed: enabled ? () => _submit(const {}) : null,
-              child: const Text('Skip'),
+              child: Text(l10n.chatWidgetsRequestSkip),
             ),
           ],
         ),
-        if (_error != null) InputCardNote(_error!, error: true),
+        if (_failed) InputCardNote(l10n.chatWidgetsAnswerFailed, error: true),
       ],
     );
   }
 
-  Widget _answered(ClarifyRequest request) {
-    if (request.answers.isEmpty) return const InputCardNote('Skipped');
+  Widget _answered(ClarifyRequest request, AppLocalizations l10n) {
+    if (request.answers.isEmpty) {
+      return InputCardNote(l10n.chatWidgetsClarifySkipped);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -155,14 +161,15 @@ class _ClarifyCardState extends State<ClarifyCard> {
   @override
   Widget build(BuildContext context) {
     final request = widget.request;
+    final l10n = context.l10n;
     return InputCardFrame(
       icon: AppIcons.help,
-      title: 'Hermes has a question',
+      title: l10n.chatWidgetsClarifyTitle,
       child: switch (request.status) {
-        InputRequestStatus.pending => _pending(request),
-        InputRequestStatus.answered => _answered(request),
-        InputRequestStatus.expired => const InputCardNote(
-          'This request timed out',
+        InputRequestStatus.pending => _pending(request, l10n),
+        InputRequestStatus.answered => _answered(request, l10n),
+        InputRequestStatus.expired => InputCardNote(
+          l10n.chatWidgetsRequestTimedOut,
         ),
       },
     );

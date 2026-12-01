@@ -440,8 +440,8 @@ void main() {
       await tester.pumpWidget(
         _de(Scaffold(body: SessionStatusCard(state: state))),
       );
-      expect(find.textContaining('Goal: Nicht verfügbar'), findsOneWidget);
-      expect(find.textContaining('Loop: Nicht verfügbar'), findsOneWidget);
+      expect(find.textContaining('Ziel: Nicht verfügbar'), findsOneWidget);
+      expect(find.textContaining('Schleife: Nicht verfügbar'), findsOneWidget);
       expect(find.textContaining('Heartbeat: Nicht verfügbar'), findsOneWidget);
       expect(find.textContaining('Unavailable'), findsNothing);
     });

@@ -82,7 +82,7 @@ class KanbanTaskRuns extends StatelessWidget {
                       titleMaxLines: null,
                       value: e.createdAt == null
                           ? null
-                          : relativeTime(e.createdAt!),
+                          : relativeTime(context.l10n, e.createdAt!),
                     ),
                 ],
               ),

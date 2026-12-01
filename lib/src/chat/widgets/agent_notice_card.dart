@@ -2,6 +2,8 @@ import '../../files/widgets/safe_path_text.dart' show wellFormedText;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
+
 import '../../widgets/disclosure_tile.dart';
 import '../../theme/app_icons.dart';
 import '../chat_warning_state.dart';
@@ -46,7 +48,7 @@ class AgentNoticeCard extends StatelessWidget {
           ),
           if (onDismiss != null)
             IconButton(
-              tooltip: 'Dismiss notice',
+              tooltip: context.l10n.chatWidgetsDismissNotice,
               icon: const AppIcon(AppIcons.close, size: 18),
               onPressed: onDismiss,
             ),

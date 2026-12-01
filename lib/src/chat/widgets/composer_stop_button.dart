@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
+
 import '../../theme/app_icons.dart';
 import '../../widgets/named_icon_button.dart';
 
@@ -28,8 +30,8 @@ class _ComposerStopButtonState extends State<ComposerStopButton> {
 
   @override
   Widget build(BuildContext context) => NamedIconButton(
-    label: 'Stop response',
-    tooltip: 'Stop',
+    label: context.l10n.chatWidgetsStopResponse,
+    tooltip: context.l10n.chatWidgetsStop,
     icon: AppIcons.stop,
     onPressed: _busy ? null : _stop,
   );

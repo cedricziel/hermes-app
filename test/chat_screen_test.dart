@@ -20,6 +20,10 @@ import 'support/fake_share_inbox.dart';
 import 'support/pump_chat.dart';
 import 'support/tooltip_finder.dart';
 
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 Widget _wrap(Widget child, {ShareController? share}) {
   return MultiProvider(
     providers: [
@@ -200,9 +204,9 @@ void main() {
     // is showing.
     await tester.tap(find.text('New chat'));
     await tester.pumpAndSettle();
-    expect(find.text(kStarterPrompts.first), findsOneWidget);
+    expect(find.text(kStarterPrompts.first(_l10n)), findsOneWidget);
 
-    await tester.tap(find.text(kStarterPrompts.first));
+    await tester.tap(find.text(kStarterPrompts.first(_l10n)));
     await tester.pump();
 
     // The user's turn appears immediately, with a thinking placeholder for
@@ -213,7 +217,7 @@ void main() {
       find.descendant(
         of: find.byType(Chat),
         matching: find.textContaining(
-          kStarterPrompts.first,
+          kStarterPrompts.first(_l10n),
           findRichText: true,
         ),
       ),
@@ -248,7 +252,7 @@ void main() {
 
     await tester.tap(find.text('New chat'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(kStarterPrompts.first));
+    await tester.tap(find.text(kStarterPrompts.first(_l10n)));
     await tester.pump(const Duration(milliseconds: 500));
 
     await tester.tap(find.text(threads[1].title));
@@ -260,7 +264,7 @@ void main() {
     );
     expect(waitingForReasoning, findsNothing);
 
-    await tester.tap(find.text(kStarterPrompts.first));
+    await tester.tap(find.text(kStarterPrompts.first(_l10n)));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('placeholder reply', findRichText: true),

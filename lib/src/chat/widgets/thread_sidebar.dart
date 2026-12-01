@@ -276,9 +276,17 @@ class ThreadSidebar extends StatelessWidget {
               _MoreSection(
                 entries: [
                   if (onOpenProfiles != null)
-                    (AppIcons.person, 'Profiles', onOpenProfiles!),
+                    (
+                      AppIcons.person,
+                      context.l10n.chatDestinationProfiles,
+                      onOpenProfiles!,
+                    ),
                   if (onOpenSkills != null)
-                    (AppIcons.extension, 'Skills', onOpenSkills!),
+                    (
+                      AppIcons.extension,
+                      context.l10n.chatDestinationSkills,
+                      onOpenSkills!,
+                    ),
                   if (onOpenMemory != null)
                     (
                       AppIcons.memory,
@@ -292,11 +300,23 @@ class ThreadSidebar extends StatelessWidget {
                       onOpenSoul!,
                     ),
                   if (onOpenMessaging != null)
-                    (AppIcons.bot, 'Messaging', onOpenMessaging!),
+                    (
+                      AppIcons.bot,
+                      context.l10n.chatDestinationMessaging,
+                      onOpenMessaging!,
+                    ),
                   if (onOpenPlugins != null)
-                    (AppIcons.extension, 'Plugins', onOpenPlugins!),
+                    (
+                      AppIcons.extension,
+                      context.l10n.chatDestinationPlugins,
+                      onOpenPlugins!,
+                    ),
                   if (onOpenMcp != null)
-                    (AppIcons.power, 'MCP servers', onOpenMcp!),
+                    (
+                      AppIcons.power,
+                      context.l10n.chatDestinationMcpServers,
+                      onOpenMcp!,
+                    ),
                   if (onOpenProviders != null)
                     (
                       AppIcons.hub,
@@ -306,7 +326,11 @@ class ThreadSidebar extends StatelessWidget {
                   if (onOpenTools != null)
                     (AppIcons.wrench, context.l10n.toolsTitle, onOpenTools!),
                   if (onOpenHelperModels != null)
-                    (AppIcons.tune, 'Helper models', onOpenHelperModels!),
+                    (
+                      AppIcons.tune,
+                      context.l10n.settingsHelperModelsTitle,
+                      onOpenHelperModels!,
+                    ),
                 ],
               ),
             ],
@@ -443,9 +467,7 @@ class ThreadSidebar extends StatelessWidget {
           children: [
             SizedBox(
               height: constraints.maxHeight,
-              child: const Center(
-                child: Text('No chats yet. Start a new message.'),
-              ),
+              child: Center(child: Text(context.l10n.chatWidgetsNoChats)),
             ),
           ],
         ),
@@ -605,7 +627,7 @@ class _MoreSectionState extends State<_MoreSection> {
           const Divider(height: 1),
           SidebarAction(
             icon: _open ? AppIcons.expandMore : AppIcons.chevronRight,
-            label: 'More',
+            label: context.l10n.chatWidgetsMore,
             expanded: _open,
             onTap: () => setState(() => _open = !_open),
           ),
@@ -664,7 +686,7 @@ class _SidebarThreadRowState extends State<SidebarThreadRow> {
     final swipeable = ios && housekeeping != null;
     final inlineButton = housekeeping != null && !ios;
     final row = Semantics(
-      hint: relativeTime(_thread.updatedAt),
+      hint: relativeTimeLabel(context.l10n, _thread.updatedAt),
       child: SidebarRow(
         selected: widget.selected,
         onTap: widget.onTap,
@@ -800,7 +822,7 @@ class _SectionedThreadListState extends State<_SectionedThreadList> {
         ? preferences.toggle(id)
         : sections.toggle(id);
     final groups = folder
-        ? groupThreadsByFolder(widget.threads)
+        ? groupThreadsByFolder(context.l10n, widget.threads)
         : [
             for (final group in groupThreads(
               widget.threads,
@@ -808,7 +830,7 @@ class _SectionedThreadListState extends State<_SectionedThreadList> {
             ))
               (
                 id: group.kind.name,
-                label: group.kind.label,
+                label: threadSectionLabel(context.l10n, group.kind),
                 threads: group.threads,
               ),
           ];
@@ -892,7 +914,7 @@ class _SectionedThreadListState extends State<_SectionedThreadList> {
       title: thread.title,
       selected: thread.id == widget.selectedId,
       busy: widget.busy.contains(thread.id) || thread.isReplying,
-      relativeTime: relativeTime(thread.updatedAt),
+      relativeTime: relativeTime(context.l10n, thread.updatedAt),
       branch: thread.isBranch,
       onTap: () => widget.onSelect(thread.id),
       onArchive: housekeeping == null ? null : () => run(ThreadAction.archive),
@@ -951,7 +973,7 @@ class _ShowMoreRowState extends State<_ShowMoreRow> {
               )
             : TextButton(
                 onPressed: widget.onLoad,
-                child: const Text('Show more'),
+                child: Text(context.l10n.chatWidgetsShowMore),
               ),
       ),
     );
@@ -1000,7 +1022,7 @@ class AccountFooter extends StatelessWidget {
           button: true,
           label: serverMarkAccountLabel(context.l10n, mark),
           child: Tooltip(
-            message: 'Account',
+            message: context.l10n.settingsAccount,
             excludeFromSemantics: true,
             child: AdaptivePopupMenuButton<String>(
               tooltip: '',
@@ -1031,22 +1053,22 @@ class AccountFooter extends StatelessWidget {
                   ),
                 ),
                 const PopupMenuDivider(),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'appearance',
-                  child: Text('Appearance'),
+                  child: Text(context.l10n.settingsAppearanceTitle),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'notifications',
-                  child: Text('Notifications'),
+                  child: Text(context.l10n.settingsNotifications),
                 ),
                 PopupMenuItem(
                   value: 'reasoning',
                   child: Text(context.l10n.settingsReasoning),
                 ),
                 if (DictationSettings.offered)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'dictation',
-                    child: Text('Dictation'),
+                    child: Text(context.l10n.settingsDictation),
                   ),
                 if (PortableCallSettings.offeredOn(defaultTargetPlatform) &&
                     _hasCallSettings(context))
@@ -1055,14 +1077,17 @@ class AccountFooter extends StatelessWidget {
                     child: Text(context.l10n.settingsVoiceCalls),
                   ),
                 if (SpotlightSettings.offered)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'spotlight',
-                    child: Text('Spotlight'),
+                    child: Text(context.l10n.settingsSpotlight),
                   ),
-                const PopupMenuItem(value: 'app-lock', child: Text('App lock')),
-                const PopupMenuItem(
+                PopupMenuItem(
+                  value: 'app-lock',
+                  child: Text(context.l10n.chatDestinationAppLock),
+                ),
+                PopupMenuItem(
                   value: 'connection',
-                  child: Text('Connection details'),
+                  child: Text(context.l10n.serverCareConnectionDetails),
                 ),
                 if (serverCareOffered(context))
                   PopupMenuItem(
@@ -1074,15 +1099,18 @@ class AccountFooter extends StatelessWidget {
                       needsAttention: mark.showsDot,
                     ),
                   ),
-                const PopupMenuItem(value: 'about', child: Text('About')),
+                PopupMenuItem(
+                  value: 'about',
+                  child: Text(context.l10n.settingsAboutTitle),
+                ),
                 if (auth.status?.authRequired ?? false)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'sign-out',
-                    child: Text('Sign out'),
+                    child: Text(context.l10n.chatDestinationSignOut),
                   ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'change-server',
-                  child: Text('Change server'),
+                  child: Text(context.l10n.chatDestinationChangeServer),
                 ),
               ],
               child: Padding(
@@ -1171,7 +1199,7 @@ class _ThreadListHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ThreadSectionHeading(
-    label: 'Chats',
+    label: context.l10n.chatChatsTitle,
     grouping: preferences.grouping,
     onGroupingChanged: preferences.choose,
   );

@@ -443,9 +443,9 @@ void main() {
         source.pick(AttachOrigin.camera),
         throwsA(
           isA<AttachmentUnavailable>().having(
-            (e) => e.message,
-            'message',
-            contains('camera is not available'),
+            (e) => e.reason,
+            'reason',
+            AttachmentUnavailableReason.camera,
           ),
         ),
       );

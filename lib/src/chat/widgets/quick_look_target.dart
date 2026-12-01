@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../drag_out/mac_drag_out_source.dart' show dragOutSlop;
 import '../../theme/platform_chrome.dart';
 import '../media/quick_look.dart' show doubleClickInterval;
@@ -125,25 +126,28 @@ class _QuickLookTargetState extends State<QuickLookTarget> {
     setState(() => _selected = focused || (_selected && covered));
   }
 
-  List<PopupMenuEntry<void>> _items(BuildContext context) => [
-    AdaptiveMenuItem<void>(
-      onTap: widget.onShow,
-      enabled: widget.onShow != null,
-      shortcut: 'Space',
-      child: const Text('Quick Look'),
-    ),
-    AdaptiveMenuItem<void>(
-      onTap: widget.onOpen,
-      enabled: widget.onOpen != null,
-      shortcut: 'Double-click',
-      child: const Text('Open'),
-    ),
-    AdaptiveMenuItem<void>(
-      onTap: widget.onSave,
-      enabled: widget.onSave != null,
-      child: const Text('Save…'),
-    ),
-  ];
+  List<PopupMenuEntry<void>> _items(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      AdaptiveMenuItem<void>(
+        onTap: widget.onShow,
+        enabled: widget.onShow != null,
+        shortcut: 'Space',
+        child: const Text('Quick Look'),
+      ),
+      AdaptiveMenuItem<void>(
+        onTap: widget.onOpen,
+        enabled: widget.onOpen != null,
+        shortcut: l10n.chatWidgetsQuickLookDoubleClick,
+        child: Text(l10n.chatWidgetsQuickLookOpen),
+      ),
+      AdaptiveMenuItem<void>(
+        onTap: widget.onSave,
+        enabled: widget.onSave != null,
+        child: Text(l10n.chatWidgetsQuickLookSave),
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -177,8 +181,10 @@ class _QuickLookTargetState extends State<QuickLookTarget> {
             // What the context menu offers, for a screen reader, which has no
             // secondary click.
             customSemanticsActions: {
-              CustomSemanticsAction(label: 'Quick Look'): ?widget.onShow,
-              CustomSemanticsAction(label: 'Save'): ?widget.onSave,
+              const CustomSemanticsAction(label: 'Quick Look'): ?widget.onShow,
+              CustomSemanticsAction(
+                label: context.l10n.chatWidgetsQuickLookSaveShort,
+              ): ?widget.onSave,
             },
             child: QuickLookSelectionFrame(
               selected: _selected,

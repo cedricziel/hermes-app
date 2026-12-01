@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/named_icon_button.dart';
 import '../../widgets/zoom_keyboard_shortcuts.dart';
@@ -39,13 +40,14 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
   @override
   Widget build(BuildContext context) {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         leading: NamedIconButton(
-          label: 'Close',
+          label: context.l10n.chatWidgetsImageClose,
           icon: AppIcons.close,
           onPressed: () => Navigator.of(context).maybePop(),
         ),
@@ -53,12 +55,14 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
         actions: [
           if (widget.onSave != null)
             NamedIconButton(
-              label: 'Save',
+              label: context.l10n.chatWidgetsImageSave,
               icon: AppIcons.download,
               onPressed: () async {
                 if (await widget.onSave!()) {
                   messenger.showSnackBar(
-                    SnackBar(content: Text('Saved ${widget.name}')),
+                    SnackBar(
+                      content: Text(l10n.chatWidgetsImageSaved(widget.name)),
+                    ),
                   );
                 }
               },

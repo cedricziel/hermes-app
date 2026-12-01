@@ -26,6 +26,10 @@ import 'support/fake_hermes_server.dart';
 import 'support/fake_share_inbox.dart';
 import 'support/pump_chat.dart' show openSidebarMore, openThread;
 
+import 'package:hermes_app/l10n/l10n.dart';
+
+final _l10n = lookupAppLocalizations(const Locale('en'));
+
 /// The chat screen against a fake Hermes dashboard, through the real
 /// generated client: HTTP → `DefaultApi` → [HermesChatRepository] → mapper →
 /// `flutter_chat_ui`.
@@ -224,7 +228,7 @@ void main() {
     await pumpChat(tester);
     await tester.pumpAndSettle();
 
-    expect(find.text(kStarterPrompts.first), findsOneWidget);
+    expect(find.text(kStarterPrompts.first(_l10n)), findsOneWidget);
   });
 
   testWidgets('a failed message fetch tells the user and retries on reopen', (

@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../../l10n/l10n.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../voice/voice_playback.dart';
@@ -39,9 +42,10 @@ class _VoiceMessageAttachmentState extends State<VoiceMessageAttachment>
       attachmentHasFile(attachment, context.read<MediaStore?>(), local: true);
 
   @override
-  void failedToFetch(MediaFailure reason) =>
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(mediaFailureMessage(reason))));
+  void failedToFetch(MediaFailure reason) => ScaffoldMessenger.maybeOf(context)
+      ?.showSnackBar(
+        SnackBar(content: Text(mediaFailureMessage(context.l10n, reason))),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +68,7 @@ class _VoiceMessageAttachmentState extends State<VoiceMessageAttachment>
       position: active ? playback.position : Duration.zero,
       duration: active ? playback.duration : Duration.zero,
       error: !available
-          ? 'This audio is unavailable on this device.'
+          ? context.l10n.chatWidgetsAudioUnavailable
           : active
           ? playback.error
           : null,

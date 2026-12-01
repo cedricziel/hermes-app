@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../widgets/disclosure_tile.dart';
 import '../billing_verification_controller.dart';
 
@@ -20,14 +21,15 @@ class BillingVerificationCard extends StatelessWidget {
       if (!controller.supported) return const SizedBox.shrink();
       final details = controller.verification;
       final generation = controller.generation;
+      final l10n = context.l10n;
       final summary = switch (controller.status) {
-        BillingVerificationStatus.idle => 'Billing access',
-        BillingVerificationStatus.pending => 'Awaiting billing verification',
-        BillingVerificationStatus.granted => 'Billing access granted',
-        BillingVerificationStatus.refused => 'Billing access refused',
+        BillingVerificationStatus.idle => l10n.chatWidgetsBillingAccess,
+        BillingVerificationStatus.pending => l10n.chatWidgetsBillingAwaiting,
+        BillingVerificationStatus.granted => l10n.chatWidgetsBillingGranted,
+        BillingVerificationStatus.refused => l10n.chatWidgetsBillingRefused,
         BillingVerificationStatus.unavailable =>
-          'Billing verification unavailable',
-        BillingVerificationStatus.failed => 'Billing verification failed',
+          l10n.chatWidgetsBillingUnavailable,
+        BillingVerificationStatus.failed => l10n.chatWidgetsBillingFailed,
       };
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -72,7 +74,7 @@ class BillingVerificationCard extends StatelessWidget {
                 onPressed: controller.canStart
                     ? () => controller.start(expectedGeneration: generation)
                     : null,
-                child: const Text('Verify billing access'),
+                child: Text(l10n.chatWidgetsBillingVerifyAction),
               ),
             ),
           ),
@@ -112,38 +114,39 @@ class BillingVerificationBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final details = this.details;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Verification grants billing access. It does not make a charge.',
-        ),
+        Text(l10n.chatWidgetsBillingExplanation),
         if (locked)
-          const Text('Unlock the app to receive fresh verification details.')
+          Text(l10n.chatWidgetsBillingLocked)
         else if (details == null)
-          const Text('No verification details received.')
+          Text(l10n.chatWidgetsBillingNoDetails)
         else ...[
           SelectableText(details.userCode),
           if (details.browserUri case final uri?) ...[
-            Text('Browser destination: ${uri.host}'),
+            Text(l10n.chatWidgetsBrowserDestination(uri.host)),
             SelectableText(details.verificationUrl),
           ] else
-            const Text('Browser opening unavailable.'),
+            Text(l10n.chatWidgetsBrowserUnavailable),
           Wrap(
             spacing: 8,
             runSpacing: 4,
             children: [
-              TextButton(onPressed: onCopy, child: const Text('Copy code')),
+              TextButton(
+                onPressed: onCopy,
+                child: Text(l10n.chatWidgetsBillingCopyCode),
+              ),
               TextButton(
                 onPressed: onOpen,
-                child: const Text('Open verification'),
+                child: Text(l10n.chatWidgetsBillingOpen),
               ),
             ],
           ),
         ],
         if (message case final text?) Text(text),
-        if (retryPending)
-          const Text('Retry is available after the server delay.'),
+        if (retryPending) Text(l10n.chatWidgetsBillingRetryPending),
       ],
     );
   }
