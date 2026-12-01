@@ -7,6 +7,8 @@ import '../../bot_mode/widgets/bot_handoff_body.dart';
 import '../../theme/hermes_theme.dart';
 import '../chat_models.dart';
 import '../parts/chat_data_part_ingress.dart';
+import '../parts/mcp/widgets/mcp_content_view.dart';
+import '../tool_call_presentation.dart';
 import '../tool_result.dart';
 import '../web_search_result.dart';
 import 'code_tool_bodies.dart';
@@ -37,6 +39,9 @@ const standardToolBodyEntries = <ToolBodyEntry>[
   // views above keep their own result (a memory-full warning included); only
   // a tool with no view of its own takes this entry.
   ToolBodyEntry(matches: _hasChatDataPart, build: _noBody),
+  // An MCP server's CallToolResult, drawn item by item. Same rule: after every
+  // named view and the structured part, before the rows fallback.
+  ToolBodyEntry(build: McpContentView.of),
   // Last: a list of flat rows from a tool with no view of its own.
   ToolBodyEntry(fallback: true, build: RowsToolBody.of),
 ];

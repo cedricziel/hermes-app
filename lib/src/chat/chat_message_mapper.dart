@@ -201,7 +201,7 @@ List<Message> chatMessageToFlyer(
         text: m.role == ChatRole.user
             ? media.text
             : insertTableBlankLines(media.text),
-        metadata: _textMetadata(m),
+        metadata: _withFinishedAt(m, _textMetadata(m)),
       ),
     for (final (i, attachment) in media.attachments.indexed)
       attachmentMessage('${m.id}-media-$i', attachment),
@@ -251,6 +251,13 @@ List<Message> chatMessageToFlyer(
   }
   return messages;
 }
+
+/// [meta] with the moment [m] finished, if it did. A reply read from history
+/// has no such moment and keeps the metadata it had (null for a plain one).
+Map<String, dynamic>? _withFinishedAt(
+  ChatMessage m,
+  Map<String, dynamic>? meta,
+) => m.finishedAt == null ? meta : {...?meta, kMetaFinishedAt: m.finishedAt};
 
 /// The metadata of [m]'s text message, or null when neither the prompt mark
 /// nor the status marks add anything (a plain reply or command line).

@@ -27,6 +27,7 @@ enum MacCommand {
   commandPalette,
   showFiles,
   find,
+  findInConversation,
   openParentChat,
   pinThread,
   renameThread,

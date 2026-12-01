@@ -242,7 +242,7 @@ void main() {
     test('File ends with a divider and Sign Out, Help ends with About', () {
       final menus = desktopMenus(registry, en);
       final labels = [for (final menu in menus) menu.label];
-      expect(labels, ['File', 'View', 'Chat', 'Help']);
+      expect(labels, ['File', 'Edit', 'View', 'Chat', 'Help']);
 
       final file = menus.first;
       expect([for (final item in file.groups.last) item.label], ['Sign Out…']);

@@ -139,6 +139,8 @@ void main() {
       'Copy',
       'Paste',
       'Select All',
+      '-',
+      'Find in Conversation…',
     ]);
     expect(channel.labels('Chat'), [
       'Find…',
@@ -561,6 +563,8 @@ void main() {
         'Kopieren',
         'Einsetzen',
         'Alles auswählen',
+        '-',
+        'In der Unterhaltung suchen …',
       ]);
       expect(channel.labels('Darstellung').take(3), [
         'Neu laden',

@@ -14,6 +14,7 @@ import 'package:hermes_app/src/chat/widgets/tool_call_bodies.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
 import 'package:hermes_app/src/chat/widgets/tool_body_registry.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 import '../support/fake_hermes_server.dart';
 import '../support/test_localizations.dart';
@@ -193,6 +194,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: kTestLocalizationsDelegates,
+        builder: (_, child) => AppThemeScopes(child: child!),
         home: const Scaffold(
           body: SizedBox(
             width: 320,
@@ -230,6 +232,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: kTestLocalizationsDelegates,
+          builder: (_, child) => AppThemeScopes(child: child!),
           home: const Scaffold(
             body: SizedBox(
               width: 320,
@@ -262,6 +265,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: kTestLocalizationsDelegates,
+        builder: (_, child) => AppThemeScopes(child: child!),
         home: const Scaffold(
           body: SizedBox(
             width: 320,
@@ -300,6 +304,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: kTestLocalizationsDelegates,
+        builder: (_, child) => AppThemeScopes(child: child!),
         home: const Scaffold(
           body: SizedBox(
             width: 320,
@@ -343,6 +348,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: kTestLocalizationsDelegates,
+        builder: (_, child) => AppThemeScopes(child: child!),
         home: const Scaffold(
           body: SizedBox(
             width: 320,
@@ -387,6 +393,7 @@ void main() {
         locale: const Locale('de'),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: kTestLocalizationsDelegates,
+        builder: (_, child) => AppThemeScopes(child: child!),
         home: MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(3)),
           child: const Scaffold(
@@ -435,7 +442,8 @@ void main() {
       },
     );
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
+        builder: (_, child) => AppThemeScopes(child: child!),
         home: Scaffold(
           body: SizedBox(width: 320, child: ToolCallCard(call: call)),
         ),
@@ -478,7 +486,8 @@ void main() {
         },
       );
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
+          builder: (_, child) => AppThemeScopes(child: child!),
           home: Scaffold(
             body: SizedBox(
               width: 320,
@@ -517,7 +526,8 @@ void main() {
       ],
     );
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
+        builder: (_, child) => AppThemeScopes(child: child!),
         home: Scaffold(
           body: SizedBox(
             width: 250,

@@ -133,7 +133,9 @@ void main() {
       final shown = chatMessageToFlyer(reply)
           .whereType<TextMessage>()
           .firstWhere((m) => m.id == reply.id);
-      expect(shown.metadata, {kMetaFailure: kFailureMayStillRun});
+      expect(shown.metadata, containsPair(kMetaFailure, kFailureMayStillRun));
+      // It settled on the connection, so its action row has a time too.
+      expect(shown.metadata?[kMetaFinishedAt], isA<DateTime>());
     });
 
     test('they come back by themselves when the server lists the session as '

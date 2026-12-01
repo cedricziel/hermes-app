@@ -49,6 +49,35 @@ String relativeTimeLabel(
   return bareDate ? date : l10n.chatCheckpointsPageTimeDate(date);
 }
 
+/// The heading above the first message of [time]'s local day: Today,
+/// Yesterday, or the day's localized date. [now] is injectable so a caller can
+/// pin the day it compares against.
+String daySeparatorLabel(
+  AppLocalizations l10n,
+  DateTime time, {
+  DateTime? now,
+}) {
+  final at = time.toLocal();
+  final current = (now ?? DateTime.now()).toLocal();
+  // Calendar days: the local year, month and day fields, subtracted as UTC
+  // dates, so a 23- or 25-hour day across a clock change still counts as one.
+  final today = DateTime.utc(current.year, current.month, current.day);
+  final day = DateTime.utc(at.year, at.month, at.day);
+  final days = today.difference(day).inDays;
+  if (days == 0) return l10n.chatWidgetsDayToday;
+  if (days == 1) return l10n.chatWidgetsDayYesterday;
+  return _format(
+    l10n,
+    at,
+    at.year == current.year ? DateFormat.MMMMd : DateFormat.yMMMMd,
+  );
+}
+
+/// The local clock time of [time] for the transcript, as the app's exact-time
+/// labels already format it ("10:40").
+String clockTimeLabel(AppLocalizations l10n, DateTime time) =>
+    _format(l10n, time.toLocal(), DateFormat.Hm);
+
 /// The exact time of [time] for a screen reader: "14 November 2026 at
 /// 10:40".
 String exactTimeLabel(AppLocalizations l10n, DateTime time) {

@@ -25,6 +25,7 @@ import '../support/tooltip_finder.dart';
 const _desktopTable = <MacCommand, List<String>>{
   MacCommand.newChat: ['Ctrl+N'],
   MacCommand.find: ['Ctrl+F'],
+  MacCommand.findInConversation: ['F3'],
   MacCommand.settings: ['Ctrl+,'],
   MacCommand.back: ['Alt+Left'],
   MacCommand.forward: ['Alt+Right'],
@@ -44,6 +45,7 @@ const _desktopTable = <MacCommand, List<String>>{
 const _macTable = <MacCommand, String>{
   MacCommand.newChat: '⌘N',
   MacCommand.find: '⌘F',
+  MacCommand.findInConversation: '⌥⌘F',
   MacCommand.settings: '⌘,',
   MacCommand.back: '⌘[',
   MacCommand.forward: '⌘]',
@@ -77,6 +79,7 @@ const _macTable = <MacCommand, String>{
     'Right' => LogicalKeyboardKey.arrowRight,
     'Up' => LogicalKeyboardKey.arrowUp,
     'F1' => LogicalKeyboardKey.f1,
+    'F3' => LogicalKeyboardKey.f3,
     'F10' => LogicalKeyboardKey.f10,
     'F5' => LogicalKeyboardKey.f5,
     'F8' => LogicalKeyboardKey.f8,
@@ -618,6 +621,7 @@ void main() {
         'Next Change',
         'Command Palette',
         'Find',
+        'Find in Conversation',
         'Pin',
         'Keyboard shortcuts',
       });

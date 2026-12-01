@@ -56,7 +56,7 @@ void main() {
 
   Future<PromptLibraryScope> seedLibrary(FakeSessionAuth auth) async {
     final scope = PromptLibraryScope(
-      serverKey: auth.baseUrl,
+      serverKey: auth.baseUrl!,
       accountKey: windowSessionOwnerKey(auth)!,
     );
     final seeded = PromptLibraryStore(scope: scope);

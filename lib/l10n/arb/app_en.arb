@@ -500,6 +500,69 @@
   "@chatDestinationSkills": {
     "description": "Sidebar destination that opens the skills screen."
   },
+  "chatMcpAppKind": "MCP app",
+  "@chatMcpAppKind": {
+    "description": "Kind line of the card for an HTML resource an MCP server returned. Opens the app's source in the artifact viewer."
+  },
+  "chatMcpAppOpen": "Open app",
+  "@chatMcpAppOpen": {
+    "description": "Spoken action of the card for an MCP app; a tap opens the app's source in the artifact viewer."
+  },
+  "chatMcpAppSemantics": "{title}, MCP app",
+  "@chatMcpAppSemantics": {
+    "description": "Accessible name of the card for an MCP app, built from the app's title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMcpAppUntitled": "Untitled app",
+  "@chatMcpAppUntitled": {
+    "description": "Title of an MCP app whose resource named none."
+  },
+  "chatMcpJsonLabel": "JSON",
+  "@chatMcpJsonLabel": {
+    "description": "Label of the JSON body of a JSON resource an MCP server returned."
+  },
+  "chatMcpOmitted": "{count, plural, =1{1 item not shown} other{{count} items not shown}}",
+  "@chatMcpOmitted": {
+    "description": "Note under an MCP tool result whose items were over a size cap or could not be read.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatMcpResourceCopy": "Copy address",
+  "@chatMcpResourceCopy": {
+    "description": "Button on the card for an MCP resource the app cannot load, which copies the resource's address."
+  },
+  "chatMcpResourceUnavailable": "This resource can't be loaded here. Its address can be copied.",
+  "@chatMcpResourceUnavailable": {
+    "description": "Note on the card for an MCP resource the app cannot load, such as one named by a ui:// address."
+  },
+  "chatMcpResourceUnreadable": "This resource can't be loaded here.",
+  "@chatMcpResourceUnreadable": {
+    "description": "Note on the card for an MCP resource whose address the app cannot read safely, so there is nothing to copy either."
+  },
+  "chatMcpToolError": "The MCP server reported an error.",
+  "@chatMcpToolError": {
+    "description": "Error line above the content of an MCP tool result whose isError flag is set."
+  },
+  "chatMcpUnsupportedContent": "Unsupported content",
+  "@chatMcpUnsupportedContent": {
+    "description": "Line for one item of an MCP tool result that is neither text, an image nor a resource."
+  },
+  "chatMcpUnsupportedItem": "Unsupported content: {label}",
+  "@chatMcpUnsupportedItem": {
+    "description": "Line for one MCP tool result item the app has no view for, naming its type, MIME type or address.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "chatNewMessageTitle": "New message",
   "@chatNewMessageTitle": {
     "description": "Title in the phone chat bar of a chat that has no title yet."
@@ -1175,7 +1238,6 @@
   "@chatActivityNeedsYouUnconfirmedNotice": {
     "description": "Warning line on the Needs-you card when no confirmation of an answer arrived in time."
   },
-
   "chatActivityPanelClose": "Close activity",
   "@chatActivityPanelClose": {
     "description": "Accessibility label of the Activity panel's close button."
@@ -1196,6 +1258,7 @@
   "@chatActivitySectionSession": {
     "description": "Heading of the Activity panel's section with details of the session."
   },
+
   "@@x-area-chat/attachments": "",
   "chatAttachmentsCameraUnavailable": "The camera is not available. Check that Hermes may use it in Settings.",
   "@chatAttachmentsCameraUnavailable": {
@@ -2274,6 +2337,57 @@
     }
   },
 
+  "@@x-area-chat/find": "",
+  "chatFindAuthorAssistant": "Hermes",
+  "@chatFindAuthorAssistant": {
+    "description": "Author of a message Find in Conversation lists: the assistant's reply."
+  },
+  "chatFindAuthorYou": "You",
+  "@chatFindAuthorYou": {
+    "description": "Author of a message Find in Conversation lists: the user's own prompt."
+  },
+  "chatFindClose": "Close find",
+  "@chatFindClose": {
+    "description": "Button of the Find in Conversation bar that dismisses it; also its tooltip."
+  },
+  "chatFindCount": "{count, plural, =1{1 match} other{{count} matches}}",
+  "@chatFindCount": {
+    "description": "How many messages the open conversation's Find in Conversation search matches.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatFindEmpty": "No matches in this conversation.",
+  "@chatFindEmpty": {
+    "description": "Shown under the Find in Conversation field when the query matches none of the loaded messages."
+  },
+  "chatFindField": "Search this conversation",
+  "@chatFindField": {
+    "description": "Placeholder of the Find in Conversation query field."
+  },
+  "chatFindHistoryNotLoaded": "This chat's messages aren't loaded yet, so there is nothing to search.",
+  "@chatFindHistoryNotLoaded": {
+    "description": "Shown in Find in Conversation when the open chat's own messages are still loading or failed to load, in place of the no-matches sentence."
+  },
+  "chatFindNext": "Next match",
+  "@chatFindNext": {
+    "description": "Button of the Find in Conversation bar that moves to the next matching message; also its tooltip."
+  },
+  "chatFindOlderNotLoaded": "Only the messages loaded here are searched. Older messages aren’t loaded.",
+  "@chatFindOlderNotLoaded": {
+    "description": "Note in the Find in Conversation bar when the chat holds older messages that are not loaded; find cannot reach them."
+  },
+  "chatFindOpen": "Find in conversation",
+  "@chatFindOpen": {
+    "description": "Label of the phone chat header's action that opens Find in the open conversation."
+  },
+  "chatFindPrevious": "Previous match",
+  "@chatFindPrevious": {
+    "description": "Button of the Find in Conversation bar that moves to the previous matching message; also its tooltip."
+  },
+
   "@@x-area-chat/gateway": "",
 
   "@@x-area-chat/invalidation": "",
@@ -3185,7 +3299,6 @@
   },
 
   "@@x-area-chat/widgets": "",
-
   "chatWidgetsAnswerFailed": "Could not send your answer. Try again.",
   "@chatWidgetsAnswerFailed": {
     "description": "Error note under an approval, clarify, vault or unsupported request whose answer did not reach Hermes."
@@ -3707,6 +3820,14 @@
     "placeholders": {
       "reason": {"type": "String", "example": "approved"}
     }
+  },
+  "chatWidgetsDayToday": "Today",
+  "@chatWidgetsDayToday": {
+    "description": "Separator above the first message of the device's current local day in the transcript. Keep it short; it is a heading."
+  },
+  "chatWidgetsDayYesterday": "Yesterday",
+  "@chatWidgetsDayYesterday": {
+    "description": "Separator above the first message of the day before the current one in the transcript. Keep it short; it is a heading."
   },
   "chatWidgetsDismissNotice": "Dismiss notice",
   "@chatWidgetsDismissNotice": {
@@ -4278,6 +4399,10 @@
   "@chatWidgetsQuickLookSaveShort": {
     "description": "Screen-reader action and tooltip that saves an attachment."
   },
+  "chatWidgetsQuote": "Quote",
+  "@chatWidgetsQuote": {
+    "description": "Selection action that puts the selected reply text into the message box as a quoted block; also the hover label of the small floating button that offers it on a desktop."
+  },
   "chatWidgetsReadAloudFailed": "Couldn't read this reply aloud. Try again.",
   "@chatWidgetsReadAloudFailed": {
     "description": "Snackbar when reading a reply aloud failed."
@@ -4326,6 +4451,68 @@
   "chatWidgetsRelativeYesterday": "Yesterday",
   "@chatWidgetsRelativeYesterday": {
     "description": "Short relative time on a chat list row changed the day before today."
+  },
+  "chatWidgetsReplyTookHours": "took {hours, plural, =1{1 hour} other{{hours} hours}}",
+  "@chatWidgetsReplyTookHours": {
+    "description": "How long a finished reply took, in whole hours, shown after the reply's time in its action row. Lower case because it follows the time; the minutes are zero so they are left out.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "chatWidgetsReplyTookHoursMinutes": "took {hours, plural, =1{1 hour} other{{hours} hours}} {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@chatWidgetsReplyTookHoursMinutes": {
+    "description": "How long a finished reply took, in hours and minutes, shown after the reply's time in its action row. Lower case because it follows the time.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "1"
+      },
+      "minutes": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "chatWidgetsReplyTookMinutes": "took {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@chatWidgetsReplyTookMinutes": {
+    "description": "How long a finished reply took, in whole minutes, shown after the reply's time in its action row. Lower case because it follows the time; the seconds are zero so they are left out.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "chatWidgetsReplyTookMinutesSeconds": "took {minutes, plural, =1{1 minute} other{{minutes} minutes}} {seconds, plural, =1{1 second} other{{seconds} seconds}}",
+  "@chatWidgetsReplyTookMinutesSeconds": {
+    "description": "How long a finished reply took, in minutes and seconds, shown after the reply's time in its action row. Lower case because it follows the time.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "1"
+      },
+      "seconds": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "chatWidgetsReplyTookSeconds": "took {seconds, plural, =1{1 second} other{{seconds} seconds}}",
+  "@chatWidgetsReplyTookSeconds": {
+    "description": "How long a finished reply took, in whole seconds under a minute, shown after the reply's time in its action row. Lower case because it follows the time.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "chatWidgetsReplyTookUnderSecond": "took under a second",
+  "@chatWidgetsReplyTookUnderSecond": {
+    "description": "How long a finished reply took when it settled in less than one second, shown after the reply's time in its action row. Lower case because it follows the time."
   },
   "chatWidgetsRequestSkip": "Skip",
   "@chatWidgetsRequestSkip": {
@@ -5108,7 +5295,6 @@
   "@chatWidgetsToolValueViewTree": {
     "description": "Option of the view switch that shows a tool call's JSON as a collapsible tree."
   },
-
   "chatWidgetsUnsupportedBody": "Hermes asked for {asked}. This app cannot ask for it yet. Answer it in the Hermes terminal or dashboard.",
   "@chatWidgetsUnsupportedBody": {
     "description": "Body of the card for a request this app cannot answer. {asked} is what Hermes wants, a phrase such as 'your sudo password'.",
@@ -5259,6 +5445,7 @@
   "@chatWidgetsWorking": {
     "description": "Screen-reader label of the spinner beside a chat a turn is running in."
   },
+
   "@@x-area-command_palette": "",
   "commandPaletteContentLoading": "Still loading…",
   "@commandPaletteContentLoading": {
@@ -7104,6 +7291,10 @@
   "@macosMenuFind": {
     "description": "Chat menu: focuses the chat search field."
   },
+  "macosMenuFindInConversation": "Find in Conversation…",
+  "@macosMenuFindInConversation": {
+    "description": "Edit menu: opens Find over the open chat's loaded messages. Title case, keep it short."
+  },
   "macosMenuForward": "Forward",
   "@macosMenuForward": {
     "description": "View menu: goes forward in the navigation history."
@@ -8121,7 +8312,6 @@
       }
     }
   },
-
 
   "@@x-area-plugins": "",
   "pluginsAutoUpdateLost": "Couldn't confirm the setting. Pull to refresh.",
@@ -12927,7 +13117,6 @@
   "@skillsUninstall": {
     "description": "Row that removes a hub skill from the profile after a confirmation."
   },
-
   "skillsUpdatesAvailable": "{count, plural, =1{1 update available} other{{count} updates available}}",
   "@skillsUpdatesAvailable": {
     "description": "Header of the hub updates section on the Installed tab.",

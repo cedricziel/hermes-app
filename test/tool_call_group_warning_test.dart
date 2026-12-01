@@ -8,10 +8,12 @@ import 'package:hermes_app/src/chat/chat_warning_state.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 Future<void> _pumpGroup(WidgetTester tester) => tester.pumpWidget(
   MaterialApp(
     theme: buildHermesLightTheme(platform: TargetPlatform.macOS),
+    builder: (_, child) => AppThemeScopes(child: child!),
     home: const Scaffold(
       body: SingleChildScrollView(
         child: SizedBox(

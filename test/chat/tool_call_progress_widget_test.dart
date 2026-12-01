@@ -5,6 +5,7 @@ import 'package:hermes_app/src/chat/tool_progress.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_progress.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 import 'package:hermes_app/src/widgets/busy_bar.dart';
 
 const call = ToolCall(
@@ -16,6 +17,7 @@ const call = ToolCall(
 
 Widget host(Widget child) => MaterialApp(
   theme: buildHermesLightTheme(),
+  builder: (_, child) => AppThemeScopes(child: child!),
   home: Scaffold(
     body: SingleChildScrollView(child: SizedBox(width: 360, child: child)),
   ),

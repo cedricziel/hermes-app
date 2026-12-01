@@ -1,12 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/widgets.dart';
-import 'package:flutter_chat_core/flutter_chat_core.dart' show ChatItem;
+import 'package:flutter_chat_core/flutter_chat_core.dart'
+    show ChatController, ChatItem, ScrollToMessageMixin;
 import 'package:flutter_chat_ui/flutter_chat_ui.dart'
     show ChatAnimatedList, InitialScrollToEndMode;
+import 'package:provider/provider.dart';
 
 import 'blank_list_watchdog.dart';
+import 'transcript_jump.dart';
 import '../../voice/voice_playback_scope.dart';
 import '../../widgets/disclosure_toggled.dart';
 
@@ -50,6 +54,7 @@ class FollowingChatList extends StatefulWidget {
     required this.itemBuilder,
     this.onEndReached,
     this.topSliver,
+    this.jumps,
   });
 
   /// A sliver above the first message, scrolling with the list.
@@ -57,11 +62,22 @@ class FollowingChatList extends StatefulWidget {
   final ChatItem itemBuilder;
   final Future<void> Function()? onEndReached;
 
+  /// Brings one message into view when Find in Conversation picks it.
+  final TranscriptJump? jumps;
+
   @override
   State<FollowingChatList> createState() => _FollowingChatListState();
 }
 
-class _FollowingChatListState extends State<FollowingChatList> {
+/// What a test asks the list that a reader cannot see.
+@visibleForTesting
+abstract interface class FollowingChatListHooks {
+  /// Whether the list is still following the bottom.
+  bool get followingForTest;
+}
+
+class _FollowingChatListState extends State<FollowingChatList>
+    implements FollowingChatListHooks {
   /// How far above the bottom still counts as being there.
   static const _slack = 24.0;
 
@@ -69,6 +85,13 @@ class _FollowingChatListState extends State<FollowingChatList> {
   final _watchdog = BlankListWatchdog();
   var _following = true;
   var _dragging = false;
+
+  /// A jump to the end is waiting for the frame that lays the list out.
+  var _catchUpScheduled = false;
+
+  /// A jump is moving the position right now. Its own scroll-end notification
+  /// arrives inside the call; catching up from it would recurse.
+  var _jumping = false;
 
   /// Bumped when the watchdog recovers: remounts the list under a fresh key.
   var _generation = 0;
@@ -83,10 +106,47 @@ class _FollowingChatListState extends State<FollowingChatList> {
   Timer? _toggledTimer;
 
   @override
+  void initState() {
+    super.initState();
+    widget.jumps?.addListener(_jump);
+  }
+
+  @override
+  void didUpdateWidget(FollowingChatList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.jumps != widget.jumps) {
+      oldWidget.jumps?.removeListener(_jump);
+      widget.jumps?.addListener(_jump);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.jumps?.removeListener(_jump);
     _toggledTimer?.cancel();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// Brings the message Find in Conversation picked into view. The reader
+  /// asked for that message, so following stops, as after a scroll up.
+  void _jump() {
+    final id = widget.jumps?.messageId;
+    if (id == null) return;
+    _following = false;
+    _watchdog.disarm();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (context.read<ChatController>() case final ScrollToMessageMixin list) {
+        unawaited(
+          list.scrollToMessage(
+            id,
+            alignment: 0.1,
+            duration: const Duration(milliseconds: 200),
+          ),
+        );
+      }
+    });
   }
 
   ChatItem get _countingItemBuilder =>
@@ -128,10 +188,7 @@ class _FollowingChatListState extends State<FollowingChatList> {
     } else if (notification is ScrollEndNotification) {
       _dragging = false;
       // Whatever grew during the drag went unfollowed.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _catchUp();
-      });
-      WidgetsBinding.instance.scheduleFrame();
+      _catchUp();
     }
     if (notification is ScrollUpdateNotification) {
       final metrics = notification.metrics;
@@ -148,7 +205,7 @@ class _FollowingChatListState extends State<FollowingChatList> {
   }
 
   void _catchUp() {
-    if (!_following || _dragging || !_scroll.hasClients) return;
+    if (_jumping || !_following || _dragging || !_scroll.hasClients) return;
     // Past the end too: the list first jumps to an estimated end, and once
     // it lays out the real items the end can move up by screens. iOS would
     // bounce back from there slowly, ignoring taps all the while.
@@ -160,13 +217,52 @@ class _FollowingChatListState extends State<FollowingChatList> {
       _watchdog.disarm();
       return;
     }
-    if (position.pixels != position.maxScrollExtent) {
-      position.jumpTo(position.maxScrollExtent);
+    if (position.pixels == position.maxScrollExtent) {
+      _watchdogStep(position);
+      return;
     }
-    // Following at the end of a non-empty list whose metrics churn (a reply
-    // is streaming): every such step without an item build counts against
-    // the blank-thread state. An empty list has no items to paint, so it
-    // never arms the watchdog.
+    // A jump during layout moves the only scroll position while the sliver
+    // still lays its children out: an item that grows or shrinks as it loads
+    // (a thumbnail's placeholder, then its image) then takes the end with it,
+    // and jumping again frame after frame disposed and recreated that row.
+    // Outside layout a jump is safe and immediate, which keeps a single pump
+    // settled; during layout one jump after the frame is enough, and a jump
+    // already waiting covers this one.
+    if (SchedulerBinding.instance.schedulerPhase !=
+        SchedulerPhase.persistentCallbacks) {
+      _jumpToEnd(position);
+      _watchdogStep(position);
+      return;
+    }
+    if (_catchUpScheduled) return;
+    _catchUpScheduled = true;
+    WidgetsBinding.instance.scheduleFrame();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _catchUpScheduled = false;
+      if (!mounted || !_following || _dragging || !_scroll.hasClients) return;
+      final position = _scroll.position;
+      _jumpToEnd(position);
+      _watchdogStep(position);
+    });
+  }
+
+  /// Moves the list to its current end without letting the jump's own
+  /// scroll-end notification start another catch-up.
+  void _jumpToEnd(ScrollPosition position) {
+    if (position.pixels == position.maxScrollExtent) return;
+    _jumping = true;
+    try {
+      position.jumpTo(position.maxScrollExtent);
+    } finally {
+      _jumping = false;
+    }
+  }
+
+  /// Following at the end of a non-empty list whose metrics churn (a reply
+  /// is streaming): every such step without an item build counts against the
+  /// blank-thread state. An empty list has no items to paint, so it never
+  /// arms the watchdog.
+  void _watchdogStep(ScrollPosition position) {
     if (_toggled == null &&
         position.maxScrollExtent > 0 &&
         _watchdog.onFollowingStep()) {
@@ -191,6 +287,9 @@ class _FollowingChatListState extends State<FollowingChatList> {
   /// Remounts the list as the watchdog does, for tests of what survives it.
   @visibleForTesting
   void recoverForTest() => _recover();
+
+  @override
+  bool get followingForTest => _following;
 
   void _recover() {
     if (!mounted) return;

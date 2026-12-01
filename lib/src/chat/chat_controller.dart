@@ -205,6 +205,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
     this.queueScope,
     this.queueChanges,
     this.canShowQueues,
+    this.draftDelete,
     required this._attention,
     this.liveActivities,
     this.watchStatus,
@@ -249,7 +250,7 @@ class ChatController extends ChangeNotifier with SafeNotifier {
             ? null
             : () => onSendNotice?.call(ChatSendNotice.threadBusy),
         removed: _threadRemoved,
-        prepareDelete: _prepareQueueDeletion,
+        prepareDelete: _prepareDeletion,
         history: _history,
         canWork: () => active,
         branch: transport == null ? null : branch,
@@ -571,6 +572,10 @@ class ChatController extends ChangeNotifier with SafeNotifier {
   final QueueScope? Function(ChatThread thread, String? profile)? queueScope;
   final Listenable? queueChanges;
   final bool Function()? canShowQueues;
+
+  /// Deletes a chat's stored composer draft when the chat itself is deleted.
+  final Future<void> Function(ChatThread thread, String? profile)? draftDelete;
+
   bool get queuesVisible => _ChatControllerQueues(this)._queuesVisibleImpl;
   var _queueEpoch = 0;
   final _protectedSends = Expando<_ProtectedQueuedSend>();

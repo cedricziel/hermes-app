@@ -149,6 +149,19 @@ void main() {
     expect(mainCommands, isEmpty);
   });
 
+  testWidgets('Find in Conversation opens in the key conversation window', (
+    tester,
+  ) async {
+    await pump(tester);
+    await windows.open('s1', profile: null, title: 'A');
+    await focus(tester, 'w0');
+
+    expect(registry.handlerFor(MacCommand.findInConversation)?.enabled, isTrue);
+    expect(registry.invoke(MacCommand.findInConversation), isTrue);
+    expect(host.commands.map((c) => c.$2), ['find']);
+    expect(mainCommands, isEmpty);
+  });
+
   testWidgets('the command palette is disabled while a window is key', (
     tester,
   ) async {
@@ -159,6 +172,24 @@ void main() {
     expect(registry.handlerFor(MacCommand.commandPalette)?.enabled, isFalse);
     expect(registry.invoke(MacCommand.commandPalette), isFalse);
     expect(host.commands, isEmpty);
+  });
+
+  testWidgets('Find in Conversation is off while the quick panel is shown', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    await windows.togglePanel();
+    await host.call('panel', {'window_id': 'p0', 'event': 'shown'});
+    await tester.pump();
+
+    expect(
+      registry.handlerFor(MacCommand.findInConversation)?.enabled,
+      isFalse,
+    );
+    expect(registry.invoke(MacCommand.findInConversation), isFalse);
+    expect(host.commands, isEmpty);
+    expect(mainCommands, isEmpty);
   });
 
   testWidgets('Show Files is disabled while a conversation window is key', (

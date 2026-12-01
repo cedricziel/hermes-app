@@ -33,7 +33,11 @@ import 'package:hermes_app/src/chat/widgets/chat_header.dart';
 import 'package:hermes_app/src/theme/app_icons.dart';
 import 'package:hermes_app/src/widgets/named_icon_button.dart';
 import 'package:hermes_app/src/chat/widgets/clarify_card.dart';
+import 'package:hermes_app/src/chat/widgets/day_separator.dart';
 import 'package:hermes_app/src/chat/widgets/message_actions.dart';
+import 'package:hermes_app/src/chat/widgets/message_time.dart';
+import 'package:hermes_app/src/chat/widgets/quote_selection.dart';
+import 'package:hermes_app/src/chat/widgets/relative_time.dart';
 import 'package:hermes_app/src/chat/widgets/message_drag_grip.dart';
 import 'package:hermes_app/src/chat/widgets/prompt_actions.dart';
 import 'package:hermes_app/src/chat/widgets/reply_error_note.dart';
@@ -1146,9 +1150,117 @@ WidgetbookNode chatNode() => WidgetbookFolder(
       ],
     ),
     WidgetbookComponent(
+      name: 'ChatDaySeparator',
+      useCases: [
+        WidgetbookUseCase(
+          name: 'Today',
+          builder: (context) =>
+              frame(ChatDaySeparator(label: context.l10n.chatWidgetsDayToday)),
+        ),
+        WidgetbookUseCase(
+          name: 'Yesterday',
+          builder: (context) => frame(
+            ChatDaySeparator(label: context.l10n.chatWidgetsDayYesterday),
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'A date',
+          builder: (context) => frame(
+            ChatDaySeparator(
+              label: daySeparatorLabel(
+                context.l10n,
+                DateTime(2026, 11, 20, 9),
+                now: DateTime(2026, 12, 15),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+    WidgetbookComponent(
+      name: 'ChatMessageTime',
+      useCases: [
+        _tool('Morning', ChatMessageTime(time: DateTime(2026, 11, 30, 9, 5))),
+        _tool('Evening', ChatMessageTime(time: DateTime(2026, 11, 30, 21, 40))),
+      ],
+    ),
+    WidgetbookComponent(
+      name: 'QuotableSelection',
+      useCases: [
+        WidgetbookUseCase(
+          name: 'A reply that can be quoted',
+          builder: (context) => frame(
+            QuotableSelection(
+              onQuote: (_) {},
+              child: Text(
+                'Select a sentence in this reply to quote it into the message '
+                'box.',
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'Read-only reply',
+          builder: (context) => frame(
+            QuotableSelection(
+              child: Text(
+                'Select a sentence here: this surface has no message box, so '
+                'it offers no Quote.',
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+    WidgetbookComponent(
       name: 'MessageActions',
       useCases: [
         _tool('Copy', const MessageActions(text: 'The build finished.')),
+        _tool(
+          'Copy, with its time',
+          MessageActions(
+            text: 'The build finished.',
+            time: DateTime(2026, 11, 30, 10, 40),
+          ),
+        ),
+        _tool(
+          'Copy, with its time and duration',
+          MessageActions(
+            text: 'The build finished.',
+            time: DateTime(2026, 11, 30, 10, 40),
+            duration: const Duration(minutes: 1, seconds: 5),
+          ),
+        ),
+        _tool(
+          'Failed reply with its duration',
+          MessageActions(
+            text: 'Timed out',
+            showCopy: false,
+            time: DateTime(2026, 11, 30, 10, 40),
+            duration: const Duration(seconds: 3),
+            onRetry: () {},
+          ),
+        ),
+        WidgetbookUseCase(
+          name: 'Time and duration, largest text on a narrow screen',
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: frame(
+              MessageActions(
+                text: 'The build finished.',
+                time: DateTime(2026, 11, 30, 10, 40),
+                duration: const Duration(hours: 1, minutes: 5),
+                onRetry: () {},
+                onEdit: () {},
+                onBranch: () {},
+              ),
+              maxWidth: 320,
+            ),
+          ),
+        ),
         WidgetbookUseCase(
           name: 'Android touch targets',
           builder: (context) => Theme(

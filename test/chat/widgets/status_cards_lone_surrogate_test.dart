@@ -10,6 +10,7 @@ import 'package:hermes_app/src/chat/widgets/connector_operation_card.dart';
 import 'package:hermes_app/src/chat/widgets/moa_progress_card.dart';
 import 'package:hermes_app/src/chat/widgets/session_status_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 import '../connector_fixtures.dart';
 
@@ -17,6 +18,7 @@ import '../connector_fixtures.dart';
 Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpWidget(
     MaterialApp(
+      builder: (_, child) => AppThemeScopes(child: child!),
       home: Scaffold(body: SingleChildScrollView(child: child)),
     ),
   );

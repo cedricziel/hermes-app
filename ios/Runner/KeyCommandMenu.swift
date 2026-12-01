@@ -84,6 +84,10 @@ final class KeyCommandMenu {
         }
       case "file":
         for group in groups.reversed() { builder.insertChild(group, atStartOfMenu: .file) }
+      case "edit":
+        // Below the system's Undo, Cut, Copy and Paste: Find in Conversation
+        // is a chat command, not a text edit, but Edit is where Find lives.
+        for group in groups { builder.insertChild(group, atEndOfMenu: .edit) }
       case "view":
         for group in groups.reversed() { builder.insertChild(group, atStartOfMenu: .view) }
       case "chat":

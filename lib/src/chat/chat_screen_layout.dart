@@ -217,6 +217,16 @@ extension _ChatScreenLayout on _ChatScreenState {
             branchNotice: selected == null
                 ? null
                 : BoundBranchNotice(chat: chat, thread: selected),
+            jumps: _findJump,
+            findBar: _findOpen && selected != null
+                ? ConversationFindPanel(
+                    messages: selected.messages,
+                    olderMessagesNotLoaded: chat.hasOlder(selected.id),
+                    historyNotLoaded: chat.historyStatusOf(selected) != null,
+                    onJump: _findJump.to,
+                    onClose: _closeFind,
+                  )
+                : null,
             workspaceNotice: selected == null
                 ? null
                 : BoundFolderMismatchNotice(chat: chat, thread: selected),
@@ -349,6 +359,18 @@ extension _ChatScreenLayout on _ChatScreenState {
                       : null,
                   actions: [
                     ?_callButton,
+                    if (selected != null)
+                      NamedIconButton(
+                        key: const Key('header-find'),
+                        label: context.l10n.chatFindOpen,
+                        tooltip: withChordHint(
+                          context,
+                          context.l10n.chatFindOpen,
+                          MacCommand.findInConversation,
+                        ),
+                        icon: AppIcons.search,
+                        onPressed: _toggleFind,
+                      ),
                     if (selected != null && selected.remote)
                       ThreadActionsButton(
                         key: const Key('header-thread-actions'),

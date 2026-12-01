@@ -149,6 +149,20 @@ final menuLayout = <MenuSection>[
       ),
     ],
   ]),
+  // The Edit menu the Mac builds around the system's text items; the iPad and
+  // the desktop bar show this section as their Edit menu.
+  MenuSection('edit', (l10n) => l10n.macosMenuEdit, [
+    [
+      // ⇧⌘F is View > Show Files and ⌘F is the cross-chat search, so Find in
+      // Conversation takes ⌥⌘F; Windows and Linux take the platform's F3.
+      MenuEntry(
+        MacCommand.findInConversation,
+        (l10n) => l10n.macosMenuFindInConversation,
+        shortcut: metaActivator(LogicalKeyboardKey.keyF, alt: true),
+        desktopShortcuts: const [SingleActivator(LogicalKeyboardKey.f3)],
+      ),
+    ],
+  ]),
   MenuSection('view', (l10n) => l10n.macosMenuView, [
     [
       MenuEntry(

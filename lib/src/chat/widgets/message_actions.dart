@@ -8,6 +8,8 @@ import '../../theme/app_icons.dart';
 import '../../theme/hermes_theme.dart';
 import '../../theme/platform_chrome.dart';
 import '../../widgets/named_icon_button.dart';
+import 'message_time.dart';
+import 'reply_duration.dart';
 import 'reply_error_note.dart';
 import 'reply_interrupted_note.dart';
 
@@ -107,6 +109,8 @@ class MessageActions extends StatefulWidget {
   const MessageActions({
     super.key,
     required this.text,
+    this.time,
+    this.duration,
     this.showCopy = true,
     this.stopped = false,
     this.regenerated = false,
@@ -120,6 +124,12 @@ class MessageActions extends StatefulWidget {
   });
 
   final String text;
+
+  /// The reply's local time, shown first on the bar; null draws none.
+  final DateTime? time;
+
+  /// How long the reply took, shown muted after its time; null draws none.
+  final Duration? duration;
 
   /// False for a failed reply that kept no text.
   final bool showCopy;
@@ -168,6 +178,8 @@ class _MessageActionsState extends State<MessageActions> {
   @override
   Widget build(BuildContext context) {
     if (!widget.showCopy &&
+        widget.time == null &&
+        widget.duration == null &&
         widget.onRetry == null &&
         widget.onEdit == null &&
         widget.onBranch == null &&
@@ -220,6 +232,20 @@ class _MessageActionsState extends State<MessageActions> {
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          if (widget.time case final time?)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChatMessageTime(time: time),
+            ),
+          if (widget.duration case final took?)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Text(
+                formatReplyDuration(l10n, took),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: color),
+              ),
+            ),
           if (widget.stopped)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),

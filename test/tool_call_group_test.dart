@@ -7,6 +7,7 @@ import 'package:hermes_app/src/chat/widgets/approval_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_group.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 import 'support/tooltip_finder.dart';
 
@@ -17,6 +18,7 @@ Future<void> _pump(
 }) => tester.pumpWidget(
   MaterialApp(
     theme: buildHermesLightTheme(),
+    builder: (_, child) => AppThemeScopes(child: child!),
     home: Scaffold(
       body: Center(
         child: SizedBox(
@@ -198,6 +200,7 @@ class _HostState extends State<_Host> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     theme: buildHermesLightTheme(),
+    builder: (_, child) => AppThemeScopes(child: child!),
     home: Scaffold(
       body: SingleChildScrollView(
         child: ToolCallGroup(calls: calls, approvals: approvals),

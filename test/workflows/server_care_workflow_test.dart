@@ -371,7 +371,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     // The account menu's server row, which says "Server" or "Server · needs
     // attention" and reads in German too.
-    final serverRow = find.byType(ServerMenuItemLabel);
+    final serverRow = find.descendant(
+      of: find.byType(ServerMenuItemLabel),
+      matching: find.byType(Text),
+    );
     await tester.ensureVisible(serverRow);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(serverRow);

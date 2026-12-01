@@ -5,6 +5,7 @@ import 'package:hermes_app/src/chat/widgets/agent_notice_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/chat/chat_models.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
+import 'package:hermes_app/src/theme/material_ui_bridge.dart';
 
 import 'support/tooltip_finder.dart';
 
@@ -85,6 +86,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildHermesLightTheme(),
+        builder: (_, child) => AppThemeScopes(child: child!),
         home: Scaffold(
           body: const ToolCallCard(
             call: ToolCall(
