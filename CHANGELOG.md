@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.1.87](https://github.com/cedricziel/hermes-app/compare/v0.1.86...v0.1.87) (2026-12-01)
+
+
+### Features
+
+* **chat:** add a prompt library ([#1460](https://github.com/cedricziel/hermes-app/issues/1460)) ([704ec20](https://github.com/cedricziel/hermes-app/commit/704ec20b17552147d1bf08376bbb36d4bbb0733a))
+* **chat:** add chart, file tree and Mermaid result renderers ([#1456](https://github.com/cedricziel/hermes-app/issues/1456)) ([c8aeeb0](https://github.com/cedricziel/hermes-app/commit/c8aeeb0d08ebe406ae90e222f51c83acff6f2f56))
+* **chat:** artifact cards and viewer ([#1439](https://github.com/cedricziel/hermes-app/issues/1439)) ([d60c5c2](https://github.com/cedricziel/hermes-app/commit/d60c5c2e9d074f7ca6b42e0fab35792b41f8053d))
+* **chat:** ask Hermes to stream reasoning for the app's turns ([#1459](https://github.com/cedricziel/hermes-app/issues/1459)) ([df2d574](https://github.com/cedricziel/hermes-app/commit/df2d574cbf2d48460c5e0ef87a8ce94487ec1c15))
+* **chat:** edit any prompt and navigate branch families ([#1458](https://github.com/cedricziel/hermes-app/issues/1458)) ([4a07e69](https://github.com/cedricziel/hermes-app/commit/4a07e696c93f0e4a98bd99c2fb20fb69efdabace))
+* **chat:** find in the open conversation ([#1462](https://github.com/cedricziel/hermes-app/issues/1462)) ([50be0c7](https://github.com/cedricziel/hermes-app/commit/50be0c7c3b2636745af5a1be9cf85db32be95592))
+* **chat:** keep composer drafts across launches ([#1464](https://github.com/cedricziel/hermes-app/issues/1464)) ([e300fb7](https://github.com/cedricziel/hermes-app/commit/e300fb7f6e0fec72bc232d3cdd146c08c8767e7f))
+* **chat:** localize the chat widget layer ([#1466](https://github.com/cedricziel/hermes-app/issues/1466)) ([218be5c](https://github.com/cedricziel/hermes-app/commit/218be5c30b30dbdfdb3a1b0658d44937194bd5da))
+* **chat:** render MCP tool results ([#1463](https://github.com/cedricziel/hermes-app/issues/1463)) ([e64ab7b](https://github.com/cedricziel/hermes-app/commit/e64ab7b7e1c8e24136b59c09a087d1a3df163e31))
+* **chat:** render structured tool result parts ([#1457](https://github.com/cedricziel/hermes-app/issues/1457)) ([cf22bc6](https://github.com/cedricziel/hermes-app/commit/cf22bc6e1a42ece8cb3989eaeff4bef847b4b9c3))
+* **chat:** sandboxed artifact preview ([#1446](https://github.com/cedricziel/hermes-app/issues/1446)) ([eb09e78](https://github.com/cedricziel/hermes-app/commit/eb09e78d0dc87b1168e4890f8172c87d19f4ae59))
+* **chat:** show day separators, message times and quote selections ([#1461](https://github.com/cedricziel/hermes-app/issues/1461)) ([4656079](https://github.com/cedricziel/hermes-app/commit/4656079fd5006dc1cdb42ee151cf182899ed46bb))
+* **chat:** show how long a finished reply took ([#1465](https://github.com/cedricziel/hermes-app/issues/1465)) ([48836f9](https://github.com/cedricziel/hermes-app/commit/48836f9a58f69b89acce963305c630c12cd188ec))
+* **chat:** show live progress of a running tool call ([#1438](https://github.com/cedricziel/hermes-app/issues/1438)) ([c5e4b13](https://github.com/cedricziel/hermes-app/commit/c5e4b139b6d37c92ea9e44f7b24eff8460e7cc3f))
+* **chat:** use the desktop surface and answer the window bridge ([#1441](https://github.com/cedricziel/hermes-app/issues/1441)) ([5a6a6b2](https://github.com/cedricziel/hermes-app/commit/5a6a6b2e25ef345d98314788031a39fa7bbf7b65))
+* **command-palette:** open board cards, schedules, skills and profiles ([#1451](https://github.com/cedricziel/hermes-app/issues/1451)) ([8842e25](https://github.com/cedricziel/hermes-app/commit/8842e255dd2f4bebaf7af1f23d546e91154a1aaf))
+* **command-palette:** open destinations and chats ([#1450](https://github.com/cedricziel/hermes-app/issues/1450)) ([d11f638](https://github.com/cedricziel/hermes-app/commit/d11f6380d5877ad05e09b4cf04ea19aa8a1a5a82))
+* **command-palette:** run commands from a palette ([#1448](https://github.com/cedricziel/hermes-app/issues/1448)) ([63f3701](https://github.com/cedricziel/hermes-app/commit/63f37019e46fadd626083650f75b4e8bda772300))
+* **kanban:** add a card context menu on every platform ([#1443](https://github.com/cedricziel/hermes-app/issues/1443)) ([544a3a7](https://github.com/cedricziel/hermes-app/commit/544a3a73784830a69d1d029a9cb5a14b2e77baff))
+* **kanban:** add cards from a column and complete the create form ([#1433](https://github.com/cedricziel/hermes-app/issues/1433)) ([f356800](https://github.com/cedricziel/hermes-app/commit/f3568007dfb32490bc2a93e9f3b7d2c1ff4afb3f))
+* **kanban:** show resolved profiles and edit board settings ([#1449](https://github.com/cedricziel/hermes-app/issues/1449)) ([81d29ce](https://github.com/cedricziel/hermes-app/commit/81d29ced8a84cc49def647fdb7da629ffa9c9a26))
+* **plugins:** add update all and auto-update controls ([#1445](https://github.com/cedricziel/hermes-app/issues/1445)) ([32f3e28](https://github.com/cedricziel/hermes-app/commit/32f3e287864fb299610e9cb6502c300941dd7a0a))
+* **schedules:** stop a running task and catch up missed runs ([#1444](https://github.com/cedricziel/hermes-app/issues/1444)) ([74f8b94](https://github.com/cedricziel/hermes-app/commit/74f8b945c09ff0f8ac257cd99cb7297caedf3d87))
+* **server-care:** show subscription allowances in the usage view ([#1440](https://github.com/cedricziel/hermes-app/issues/1440)) ([01ecd87](https://github.com/cedricziel/hermes-app/commit/01ecd873932e2215fef87a190017b0299bbfeb6a))
+* **skills:** lock skills and show hub updates ([#1442](https://github.com/cedricziel/hermes-app/issues/1442)) ([43d0dbc](https://github.com/cedricziel/hermes-app/commit/43d0dbc7d7b9e5ef2d5b79afab3a7e939522508e))
+
+
+### Bug Fixes
+
+* **chat:** clear a failed reply's note when its turn later completes ([#1454](https://github.com/cedricziel/hermes-app/issues/1454)) ([2e4ef13](https://github.com/cedricziel/hermes-app/commit/2e4ef13cafabfe38a1a49f7dc8a93e0caf7aa6fe))
+* **chat:** keep typing in the composer after its field is rebuilt ([#1455](https://github.com/cedricziel/hermes-app/issues/1455)) ([03b2b56](https://github.com/cedricziel/hermes-app/commit/03b2b569417ad0d1218cc8eb9ebea60043f843b0))
+* **forms:** keep grouped text fields borderless and make long ones text areas ([#1429](https://github.com/cedricziel/hermes-app/issues/1429)) ([814ade8](https://github.com/cedricziel/hermes-app/commit/814ade874b959af9fbd5d90fc9428b9cf69d4436))
+* **kanban:** name and create boards in the switcher ([#1432](https://github.com/cedricziel/hermes-app/issues/1432)) ([90c113e](https://github.com/cedricziel/hermes-app/commit/90c113e21e8ed7d3504cb8428372d0e9e96aa355))
+* **macos:** honor the title bar double-click setting ([#1427](https://github.com/cedricziel/hermes-app/issues/1427)) ([bca1d1f](https://github.com/cedricziel/hermes-app/commit/bca1d1f8a97d76fd7f34ee301523d9b7c2012c67))
+* **profiles:** refresh the selector and say why a create failed ([#1430](https://github.com/cedricziel/hermes-app/issues/1430)) ([3c07701](https://github.com/cedricziel/hermes-app/commit/3c07701d1118dccc36bd4bf34a4a84d460881316))
+* **scripts:** install Hermes from its uv.lock and land the contract bump ([#1428](https://github.com/cedricziel/hermes-app/issues/1428)) ([ea3c4ec](https://github.com/cedricziel/hermes-app/commit/ea3c4ec30306fc9c3c3129843d45dbfe18ec35ec))
+
+
+### Documentation
+
+* **openspec:** propose the gateway prompt queue ([#1452](https://github.com/cedricziel/hermes-app/issues/1452)) ([edd13d1](https://github.com/cedricziel/hermes-app/commit/edd13d1b886915a07334359a01b5477eb8bf2145))
+* point the remaining hermes_api references at dart-hermes-api ([#1436](https://github.com/cedricziel/hermes-app/issues/1436)) ([d8bf98b](https://github.com/cedricziel/hermes-app/commit/d8bf98bd510236721564c49621a318211674a9f1))
+* record the Hermes v0.22.2 to v0.23.5 delta and backlog ([#1437](https://github.com/cedricziel/hermes-app/issues/1437)) ([8700470](https://github.com/cedricziel/hermes-app/commit/87004705ceddf40e9ba4c7204f78cb6ef7e88ca2))
+
 ## [0.1.86](https://github.com/cedricziel/hermes-app/compare/v0.1.85...v0.1.86) (2026-11-26)
 
 
