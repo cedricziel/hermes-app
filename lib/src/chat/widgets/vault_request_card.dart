@@ -99,7 +99,7 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
 
   String _title(AppLocalizations l10n) => switch (widget.request.kind) {
     VaultKind.saveLogin => l10n.chatWidgetsVaultSaveTitle(widget.request.site),
-    VaultKind.unlock => switch (_managerName(l10n)) {
+    VaultKind.unlock => switch (_managerName) {
       final name? => l10n.chatWidgetsVaultUnlockTitle(name),
       null => l10n.chatWidgetsVaultUnlockDefaultTitle,
     },
@@ -107,7 +107,7 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
   };
 
   /// The password manager's own name, or null when Hermes sent none.
-  String? _managerName(AppLocalizations l10n) =>
+  String? get _managerName =>
       widget.request.displayName.isEmpty ? null : widget.request.displayName;
 
   @override
@@ -131,7 +131,7 @@ class _VaultRequestCardState extends State<VaultRequestCard> {
           VaultKind.unlock =>
             request.provided
                 ? l10n.chatWidgetsVaultUnlocked(
-                    _managerName(l10n) ?? l10n.chatWidgetsVaultManagerFallback,
+                    _managerName ?? l10n.chatWidgetsVaultManagerFallback,
                   )
                 : l10n.chatWidgetsVaultUnlockDeclined,
           VaultKind.code =>

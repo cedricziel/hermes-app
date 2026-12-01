@@ -5,6 +5,7 @@ import 'package:hermes_app/src/chat/session_usage/session_usage_controller.dart'
 import 'package:hermes_app/src/chat/queued_prompt.dart';
 import 'package:hermes_app/src/chat/widgets/approval_card.dart';
 import 'package:hermes_app/src/chat/widgets/queued_prompts.dart';
+import 'package:hermes_app/src/chat/widgets/vault_request_card.dart';
 import 'package:hermes_app/src/chat/widgets/tool_call_card.dart';
 import 'package:hermes_app/src/theme/hermes_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -146,6 +147,28 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Nächste senden'), findsOneWidget);
+  });
+
+  testWidgets('an answered vault note starts with the manager name', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _german(
+        const VaultRequestCard(
+          request: VaultRequest(
+            requestId: 'v1',
+            kind: VaultKind.unlock,
+            backend: 'onepassword',
+            status: InputRequestStatus.answered,
+            provided: true,
+          ),
+        ),
+      ),
+    );
+    // Hermes sent no display name: the fallback is the sentence's subject, so
+    // it may not carry a lowercase article.
+    expect(find.text('Passwort-Manager entsperrt'), findsOneWidget);
+    expect(find.text('der Passwort-Manager entsperrt'), findsNothing);
   });
 
   testWidgets('an opened tool call names its sections in German', (

@@ -1079,7 +1079,7 @@
   "chatWidgetsVaultCode": "Code",
   "chatWidgetsVaultCodeSent": "Code gesendet",
   "chatWidgetsVaultCodeTitle": "Einmalcode für {site}",
-  "chatWidgetsVaultManagerFallback": "der Passwort-Manager",
+  "chatWidgetsVaultManagerFallback": "Passwort-Manager",
   "chatWidgetsVaultMasterPassword": "Master-Passwort",
   "chatWidgetsVaultNotNow": "Jetzt nicht",
   "chatWidgetsVaultPassword": "Passwort",
