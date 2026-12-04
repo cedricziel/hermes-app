@@ -45,7 +45,7 @@ jobs:
           python-version: "3.14"
       # Hermes' own [tool.uv] overrides settle dependency conflicts that a
       # pip resolution of its pyproject.toml cannot (see the helper).
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.1
         with:
           enable-cache: false
       - name: Install Hermes test runtime
