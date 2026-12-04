@@ -75,7 +75,7 @@ dependencies:
   # document-level Content-Security-Policy the engine enforces, and the
   # in-app-webview alternative can only intercept requests on Android.
   webview_flutter: ^4.14.1
-  material_ui: ^1.11.1
+  material_ui: ^1.12.0
   cupertino_ui: ^1.1.7
   # OpenTelemetry logs and traces, exported to SignalDB.
   flutter_otel: ^0.1.9
@@ -149,7 +149,7 @@ dependencies:
 
   # Open the system notification settings after a denial; Android needs an
   # intent, which a plain launchUrl('app-settings:') does not send.
-  app_settings: ^9.0.1
+  app_settings: ^9.1.0
 
 # The published 1.1.4 Apple audio libraries only support CocoaPods. Pin the
 # upstream SPM implementation until those packages publish their next release.
