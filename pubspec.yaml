@@ -75,8 +75,8 @@ dependencies:
   # document-level Content-Security-Policy the engine enforces, and the
   # in-app-webview alternative can only intercept requests on Android.
   webview_flutter: ^4.14.1
-  material_ui: ^1.11.1
-  cupertino_ui: ^1.1.7
+  material_ui: ^1.13.0
+  cupertino_ui: ^1.1.8
   # OpenTelemetry logs and traces, exported to SignalDB.
   flutter_otel: ^0.1.9
   # Coarse device facts for the telemetry resource.
@@ -126,9 +126,9 @@ dependencies:
   # Plays the voice call's PCM on Android, macOS, Windows and Linux (a buffer
   # stream of s16le mono); never initialised on iOS, where CallKit's engine
   # plays. Pinned exactly: the 5.3.0 release is days old.
-  flutter_soloud: 5.3.0
+  flutter_soloud: 5.5.2
   flutter_user_certificates_android: ^0.1.0
-  sqlite3: ^3.9.2
+  sqlite3: ^3.9.3
   # Save a staged file from its path, so it is never read into memory: the
   # document picker on iOS and Android (flutter_file_dialog) and the save
   # panel on desktop (file_selector, then File.copy). file_picker only saves
@@ -141,7 +141,7 @@ dependencies:
 
   # Syntax colours for the Files code preview. Already in the tree through
   # gpt_markdown, so this adds no package; see the server-files change.
-  val_highlight: ^0.1.1
+  val_highlight: ^1.0.0
   # The QR encoder (pure Dart, no native code) for the WhatsApp link code; the
   # app draws the matrix itself so the quiet zone and colours are fixed (see
   # lib/src/messaging/widgets/qr_code_card.dart).
@@ -149,7 +149,7 @@ dependencies:
 
   # Open the system notification settings after a denial; Android needs an
   # intent, which a plain launchUrl('app-settings:') does not send.
-  app_settings: ^9.0.1
+  app_settings: ^9.1.0
 
 # The published 1.1.4 Apple audio libraries only support CocoaPods. Pin the
 # upstream SPM implementation until those packages publish their next release.
