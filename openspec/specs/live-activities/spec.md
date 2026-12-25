@@ -214,7 +214,7 @@ Tapping the activity on the Lock Screen or in the Dynamic Island SHALL open Pock
 
 ### Requirement: Live Activities setting
 
-On iOS the Notifications dialog SHALL contain a "Live Activities" switch, on by default, that explains that a running reply is shown on the Lock Screen and in the Dynamic Island while Pocketwing is running. It SHALL be independent of the "Notify me" switch and of the notification permission. When iOS reports that Live Activities are turned off for Hermes, the dialog SHALL show "Turn on Live Activities for Pocketwing in system settings." The switch SHALL be persisted across launches, and a change made while the saved value is loading SHALL win over the loaded value. On other platforms the switch SHALL NOT be shown.
+On iOS the Notifications dialog SHALL contain a "Live Activities" switch, on by default, that explains that a running reply is shown on the Lock Screen and in the Dynamic Island while Pocketwing is running. It SHALL be independent of the "Notify me" switch and of the notification permission. When iOS reports that Live Activities are turned off for Pocketwing, the dialog SHALL show "Turn on Live Activities for Pocketwing in system settings." The switch SHALL be persisted across launches, and a change made while the saved value is loading SHALL win over the loaded value. On other platforms the switch SHALL NOT be shown.
 
 #### Scenario: Default state
 
