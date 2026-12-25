@@ -23,7 +23,7 @@ On macOS the app SHALL offer a Quick panel setting where the user records, chang
 
 ### Requirement: Floating non-activating panel
 
-Pressing the shortcut SHALL show the panel above other apps' windows on the current Space, including over a full-screen app, with keyboard focus in its composer, without bringing Hermes' main or conversation windows forward. Pressing the shortcut while the panel is key SHALL hide it. Escape SHALL cancel an active dictation first and otherwise hide the panel. The panel SHALL not appear in the Window menu's window list or be restored at launch. Signing out SHALL close it.
+Pressing the shortcut SHALL show the panel above other apps' windows on the current Space, including over a full-screen app, with keyboard focus in its composer, without bringing Pocketwing's main or conversation windows forward. Pressing the shortcut while the panel is key SHALL hide it. Escape SHALL cancel an active dictation first and otherwise hide the panel. The panel SHALL not appear in the Window menu's window list or be restored at launch. Signing out SHALL close it.
 
 #### Scenario: Summon over another app
 - **WHEN** another app is frontmost and the user presses the shortcut

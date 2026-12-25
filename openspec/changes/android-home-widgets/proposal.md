@@ -14,7 +14,7 @@ Three Android home screen widgets that read the surface snapshot and nothing els
 - **Needs you**: the number of open approvals, questions and input requests. Small shows the count and the kind of the oldest; medium also lists up to three chats with a fixed kind word. A tap opens the chat of the oldest request.
 - **Board**: Kanban blocked and in-review counts, the last failed scheduled job and the next run, each part only when the server offers it.
 
-They match the iPhone widgets' words, rules and links (`hermes://` URLs from the snapshot, "Open Hermes to sign in", "Open Hermes to refresh" after six hours, redacted placeholders while App Lock is on), and add what Android needs: light and dark, wallpaper colours on Android 12 and newer, 48 dp rows that drop from the bottom as the widget shrinks or the text grows, and a picker preview that shows sample content.
+They match the iPhone widgets' words, rules and links (`hermes://` URLs from the snapshot, "Open Pocketwing to sign in", "Open Pocketwing to refresh" after six hours, redacted placeholders while App Lock is on), and add what Android needs: light and dark, wallpaper colours on Android 12 and newer, 48 dp rows that drop from the bottom as the widget shrinks or the text grows, and a picker preview that shows sample content.
 
 Plumbing in the Dart app so the snapshot's reload reaches Android: each write reloads the Android providers by class name (today the store passes only the iOS kind, which the plugin rejects on Android, so every kind logs `widgets.reload_failed`), the installed-widgets report reads Android class names, and the snapshot is left out of Android backups.
 

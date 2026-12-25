@@ -67,7 +67,7 @@ When Hermes runs a turn of its own before the prompt's turn (after a resume that
 
 ### Requirement: Starting an activity
 
-The system SHALL start a Live Activity on iOS when the user sends a prompt from the iPhone app over the agent connection. It SHALL NOT start one for a canned local reply without an agent connection, for a turn sent from the watch, or for a turn the user did not submit (goal continuations, the turn Hermes resumes on its own). A chat SHALL have at most one activity: a send in a chat whose activity is still running SHALL keep it, and a send in a chat whose activity already finished SHALL replace it with a new one in the working state with a new start time. The system SHALL NOT start one while the "Live Activities" setting is off or still loading, or while iOS reports that Live Activities are not allowed for Hermes. A refusal from iOS (for example because too many activities are running) SHALL be dropped without an error reaching the user.
+The system SHALL start a Live Activity on iOS when the user sends a prompt from the iPhone app over the agent connection. It SHALL NOT start one for a canned local reply without an agent connection, for a turn sent from the watch, or for a turn the user did not submit (goal continuations, the turn Hermes resumes on its own). A chat SHALL have at most one activity: a send in a chat whose activity is still running SHALL keep it, and a send in a chat whose activity already finished SHALL replace it with a new one in the working state with a new start time. The system SHALL NOT start one while the "Live Activities" setting is off or still loading, or while iOS reports that Live Activities are not allowed for Pocketwing. A refusal from iOS (for example because too many activities are running) SHALL be dropped without an error reaching the user.
 
 #### Scenario: Send from the phone
 
@@ -190,7 +190,7 @@ The system SHALL NOT end an activity because the app went to the background or t
 
 #### Scenario: Leftover after relaunch
 
-- **WHEN** iOS terminated the app while an activity was working and the user launches Hermes again
+- **WHEN** iOS terminated the app while an activity was working and the user launches Pocketwing again
 - **THEN** that activity is ended
 
 #### Scenario: Finished activity lingers
@@ -205,7 +205,7 @@ Tapping the activity on the Lock Screen or in the Dynamic Island SHALL open Pock
 #### Scenario: Tap from the Lock Screen
 
 - **WHEN** the user taps chat A's activity on the Lock Screen
-- **THEN** Hermes opens with chat A selected
+- **THEN** Pocketwing opens with chat A selected
 
 #### Scenario: Tap for a chat of another profile
 
@@ -242,7 +242,7 @@ The feature SHALL rely only on the gateway events the chat already handles over 
 
 ### Requirement: Watch Smart Stack presentation
 
-On iOS 18 and watchOS 11 or later, the activity SHALL declare a compact `small` presentation, which watchOS shows in the Smart Stack of a paired Apple Watch. It SHALL show the Pocketwing icon in the state's tint, the chat's title on one line, one short state word and, in the working state, the time since the send. While the activity is stale and the reply has not finished, it SHALL show "Open Pocketwing" in place of the state word and the time. The state word SHALL be "Working" for working, "Waiting for you" for an approval request, a question or a request that needs the user in Hermes, "Done" for a ready reply and "Failed" for a failed one. The presentation SHALL follow "Nothing sensitive on a locked device": it SHALL NOT show reply text, reasoning, tool names or arguments, the command of an approval, the text of a question or the name of a secret. The system SHALL start an activity only for a reply sent from the phone; a turn sent from the watch SHALL get none, because the phone app handles it in the background, where iOS does not allow an activity to start.
+On iOS 18 and watchOS 11 or later, the activity SHALL declare a compact `small` presentation, which watchOS shows in the Smart Stack of a paired Apple Watch. It SHALL show the Pocketwing icon in the state's tint, the chat's title on one line, one short state word and, in the working state, the time since the send. While the activity is stale and the reply has not finished, it SHALL show "Open Pocketwing" in place of the state word and the time. The state word SHALL be "Working" for working, "Waiting for you" for an approval request, a question or a request that needs the user in Pocketwing, "Done" for a ready reply and "Failed" for a failed one. The presentation SHALL follow "Nothing sensitive on a locked device": it SHALL NOT show reply text, reasoning, tool names or arguments, the command of an approval, the text of a question or the name of a secret. The system SHALL start an activity only for a reply sent from the phone; a turn sent from the watch SHALL get none, because the phone app handles it in the background, where iOS does not allow an activity to start.
 
 #### Scenario: Working reply
 

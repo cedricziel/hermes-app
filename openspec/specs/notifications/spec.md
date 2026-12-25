@@ -479,7 +479,7 @@ On iOS and macOS, notifications posted under a request category (`hermes.request
 
 ### Requirement: Open-request badge
 
-On iOS, on macOS (the Dock icon) and on Android launchers that support badges, the app icon SHALL show the number of requests waiting for the user (approvals, questions and other input) across all profiles, as known from the latest list of pending requests the app built. The badge SHALL be removed when the number is zero, when nobody is signed in, after sign-out, and while Hermes notifications are turned off. The badge SHALL be updated whenever the pending list changes, including when it is rebuilt in the background, and SHALL NOT be changed when the number is unchanged. On launchers or platforms without badge support nothing SHALL happen and no error SHALL reach the user.
+On iOS, on macOS (the Dock icon) and on Android launchers that support badges, the app icon SHALL show the number of requests waiting for the user (approvals, questions and other input) across all profiles, as known from the latest list of pending requests the app built. The badge SHALL be removed when the number is zero, when nobody is signed in, after sign-out, and while Pocketwing notifications are turned off. The badge SHALL be updated whenever the pending list changes, including when it is rebuilt in the background, and SHALL NOT be changed when the number is unchanged. On launchers or platforms without badge support nothing SHALL happen and no error SHALL reach the user.
 
 #### Scenario: Two requests waiting
 
@@ -498,7 +498,7 @@ On iOS, on macOS (the Dock icon) and on Android launchers that support badges, t
 
 #### Scenario: Notifications off
 
-- **WHEN** the user turns Hermes notifications off while two requests wait
+- **WHEN** the user turns Pocketwing notifications off while two requests wait
 - **THEN** the badge is removed
 
 ### Requirement: Telemetry for notification presentation

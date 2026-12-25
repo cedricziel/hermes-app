@@ -35,17 +35,17 @@ On iOS and Android the app icon's long-press menu SHALL list, in this order: "Ne
 #### Scenario: Recent chat from a cold start
 
 - **WHEN** Pocketwing is not running and the user picks "Trip plan" from the icon menu
-- **THEN** Hermes starts and opens "Trip plan" in its profile
+- **THEN** Pocketwing starts and opens "Trip plan" in its profile
 
 #### Scenario: Dictate
 
 - **WHEN** the user picks "Dictate"
-- **THEN** Hermes opens a new chat and the microphone starts
+- **THEN** Pocketwing opens a new chat and the microphone starts
 
 #### Scenario: Deleted chat
 
 - **WHEN** the user picks a recent chat that was deleted on the server since
-- **THEN** Hermes shows "Could not open that chat."
+- **THEN** Pocketwing shows "Could not open that chat."
 
 ### Requirement: Items follow the app
 

@@ -1,4 +1,4 @@
-name: Hermes App messenger
+name: Pocketwing messenger
 
 on:
   pull_request:

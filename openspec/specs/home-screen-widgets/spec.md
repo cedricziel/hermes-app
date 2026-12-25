@@ -40,7 +40,7 @@ The Recent chats widget SHALL come in small, medium and large sizes and list the
 #### Scenario: Tap a chat
 
 - **WHEN** the user taps "Trip plan" in the medium widget
-- **THEN** Hermes opens with "Trip plan" selected in its profile
+- **THEN** Pocketwing opens with "Trip plan" selected in its profile
 
 #### Scenario: Small size
 
@@ -59,7 +59,7 @@ The Needs you widget SHALL come in small and medium sizes and show the number of
 #### Scenario: Tap the count
 
 - **WHEN** the user taps the small widget while requests are open
-- **THEN** Hermes opens the chat of the oldest open request
+- **THEN** Pocketwing opens the chat of the oldest open request
 
 ### Requirement: Board widget
 
@@ -68,7 +68,7 @@ The Board widget SHALL come in small and medium sizes. It SHALL show the Kanban 
 #### Scenario: Failed job
 
 - **WHEN** the job "Backup" failed and the user taps it in the widget
-- **THEN** Hermes opens the Schedules tab on "Backup"
+- **THEN** Pocketwing opens the Schedules tab on "Backup"
 
 #### Scenario: Server without Kanban
 

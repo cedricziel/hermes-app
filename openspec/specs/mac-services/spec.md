@@ -12,7 +12,7 @@ On macOS the app SHALL offer a service named "Ask Hermes" for plain text, availa
 #### Scenario: Text selected in another app
 
 - **WHEN** the user selects text in another app and chooses Services > Ask Hermes
-- **THEN** Hermes comes to the front with a new chat whose composer holds the selection as a quote
+- **THEN** Pocketwing comes to the front with a new chat whose composer holds the selection as a quote
 
 #### Scenario: Nothing usable selected
 
@@ -45,7 +45,7 @@ If Pocketwing is not running, invoking the service SHALL start it and deliver th
 #### Scenario: Cold start
 
 - **WHEN** Pocketwing is not running and the user invokes the service
-- **THEN** Hermes launches and, once signed in, shows a new chat with the quote
+- **THEN** Pocketwing launches and, once signed in, shows a new chat with the quote
 
 #### Scenario: Signed out
 

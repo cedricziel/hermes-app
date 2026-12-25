@@ -36,7 +36,7 @@ The system SHALL answer a `window.read` request for the chat it is showing with 
 
 #### Scenario: Another app sits behind Hermes
 
-- **WHEN** a browser window overlaps the Hermes window and no other process window is in front
+- **WHEN** a browser window overlaps the Pocketwing window and no other process window is in front
 - **THEN** the answer names the browser as `window` and as `frontmost`, with its bounds and id
 
 #### Scenario: Only Hermes windows are visible

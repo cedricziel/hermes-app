@@ -9,7 +9,7 @@ On iOS and macOS an approval or question notification shows what the agent asks 
 - On Android, an approval or single question the app can answer shows the command (or description) or the question as its body, cut like iOS and macOS, and carries answer actions.
 - Android shows at most three actions, so the set is fitted to three: approvals show the offered choices among Allow once, Allow for session, Always allow and Deny, dropping Always allow when all four are offered; a question shows one or two choices plus "Reply", or exactly three choices, or the first two choices plus "Other…"; an open-ended or multi-select question shows "Reply" and "Open".
 - Such notifications are posted with secret lock screen visibility, so neither the text nor the actions show on a locked device.
-- An action answers through the path iOS already uses: the plugin's background isolate hands the answer to the running app's isolate, or answers alone with the headless runtime, within 25 seconds. A failure or expiry posts "Couldn't send your answer. Open Hermes to answer.".
+- An action answers through the path iOS already uses: the plugin's background isolate hands the answer to the running app's isolate, or answers alone with the headless runtime, within 25 seconds. A failure or expiry posts "Couldn't send your answer. Open Pocketwing to answer.".
 - Turning App Lock on withdraws answerable notifications on Android too. Requests the app cannot answer, and every request while App Lock is on, keep the generic body and no actions.
 - The manifest declares the notification plugin's action receiver.
 

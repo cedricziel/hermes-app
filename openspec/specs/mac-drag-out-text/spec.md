@@ -1,7 +1,7 @@
 # mac-drag-out-text Specification
 
 ## Purpose
-Lets macOS users drag message text and whole chats out of Hermes into other apps and Finder, as text and Markdown.
+Lets macOS users drag message text and whole chats out of Pocketwing into other apps and Finder, as text and Markdown.
 
 ## Requirements
 

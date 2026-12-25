@@ -4,22 +4,22 @@
 
 ### Requirement: Widgets show the surface snapshot only
 
-The Android widgets SHALL draw only what the app last wrote to the surface snapshot. They SHALL NOT contact the Hermes server, read a token or show the server address. When no snapshot exists, it cannot be read, its version is unknown, or it says the user is signed out, every widget SHALL show "Open Hermes to sign in" and a tap SHALL open the app. When the snapshot is older than six hours, a widget SHALL keep its content and add "Open Hermes to refresh".
+The Android widgets SHALL draw only what the app last wrote to the surface snapshot. They SHALL NOT contact the Hermes server, read a token or show the server address. When no snapshot exists, it cannot be read, its version is unknown, or it says the user is signed out, every widget SHALL show "Open Pocketwing to sign in" and a tap SHALL open the app. When the snapshot is older than six hours, a widget SHALL keep its content and add "Open Pocketwing to refresh".
 
 #### Scenario: Signed out
 
 - **WHEN** the user signs out with a Recent chats widget on the home screen
-- **THEN** the widget shows "Open Hermes to sign in" and no chat titles, and a tap opens the app
+- **THEN** the widget shows "Open Pocketwing to sign in" and no chat titles, and a tap opens the app
 
 #### Scenario: Out of date
 
 - **WHEN** the snapshot was written seven hours ago and the widget is redrawn
-- **THEN** it shows its content and "Open Hermes to refresh"
+- **THEN** it shows its content and "Open Pocketwing to refresh"
 
 #### Scenario: Unreadable snapshot
 
 - **WHEN** the stored snapshot is not valid JSON or has an unknown version
-- **THEN** every widget shows "Open Hermes to sign in" and none fails to draw
+- **THEN** every widget shows "Open Pocketwing to sign in" and none fails to draw
 
 ### Requirement: Recent chats widget
 
@@ -28,7 +28,7 @@ The Recent chats widget SHALL come in a small (2x2) and a medium (4x3) size and 
 #### Scenario: Tap a chat
 
 - **WHEN** the user taps "Trip plan" in the medium widget
-- **THEN** Hermes opens with "Trip plan" selected in its profile
+- **THEN** Pocketwing opens with "Trip plan" selected in its profile
 
 #### Scenario: Small size
 
@@ -61,7 +61,7 @@ The Board widget SHALL come in small and medium sizes and show, in this order, t
 #### Scenario: Failed job
 
 - **WHEN** the job "Backup" failed and the user taps it in the widget
-- **THEN** Hermes opens the Schedules tab on "Backup"
+- **THEN** Pocketwing opens the Schedules tab on "Backup"
 
 #### Scenario: Server without Kanban
 
@@ -90,7 +90,7 @@ While App Lock is on the snapshot holds no titles, snippets or job names. The wi
 #### Scenario: Recent chats with App Lock on
 
 - **WHEN** App Lock is on and the medium Recent chats widget is shown
-- **THEN** it shows three rows with placeholder bars and their ages, no title or snippet, and a tap opens Hermes behind App Lock
+- **THEN** it shows three rows with placeholder bars and their ages, no title or snippet, and a tap opens Pocketwing behind App Lock
 
 #### Scenario: Needs you with App Lock on
 
@@ -108,7 +108,7 @@ The widgets SHALL be declared for the home screen only and SHALL NOT be offered 
 
 #### Scenario: Lock screen
 
-- **WHEN** the user looks for Hermes among the lock screen widgets of a device that offers them
+- **WHEN** the user looks for Pocketwing among the lock screen widgets of a device that offers them
 - **THEN** none is listed
 
 ### Requirement: Sizes, rows and touch targets
@@ -141,11 +141,11 @@ The widgets SHALL follow the system light or dark theme. On Android 12 and newer
 
 ### Requirement: Taps open snapshot links
 
-A tap SHALL open the app at the `hermes://` link the snapshot holds for that row, unchanged, or, where it holds none (a new chat, the Kanban tab, the Schedules tab, the chat list), at the link the widget builds with the app's link format, as the iPhone widgets do. A link of another scheme SHALL never be followed, and such a row SHALL be skipped. Signed out, a tap SHALL open the app as it is. If Hermes is not running the tap SHALL start it and deliver the link once the app is up.
+A tap SHALL open the app at the `hermes://` link the snapshot holds for that row, unchanged, or, where it holds none (a new chat, the Kanban tab, the Schedules tab, the chat list), at the link the widget builds with the app's link format, as the iPhone widgets do. A link of another scheme SHALL never be followed, and such a row SHALL be skipped. Signed out, a tap SHALL open the app as it is. If Pocketwing is not running the tap SHALL start it and deliver the link once the app is up.
 
 #### Scenario: Cold start
 
-- **WHEN** Hermes is not running and the user taps a chat row
+- **WHEN** Pocketwing is not running and the user taps a chat row
 - **THEN** Hermes starts and opens that chat
 
 #### Scenario: Foreign link
@@ -165,7 +165,7 @@ After each snapshot write the app SHALL ask the system to redraw the widgets. Th
 #### Scenario: App never opened again
 
 - **WHEN** the snapshot is six hours old and the app has not run since
-- **THEN** within about 30 minutes the widget shows "Open Hermes to refresh"
+- **THEN** within about 30 minutes the widget shows "Open Pocketwing to refresh"
 
 ### Requirement: Telemetry without content
 

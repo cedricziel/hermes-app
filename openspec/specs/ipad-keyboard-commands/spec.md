@@ -1,7 +1,7 @@
 # ipad-keyboard-commands Specification
 
 ## Purpose
-Describes the commands Hermes adds to the iPadOS menu bar and to the list shown while ⌘ is held: which commands, their shortcuts, how they are enabled by the screen in front, and how they leave text editing keys alone.
+Describes the commands Pocketwing adds to the iPadOS menu bar and to the list shown while ⌘ is held: which commands, their shortcuts, how they are enabled by the screen in front, and how they leave text editing keys alone.
 
 ## Requirements
 

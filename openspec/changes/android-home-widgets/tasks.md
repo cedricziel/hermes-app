@@ -43,5 +43,5 @@ An emulator or phone (Pixel launcher and at least one other, Android 12 or newer
 - 4.5 Taps: a chat opens from a running app, from a cold start and while App Lock is on; signed out opens the app; the Needs you count opens the oldest request's chat.
 - 4.6 Refresh: a finished reply updates the widget within seconds; the stale note and "Due" appear within about 30 minutes without the app; behaviour under Doze and a battery saver.
 - 4.7 App Lock on and off: placeholder bars appear and disappear at once; TalkBack reads "Hidden" and no title.
-- 4.8 Backup: after `adb shell bmgr backupnow` and a restore, a widget added before opening the app says "Open Hermes to sign in".
-- 4.9 Sign-out and Change Server: widgets show "Open Hermes to sign in" at once.
+- 4.8 Backup: after `adb shell bmgr backupnow` and a restore, a widget added before opening the app says "Open Pocketwing to sign in".
+- 4.9 Sign-out and Change Server: widgets show "Open Pocketwing to sign in" at once.

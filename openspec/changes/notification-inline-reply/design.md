@@ -74,7 +74,7 @@ Rules that follow:
 Steps of `sendInlineReply`:
 
 1. Decode the target from the payload. A job target, a missing `'y'` marker or an empty or whitespace-only `input` does nothing and posts nothing.
-2. Read App Lock from its saved setting, waiting for it to load if needed (`appLockOnNow` in the app, `AppLockController.savedEnabled` in the lone isolate). On, or unreadable, refuses: nothing sent or kept, `kOpenToReplyBody` ("Open Hermes to reply.") under "Hermes", a run-less span (`app_locked`). The post-time rule, unloaded counts as on, is `appLockHidesRequests`; arrival reads the real setting instead of guessing.
+2. Read App Lock from its saved setting, waiting for it to load if needed (`appLockOnNow` in the app, `AppLockController.savedEnabled` in the lone isolate). On, or unreadable, refuses: nothing sent or kept, `kOpenToReplyBody` ("Open Pocketwing to reply.") under "Hermes", a run-less span (`app_locked`). The post-time rule, unloaded counts as on, is `appLockHidesRequests`; arrival reads the real setting instead of guessing.
 3. A small `SubmitMark` is created before `withHeadlessHermes` and passed to the body, so the mapping below can read it after the run ended. It is fed by the transport: a new optional `onSubmitting` callback on `send`, called just before `prompt.submit` is written (where `step.name = 'submit'` is set), sets "written"; the transport's `promptAccepted` getter (set when the step becomes `reply`, which is exactly when `prompt.submit` answered, whether or not `user_row_id` is an int) is "acknowledged". `send` has no `beforeSubmit` and yields no event before submit, which is why the callback is needed.
 4. Run `withHeadlessHermes(body, task: 'notification.reply', timeout: ...)`: on the app route `due - 6 s - now`, in the lone isolate `due - now`. `HeadlessDone` is the body's own result. `HeadlessSignedOut`, `HeadlessLocked` and `HeadlessUnreachable` (which is also what its own timeout, a throwing body and an `auth_failed` that overrides an unsettled body map to) are mapped by the mark: not written, "Reply not sent" (signed out keeps no text); written and not acknowledged, `unconfirmed`; acknowledged, `sent`, and on iOS the chat is recorded in `RunningReplies` after the run, from the mark, since the body may never have got to do it.
 5. In the body, compare the payload's `'a'` with the hash of `HeadlessHermes.accountKey`. A mismatch posts "Reply not sent", no text, and sends nothing.
@@ -114,10 +114,10 @@ Each is an `AttentionNotification` for the same chat (same id, so it replaces "R
 
 | Ending                 | Body                                                        | Payload              |
 | ---------------------- | ----------------------------------------------------------- | -------------------- |
-| not sent, text kept    | Reply not sent. Open Hermes to try again.                   | chat, `'u'`, `'a'`   |
-| not sent, no text kept | Reply not sent. Open Hermes to write it again.              | chat                 |
-| could not confirm      | Couldn't confirm your reply was sent. Open Hermes to check. | chat                 |
-| App Lock               | Open Hermes to reply.                                       | chat id only, so it replaces the Reply notification; no profile, no text |
+| not sent, text kept    | Reply not sent. Open Pocketwing to try again.                   | chat, `'u'`, `'a'`   |
+| not sent, no text kept | Reply not sent. Open Pocketwing to write it again.              | chat                 |
+| could not confirm      | Couldn't confirm your reply was sent. Open Pocketwing to check. | chat                 |
+| App Lock               | Open Pocketwing to reply.                                       | chat id only, so it replaces the Reply notification; no profile, no text |
 
 They are plain default-level notifications with no category, like `kAnswerFailedBody`. Posting goes through a `LocalNotificationService(background: true)` in the lone isolate.
 
