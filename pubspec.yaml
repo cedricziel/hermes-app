@@ -192,7 +192,7 @@ dev_dependencies:
   dart_pre_commit: ^6.1.5
   # tool/style_score.dart parses lib/ syntactically (and reads its allowlist
   # with yaml, above).
-  analyzer: ^14.7.0
+  analyzer: ^14.8.0
   args: ^2.7.0
 
 # flutter_soloud's build hook downloads prebuilt Opus/Ogg/Vorbis/FLAC archives
