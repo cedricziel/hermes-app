@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.88](https://github.com/cedricziel/hermes-app/compare/v0.1.87...v0.1.88) (2026-12-25)
+
+
+### Features
+
+* rename the app to Pocketwing and add a non-affiliation notice ([#1482](https://github.com/cedricziel/hermes-app/issues/1482)) ([f2d64d7](https://github.com/cedricziel/hermes-app/commit/f2d64d7e7e85068f1a2bdc3bfe0b74fdfc6c5806))
+
+
+### Bug Fixes
+
+* **theme:** keep the light scrim dark enough after the material_ui bump ([#1481](https://github.com/cedricziel/hermes-app/issues/1481)) ([1b6e6b5](https://github.com/cedricziel/hermes-app/commit/1b6e6b5ed782b0ef6a9e13b02dfaf08f9f4fa8df))
+
 ## [0.1.87](https://github.com/cedricziel/hermes-app/compare/v0.1.86...v0.1.87) (2026-12-01)
 
 
