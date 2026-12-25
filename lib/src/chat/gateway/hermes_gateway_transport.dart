@@ -27,6 +27,7 @@ import '../billing_verification_transport.dart';
 import '../agent_work_transport.dart';
 import '../report_chat_bug.dart';
 import '../slash_command.dart';
+import '../tool_result.dart';
 import 'cancel_aware_stream.dart';
 import 'gateway_event_mapper.dart';
 import 'gateway_replay.dart';

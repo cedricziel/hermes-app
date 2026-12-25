@@ -1435,6 +1435,7 @@ The system SHALL record the highest `seq` seen for each runtime session. When th
 - **WHEN** `session.events.since` reports `truncated`, or its `epoch` differs from the one the recorded seqs were seen under
 - **THEN** no replayed event is delivered, the reply's text is replaced by the resume result's `inflight.assistant` while the turn runs, or by the thread's stored messages read over REST once it ended
 - **AND** live events the server sent after its `inflight` snapshot are still delivered on top of it, so no text streamed during the reconnect is lost; text the snapshot may already hold is delivered at most twice, never dropped
+- **AND** over the turn's own messages in the resume result, each running call whose id a `tool` row names is settled as finished (by that id alone), while a call the result does not show finished stays running
 
 #### Scenario: Turn ended while disconnected
 
