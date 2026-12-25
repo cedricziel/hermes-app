@@ -82,7 +82,7 @@ class LiveActivities with WidgetsBindingObserver {
   /// the start of its activity.
   Future<void> _queue = Future.value();
 
-  /// Whether iOS lets Hermes show Live Activities; null until asked.
+  /// Whether iOS lets Pocketwing show Live Activities; null until asked.
   final systemAllowed = ValueNotifier<bool?>(null);
 
   bool get _on => settings.loaded && settings.liveActivities;

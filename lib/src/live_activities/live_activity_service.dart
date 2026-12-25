@@ -16,7 +16,7 @@ const kLiveActivityUrlScheme = 'hermes-activity';
 abstract interface class LiveActivityService {
   Future<void> init();
 
-  /// Whether iOS lets Hermes show Live Activities at all.
+  /// Whether iOS lets Pocketwing show Live Activities at all.
   Future<bool> allowed();
 
   /// Shows a new activity named [id] with [data]. Answers the id iOS gave

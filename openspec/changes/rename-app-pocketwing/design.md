@@ -24,3 +24,15 @@ No design canvas: the notice reuses styles that both places already have.
   bug", so it does not push the address field or Connect down.
 - The sign-in screen does not repeat it, because every user passes the setup
   screen first.
+
+## The longer name at large text
+
+"Pocketwing" is about half again as wide as "Hermes". Three places that held
+the old name on one line at large text did not hold the new one. At the default
+text size nothing changes.
+
+- Sidebar header (chat and shell): the name scales down to fit its line.
+- Settings rows without a value: the title wraps to a second line instead of
+  being cut, so "About Pocketwing" shows whole.
+- Lock screen: "Pocketwing is locked" is centred, with 24 at each side, so it
+  can wrap.

@@ -4,7 +4,7 @@ import hermes_speech
 import record_darwin
 
 /// A panel that takes key focus without activating the app, so typing into
-/// it leaves Hermes' other windows where they are.
+/// it leaves Pocketwing's other windows where they are.
 private final class QuickPanelWindow: NSPanel {
   override var canBecomeKey: Bool { true }
   /// Also keeps the panel out of AppDelegate's windowless check, so showing
@@ -169,7 +169,7 @@ final class QuickPanel: NSObject, NSWindowDelegate {
   func show() {
     if !shown { place() }
     // A hidden app (⌘H) keeps its windows off screen, the panel too. This
-    // brings Hermes' other windows back as well, without activating it.
+    // brings Pocketwing's other windows back as well, without activating it.
     if NSApp.isHidden { NSApp.unhideWithoutActivation() }
     switchingKey(panel.makeKeyAndOrderFront)
     shown = panel.isVisible

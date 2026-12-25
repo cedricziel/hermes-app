@@ -1,4 +1,4 @@
-/// Something another app shared with Hermes through the OS share sheet.
+/// Something another app shared with Pocketwing through the OS share sheet.
 sealed class SharedItem {
   const SharedItem();
 }

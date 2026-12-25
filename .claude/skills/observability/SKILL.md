@@ -1,6 +1,6 @@
 ---
 name: observability
-description: Use for Hermes app audience, usage, reliability, or performance questions using SignalDB and App Store Connect; distinguish people from sessions and telemetry events.
+description: Use for Pocketwing app audience, usage, reliability, or performance questions using SignalDB and App Store Connect; distinguish people from sessions and telemetry events.
 ---
 
 # Hermes observability

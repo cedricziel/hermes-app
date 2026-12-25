@@ -4,7 +4,7 @@ import '../../theme/app_icons.dart';
 import '../../../l10n/l10n.dart';
 
 /// The quick panel's content: a slim header with the chat's title and Open in
-/// Hermes, over [child]. Before the first send [child] is the composer alone
+/// Pocketwing, over [child]. Before the first send [child] is the composer alone
 /// and the panel is as tall as it ([compact]); after it, the chat with its
 /// composer, filling the panel.
 class QuickPanelView extends StatelessWidget {

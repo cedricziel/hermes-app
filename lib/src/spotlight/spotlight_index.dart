@@ -73,7 +73,7 @@ abstract interface class SpotlightIndex {
 
   Future<bool> deleteDomain(String domain);
 
-  /// Removes everything Hermes put in Spotlight, in every domain.
+  /// Removes everything Pocketwing put in Spotlight, in every domain.
   Future<bool> deleteAll();
 
   /// Whether the index can be used now. While the device is locked its
