@@ -1,6 +1,6 @@
-Companion for Hermes Agent is a client for your own Hermes Agent dashboard. Point it at your self-hosted server, sign in, and chat with your agent from your iPhone, iPad, Mac or Apple Watch.
+Pocketwing is a client for your own Hermes Agent dashboard. Point it at your self-hosted server, sign in, and chat with your agent from your iPhone, iPad, Mac or Apple Watch.
 
-This is an independent app. It is not affiliated with or endorsed by Nous Research, and it needs a Hermes Agent server that you run yourself.
+This is an independent app. It is not affiliated with or endorsed by Nous Research. It works with a Hermes Agent server that you run yourself.
 
 WHAT YOU GET
 
@@ -15,7 +15,7 @@ WHAT YOU GET
 • Share content to your agent from other apps
 • Continue a saved chat between iPhone, iPad and Mac with Apple Handoff
 • Find recent chats with Spotlight on iPhone, iPad and Mac
-• Ask Hermes through Siri and Shortcuts on iPhone and iPad
+• Ask your agent through Siri and Shortcuts on iPhone and iPad
 • Home Screen and Lock Screen widgets on iPhone and iPad for chats, requests and quick actions
 • App Lock to require device authentication before opening your chats
 • An Apple Watch app to read replies and dictate an answer

@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Describes how content shared from other apps through the operating system's share sheet reaches Hermes: the share targets per platform, the hand-off from the native side to the app, how shared items are held until the chat is ready, and how they appear in the chat composer. Sharing only fills the composer; nothing is sent until the user sends it.
+Describes how content shared from other apps through the operating system's share sheet reaches Pocketwing: the share targets per platform, the hand-off from the native side to the app, how shared items are held until the chat is ready, and how they appear in the chat composer. Sharing only fills the composer; nothing is sent until the user sends it.
 ## Requirements
-### Requirement: Hermes is a share target on iOS, Android and macOS
+### Requirement: Pocketwing is a share target on iOS, Android and macOS
 
-The system SHALL register Hermes in the share sheet of iOS (a share extension), Android (an intent filter for single and multiple `SEND` of any MIME type) and macOS (a share extension). The iOS and macOS extensions SHALL accept text, one web URL, up to 10 images and up to 10 files per share. On Linux, Windows and the web the app SHALL have no share target and SHALL ignore sharing.
+The system SHALL register Pocketwing in the share sheet of iOS (a share extension), Android (an intent filter for single and multiple `SEND` of any MIME type) and macOS (a share extension). The iOS and macOS extensions SHALL accept text, one web URL, up to 10 images and up to 10 files per share. On Linux, Windows and the web the app SHALL have no share target and SHALL ignore sharing.
 
 #### Scenario: Share from another app on a phone
 
-- **WHEN** the user shares a link or a file to Hermes from the share sheet on iOS or Android
-- **THEN** Hermes opens and the shared content is offered in the chat composer
+- **WHEN** the user shares a link or a file to Pocketwing from the share sheet on iOS or Android
+- **THEN** Pocketwing opens and the shared content is offered in the chat composer
 
 #### Scenario: Unsupported desktop platform
 
@@ -20,7 +20,7 @@ The system SHALL register Hermes in the share sheet of iOS (a share extension), 
 
 ### Requirement: iOS and Android hand-off
 
-On iOS and Android the system SHALL receive shared content through the `receive_sharing_intent` plugin. The iOS share extension SHALL store the shared content in the shared App Group container and open Hermes. It SHALL close the share sheet once every attachment has been read or has failed, whether the sending app hands over a file, an in-memory image or raw data, and SHALL remove its copied files older than seven days. Content that launched the app SHALL be read once at startup and the platform SHALL then be told it has been handled so that it is not delivered again on the next start. Content shared while the app is running SHALL arrive as a stream.
+On iOS and Android the system SHALL receive shared content through the `receive_sharing_intent` plugin. The iOS share extension SHALL store the shared content in the shared App Group container and open Pocketwing. It SHALL close the share sheet once every attachment has been read or has failed, whether the sending app hands over a file, an in-memory image or raw data, and SHALL remove its copied files older than seven days. Content that launched the app SHALL be read once at startup and the platform SHALL then be told it has been handled so that it is not delivered again on the next start. Content shared while the app is running SHALL arrive as a stream.
 
 #### Scenario: Content launches the app
 
@@ -48,7 +48,7 @@ The system SHALL turn shared text and shared URLs into text items, using the sha
 
 ### Requirement: macOS hand-off
 
-On macOS the share extension SHALL copy each shared file into the App Group container, append entries to a pending list there (`{type: "text", text}` or `{type: "file", path, name, mimeType?, isImage}`), open the `hermes-share://share` URL to bring Hermes forward, and finish. Web URLs SHALL be stored as text entries carrying the URL string; plain text as text entries; images and files as file entries. The app SHALL fetch and clear the pending list through the `hermes_app/share` method channel: once at startup, and again whenever the native side reports `shared` while the app is running. Entries that are malformed or of an unknown type SHALL be skipped. If the native side is missing, the result SHALL be empty. Copied files older than seven days SHALL be removed when the list is fetched.
+On macOS the share extension SHALL copy each shared file into the App Group container, append entries to a pending list there (`{type: "text", text}` or `{type: "file", path, name, mimeType?, isImage}`), open the `hermes-share://share` URL to bring Pocketwing forward, and finish. Web URLs SHALL be stored as text entries carrying the URL string; plain text as text entries; images and files as file entries. The app SHALL fetch and clear the pending list through the `hermes_app/share` method channel: once at startup, and again whenever the native side reports `shared` while the app is running. Entries that are malformed or of an unknown type SHALL be skipped. If the native side is missing, the result SHALL be empty. Copied files older than seven days SHALL be removed when the list is fetched.
 
 #### Scenario: Share while the app runs
 
@@ -71,7 +71,7 @@ The system SHALL keep shared items pending, in the order received, until the cha
 
 #### Scenario: Shared before sign-in
 
-- **WHEN** the user shares to Hermes while signed out
+- **WHEN** the user shares to Pocketwing while signed out
 - **THEN** the items stay pending and appear in the composer once the chat screen opens
 
 #### Scenario: Taken once
@@ -81,13 +81,13 @@ The system SHALL keep shared items pending, in the order received, until the cha
 
 #### Scenario: Shared while Kanban is shown
 
-- **WHEN** the user shares text or a file to Hermes while the Kanban destination is selected
+- **WHEN** the user shares text or a file to Pocketwing while the Kanban destination is selected
 - **THEN** the Chat destination is selected
 - **AND** the text is in the composer, or the file is attached
 
 #### Scenario: Shared while a task is open over the board
 
-- **WHEN** the user shares to Hermes while a task, board management or the create form is open over the Kanban board
+- **WHEN** the user shares to Pocketwing while a task, board management or the create form is open over the Kanban board
 - **THEN** that screen is dismissed and the Chat destination is selected
 
 ### Requirement: Shared text fills the composer

@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 
 // Control Center, Lock Screen and Action button controls. Each runs an intent
-// that opens Hermes on a `hermes://` link; iOS asks to unlock a locked device
+// that opens Pocketwing on a `hermes://` link; iOS asks to unlock a locked device
 // first. The intents and the chat picker live in HermesSurfaceKit and read
 // only the surface snapshot.
 
@@ -15,7 +15,7 @@ struct NewChatControl: ControlWidget {
       }
     }
     .displayName("New Chat")
-    .description("Start a new chat in Hermes.")
+    .description("Start a new chat in Pocketwing.")
   }
 }
 
@@ -53,6 +53,6 @@ struct OpenChatControl: ControlWidget {
       }
     }
     .displayName("Open Chat")
-    .description("Open a chat you choose in Hermes.")
+    .description("Open a chat you choose in Pocketwing.")
   }
 }

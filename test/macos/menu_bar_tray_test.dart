@@ -46,7 +46,7 @@ void main() {
           children: [MenuBarItem('Deny', key: 'item-0')],
         ),
         MenuBarItem.separator(),
-        MenuBarItem('Quit Hermes', key: 'item-1'),
+        MenuBarItem('Quit Pocketwing', key: 'item-1'),
       ],
     );
 
@@ -78,7 +78,7 @@ void main() {
         },
         {'title': '', 'key': null, 'enabled': false, 'separator': true},
         {
-          'title': 'Quit Hermes',
+          'title': 'Quit Pocketwing',
           'key': 'item-1',
           'enabled': true,
           'separator': false,

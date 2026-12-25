@@ -43,6 +43,29 @@ void main() {
       expect(await repository.state('work'), PlatformHintState.outdated);
     });
 
+    test('the texts earlier releases wrote need the update', () async {
+      // As released, written out: comparing with the list would prove nothing.
+      const released =
+          'The user reads your replies in the Hermes app on their phone or '
+          'computer, a graphical chat that may be as narrow as a phone screen. '
+          'Markdown renders: headings, lists, tables, links and fenced code '
+          'blocks. To hand over a file, write MEDIA:/absolute/path/to/file on '
+          'its own: images show in the chat, any other file becomes an '
+          'attachment the user can download. A local image in Markdown image '
+          'syntax does not show; use MEDIA: for it. There are no inline HTML '
+          'previews or widgets.';
+      config('work', {
+        'platform_hints': {
+          'hermes_app': {'replace': released},
+        },
+      });
+
+      expect(
+        await PlatformHintRepository(server.client().raw).state('work'),
+        PlatformHintState.outdated,
+      );
+    });
+
     test('a profile holding the current text is done', () async {
       config('work', {
         'platform_hints': {

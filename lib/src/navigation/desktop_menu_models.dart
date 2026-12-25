@@ -53,7 +53,7 @@ const _notInTheBar = {MacCommand.focusMenuBar};
 /// Windows and Linux side of [menuLayout], each item enabled while
 /// [registry] has a handler for its command.
 ///
-/// The Hermes menu is the Mac's application menu and has no place on a bar
+/// The Pocketwing menu is the Mac's application menu and has no place on a bar
 /// that starts with File. As Windows and Linux apps place them, its Settings
 /// and Connection Details follow File's own items, Sign Out ends File after a
 /// divider, and About ends Help.

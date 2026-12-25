@@ -233,4 +233,4 @@ Decided in the design pass:
 1. **Stop in the transcript's agent card?** No. The card's rows get a chevron and open the detail; acting happens in one place, the panel.
 2. **Read `subagent.list` while idle but with background delegations running?** Only while this device holds the session attached, as specified; never resume just to look.
 3. **Keep "Your notes" after the detail closes?** No; that would mean storing typed text.
-4. **"Open in Hermes" from a quick panel agent row?** Not in this change; ⌘O already moves the chat to a window that has the panel.
+4. **"Open in Pocketwing" from a quick panel agent row?** Not in this change; ⌘O already moves the chat to a window that has the panel.

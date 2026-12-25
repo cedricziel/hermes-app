@@ -331,7 +331,7 @@ Android, macOS, Windows and Linux run the same loop through `PortableCallBridge`
   name is shown on the screen and never logged, and the bridge has no logging
   of its own.
 - **Leaving the app ends the call.** The screen says so ("The call ends if you
-  leave Hermes." on Android, "...hide or minimise Hermes." on desktop). Android
+  leave Pocketwing." on Android, "...hide or minimise Pocketwing." on desktop). Android
   ends it when the app is paused, which includes the screen locking; desktop
   ends it when the window is hidden. A desktop screen lock is not observed: the
   five-minute idle limit and the OS microphone indicator bound it. Android audio

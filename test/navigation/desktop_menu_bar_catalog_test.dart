@@ -45,7 +45,7 @@ void main() {
     ('Edit open', 'Find in Conversation…'),
     ('View open', 'Show Files'),
     ('Chat open', 'Pin'),
-    ('Help open', 'Hermes Help'),
+    ('Help open', 'Pocketwing Help'),
   ]) {
     testWidgets('"$name" opens the menu that holds $label', (tester) async {
       await pump(tester, name);

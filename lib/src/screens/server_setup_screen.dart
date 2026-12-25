@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/l10n.dart';
 import '../auth/auth_controller.dart';
 import '../auth/connect_failure.dart';
 import '../auth/server_address.dart';
@@ -144,6 +145,12 @@ class _ServerSetupScreenState extends State<ServerSetupScreen> {
                       child: connecting ? _progress() : const Text('Connect'),
                     ),
                   const ReportBugLink(),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.l10n.settingsAboutNotAffiliated,
+                    style: Theme.of(context).textTheme.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
                 ],
               ),
             ),

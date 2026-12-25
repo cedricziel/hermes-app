@@ -1263,7 +1263,7 @@ The results SHALL offer two scopes, "This profile" and "All profiles", when the 
 
 ### Requirement: Mac chat toolbar
 
-On macOS the chat's toolbar SHALL show the open chat's title (or "Hermes") over a line "<profile> · <model>" (the chat's model choice, else the profile's default; parts that are unknown left out), then New Chat (⌘N), Copy Transcript, Connection Details and the search. In a window narrower than 760 points Copy Transcript and Connection Details SHALL be in a "…" menu.
+On macOS the chat's toolbar SHALL show the open chat's title (or "Pocketwing") over a line "<profile> · <model>" (the chat's model choice, else the profile's default; parts that are unknown left out), then New Chat (⌘N), Copy Transcript, Connection Details and the search. In a window narrower than 760 points Copy Transcript and Connection Details SHALL be in a "…" menu.
 
 #### Scenario: Compact toolbar
 

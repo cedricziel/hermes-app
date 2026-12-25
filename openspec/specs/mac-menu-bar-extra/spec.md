@@ -6,7 +6,7 @@ TBD - created by archiving change mac-menu-bar-extra. Update Purpose after archi
 ## Requirements
 
 ### Requirement: The app keeps running after its last window closes on macOS
-On macOS, closing the last window SHALL leave the app running with its Dock icon. Cmd-Q, Hermes > Quit and the menu bar item's Quit SHALL end it. The app SHALL never switch to an accessory (Dock-less) mode.
+On macOS, closing the last window SHALL leave the app running with its Dock icon. Cmd-Q, Pocketwing > Quit and the menu bar item's Quit SHALL end it. The app SHALL never switch to an accessory (Dock-less) mode.
 
 #### Scenario: Close the main window with a reply running
 - **WHEN** a reply is streaming and the user closes the main window, with no conversation window open
@@ -58,11 +58,11 @@ The menu SHALL list the chats this app is following live (replies sent from this
 - **THEN** the menu shows only New Chat, Show Main Window and Quit, and the icon is idle
 
 ### Requirement: The menu respects App Lock
-While the app is locked, the menu SHALL show only counts of running replies and waiting requests, an Unlock Hermes entry, New Chat, Show Main Window and Quit. It SHALL NOT show a chat title or a command, and SHALL NOT answer an approval. Unlock Hermes SHALL bring the main window forward and ask the device to confirm.
+While the app is locked, the menu SHALL show only counts of running replies and waiting requests, an Unlock Pocketwing entry, New Chat, Show Main Window and Quit. It SHALL NOT show a chat title or a command, and SHALL NOT answer an approval. Unlock Pocketwing SHALL bring the main window forward and ask the device to confirm.
 
 #### Scenario: Locked with an approval waiting
 - **WHEN** the app is locked and a followed chat has an approval waiting
-- **THEN** the menu shows "1 request waiting" and "Unlock Hermes…", and no command or choice
+- **THEN** the menu shows "1 request waiting" and "Unlock Pocketwing…", and no command or choice
 
 #### Scenario: A pick made before the lock
 - **WHEN** the user picked "Allow once" on a menu that was built before the app locked

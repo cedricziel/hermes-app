@@ -199,7 +199,7 @@ struct ConversationView: View {
         ProgressView()
       case .idle, .denied, .failed:
         if recorder.state == .denied {
-          Text("Allow microphone access for Hermes in Settings.").foregroundStyle(.secondary)
+          Text("Allow microphone access for Pocketwing in Settings.").foregroundStyle(.secondary)
         } else if recorder.state == .failed {
           Text("Couldn't start recording.").foregroundStyle(.secondary)
         }
@@ -354,7 +354,7 @@ extension View {
     if let type = (Bundle.main.object(forInfoDictionaryKey: "NSUserActivityTypes") as? [String])?.first {
       userActivity(type, isActive: target != nil) { activity in
         guard let target else { return }
-        activity.title = "Continue chat in Hermes"
+        activity.title = "Continue chat in Pocketwing"
         activity.userInfo = target.userInfo
         activity.requiredUserInfoKeys = HandoffTarget.requiredKeys
         activity.isEligibleForHandoff = true

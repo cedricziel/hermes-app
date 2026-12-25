@@ -9,7 +9,7 @@ import 'package:flutter/services.dart';
 /// and the arrow keys pan while zoomed in. It draws nothing and takes keyboard
 /// focus when it opens and on a click or tap.
 ///
-/// The Mac menu bar owns Cmd+0 (Window, Hermes), so on macOS reset is
+/// The Mac menu bar owns Cmd+0 (Window, Pocketwing), so on macOS reset is
 /// Cmd+Option+0. Cmd+= and Cmd+- are free there.
 ///
 /// The viewer's child must be as large as its viewport (the case for a child

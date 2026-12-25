@@ -37,7 +37,7 @@ class DictationNotice extends StatelessWidget {
       DictationPhase.failed => 'Couldn’t transcribe the recording.',
       DictationPhase.noSpeech => 'No speech detected.',
       DictationPhase.denied =>
-        'Microphone access is off. Allow it for Hermes in your device’s '
+        'Microphone access is off. Allow it for Pocketwing in your device’s '
             'privacy settings.',
       DictationPhase.modelMissing =>
         'The speech model for your language isn’t on this device anymore. '

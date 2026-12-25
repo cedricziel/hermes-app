@@ -126,7 +126,9 @@ MenuBarMenu buildMenuBarMenu(
         ),
       );
     }
-    items.add(pickable(kMenuBarUnlock, 'Unlock Hermes…', const UnlockAction()));
+    items.add(
+      pickable(kMenuBarUnlock, 'Unlock Pocketwing…', const UnlockAction()),
+    );
   } else {
     if (model.replies.isNotEmpty) {
       items.add(const MenuBarItem('Running replies', enabled: false));
@@ -191,7 +193,7 @@ MenuBarMenu buildMenuBarMenu(
     ..add(pickable('new', 'New Chat', const NewChatAction()))
     ..add(pickable('show', 'Show Main Window', const ShowMainWindowAction()))
     ..add(const MenuBarItem.separator())
-    ..add(pickable('quit', 'Quit Hermes', const QuitAction()));
+    ..add(pickable('quit', 'Quit Pocketwing', const QuitAction()));
   return MenuBarMenu(items, actions);
 }
 

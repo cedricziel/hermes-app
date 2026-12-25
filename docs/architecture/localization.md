@@ -112,7 +112,7 @@ the same time without touching the same lines:
   ...
 
   "@@x-area-settings": "",
-  "settingsAboutHermes": "About Hermes",
+  "settingsAboutHermes": "About Pocketwing",
   ...
 
   "@@x-end": ""
@@ -346,8 +346,8 @@ Intents and the surface snapshot make text without a `BuildContext`.
   „aktiviert“/„deaktiviert“ rather than „an“/„aus“ in sentences.
 - Keep the typographic characters of the English: `…` (one character) on a
   menu item that opens more, `’` and `·`.
-- Product and feature names stay as they are: Hermes, Spotlight, Kanban,
-  Dashboard.
+- Product and feature names stay as they are: Pocketwing (this app), Hermes
+  (the agent and its server), Spotlight, Kanban, Dashboard.
 
 ## Tests
 
@@ -383,7 +383,8 @@ These stay plain strings in code:
 - Text that comes from the server or the user: chat titles, profile names,
   model names, error text Hermes sends. Wrap it in a localized sentence with a
   placeholder when the app adds words around it.
-- Keyboard shortcut glyphs (`⌘,`) and the product name „Hermes“ on its own.
+- Keyboard shortcut glyphs (`⌘,`) and the product names „Pocketwing“ and
+  „Hermes“ on their own.
 - Exception messages meant for developers (`StateError`, `ArgumentError`).
 
 ## Extraction pull requests

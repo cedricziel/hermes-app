@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Describes the optional lock that asks for Face ID, Touch ID, fingerprint or the device passcode before Hermes shows its content: the setting, when the app locks and unlocks, and what happens when the device cannot confirm the person.
+Describes the optional lock that asks for Face ID, Touch ID, fingerprint or the device passcode before Pocketwing shows its content: the setting, when the app locks and unlocks, and what happens when the device cannot confirm the person.
 
 ## Requirements
 

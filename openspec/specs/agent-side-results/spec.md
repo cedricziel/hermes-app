@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines side agent answers in the Hermes app so users can inspect backend-reported activity without changing the agent protocol.
+Defines side agent answers in the Pocketwing app so users can inspect backend-reported activity without changing the agent protocol.
 
 ## Requirements
 

@@ -514,21 +514,21 @@ void main() {
   group('per platform', () {
     for (final (platform, speaker, footer) in [
       (TargetPlatform.iOS, true, null),
-      (TargetPlatform.android, true, 'The call ends if you leave Hermes.'),
+      (TargetPlatform.android, true, 'The call ends if you leave Pocketwing.'),
       (
         TargetPlatform.macOS,
         false,
-        'The call ends if you hide or minimise Hermes.',
+        'The call ends if you hide or minimise Pocketwing.',
       ),
       (
         TargetPlatform.windows,
         false,
-        'The call ends if you hide or minimise Hermes.',
+        'The call ends if you hide or minimise Pocketwing.',
       ),
       (
         TargetPlatform.linux,
         false,
-        'The call ends if you hide or minimise Hermes.',
+        'The call ends if you hide or minimise Pocketwing.',
       ),
     ]) {
       testWidgets('$platform: Speaker $speaker, footer $footer', (

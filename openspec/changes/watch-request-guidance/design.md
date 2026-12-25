@@ -12,7 +12,7 @@ Non-goals: Programmatically opening notification UI, inline answers, backend can
 
 ## Decisions
 
-This is the immediate UI-only stage. Keep the existing polling and request kind but explain notification actions accurately without claiming the watch can programmatically open a notification. Show "Answer in the Hermes notification, or open Hermes on your iPhone." Show "Leave waiting view" with "Hermes will keep waiting for your answer." The action leaves local polling; it does not cancel or deny anything. Composer remains disabled for a pending request. Inline structured handling arrives in later changes. No new relay fields are required.
+This is the immediate UI-only stage. Keep the existing polling and request kind but explain notification actions accurately without claiming the watch can programmatically open a notification. Show "Answer in the Pocketwing notification, or open Pocketwing on your iPhone." Show "Leave waiting view" with "Hermes will keep waiting for your answer." The action leaves local polling; it does not cancel or deny anything. Composer remains disabled for a pending request. Inline structured handling arrives in later changes. No new relay fields are required.
 
 ### Platforms and project configuration
 

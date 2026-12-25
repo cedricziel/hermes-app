@@ -189,15 +189,15 @@ public struct NeedsYouAccessoryModel: Equatable, Sendable {
 
   public var inlineText: String {
     if status.isSignedOut { return "Sign in" }
-    return isEmpty ? "Nothing waiting" : "\(count) waiting in Hermes"
+    return isEmpty ? "Nothing waiting" : "\(count) waiting in Pocketwing"
   }
 
   /// What VoiceOver reads for the whole widget: never a chat title, since a
   /// spoken label is not redacted on a locked device.
   public var accessibilityLabel: String {
     if status.isSignedOut { return "Sign in to Hermes" }
-    guard let kindLabel else { return "Nothing waiting in Hermes" }
-    return "\(count) waiting for you in Hermes. \(kindLabel)."
+    guard let kindLabel else { return "Nothing waiting in Pocketwing" }
+    return "\(count) waiting for you in Pocketwing. \(kindLabel)."
   }
 
   public init(snapshot: SurfaceSnapshot?, now: Date) {

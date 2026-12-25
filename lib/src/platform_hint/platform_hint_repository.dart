@@ -7,7 +7,7 @@ import '../api/session_source.dart';
 /// agent knows nothing of the screen it writes for. It names only what the
 /// transcript renders.
 const appPlatformHint =
-    'The user reads your replies in the Hermes app on their phone or '
+    'The user reads your replies in the Pocketwing app on their phone or '
     'computer, a graphical chat that may be as narrow as a phone screen. '
     'Markdown renders: headings, lists, tables, links and fenced code '
     'blocks. To hand over a file, write MEDIA:/absolute/path/to/file on its '
@@ -19,7 +19,15 @@ const appPlatformHint =
 /// holds one of them is offered [appPlatformHint] in its place; any other
 /// text was written by someone else and is left alone. Add the old text here
 /// whenever [appPlatformHint] changes.
-const earlierAppPlatformHints = <String>[];
+const earlierAppPlatformHints = <String>[
+  'The user reads your replies in the Hermes app on their phone or '
+      'computer, a graphical chat that may be as narrow as a phone screen. '
+      'Markdown renders: headings, lists, tables, links and fenced code '
+      'blocks. To hand over a file, write MEDIA:/absolute/path/to/file on its '
+      'own: images show in the chat, any other file becomes an attachment the '
+      'user can download. A local image in Markdown image syntax does not '
+      'show; use MEDIA: for it. There are no inline HTML previews or widgets.',
+];
 
 /// Where a profile stands with the app's hint.
 enum PlatformHintState {

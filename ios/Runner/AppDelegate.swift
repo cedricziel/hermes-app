@@ -343,7 +343,7 @@ class ChatHandoff {
       case "publish":
         self.activity?.invalidate()
         let next = NSUserActivity(activityType: Self.activityType)
-        next.title = "Continue chat in Hermes"
+        next.title = "Continue chat in Pocketwing"
         next.userInfo = call.arguments as? [AnyHashable: Any]
         next.requiredUserInfoKeys = ["version", "serverUrl", "profile", "threadId"]
         next.isEligibleForHandoff = true

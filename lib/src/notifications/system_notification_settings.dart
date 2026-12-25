@@ -15,7 +15,7 @@ bool canOpenNotificationSettings(TargetPlatform platform) =>
 
 /// The app's notification settings on Android 8 and later and on iOS 16 and
 /// later, the system's general Notifications pane on macOS (where the user
-/// picks Hermes from the list). A failure is swallowed: the user is left
+/// picks Pocketwing from the list). A failure is swallowed: the user is left
 /// where they were and can still open system settings by hand.
 Future<void> openSystemNotificationSettings() async {
   try {

@@ -4,7 +4,7 @@
 
 Hermes' desktop app gets extra agent tools because its chat sessions run on the `desktop` surface: the agent can read the app's terminal and browser panes, change the theme, and ask which OS window sits behind the app. This app creates every session with the custom `hermes_app` source, so the backend never offers those tools and the app never sees the matching server-to-client requests. A user who wants Hermes to be aware of the desktop they are working in sees nothing of it here.
 
-The valuable half of that surface for this client is window awareness: `read_window_below` answers "which app window is behind Hermes" from metadata the OS already exposes. The other bridges belong to UI this app does not have (an embedded terminal, an in-app browser preview, guided tours, onboarding beats), so the app answers them with a fast, explicit refusal instead of pretending.
+The valuable half of that surface for this client is window awareness: `read_window_below` answers "which app window is behind Pocketwing" from metadata the OS already exposes. The other bridges belong to UI this app does not have (an embedded terminal, an in-app browser preview, guided tours, onboarding beats), so the app answers them with a fast, explicit refusal instead of pretending.
 
 ## What Changes
 

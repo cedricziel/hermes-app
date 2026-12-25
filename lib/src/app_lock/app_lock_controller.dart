@@ -126,7 +126,7 @@ class AppLockController extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     final checkFailed = _available == null;
-    final result = await _confirm('Unlock Hermes');
+    final result = await _confirm('Unlock Pocketwing');
     if (result == DeviceAuthResult.unavailable && checkFailed) {
       // The support check could not tell, and the device says it cannot
       // confirm anyone: unless a new check now says it can, the lock is not

@@ -577,7 +577,7 @@ class LocalNotificationService
         // show a default action label are rare.
         linux: const LinuxInitializationSettings(defaultActionName: 'Open'),
         windows: const WindowsInitializationSettings(
-          appName: 'Hermes',
+          appName: 'Pocketwing',
           appUserModelId: _windowsAppUserModelId,
           guid: _windowsActivationGuid,
         ),

@@ -40,7 +40,7 @@ cp "$ROOT_DIR/design/icon-512.png" "$pkg/usr/share/icons/hicolor/512x512/apps/$A
 cat > "$pkg/usr/share/applications/$APP_ID.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Hermes
+Name=Pocketwing
 Comment=Client for the Hermes Agent dashboard
 Exec=hermes-app %u
 Icon=$APP_ID

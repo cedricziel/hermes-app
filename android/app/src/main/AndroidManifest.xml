@@ -17,7 +17,7 @@
          titles and snippets for the widgets); see res/xml/backup_rules.xml
          (Android 11 and older) and data_extraction_rules.xml (12 and newer). -->
     <application
-        android:label="Hermes Companion"
+        android:label="Pocketwing"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:name="${applicationName}"

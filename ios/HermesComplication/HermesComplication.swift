@@ -148,7 +148,7 @@ struct ChatStatusView: View {
           .font(.footnote)
           .lineLimit(2)
       } else {
-        Label("Hermes", systemImage: "bubble.left.and.bubble.right")
+        Label("Pocketwing", systemImage: "bubble.left.and.bubble.right")
           .font(.headline)
           .widgetAccentable()
         Text("No recent chat")

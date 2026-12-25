@@ -4,7 +4,7 @@ Owner decides: whether the old `agent_activity` channel is deleted in the releas
 
 ## Why
 
-On Android the app creates one notification channel, `agent_activity` ("Agent activity", importance high, description "Replies and requests from Hermes"), and every notification goes through it: a finished or failed reply, an approval or question, a scheduled task's run, a message from Hermes, "Couldn't send your answer", "Open Hermes to answer." and "Ask not sent". Android lets a user control only a channel at a time, so someone who finds scheduled-task results noisy can only silence replies and approvals with them, and someone who wants approvals to stay loud cannot quiet messages.
+On Android the app creates one notification channel, `agent_activity` ("Agent activity", importance high, description "Replies and requests from Hermes"), and every notification goes through it: a finished or failed reply, an approval or question, a scheduled task's run, a message from Hermes, "Couldn't send your answer", "Open Pocketwing to answer." and "Ask not sent". Android lets a user control only a channel at a time, so someone who finds scheduled-task results noisy can only silence replies and approvals with them, and someone who wants approvals to stay loud cannot quiet messages.
 
 Android keeps a user's choices (importance, sound, vibration, lock-screen visibility, blocked) on the channel id for good. An app can lower an existing channel's importance by recreating it only while the user has not changed that channel, and can never raise it. So the ids chosen here stay, and a later change costs another migration.
 
@@ -17,7 +17,7 @@ The app has only one channel today, so the split is new work: nothing else creat
   | Id                | Name                    | Importance | Used by                                                                                                                                                                               |
   | ----------------- | ----------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
   | `chat_replies`    | Replies                 | high       | finished and failed reply, and "Ask not sent"                                                                                                                                         |
-  | `chat_requests`   | Approvals and questions | high       | approval, question and "needs you" requests (also the background check's generic one with no category), the answerable variant, "Couldn't send your answer", "Open Hermes to answer." |
+  | `chat_requests`   | Approvals and questions | high       | approval, question and "needs you" requests (also the background check's generic one with no category), the answerable variant, "Couldn't send your answer", "Open Pocketwing to answer." |
   | `agent_messages`  | Messages from Hermes    | high       | `hermes send --to hermes_app:inbox` messages and their summary                                                                                                                        |
   | `scheduled_tasks` | Scheduled tasks         | default    | a scheduled task's run                                                                                                                                                                |
 

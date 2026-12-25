@@ -7,7 +7,7 @@ const kDeliveryIdPrefix = 'hermes-app-';
 const kDeliveryPageSize = 20;
 const kDeliveryPages = 3;
 
-/// A chat a Hermes profile delivered to the Hermes App inbox, as the session
+/// A chat a Hermes profile delivered to the Pocketwing inbox, as the session
 /// list reports it.
 class AgentDelivery {
   const AgentDelivery({

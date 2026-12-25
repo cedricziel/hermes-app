@@ -26,7 +26,7 @@ struct ThreadListView: View {
           list(threads)
         }
       }
-      .navigationTitle("Hermes")
+      .navigationTitle("Pocketwing")
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
           NavigationLink(value: Route.newChat()) {

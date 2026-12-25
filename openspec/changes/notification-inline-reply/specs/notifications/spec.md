@@ -107,7 +107,7 @@ The reply action SHALL NOT be offered on Android, Windows, Linux or watchOS, on 
 
 ### Requirement: Inline reply respects the device and App Lock
 
-The action SHALL require the device to be unlocked. When a reply arrives, App Lock SHALL be read from its saved setting before anything is sent. If it is on, or cannot be read, the system SHALL send nothing, keep nothing, and post "Open Hermes to reply." under the title "Hermes". Turning App Lock on, and signing out, SHALL withdraw notifications that carry the action or a kept text.
+The action SHALL require the device to be unlocked. When a reply arrives, App Lock SHALL be read from its saved setting before anything is sent. If it is on, or cannot be read, the system SHALL send nothing, keep nothing, and post "Open Pocketwing to reply." under the title "Hermes". Turning App Lock on, and signing out, SHALL withdraw notifications that carry the action or a kept text.
 
 #### Scenario: Locked device
 
@@ -117,7 +117,7 @@ The action SHALL require the device to be unlocked. When a reply arrives, App Lo
 #### Scenario: App Lock turned on after posting
 
 - **WHEN** the user turns App Lock on, then replies from a notification that was already showing
-- **THEN** nothing is sent or kept, and "Open Hermes to reply." is posted
+- **THEN** nothing is sent or kept, and "Open Pocketwing to reply." is posted
 
 #### Scenario: App Lock turned on with a kept text showing
 
@@ -160,31 +160,31 @@ The answer to an inline reply SHALL arrive as the notifications this spec alread
 
 ### Requirement: Reply not sent
 
-When Hermes cannot have received the prompt (each before `prompt.submit` was written: nobody signed in, the stored session unreadable, the server unreachable, the account changed, the chat or profile gone, or any other failure before it), the system SHALL post for that chat, replacing its notification, the chat's title and "Reply not sent. Open Hermes to try again." if a text is kept, else "Reply not sent. Open Hermes to write it again." It SHALL NOT retry or put the text in a title or body.
+When Hermes cannot have received the prompt (each before `prompt.submit` was written: nobody signed in, the stored session unreadable, the server unreachable, the account changed, the chat or profile gone, or any other failure before it), the system SHALL post for that chat, replacing its notification, the chat's title and "Reply not sent. Open Pocketwing to try again." if a text is kept, else "Reply not sent. Open Pocketwing to write it again." It SHALL NOT retry or put the text in a title or body.
 
 #### Scenario: Server unreachable
 
 - **WHEN** the user replies of 40 characters while the server cannot be reached
-- **THEN** "Reply not sent. Open Hermes to try again." appears for the chat and nothing is sent later
+- **THEN** "Reply not sent. Open Pocketwing to try again." appears for the chat and nothing is sent later
 
 #### Scenario: Signed out or locked store
 
 - **WHEN** the headless runtime reports signed out, locked or unreachable before the prompt was sent
-- **THEN** "Reply not sent. Open Hermes to write it again." is posted for signed out and "try again" for the others if the text qualifies; none is dropped silently
+- **THEN** "Reply not sent. Open Pocketwing to write it again." is posted for signed out and "try again" for the others if the text qualifies; none is dropped silently
 
 #### Scenario: Stale notification after a server switch
 
 - **WHEN** the user replies from a notification posted for another account or server
-- **THEN** nothing is sent, no text is kept, and "Reply not sent. Open Hermes to write it again." is posted
+- **THEN** nothing is sent, no text is kept, and "Reply not sent. Open Pocketwing to write it again." is posted
 
 ### Requirement: Reply that may have been sent
 
-Once `prompt.submit` was written without an answer (a session reclaimed before that is not this case), the system SHALL NOT resend, and SHALL post "Couldn't confirm your reply was sent. Open Hermes to check." without the text, keeping none, whatever ends the work: a lost connection, a timeout, a runtime reporting unreachable, signed out or locked, a clean end with no acknowledgement, or a silent hand-off. If the system ends the process first, nothing is posted, kept or resent.
+Once `prompt.submit` was written without an answer (a session reclaimed before that is not this case), the system SHALL NOT resend, and SHALL post "Couldn't confirm your reply was sent. Open Pocketwing to check." without the text, keeping none, whatever ends the work: a lost connection, a timeout, a runtime reporting unreachable, signed out or locked, a clean end with no acknowledgement, or a silent hand-off. If the system ends the process first, nothing is posted, kept or resent.
 
 #### Scenario: Answer lost
 
 - **WHEN** the connection drops after `prompt.submit` went out and before its result
-- **THEN** "Couldn't confirm your reply was sent. Open Hermes to check." is posted and nothing is resent
+- **THEN** "Couldn't confirm your reply was sent. Open Pocketwing to check." is posted and nothing is resent
 
 #### Scenario: Timeout after submit
 
@@ -253,7 +253,7 @@ Sending an inline reply, in either isolate, SHALL run on the headless runtime. A
 
 ### Requirement: An ending is told only when allowed
 
-"Reply not sent", "Couldn't confirm" and "Open Hermes to reply." SHALL be posted only while notifications are on and permitted. App Lock SHALL be read again right before posting; if it is on, the text and the chat's title SHALL be dropped (title "Hermes") and the body keeps its meaning, so "Couldn't confirm" stays "Couldn't confirm" and a not-sent ending says "write it again". If notifications are off or revoked, nothing SHALL be posted or kept.
+"Reply not sent", "Couldn't confirm" and "Open Pocketwing to reply." SHALL be posted only while notifications are on and permitted. App Lock SHALL be read again right before posting; if it is on, the text and the chat's title SHALL be dropped (title "Hermes") and the body keeps its meaning, so "Couldn't confirm" stays "Couldn't confirm" and a not-sent ending says "write it again". If notifications are off or revoked, nothing SHALL be posted or kept.
 
 #### Scenario: App Lock turned on while sending
 

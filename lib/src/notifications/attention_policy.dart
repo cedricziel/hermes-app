@@ -13,17 +13,18 @@ const kReplyFailedBody = 'Reply failed';
 const kNewMessageBody = 'New message';
 const kApprovalBody = 'Waiting for your approval';
 const kQuestionBody = 'Has a question for you';
-const kNeedsYouBody = 'Waiting for you in Hermes';
-const kAnswerFailedBody = "Couldn't send your answer. Open Hermes to answer.";
-const kOpenToAnswerBody = 'Open Hermes to answer.';
+const kNeedsYouBody = 'Waiting for you in Pocketwing';
+const kAnswerFailedBody =
+    "Couldn't send your answer. Open Pocketwing to answer.";
+const kOpenToAnswerBody = 'Open Pocketwing to answer.';
 
 /// What the endings of an inline reply say (see `inline_reply.dart`). Fixed
 /// text, never the reply itself.
-const kReplyNotSentKeptBody = 'Reply not sent. Open Hermes to try again.';
-const kReplyNotSentBody = 'Reply not sent. Open Hermes to write it again.';
+const kReplyNotSentKeptBody = 'Reply not sent. Open Pocketwing to try again.';
+const kReplyNotSentBody = 'Reply not sent. Open Pocketwing to write it again.';
 const kReplyUnconfirmedBody =
-    "Couldn't confirm your reply was sent. Open Hermes to check.";
-const kOpenToReplyBody = 'Open Hermes to reply.';
+    "Couldn't confirm your reply was sent. Open Pocketwing to check.";
+const kOpenToReplyBody = 'Open Pocketwing to reply.';
 
 /// The most characters of a command or a question a request notification
 /// shows.

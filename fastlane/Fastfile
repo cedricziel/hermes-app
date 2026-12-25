@@ -107,7 +107,7 @@ platform :mac do
     release_target(:mac, options)
   end
 
-  desc "Build a notarized Developer ID DMG for direct download (build/fastlane/Hermes-<version>.dmg)"
+  desc "Build a notarized Developer ID DMG for direct download (build/fastlane/Pocketwing-<version>.dmg)"
   desc "  version:X.Y.Z  marketing version (default: pubspec.yaml)"
   lane :dmg do |options|
     built = build_target(:mac, options, signing: :developer_id)
@@ -117,13 +117,13 @@ platform :mac do
     # offline.
     notarize(package: built[:path], api_key: api_key)
 
-    dmg = File.join(FLUTTER_ROOT, OUTPUT_DIR, "Hermes-#{built[:version]}.dmg")
+    dmg = File.join(FLUTTER_ROOT, OUTPUT_DIR, "Pocketwing-#{built[:version]}.dmg")
     stage = File.join(FLUTTER_ROOT, OUTPUT_DIR, "dmg")
     FileUtils.rm_rf([stage, dmg])
     FileUtils.mkdir_p(stage)
     sh("ditto", built[:path], File.join(stage, File.basename(built[:path])))
     File.symlink("/Applications", File.join(stage, "Applications"))
-    sh("hdiutil", "create", "-volname", APP_NAME, "-srcfolder", stage, "-format", "UDZO", "-ov", dmg)
+    sh("hdiutil", "create", "-volname", "Pocketwing", "-srcfolder", stage, "-format", "UDZO", "-ov", dmg)
     sh("codesign", "--sign", SIGNING.fetch(:developer_id)[:identity], "--timestamp", dmg)
     notarize(package: dmg, api_key: api_key)
     UI.success("Notarized #{dmg}")

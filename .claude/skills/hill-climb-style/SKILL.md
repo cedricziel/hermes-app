@@ -63,7 +63,7 @@ Decisions and limits:
   `Colors.primaries` / `Colors.accents` stay counted in `a.color`: both are hard-coded
   values. Two kanban empty-state offsets (`kanban_screen.dart`, `kanban_workers_screen.dart`)
   are real off-scale literals and stay counted.
-- Brand-name-only strings (`'Hermes'` as the app title, the sidebar and navigation header,
+- Brand-name-only strings (`'Pocketwing'` as the app title, the sidebar and navigation header,
   the quick panel title, the dictation engine option) are allowlisted with a reason; a
   sentence that merely contains a product name is not.
 - Contrast: a contrast-violation count over the catalog is planned and will join the
@@ -78,7 +78,7 @@ without one). Match by file, category and a part of the printed snippet, not a l
 allow:
   - path: lib/src/app.dart
     category: d.string
-    match: "title: 'Hermes'"
+    match: "title: 'Pocketwing'"
     count: 1            # hits the entry silences; default 1
     reason: The product name is not translated.
 ```

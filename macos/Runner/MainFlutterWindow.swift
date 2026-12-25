@@ -599,9 +599,9 @@ final class MenuBarStatusItem: NSObject, NSMenuDelegate {
     let state = args["state"] as? String ?? "idle"
     let (symbol, label) =
       switch state {
-      case "working": ("ellipsis.bubble", "Hermes, a reply is running")
-      case "attention": ("exclamationmark.bubble", "Hermes needs your attention")
-      default: ("bubble.left", "Hermes")
+      case "working": ("ellipsis.bubble", "Pocketwing, a reply is running")
+      case "attention": ("exclamationmark.bubble", "Pocketwing needs your attention")
+      default: ("bubble.left", "Pocketwing")
       }
     if let button = item.button {
       let image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
@@ -723,7 +723,7 @@ enum WindowBelowBridge {
     else {
       return [
         "platform": platform,
-        "error": "The Hermes main window is not on screen.",
+        "error": "The Pocketwing main window is not on screen.",
         "code": "main_window_not_on_screen",
       ]
     }

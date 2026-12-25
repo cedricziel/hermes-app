@@ -1,7 +1,7 @@
 # ipad-keyboard-commands Specification
 
 ## Purpose
-Describes the commands Hermes adds to the iPadOS menu bar and to the list shown while ⌘ is held: which commands, their shortcuts, how they are enabled by the screen in front, and how they leave text editing keys alone.
+Describes the commands Pocketwing adds to the iPadOS menu bar and to the list shown while ⌘ is held: which commands, their shortcuts, how they are enabled by the screen in front, and how they leave text editing keys alone.
 
 ## Requirements
 
@@ -9,11 +9,11 @@ Describes the commands Hermes adds to the iPadOS menu bar and to the list shown 
 
 On iPadOS the system SHALL add these items to the system menus, in this order:
 
-- Hermes: About Hermes; Settings… (⌘,); Connection Details, Sign Out…
+- Pocketwing: About Pocketwing; Settings… (⌘,); Connection Details, Sign Out…
 - File: New Chat (⌘N)
 - View: Back (⌘[)
 - Chat: Find… (⌘F); Pin or Unpin (⇧⌘P), Rename…, Copy Transcript; Archive, Delete…
-- Help: Hermes Help
+- Help: Pocketwing Help
 
 The items SHALL do what the same macOS menu items do, including asking before signing out, renaming or deleting. The system's own Find and Format menus and its New Window item SHALL NOT be shown. Open in New Window, Close Window, the list of conversation windows, Show Sidebar and Show Inspector SHALL NOT be offered on iPad.
 
@@ -29,7 +29,7 @@ The items SHALL do what the same macOS menu items do, including asking before si
 
 #### Scenario: Settings from the menu bar
 
-- **WHEN** the user picks Settings… in the Hermes menu
+- **WHEN** the user picks Settings… in the Pocketwing menu
 - **THEN** the Settings dialog opens
 
 ### Requirement: Enablement follows the screen in front

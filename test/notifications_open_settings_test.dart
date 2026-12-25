@@ -111,7 +111,7 @@ void main() {
 
     expect(find.text('Einstellungen öffnen'), findsOneWidget);
     expect(
-      find.text('In den Systemeinstellungen für Hermes aktivieren.'),
+      find.text('In den Systemeinstellungen für Pocketwing aktivieren.'),
       findsOneWidget,
     );
   });

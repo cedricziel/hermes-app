@@ -22,7 +22,7 @@ import 'menu_layout.dart';
 
 final _helpUrl = Uri.parse('https://github.com/cedricziel/hermes-app#readme');
 
-/// The macOS menu bar (Hermes, File, Edit, View, Chat, Window, Help) and the
+/// The macOS menu bar (Pocketwing, File, Edit, View, Chat, Window, Help) and the
 /// [MacCommandRegistry] its items act through.
 ///
 /// The registry is provided everywhere so screens can register without
@@ -314,7 +314,7 @@ List<PlatformMenuItem> macMenus(
         group([
           item(
             MacCommand.showMainWindow,
-            'Hermes',
+            'Pocketwing',
             shortcut: metaActivator(LogicalKeyboardKey.digit0),
           ),
           for (final window in registry.windows)

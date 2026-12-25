@@ -34,12 +34,12 @@ On macOS, Windows and Linux the system SHALL create and resume chat sessions, an
 
 The system SHALL answer a `window.read` request for the chat it is showing with `value`, a JSON string holding `window`, `frontmost` and `platform`. `window` SHALL be the first window of another process behind the app's main window that overlaps it, and `frontmost` the first window of another process in front-to-back order, or null. `window` SHALL hold `app`, `bounds`, `id`, `pid` and `title`; `frontmost` SHALL hold `app` and `title` only. It SHALL read metadata only, never pixels.
 
-#### Scenario: Another app sits behind Hermes
+#### Scenario: Another app sits behind Pocketwing
 
-- **WHEN** a browser window overlaps the Hermes window and no other process window is in front
+- **WHEN** a browser window overlaps the Pocketwing window and no other process window is in front
 - **THEN** the answer names the browser as `window` and as `frontmost`, with its bounds and id
 
-#### Scenario: Only Hermes windows are visible
+#### Scenario: Only Pocketwing windows are visible
 
 - **WHEN** every on-screen window belongs to the app
 - **THEN** the answer holds `window: null` and `frontmost: null`

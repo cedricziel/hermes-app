@@ -59,7 +59,7 @@ When the user adds the hint, the system SHALL send, for each ticked profile that
 
 ### Requirement: The hint describes only what the app renders
 
-The hint text SHALL tell the agent that the user reads its replies in the Hermes app on a phone or computer, that Markdown renders (headings, lists, tables, links, code blocks), that a file is delivered with `MEDIA:/absolute/path`, images showing inline and other files as downloads, and that there are no inline HTML previews or widgets. When the text changes, the previous text SHALL be kept in the list of texts the app recognises as its own.
+The hint text SHALL tell the agent that the user reads its replies in the Pocketwing app on a phone or computer, that Markdown renders (headings, lists, tables, links, code blocks), that a file is delivered with `MEDIA:/absolute/path`, images showing inline and other files as downloads, and that there are no inline HTML previews or widgets. When the text changes, the previous text SHALL be kept in the list of texts the app recognises as its own.
 
 #### Scenario: New hint text
 

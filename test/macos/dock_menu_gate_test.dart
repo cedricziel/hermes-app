@@ -129,7 +129,7 @@ void main() {
     prompt.complete(true);
     await tester.pump();
 
-    expect(authenticator.reasons, ['Unlock Hermes']);
+    expect(authenticator.reasons, ['Unlock Pocketwing']);
     expect(newChats, 1);
     expect(stateWhenRun, DockMenuState.ready);
   });

@@ -21,14 +21,14 @@ struct SurfaceFrame<Content: View>: View {
         .foregroundStyle(.secondary)
         .lineLimit(1)
       if status.isSignedOut {
-        Text("Open Hermes to sign in")
+        Text("Open Pocketwing to sign in")
           .font(.subheadline.weight(.medium))
         Spacer(minLength: 0)
       } else {
         content
         Spacer(minLength: 0)
         if status.isStale {
-          Text("Open Hermes to refresh")
+          Text("Open Pocketwing to refresh")
             .font(.caption2)
             .foregroundStyle(.secondary)
         }

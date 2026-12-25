@@ -111,6 +111,7 @@ Future<void> showSettingsDialog(BuildContext context) async {
         wrapWhenStacked: true,
         key: ValueKey('setting-${setting.name}'),
         title: setting.label(l10n),
+        titleMaxLines: values[setting] == null ? 2 : 1,
         value: values[setting],
         onTap: () => Navigator.of(context).pop(setting),
       );

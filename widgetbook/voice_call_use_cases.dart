@@ -215,7 +215,7 @@ WidgetbookComponent _setupNode() => WidgetbookComponent(
         CallCheck(
           CallCheckId.microphone,
           CallCheckStatus.needsSetup,
-          'Allow Hermes to use your microphone.',
+          'Allow Pocketwing to use your microphone.',
           action: CallSetupAction.microphone,
         ),
         CallCheck(
@@ -287,7 +287,7 @@ WidgetbookComponent _setupNode() => WidgetbookComponent(
             CallCheck(
               CallCheckId.microphone,
               CallCheckStatus.needsSetup,
-              'Allow Hermes to use your microphone.',
+              'Allow Pocketwing to use your microphone.',
               action: CallSetupAction.microphone,
             ),
           ]),

@@ -1,7 +1,7 @@
 # mac-drag-out-files Specification
 
 ## Purpose
-Lets macOS users drag chat attachments and Kanban task attachments out of Hermes into Finder and other apps as files.
+Lets macOS users drag chat attachments and Kanban task attachments out of Pocketwing into Finder and other apps as files.
 
 ## Requirements
 

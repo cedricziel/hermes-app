@@ -420,7 +420,7 @@ void main() {
     test('a request the app cannot answer stays generic', () {
       final n = _for(const UnsupportedRequested(_unsupported))!;
 
-      expect(n.body, 'Waiting for you in Hermes');
+      expect(n.body, 'Waiting for you in Pocketwing');
       expect(n.body, kNeedsYouBody);
       expect(n.category, isNull);
     });

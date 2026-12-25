@@ -2,14 +2,14 @@
 
 ## Why
 
-A "Reply ready" notification often calls for a short answer: "yes, book it", "try the other branch". Today that means opening Hermes, waiting for the chat to load and typing there. iOS and macOS let a notification take typed text in place. Hermes should send it into the chat in the background and announce the answer later as a normal notification.
+A "Reply ready" notification often calls for a short answer: "yes, book it", "try the other branch". Today that means opening Pocketwing, waiting for the chat to load and typing there. iOS and macOS let a notification take typed text in place. Hermes should send it into the chat in the background and announce the answer later as a normal notification.
 
 This sends text to the agent from a notification. The user's typing the text and pressing Send in the notification is the explicit send for that one text; nothing else is ever sent from here.
 
 ## What Changes
 
 - On iOS and macOS, a "Reply ready" notification for a chat gets a "Reply" action with a text field (button "Send", placeholder "Reply to Hermes"). The typed text is sent once as a new prompt into that chat (`prompt.submit` with `queued: true`) without opening the app.
-- The action is offered only while App Lock is off and its saved setting has loaded (as for requests, unloaded counts as on). It requires the device to be unlocked (`authenticationRequired`). App Lock is checked again when the reply arrives, because it may have been turned on after the notification was posted; then nothing is sent and nothing is kept, and a notification says "Open Hermes to reply." Turning App Lock on withdraws notifications that carry the action.
+- The action is offered only while App Lock is off and its saved setting has loaded (as for requests, unloaded counts as on). It requires the device to be unlocked (`authenticationRequired`). App Lock is checked again when the reply arrives, because it may have been turned on after the notification was posted; then nothing is sent and nothing is kept, and a notification says "Open Pocketwing to reply." Turning App Lock on withdraws notifications that carry the action.
 - The answer arrives as the usual "Reply ready" (or request) notification: at once if it comes within the background window, otherwise through the background check for finished replies (`background-refresh`), which the system schedules, so it may wait until the user next opens the app. On macOS no background check runs, so a slow answer is seen when the chat is opened.
 - When the text could not be sent, a "Reply not sent" notification says so; nothing is retried. When the prompt may have reached Hermes but the answer to `prompt.submit` was lost, a "Couldn't confirm" notification says so and nothing is resent.
 - The unsent text is kept only when it is no longer than a reply preview (120 characters), in that notification's payload, so a tap can put it back in the composer (the open a `hermes://chat?...&prompt=` link makes, never sent). Longer text is not kept. See design.md, "What is kept".

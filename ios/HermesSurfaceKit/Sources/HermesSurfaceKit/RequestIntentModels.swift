@@ -189,13 +189,13 @@ enum RequestSpeech {
   static let nothingWaiting = "Nothing is waiting for you."
   static let gone = "That request is no longer waiting."
   static let cancelled = "Cancelled."
-  static let appLocked = "Open Hermes to answer this request."
+  static let appLocked = "Open Pocketwing to answer this request."
   static let failedToRead = "Couldn't read your requests."
   static let failedToReadOne = "Couldn't read this request."
   static let cannotList = "Hermes can't list approvals right now."
   static let failedToSend = "Couldn't send your answer."
   static let notAnApproval = "Only approvals can be answered here."
-  static let noChoice = "Hermes doesn't offer an answer for this request. Open Hermes to answer it."
+  static let noChoice = "Hermes doesn't offer an answer for this request. Open Pocketwing to answer it."
 
   /// The sentence for a run that ended without its result, or `nil` for an
   /// outcome that is a result.
@@ -224,7 +224,7 @@ enum RequestSpeech {
     switch kind {
     case .approval: return "is waiting for your approval"
     case .question: return "has a question for you"
-    case .input: return "is waiting for you in Hermes"
+    case .input: return "is waiting for you in Pocketwing"
     }
   }
 
@@ -254,8 +254,8 @@ enum RequestSpeech {
     guard count > 0 else { return nothing(prefix) }
     let body =
       count == 1
-      ? "1 request is waiting. Open Hermes to see it."
-      : "\(count) requests are waiting. Open Hermes to see them."
+      ? "1 request is waiting. Open Pocketwing to see it."
+      : "\(count) requests are waiting. Open Pocketwing to see them."
     return asOf == nil ? body : prefix + body.prefix(1).lowercased() + body.dropFirst()
   }
 

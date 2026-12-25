@@ -131,7 +131,7 @@ void main() {
 
       expect(lock.enabled, isTrue);
       expect(lock.locked, isFalse);
-      expect(authenticator.reasons.last, 'Unlock Hermes');
+      expect(authenticator.reasons.last, 'Unlock Pocketwing');
     });
 
     test('stays locked at launch when the device does not confirm', () async {
@@ -158,7 +158,7 @@ void main() {
         lock.didChangeAppLifecycleState(AppLifecycleState.resumed);
         await pumpEventQueue();
         expect(lock.locked, isFalse);
-        expect(authenticator.reasons, ['Unlock Hermes']);
+        expect(authenticator.reasons, ['Unlock Pocketwing']);
       },
     );
 
@@ -251,7 +251,7 @@ void main() {
 
       expect(lock.locked, isTrue);
       expect(lock.covered, isTrue);
-      expect(authenticator.reasons.last, 'Unlock Hermes');
+      expect(authenticator.reasons.last, 'Unlock Pocketwing');
       authenticator.succeeds = true;
       expect(await lock.unlock(), isTrue);
       expect(lock.locked, isFalse);
@@ -276,7 +276,7 @@ void main() {
       final lock = await relaunched();
 
       expect(lock.locked, isFalse);
-      expect(authenticator.reasons.last, 'Unlock Hermes');
+      expect(authenticator.reasons.last, 'Unlock Pocketwing');
     });
 
     test('a device that cannot confirm anyone but says it is supported '
@@ -338,7 +338,7 @@ void main() {
 
       expect(await first, isTrue);
       expect(await second, isTrue);
-      expect(authenticator.reasons, ['Unlock Hermes']);
+      expect(authenticator.reasons, ['Unlock Pocketwing']);
       expect(lock.locked, isFalse);
     });
 
@@ -373,14 +373,14 @@ void main() {
       await pumpGate(tester, lock);
 
       expect(find.text('chat'), findsNothing);
-      expect(find.text('Hermes is locked'), findsOneWidget);
+      expect(find.text('Pocketwing is locked'), findsOneWidget);
 
       authenticator.succeeds = true;
       await tester.tap(find.text('Unlock'));
       await tester.pumpAndSettle();
 
       expect(find.text('chat'), findsOneWidget);
-      expect(find.text('Hermes is locked'), findsNothing);
+      expect(find.text('Pocketwing is locked'), findsNothing);
     });
 
     testWidgets('covers the app until the saved choice has loaded', (
@@ -570,7 +570,7 @@ void main() {
       () async {
         Future<DeviceAuthResult> result(Object answer) =>
             LocalDeviceAuthenticator(auth: _FakeLocalAuth(answer: answer))
-                .authenticate('Unlock Hermes');
+                .authenticate('Unlock Pocketwing');
 
         expect(await result(true), DeviceAuthResult.confirmed);
         expect(await result(false), DeviceAuthResult.failed);

@@ -60,7 +60,7 @@ final class KeyCommandMenu {
     channel?.invokeMethod("invoke", arguments: command)
   }
 
-  /// Takes out the system menus Hermes has no use for (Find would claim ⌘F),
+  /// Takes out the system menus Pocketwing has no use for (Find would claim ⌘F),
   /// then adds the layout Dart sent.
   func build(with builder: UIMenuBuilder, action: Selector) {
     guard isPad else { return }

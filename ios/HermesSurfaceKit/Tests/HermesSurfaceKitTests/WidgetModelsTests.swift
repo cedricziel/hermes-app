@@ -243,8 +243,8 @@ final class NeedsYouAccessoryModelTests: XCTestCase {
     func inline(_ pending: [PendingRequest]) -> String {
       NeedsYouAccessoryModel(snapshot: snapshot(pending: pending), now: now).inlineText
     }
-    XCTAssertEqual(inline([request("a"), request("b")]), "2 waiting in Hermes")
-    XCTAssertEqual(inline([request("a")]), "1 waiting in Hermes")
+    XCTAssertEqual(inline([request("a"), request("b")]), "2 waiting in Pocketwing")
+    XCTAssertEqual(inline([request("a")]), "1 waiting in Pocketwing")
     XCTAssertEqual(inline([]), "Nothing waiting")
   }
 
@@ -288,11 +288,11 @@ final class NeedsYouAccessoryModelTests: XCTestCase {
   func testSpokenLabelsNeverHoldATitle() {
     let pending = [request("a", title: "Secret plans")]
     let model = NeedsYouAccessoryModel(snapshot: snapshot(pending: pending), now: now)
-    XCTAssertEqual(model.accessibilityLabel, "1 waiting for you in Hermes. Approval.")
+    XCTAssertEqual(model.accessibilityLabel, "1 waiting for you in Pocketwing. Approval.")
     XCTAssertFalse(model.accessibilityLabel.contains("Secret"))
     XCTAssertEqual(
       NeedsYouAccessoryModel(snapshot: snapshot(), now: now).accessibilityLabel,
-      "Nothing waiting in Hermes")
+      "Nothing waiting in Pocketwing")
     XCTAssertEqual(
       NeedsYouAccessoryModel(snapshot: nil, now: now).accessibilityLabel, "Sign in to Hermes")
   }

@@ -7,7 +7,7 @@ Describes the Lock Screen and StandBy widgets: the Needs you count in the access
 
 ### Requirement: Needs you on the Lock Screen
 
-The Needs you widget SHALL offer the Lock Screen's circular, rectangular and inline families. Circular SHALL show the number of open requests across profiles with a hand symbol. Rectangular SHALL show the number and the kind of the oldest open request ("Approval", "Question" or "Waiting for you") with its chat title. Inline SHALL read "N waiting in Hermes", or "Nothing waiting" when none is open. A tap SHALL open the chat of the oldest open request, or the chat list when none is open. The count and the labels SHALL stay visible on a locked device; the chat title SHALL be redacted while the device is locked, and SHALL be drawn as a redacted placeholder whenever App Lock is on, since the snapshot then holds no title. Signed out, the families SHALL show "Sign in" and open the app.
+The Needs you widget SHALL offer the Lock Screen's circular, rectangular and inline families. Circular SHALL show the number of open requests across profiles with a hand symbol. Rectangular SHALL show the number and the kind of the oldest open request ("Approval", "Question" or "Waiting for you") with its chat title. Inline SHALL read "N waiting in Pocketwing", or "Nothing waiting" when none is open. A tap SHALL open the chat of the oldest open request, or the chat list when none is open. The count and the labels SHALL stay visible on a locked device; the chat title SHALL be redacted while the device is locked, and SHALL be drawn as a redacted placeholder whenever App Lock is on, since the snapshot then holds no title. Signed out, the families SHALL show "Sign in" and open the app.
 
 #### Scenario: Count on a locked phone
 
@@ -22,7 +22,7 @@ The Needs you widget SHALL offer the Lock Screen's circular, rectangular and inl
 #### Scenario: Tap from the Lock Screen
 
 - **WHEN** the user taps the circular widget and unlocks
-- **THEN** Hermes opens the chat of the oldest open request
+- **THEN** Pocketwing opens the chat of the oldest open request
 
 #### Scenario: Nothing waiting
 
@@ -36,22 +36,22 @@ The New Chat widget SHALL be offered as a Lock Screen circular widget and as a s
 #### Scenario: New chat from the Lock Screen
 
 - **WHEN** the user taps the New Chat circular widget and unlocks
-- **THEN** Hermes opens a new chat in the current profile
+- **THEN** Pocketwing opens a new chat in the current profile
 
 #### Scenario: Dictate from StandBy
 
 - **WHEN** the user taps the Dictate widget in StandBy and unlocks
-- **THEN** Hermes opens a new chat and the microphone starts
+- **THEN** Pocketwing opens a new chat and the microphone starts
 
 #### Scenario: Quick launch pair
 
 - **WHEN** the user taps Dictate in the medium Quick launch widget
-- **THEN** Hermes opens a new chat with dictation started, not a plain new chat
+- **THEN** Pocketwing opens a new chat with dictation started, not a plain new chat
 
 #### Scenario: Signed out
 
 - **WHEN** nobody is signed in and the user taps New Chat
-- **THEN** Hermes opens on its sign-in screen
+- **THEN** Pocketwing opens on its sign-in screen
 
 ### Requirement: Backend contract
 

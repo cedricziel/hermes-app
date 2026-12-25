@@ -19,7 +19,7 @@ from gateway.platforms.base import BasePlatformAdapter, SendResult
 from hermes_constants import get_hermes_home
 
 log = logging.getLogger(__name__)
-UNSUPPORTED_MEDIA = "Hermes App messenger currently accepts text only."
+UNSUPPORTED_MEDIA = "Pocketwing messenger currently accepts text only."
 MAX_MESSAGE_CHARS = 100_000
 
 
@@ -83,7 +83,7 @@ def _with_media_note(message: str, dropped: int) -> str:
     if not dropped:
         return message
     noun = "attachment was" if dropped == 1 else "attachments were"
-    return f"{message}\n\n({dropped} {noun} not delivered: Hermes App messages are text only.)"
+    return f"{message}\n\n({dropped} {noun} not delivered: Pocketwing messages are text only.)"
 
 
 def _persist(home: Path, message: str) -> dict:
@@ -119,22 +119,22 @@ async def _deliver(home, chat_id, message, *, thread_id=None, media_files=None):
     if not isinstance(message, str) or not message.strip():
         return {"error": "A non-empty text message is required."}
     if len(message) > MAX_MESSAGE_CHARS:
-        return {"error": f"Message is {len(message):,} characters; Hermes App accepts at most {MAX_MESSAGE_CHARS:,}."}
+        return {"error": f"Message is {len(message):,} characters; Pocketwing accepts at most {MAX_MESSAGE_CHARS:,}."}
     # The send engine hands MEDIA: attachments over separately. Failing the whole
     # delivery would lose the text, so deliver it and say what was left out.
     message = _with_media_note(message, len(media_files or ()))
     try:
         return await asyncio.to_thread(_persist, home, message)
     except Exception as exc:
-        log.exception("Hermes App delivery could not be saved")
-        return {"error": f"Could not save the Hermes App message ({type(exc).__name__}); check the Hermes logs."}
+        log.exception("Pocketwing delivery could not be saved")
+        return {"error": f"Could not save the Pocketwing message ({type(exc).__name__}); check the Hermes logs."}
 
 
 async def standalone_send(
     pconfig, chat_id, message, *, thread_id=None, media_files=None, force_document=False,
 ):
     if not configured(pconfig):
-        return {"error": "Hermes App messaging is disabled in this profile."}
+        return {"error": "Pocketwing messaging is disabled in this profile."}
     # Capture the profile before handing work to another thread. The canonical
     # resolver honours context-local homes in multiplexed gateways.
     home = get_hermes_home()
@@ -162,7 +162,7 @@ class HermesAppAdapter(BasePlatformAdapter):
 
     async def send(self, chat_id, content, reply_to=None, metadata=None):
         if not configured(self.config):
-            return SendResult(success=False, error="Hermes App messaging is disabled in this profile.")
+            return SendResult(success=False, error="Pocketwing messaging is disabled in this profile.")
         result = await _deliver(
             self._home, chat_id, content,
             thread_id=(metadata or {}).get("thread_id"),
@@ -174,12 +174,12 @@ class HermesAppAdapter(BasePlatformAdapter):
         )
 
     async def list_channels(self):
-        return [{"id": "inbox", "name": "Hermes App inbox", "type": "dm"}]
+        return [{"id": "inbox", "name": "Pocketwing inbox", "type": "dm"}]
 
     async def get_chat_info(self, chat_id):
         if chat_id != "inbox":
-            raise ValueError("Unknown Hermes App inbox")
-        return {"chat_id": "inbox", "name": "Hermes App inbox", "type": "dm"}
+            raise ValueError("Unknown Pocketwing inbox")
+        return {"chat_id": "inbox", "name": "Pocketwing inbox", "type": "dm"}
 
     async def send_image(self, *args, **kwargs):
         return SendResult(success=False, error=UNSUPPORTED_MEDIA)

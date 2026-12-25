@@ -26,7 +26,7 @@ On iOS and Android, while someone is signed in, the app SHALL ask the system for
 
 #### Scenario: Background App Refresh off
 
-- **WHEN** the user turned Background App Refresh off for Hermes in iOS Settings
+- **WHEN** the user turned Background App Refresh off for Pocketwing in iOS Settings
 - **THEN** no runs happen and the app otherwise works as before
 
 ### Requirement: Open requests in the background
@@ -34,7 +34,7 @@ On iOS and Android, while someone is signed in, the app SHALL ask the system for
 Each run SHALL list every profile's live sessions on the gateway and read the pending approvals of each session that waits for the user. While the app is in front (its lifecycle is `resumed`), the run SHALL leave announcing to the app, but still read the requests for the snapshot; an app that is only alive in the background SHALL NOT suppress announcements.
 
 - For each approval not announced before, it SHALL post a notification on that chat with the body "Waiting for your approval".
-- For a waiting session without a pending approval, it SHALL post "Waiting for you in Hermes", once per wait.
+- For a waiting session without a pending approval, it SHALL post "Waiting for you in Pocketwing", once per wait.
 
 The device SHALL remember announced requests, so a later run does not announce them again, and SHALL remember them only after the OS accepts the posting attempt. A failed or unavailable attempt SHALL remain eligible for a later live check. OS acceptance SHALL NOT be presented as proof of user-visible delivery. A wait SHALL be announced once however much Hermes could tell of it: not generically and then again by its approval, nor the other way round. A refused `approval.pending` SHALL be counted as `background.requests_unreadable`, with the error code only. An approval or question notification SHALL use the same notification category and actions as one posted in front. Notifications SHALL follow the lock-screen rules of the notifications spec, and SHALL NOT be posted while notifications are off.
 
@@ -132,4 +132,4 @@ They SHALL also rely on the REST routes of the surface snapshot. They SHALL need
 #### Scenario: Hermes without approval.pending
 
 - **WHEN** the server answers `approval.pending` with a method-not-found error
-- **THEN** waiting sessions are announced as "Waiting for you in Hermes" and the other checks run as usual
+- **THEN** waiting sessions are announced as "Waiting for you in Pocketwing" and the other checks run as usual

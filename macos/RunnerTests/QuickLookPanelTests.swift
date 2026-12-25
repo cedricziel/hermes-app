@@ -2,7 +2,7 @@ import Cocoa
 import Quartz
 import XCTest
 
-@testable import Hermes
+@testable import Pocketwing
 
 class QuickLookPanelTests: XCTestCase {
   private var folder: URL!

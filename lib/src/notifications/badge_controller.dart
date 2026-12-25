@@ -26,7 +26,7 @@ class PluginBadgeService implements BadgeService {
 /// Keeps the app icon's badge at the number of requests waiting for the user,
 /// as the latest [SurfaceSnapshot] lists them.
 ///
-/// The badge is removed while nobody is signed in and while Hermes
+/// The badge is removed while nobody is signed in and while Pocketwing
 /// notifications are off, and is only touched when the number changes.
 class BadgeController {
   BadgeController({

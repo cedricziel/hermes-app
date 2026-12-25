@@ -1,7 +1,7 @@
 # agent-messages Specification
 
 ## Purpose
-Lets a Hermes profile reach the user on its own: chats the Hermes App messenger plugin delivers to the `hermes_app:inbox` destination are found in every profile, announced once with a notification, and marked read when opened.
+Lets a Hermes profile reach the user on its own: chats the Pocketwing messenger plugin delivers to the `hermes_app:inbox` destination are found in every profile, announced once with a notification, and marked read when opened.
 
 ## Requirements
 
@@ -199,7 +199,7 @@ The system SHALL rely on:
 - `PATCH /api/sessions/{id}` with `{"unread": false, "profile": <name>}`;
 - the profile list the app already reads.
 
-Read state (`unread`, `last_read_at`) exists from the Hermes session schema added on 2026-08-04 (`d98287fe3c`); the app pins `71d34bad`. A server without read state reports no chat as unread: nothing is announced and no mark-read request is sent. Deliveries also need the Hermes App messenger plugin enabled on the server; without it no chat matches, nothing is announced, and nothing else changes. No new route, RPC method or response field is required.
+Read state (`unread`, `last_read_at`) exists from the Hermes session schema added on 2026-08-04 (`d98287fe3c`); the app pins `71d34bad`. A server without read state reports no chat as unread: nothing is announced and no mark-read request is sent. Deliveries also need the Pocketwing messenger plugin enabled on the server; without it no chat matches, nothing is announced, and nothing else changes. No new route, RPC method or response field is required.
 
 #### Scenario: Server without the plugin
 

@@ -1,5 +1,5 @@
 name: hermes_speech
-description: The operating system's on-device speech recognizer for the Hermes app (iOS and macOS, SpeechAnalyzer). The Dart side lives in the app, lib/src/voice/on_device_speech.dart.
+description: The operating system's on-device speech recognizer for the Pocketwing app (iOS and macOS, SpeechAnalyzer). The Dart side lives in the app, lib/src/voice/on_device_speech.dart.
 publish_to: none
 version: 0.0.1
 

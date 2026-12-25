@@ -2,7 +2,7 @@ import CoreSpotlight
 import Cocoa
 import FlutterMacOS
 import XCTest
-@testable import Hermes
+@testable import Pocketwing
 
 class RunnerTests: XCTestCase {
   func testActivationWithoutMainWindowDoesNotCallMissingSuperclassCallback() {

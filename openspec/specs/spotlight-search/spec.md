@@ -7,12 +7,12 @@ Describes the Spotlight index on iOS and macOS: the setting, which chats are ind
 
 ### Requirement: App Lock clears Spotlight
 
-While App Lock is on, the app SHALL remove every Hermes item from Spotlight and SHALL add none. When App Lock is turned off, the next snapshot SHALL index the recent chats again.
+While App Lock is on, the app SHALL remove every Pocketwing item from Spotlight and SHALL add none. When App Lock is turned off, the next snapshot SHALL index the recent chats again.
 
 #### Scenario: App Lock turned on
 
 - **WHEN** the user turns App Lock on
-- **THEN** searching Spotlight for a chat title finds no Hermes result
+- **THEN** searching Spotlight for a chat title finds no Pocketwing result
 
 ### Requirement: Spotlight setting
 
@@ -35,7 +35,7 @@ While the switch is on and a user is signed in, the system SHALL keep the recent
 #### Scenario: Turning it on
 
 - **WHEN** the user turns the switch on with chats "Trip plan" and "Groceries" in the snapshot
-- **THEN** searching Spotlight for "Trip" lists "Trip plan" from Hermes with its latest-message snippet
+- **THEN** searching Spotlight for "Trip" lists "Trip plan" from Pocketwing with its latest-message snippet
 
 #### Scenario: Chat renamed
 
@@ -45,35 +45,35 @@ While the switch is on and a user is signed in, the system SHALL keep the recent
 #### Scenario: Locked device
 
 - **WHEN** the iOS device is locked
-- **THEN** no Hermes chat is found in Spotlight
+- **THEN** no Pocketwing chat is found in Spotlight
 
 ### Requirement: Removing indexed chats
 
-The system SHALL remove every Hermes item from Spotlight when the user turns the switch off, signs out, or changes the server. When a removal fails, the system SHALL try again on the next launch until it succeeds.
+The system SHALL remove every Pocketwing item from Spotlight when the user turns the switch off, signs out, or changes the server. When a removal fails, the system SHALL try again on the next launch until it succeeds.
 
 #### Scenario: Sign-out
 
 - **WHEN** the user signs out with the switch on
-- **THEN** searching Spotlight finds no Hermes chat
+- **THEN** searching Spotlight finds no Pocketwing chat
 
 #### Scenario: Switching off
 
 - **WHEN** the user turns the switch off
-- **THEN** every Hermes chat disappears from Spotlight
+- **THEN** every Pocketwing chat disappears from Spotlight
 
 ### Requirement: Opening a result
 
-Tapping a Hermes chat in Spotlight SHALL open Hermes on that chat in its profile, loading it if it is not among the loaded chats, whether or not the app was running. When the chat cannot be opened, the app SHALL show "Could not open that chat." Handoff activities SHALL remain ineligible for search.
+Tapping a Pocketwing chat in Spotlight SHALL open Pocketwing on that chat in its profile, loading it if it is not among the loaded chats, whether or not the app was running. When the chat cannot be opened, the app SHALL show "Could not open that chat." Handoff activities SHALL remain ineligible for search.
 
 #### Scenario: From a cold start
 
-- **WHEN** Hermes is not running and the user taps "Trip plan" in Spotlight
-- **THEN** Hermes starts and opens "Trip plan" in its profile
+- **WHEN** Pocketwing is not running and the user taps "Trip plan" in Spotlight
+- **THEN** Pocketwing starts and opens "Trip plan" in its profile
 
 #### Scenario: Chat deleted since
 
 - **WHEN** the user taps a result for a chat that was deleted on the server
-- **THEN** Hermes shows "Could not open that chat."
+- **THEN** Pocketwing shows "Could not open that chat."
 
 ### Requirement: Domain-based index
 
@@ -99,7 +99,7 @@ The macOS Runner SHALL handle Spotlight continuation activities, bring the main 
 
 #### Scenario: Activation
 
-- **WHEN** Hermes becomes active on macOS
+- **WHEN** Pocketwing becomes active on macOS
 - **THEN** the activation callback completes without an unrecognized-selector exception
 
 #### Scenario: Pending result

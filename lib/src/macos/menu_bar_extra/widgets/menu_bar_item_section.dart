@@ -16,7 +16,7 @@ class MenuBarItemSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GroupedSection(
     footer:
-        'Shows running replies and approvals in the menu bar. Hermes keeps '
+        'Shows running replies and approvals in the menu bar. Pocketwing keeps '
         'running after its last window closes either way.',
     children: [
       GroupedSwitchRow(

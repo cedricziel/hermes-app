@@ -241,7 +241,7 @@ extension _ChatScreenLayout on _ChatScreenState {
                     listenable: search ?? const AlwaysStoppedAnimation(0),
                     builder: (context, _) => MacChatToolbar(
                       avatar: _avatar(),
-                      title: bot?.title ?? selected?.title ?? 'Hermes',
+                      title: bot?.title ?? selected?.title ?? 'Pocketwing',
                       subtitle: toolbar.subtitle,
                       subtitleBuilder: toolbar.subtitleBuilder,
                       onNewChat: _newThread,

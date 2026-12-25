@@ -382,7 +382,7 @@ void main() {
     expect((await ask(tester, 'Wait for the model')).profile, 'work');
   });
 
-  testWidgets('Open in Hermes hides the panel, then moves the chat', (
+  testWidgets('Open in Pocketwing hides the panel, then moves the chat', (
     tester,
   ) async {
     await pump(tester);
@@ -412,11 +412,11 @@ void main() {
     expect(link.chats.last, isFalse);
   });
 
-  testWidgets('Open in Hermes waits for a saved chat', (tester) async {
+  testWidgets('Open in Pocketwing waits for a saved chat', (tester) async {
     await pump(tester);
     await show(tester);
 
-    await tester.tap(find.text('Open in Hermes'));
+    await tester.tap(find.text('Open in Pocketwing'));
     await tester.pump();
 
     expect(link.calls, isNot(contains('showInWindow')));
@@ -562,7 +562,7 @@ void main() {
     await tester.enterText(composerField, 'and Porto?');
     link.move = WindowMove.focused;
 
-    await tester.tap(find.text('Open in Hermes'));
+    await tester.tap(find.text('Open in Pocketwing'));
     await tester.pumpAndSettle();
 
     expect(_draft(tester), 'and Porto?');

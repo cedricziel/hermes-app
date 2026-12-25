@@ -1,4 +1,4 @@
-"""Hermes App's outbound messaging platform."""
+"""Pocketwing's outbound messaging platform."""
 
 from pathlib import Path
 
@@ -13,7 +13,7 @@ def register(ctx):
 
     ctx.register_platform(
         name="hermes_app",
-        label="Hermes App",
+        label="Pocketwing",
         adapter_factory=HermesAppAdapter,
         check_fn=lambda: True,
         validate_config=configured,
@@ -26,12 +26,12 @@ def register(ctx):
         # Hermes uses this field to recognise plugin cron targets. Home
         # channels still come from config.yaml; no environment setup needed.
         cron_deliver_env_var="HERMES_APP_HOME_CHANNEL",
-        platform_hint="You are chatting in Hermes App. Markdown is supported.",
+        platform_hint="You are chatting in Pocketwing. Markdown is supported.",
     )
     ctx.register_skill(
         "messaging",
         Path(__file__).parent / "skills" / "messaging" / "SKILL.md",
-        description="Send a message to the user's Hermes App inbox.",
+        description="Send a message to the user's Pocketwing inbox.",
     )
     ctx.register_system_prompt_section(
         "hermes-app.messaging", _messaging_hint, max_chars=1200,
@@ -56,11 +56,11 @@ def _messaging_hint(session_info):
     if config is None or not configured(config):
         return ""
     return (
-        "Hermes App messaging is available on this installation. Only when the "
-        "user explicitly asks you in this conversation to message them in Hermes "
-        "App, load the skill hermes-app:messaging. Use `hermes send --to hermes_app:inbox --file PATH` "
+        "Pocketwing messaging is available on this installation. Only when the "
+        "user explicitly asks you in this conversation to message them in "
+        "Pocketwing, load the skill hermes-app:messaging. Use `hermes send --to hermes_app:inbox --file PATH` "
         "to deliver UTF-8 text. Each send creates a new saved chat in the current "
-        "profile; the user can open it and reply. Hermes App announces it the next "
+        "profile; the user can open it and reply. Pocketwing announces it the next "
         "time it checks, within about a minute while it is open; it is not an "
         "instant push to a closed phone. Do not claim delivery unless the command "
         "succeeds."

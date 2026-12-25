@@ -12,7 +12,7 @@ On macOS the app SHALL offer a service named "Ask Hermes" for plain text, availa
 #### Scenario: Text selected in another app
 
 - **WHEN** the user selects text in another app and chooses Services > Ask Hermes
-- **THEN** Hermes comes to the front with a new chat whose composer holds the selection as a quote
+- **THEN** Pocketwing comes to the front with a new chat whose composer holds the selection as a quote
 
 #### Scenario: Nothing usable selected
 
@@ -40,12 +40,12 @@ The app SHALL open a new chat and put the selected text in its composer as a Mar
 
 ### Requirement: App not running, signed out or locked
 
-If Hermes is not running, invoking the service SHALL start it and deliver the quote after launch. If the app is not connected or not signed in, the quote SHALL be held while the user goes through server setup and sign-in, and SHALL open the new chat once the chat screen is shown. If app lock is on and the app is locked, the quote SHALL NOT be visible before unlock. A held quote SHALL be kept in memory only and SHALL NOT survive the process.
+If Pocketwing is not running, invoking the service SHALL start it and deliver the quote after launch. If the app is not connected or not signed in, the quote SHALL be held while the user goes through server setup and sign-in, and SHALL open the new chat once the chat screen is shown. If app lock is on and the app is locked, the quote SHALL NOT be visible before unlock. A held quote SHALL be kept in memory only and SHALL NOT survive the process.
 
 #### Scenario: Cold start
 
-- **WHEN** Hermes is not running and the user invokes the service
-- **THEN** Hermes launches and, once signed in, shows a new chat with the quote
+- **WHEN** Pocketwing is not running and the user invokes the service
+- **THEN** Pocketwing launches and, once signed in, shows a new chat with the quote
 
 #### Scenario: Signed out
 

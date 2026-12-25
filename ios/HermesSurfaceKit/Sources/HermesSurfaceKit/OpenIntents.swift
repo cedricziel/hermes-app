@@ -1,21 +1,21 @@
 import AppIntents
 import Foundation
 
-// The intents that open Hermes on a `hermes://` link and do nothing else: no
+// The intents that open Pocketwing on a `hermes://` link and do nothing else: no
 // prompt is sent, no token read, no request made. The app handles the link
 // like any other (`lib/src/deep_links/`), and shows its sign-in first when
 // nobody is signed in.
 
 struct OpenChatIntent: AppIntent {
   static let title: LocalizedStringResource = "Open Chat"
-  static let description = IntentDescription("Opens a chat in Hermes.")
+  static let description = IntentDescription("Opens a chat in Pocketwing.")
   static var supportedModes: IntentModes { .foreground }
 
   @Parameter(title: "Chat")
   var chat: ChatEntity
 
   static var parameterSummary: some ParameterSummary {
-    Summary("Open \(\.$chat) in Hermes")
+    Summary("Open \(\.$chat) in Pocketwing")
   }
 
   func link(in directory: IntentDirectory) -> URL {
@@ -75,7 +75,7 @@ struct DictateIntent: AppIntent {
 /// optional; until one is chosen it opens the chat list.
 struct OpenChatControlIntent: ControlConfigurationIntent {
   static let title: LocalizedStringResource = "Open Chat"
-  static let description = IntentDescription("Opens the chat you chose in Hermes.")
+  static let description = IntentDescription("Opens the chat you chose in Pocketwing.")
   static var supportedModes: IntentModes { .foreground }
 
   @Parameter(title: "Chat")

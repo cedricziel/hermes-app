@@ -321,7 +321,7 @@ void main() {
     await tester.tap(find.text('Settings…'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('setting-appearance')), findsOneWidget);
-    expect(find.text('About Hermes'), findsOneWidget);
+    expect(find.text('About Pocketwing'), findsOneWidget);
   });
 
   testWidgets('Settings in the menu bar opens the settings list', (

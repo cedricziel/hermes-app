@@ -38,12 +38,12 @@ enum DragOutError: LocalizedError {
     switch self {
     case .unknownPromise, .fetchFailed:
       return NSLocalizedString(
-        "Hermes could not get this file. It may have been removed, or you may be signed out.",
-        comment: "Shown when a file dragged out of Hermes cannot be fetched")
+        "Pocketwing could not get this file. It may have been removed, or you may be signed out.",
+        comment: "Shown when a file dragged out of Pocketwing cannot be fetched")
     case .timedOut:
       return NSLocalizedString(
-        "Hermes did not receive this file in time. Try dragging it again.",
-        comment: "Shown when fetching a file dragged out of Hermes takes too long")
+        "Pocketwing did not receive this file in time. Try dragging it again.",
+        comment: "Shown when fetching a file dragged out of Pocketwing takes too long")
     }
   }
 }

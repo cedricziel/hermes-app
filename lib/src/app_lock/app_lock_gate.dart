@@ -82,7 +82,13 @@ class _LockScreen extends StatelessWidget {
             ],
             if (onUnlock != null) ...[
               const SizedBox(height: 16),
-              const Text('Hermes is locked'),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  'Pocketwing is locked',
+                  textAlign: TextAlign.center,
+                ),
+              ),
               const SizedBox(height: 16),
               FilledButton(onPressed: onUnlock, child: const Text('Unlock')),
             ],

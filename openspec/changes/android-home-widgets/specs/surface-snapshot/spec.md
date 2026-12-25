@@ -22,9 +22,9 @@ After a successful write the app SHALL ask the system to redraw each widget kind
 
 ### Requirement: Snapshot excluded from Android backups
 
-The Android app SHALL exclude the snapshot's preferences file from Auto Backup and device-to-device transfer, so that no chat title, snippet or job name leaves the device in a backup, and a restored install shows "Open Hermes to sign in" until the app writes a snapshot.
+The Android app SHALL exclude the snapshot's preferences file from Auto Backup and device-to-device transfer, so that no chat title, snippet or job name leaves the device in a backup, and a restored install shows "Open Pocketwing to sign in" until the app writes a snapshot.
 
 #### Scenario: Restore on a new phone
 
 - **WHEN** the app is restored from a backup on a new phone and a widget is added before opening the app
-- **THEN** the widget shows "Open Hermes to sign in"
+- **THEN** the widget shows "Open Pocketwing to sign in"

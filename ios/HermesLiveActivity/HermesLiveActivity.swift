@@ -176,7 +176,7 @@ struct SmallView: View {
       VStack(alignment: .leading, spacing: 0) {
         Text(reply.title).font(.headline).lineLimit(1).privacySensitive()
         if stale && !reply.finished {
-          Text("Open Hermes").font(.caption).foregroundStyle(.secondary)
+          Text("Open Pocketwing").font(.caption).foregroundStyle(.secondary)
         } else if reply.working {
           HStack(spacing: 4) {
             Text(reply.shortLabel)
@@ -229,7 +229,7 @@ struct ReplyText: View {
           .privacySensitive()
       }
       if stale && !reply.finished {
-        Text("Open Hermes for the latest").font(.caption).foregroundStyle(.secondary)
+        Text("Open Pocketwing for the latest").font(.caption).foregroundStyle(.secondary)
       }
     }
   }

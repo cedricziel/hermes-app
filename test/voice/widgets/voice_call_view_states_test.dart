@@ -254,7 +254,7 @@ void main() {
       ),
     );
     expect(find.textContaining('Audio route changed'), findsOneWidget);
-    expect(find.text('The call ends if you leave Hermes.'), findsOneWidget);
+    expect(find.text('The call ends if you leave Pocketwing.'), findsOneWidget);
     expect(
       tester.getTopLeft(find.textContaining('Audio route')).dy,
       lessThan(tester.getTopLeft(find.text('Mute')).dy),

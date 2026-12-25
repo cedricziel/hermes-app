@@ -14,7 +14,8 @@ WidgetbookNode openSettingsButtonNode() => WidgetbookComponent(
           children: [
             GroupedSwitchRow(
               title: 'Notify me',
-              warning: 'Turn on notifications for Hermes in system settings.',
+              warning:
+                  'Turn on notifications for Pocketwing in system settings.',
               value: true,
               onChanged: (_) {},
             ),

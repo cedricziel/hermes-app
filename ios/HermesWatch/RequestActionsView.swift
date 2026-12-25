@@ -66,7 +66,7 @@ struct RequestActionsView: View {
             .accessibilityHint("Checks status without sending the answer again")
         }
       }
-    } else { Text("Answer in Hermes on iPhone") }
+    } else { Text("Answer in Pocketwing on iPhone") }
   }
 
   private func label(_ choice: String) -> String {

@@ -20,7 +20,8 @@ Future<void> showAppAboutDialog(BuildContext context) async {
   );
 }
 
-/// Shows the app's version and a way to report a bug.
+/// Shows the app's version, a way to report a bug and that the app is
+/// independent of Nous Research.
 class AppAboutDialog extends StatelessWidget {
   const AppAboutDialog({
     super.key,
@@ -55,7 +56,7 @@ class AppAboutDialog extends StatelessWidget {
                   onLicenses ??
                   () => showLicensePage(
                     context: context,
-                    applicationName: 'Hermes',
+                    applicationName: 'Pocketwing',
                     applicationVersion: version,
                   ),
             ),
@@ -66,6 +67,7 @@ class AppAboutDialog extends StatelessWidget {
             ),
           ],
         ),
+        GroupedDialogNote(l10n.settingsAboutNotAffiliated),
       ],
     );
   }

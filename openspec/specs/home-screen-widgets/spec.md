@@ -12,7 +12,7 @@ While App Lock is on, the snapshot holds no titles, snippets or job names. The w
 #### Scenario: Recent chats with App Lock on
 
 - **WHEN** App Lock is on and the Recent chats medium widget is shown on the unlocked Home Screen
-- **THEN** it shows three rows with a redacted placeholder and their age, no title or snippet, and a tap opens Hermes behind App Lock
+- **THEN** it shows three rows with a redacted placeholder and their age, no title or snippet, and a tap opens Pocketwing behind App Lock
 
 #### Scenario: Needs you with App Lock on
 
@@ -21,17 +21,17 @@ While App Lock is on, the snapshot holds no titles, snippets or job names. The w
 
 ### Requirement: Widgets show the surface snapshot only
 
-The widgets SHALL draw only what the app last wrote to the surface snapshot. They SHALL NOT contact the Hermes server, read a token or show the server address. When no snapshot exists, it cannot be read, its version is unknown, or it says the user is signed out, every widget SHALL show "Open Hermes to sign in" and a tap SHALL open the app. When the snapshot is older than six hours, a widget SHALL add "Open Hermes to refresh" under its content.
+The widgets SHALL draw only what the app last wrote to the surface snapshot. They SHALL NOT contact the Hermes server, read a token or show the server address. When no snapshot exists, it cannot be read, its version is unknown, or it says the user is signed out, every widget SHALL show "Open Pocketwing to sign in" and a tap SHALL open the app. When the snapshot is older than six hours, a widget SHALL add "Open Pocketwing to refresh" under its content.
 
 #### Scenario: Signed out
 
 - **WHEN** the user signs out with a Recent chats widget on the Home Screen
-- **THEN** the widget shows "Open Hermes to sign in" and no chat titles
+- **THEN** the widget shows "Open Pocketwing to sign in" and no chat titles
 
 #### Scenario: Out of date
 
 - **WHEN** the snapshot was written seven hours ago
-- **THEN** the widget shows its content and "Open Hermes to refresh"
+- **THEN** the widget shows its content and "Open Pocketwing to refresh"
 
 ### Requirement: Recent chats widget
 
@@ -40,7 +40,7 @@ The Recent chats widget SHALL come in small, medium and large sizes and list the
 #### Scenario: Tap a chat
 
 - **WHEN** the user taps "Trip plan" in the medium widget
-- **THEN** Hermes opens with "Trip plan" selected in its profile
+- **THEN** Pocketwing opens with "Trip plan" selected in its profile
 
 #### Scenario: Small size
 
@@ -59,7 +59,7 @@ The Needs you widget SHALL come in small and medium sizes and show the number of
 #### Scenario: Tap the count
 
 - **WHEN** the user taps the small widget while requests are open
-- **THEN** Hermes opens the chat of the oldest open request
+- **THEN** Pocketwing opens the chat of the oldest open request
 
 ### Requirement: Board widget
 
@@ -68,7 +68,7 @@ The Board widget SHALL come in small and medium sizes. It SHALL show the Kanban 
 #### Scenario: Failed job
 
 - **WHEN** the job "Backup" failed and the user taps it in the widget
-- **THEN** Hermes opens the Schedules tab on "Backup"
+- **THEN** Pocketwing opens the Schedules tab on "Backup"
 
 #### Scenario: Server without Kanban
 

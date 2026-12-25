@@ -7,7 +7,7 @@ were written, or mean that the same five notes were used on every turn.
 The current robot-notes plugin requests at most five results, merges scoped
 results under the same cap, then reports how many notes it injected. A positive
 recall byte budget can reduce that count further. The number is a retrieval cap
-in the plugin, not a display limit in Hermes App.
+in the plugin, not a display limit in Pocketwing.
 
 ## What reaches the client
 

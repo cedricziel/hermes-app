@@ -72,7 +72,7 @@ class CallReadinessChecker {
           allowed ? CallCheckStatus.ready : CallCheckStatus.needsSetup,
           allowed
               ? 'Microphone access is allowed.'
-              : 'Allow Hermes to use your microphone.',
+              : 'Allow Pocketwing to use your microphone.',
           action: allowed ? null : CallSetupAction.microphone,
         ),
       );

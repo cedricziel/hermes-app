@@ -308,10 +308,10 @@ void main() {
         expect(host.tray.titles, [
           '1 reply running',
           '1 request waiting',
-          'Unlock Hermes…',
+          'Unlock Pocketwing…',
           'New Chat',
           'Show Main Window',
-          'Quit Hermes',
+          'Quit Pocketwing',
         ]);
       });
     });

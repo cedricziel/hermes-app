@@ -89,11 +89,17 @@ class ShellSidebar extends StatelessWidget {
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'Hermes',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
+                      const Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Pocketwing',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                            ),
+                          ),
                         ),
                       ),
                     ],

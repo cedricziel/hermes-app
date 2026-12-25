@@ -1,13 +1,13 @@
 # app-intents Specification
 
 ## Purpose
-Describes the iOS App Intents that open Hermes from Siri, the Shortcuts app, the Action button and Control Center / Lock Screen controls: which intents exist, the chats and profiles they can be given, the links they open, and what they may show.
+Describes the iOS App Intents that open Pocketwing from Siri, the Shortcuts app, the Action button and Control Center / Lock Screen controls: which intents exist, the chats and profiles they can be given, the links they open, and what they may show.
 
 ## Requirements
 
 ### Requirement: Opening intents
 
-The system SHALL offer on iOS three App Intents that open the Hermes app and do nothing else:
+The system SHALL offer on iOS three App Intents that open the Pocketwing app and do nothing else:
 
 - "Open Chat", with a required Chat parameter, SHALL open that chat in its profile, by the link `hermes://chat?profile=<profile>&id=<thread id>`;
 - "New Chat", with an optional Profile parameter, SHALL open a new chat by the link `hermes://new`, with `profile=<profile>` when a profile is given or known;
@@ -17,13 +17,13 @@ Without a Profile, the intents SHALL use the profile the app last reported as cu
 
 #### Scenario: New chat from Siri
 
-- **WHEN** the user says "New Hermes chat" and the app's current profile is `work`
-- **THEN** Hermes opens on a new chat in the `work` profile
+- **WHEN** the user says "New Pocketwing chat" and the app's current profile is `work`
+- **THEN** Pocketwing opens on a new chat in the `work` profile
 
 #### Scenario: Dictate from the Action button
 
 - **WHEN** the Action button runs the "Dictate" intent
-- **THEN** Hermes opens on a new chat with dictation started, and nothing is sent until the user sends it
+- **THEN** Pocketwing opens on a new chat with dictation started, and nothing is sent until the user sends it
 
 #### Scenario: Profile with special characters
 
@@ -33,7 +33,7 @@ Without a Profile, the intents SHALL use the profile the app last reported as cu
 #### Scenario: Signed out
 
 - **WHEN** an intent runs while nobody is signed in
-- **THEN** Hermes opens on its setup or sign-in screen and no chat is opened
+- **THEN** Pocketwing opens on its setup or sign-in screen and no chat is opened
 
 ### Requirement: Chat entity
 
@@ -52,7 +52,7 @@ The Chat parameter SHALL offer the recent chats the app last shared with the sys
 #### Scenario: Older chat in a saved shortcut
 
 - **WHEN** a saved shortcut opens a chat that has dropped out of the recent chats
-- **THEN** Hermes opens and loads that chat
+- **THEN** Pocketwing opens and loads that chat
 
 #### Scenario: Same id in two profiles
 
@@ -75,12 +75,12 @@ The Profile parameter SHALL offer the server's profiles from the snapshot's `pro
 
 ### Requirement: Siri phrases
 
-The system SHALL register App Shortcuts so the intents work by voice without setup: "New Hermes chat" and "Start a Hermes chat" for New Chat; "Talk to Hermes", "Voice chat with Hermes" and "Dictate to Hermes" for Dictate; "Open <chat> in Hermes" for Open Chat, where <chat> is one of the offered chats. The app SHALL ask the system to refresh the offered chats each time it shares a new list of recent chats.
+The system SHALL register App Shortcuts so the intents work by voice without setup: "New Pocketwing chat" and "Start a Pocketwing chat" for New Chat; "Talk to Pocketwing", "Voice chat with Pocketwing" and "Dictate to Pocketwing" for Dictate; "Open <chat> in Pocketwing" for Open Chat, where <chat> is one of the offered chats. The app SHALL ask the system to refresh the offered chats each time it shares a new list of recent chats.
 
 #### Scenario: Open a chat by name
 
-- **WHEN** the user says "Open Trip plan in Hermes" and "Trip plan" is a recent chat
-- **THEN** Hermes opens on that chat
+- **WHEN** the user says "Open Trip plan in Pocketwing" and "Trip plan" is a recent chat
+- **THEN** Pocketwing opens on that chat
 
 #### Scenario: A chat renamed
 
@@ -94,7 +94,7 @@ The system SHALL offer on iOS three controls for Control Center, the Lock Screen
 #### Scenario: Dictate from the Lock Screen
 
 - **WHEN** the user taps the Dictate control on the Lock Screen and unlocks
-- **THEN** Hermes opens on a new chat with dictation started
+- **THEN** Pocketwing opens on a new chat with dictation started
 
 #### Scenario: Configured Open Chat control
 

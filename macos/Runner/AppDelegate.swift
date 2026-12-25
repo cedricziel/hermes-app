@@ -161,7 +161,7 @@ class AppDelegate: FlutterAppDelegate {
         if none {
             windowlessActivity = ProcessInfo.processInfo.beginActivity(
                 options: .userInitiatedAllowingIdleSystemSleep,
-                reason: "Hermes keeps running replies and schedule checks without a window"
+                reason: "Pocketwing keeps running replies and schedule checks without a window"
             )
         } else if let activity = windowlessActivity {
             ProcessInfo.processInfo.endActivity(activity)
@@ -206,7 +206,7 @@ class ChatHandoff {
       case "publish":
         self.activity?.invalidate()
         let next = NSUserActivity(activityType: Self.activityType)
-        next.title = "Continue chat in Hermes"
+        next.title = "Continue chat in Pocketwing"
         next.userInfo = call.arguments as? [AnyHashable: Any]
         next.requiredUserInfoKeys = ["version", "serverUrl", "profile", "threadId"]
         next.isEligibleForHandoff = true

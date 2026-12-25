@@ -699,29 +699,32 @@ void main() {
       );
     });
 
-    test('Open in Hermes opens the chat in a window with its draft', () async {
-      await windows.togglePanel();
+    test(
+      'Open in Pocketwing opens the chat in a window with its draft',
+      () async {
+        await windows.togglePanel();
 
-      final move = await host.call('panel.showInWindow', {
-        'window_id': 'p0',
-        'thread_id': 's1',
-        'profile': 'work',
-        'title': 'Secret plan',
-        'draft': {'text': 'and then?', 'files': <Object>[]},
-      });
+        final move = await host.call('panel.showInWindow', {
+          'window_id': 'p0',
+          'thread_id': 's1',
+          'profile': 'work',
+          'title': 'Secret plan',
+          'draft': {'text': 'and then?', 'files': <Object>[]},
+        });
 
-      final args = host.created.values.single;
-      expect(
-        (args.threadId, args.profile, args.title),
-        ('s1', 'work', 'Secret plan'),
-      );
-      expect(host.drafts.values.single?.text, 'and then?');
-      expect(events, ['panel.opened_in_window {}']);
-      expect(move, 'opened');
-    });
+        final args = host.created.values.single;
+        expect(
+          (args.threadId, args.profile, args.title),
+          ('s1', 'work', 'Secret plan'),
+        );
+        expect(host.drafts.values.single?.text, 'and then?');
+        expect(events, ['panel.opened_in_window {}']);
+        expect(move, 'opened');
+      },
+    );
 
     test(
-      'Open in Hermes focuses a window that already shows the chat',
+      'Open in Pocketwing focuses a window that already shows the chat',
       () async {
         await windows.open('s1', profile: 'work', title: 'Plan');
         await windows.togglePanel();
@@ -739,7 +742,7 @@ void main() {
       },
     );
 
-    test('Open in Hermes without a connection fails', () async {
+    test('Open in Pocketwing without a connection fails', () async {
       await windows.togglePanel();
       connection = null;
 
