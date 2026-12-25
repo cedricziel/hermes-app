@@ -146,7 +146,7 @@ A tap SHALL open the app at the `hermes://` link the snapshot holds for that row
 #### Scenario: Cold start
 
 - **WHEN** Pocketwing is not running and the user taps a chat row
-- **THEN** Hermes starts and opens that chat
+- **THEN** Pocketwing starts and opens that chat
 
 #### Scenario: Foreign link
 

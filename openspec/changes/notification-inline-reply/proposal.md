@@ -2,7 +2,7 @@
 
 ## Why
 
-A "Reply ready" notification often calls for a short answer: "yes, book it", "try the other branch". Today that means opening Hermes, waiting for the chat to load and typing there. iOS and macOS let a notification take typed text in place. Hermes should send it into the chat in the background and announce the answer later as a normal notification.
+A "Reply ready" notification often calls for a short answer: "yes, book it", "try the other branch". Today that means opening Pocketwing, waiting for the chat to load and typing there. iOS and macOS let a notification take typed text in place. Hermes should send it into the chat in the background and announce the answer later as a normal notification.
 
 This sends text to the agent from a notification. The user's typing the text and pressing Send in the notification is the explicit send for that one text; nothing else is ever sent from here.
 
