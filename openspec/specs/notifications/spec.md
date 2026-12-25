@@ -8,7 +8,7 @@ Describes the local notifications the app posts when the agent has something for
 
 ### Requirement: Notifiable events
 
-The system SHALL post a local notification for exactly these chat events: a reply that completed, a reply that completed with failure, a reply that broke (the stream ended or failed while the reply was still pending, for example because the socket dropped or the gateway answered with an error, so that no completion arrived), an approval request from the agent, a clarifying question from the agent, a request from the agent for something the app cannot answer (a secret value or a sudo password), and a new message a Hermes profile delivered to the Hermes App inbox (see the agent-messages spec). A broken reply SHALL be announced exactly like a failed one. A reply the user stopped SHALL NOT produce a notification. Streaming text, tool activity, title changes, thread binding and expiring input requests SHALL NOT produce a notification. The notification title SHALL be the chat's title, with the additions the agent-messages spec makes for a message from Hermes.
+The system SHALL post a local notification for exactly these chat events: a reply that completed, a reply that completed with failure, a reply that broke (the stream ended or failed while the reply was still pending, for example because the socket dropped or the gateway answered with an error, so that no completion arrived), an approval request from the agent, a clarifying question from the agent, a request from the agent for something the app cannot answer (a secret value or a sudo password), and a new message a Hermes profile delivered to the Pocketwing inbox (see the agent-messages spec). A broken reply SHALL be announced exactly like a failed one. A reply the user stopped SHALL NOT produce a notification. Streaming text, tool activity, title changes, thread binding and expiring input requests SHALL NOT produce a notification. The notification title SHALL be the chat's title, with the additions the agent-messages spec makes for a message from Hermes.
 
 #### Scenario: Reply completes
 
@@ -42,7 +42,7 @@ The system SHALL post a local notification for exactly these chat events: a repl
 
 #### Scenario: Message from Hermes
 
-- **WHEN** a Hermes profile delivers a message to the Hermes App inbox while a notification is warranted
+- **WHEN** a Hermes profile delivers a message to the Pocketwing inbox while a notification is warranted
 - **THEN** a notification titled with the new chat's title is shown
 
 ### Requirement: Notification body

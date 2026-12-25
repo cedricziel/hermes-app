@@ -7,7 +7,7 @@ Describes the Spotlight index on iOS and macOS: the setting, which chats are ind
 
 ### Requirement: App Lock clears Spotlight
 
-While App Lock is on, the app SHALL remove every Hermes item from Spotlight and SHALL add none. When App Lock is turned off, the next snapshot SHALL index the recent chats again.
+While App Lock is on, the app SHALL remove every Pocketwing item from Spotlight and SHALL add none. When App Lock is turned off, the next snapshot SHALL index the recent chats again.
 
 #### Scenario: App Lock turned on
 
@@ -49,7 +49,7 @@ While the switch is on and a user is signed in, the system SHALL keep the recent
 
 ### Requirement: Removing indexed chats
 
-The system SHALL remove every Hermes item from Spotlight when the user turns the switch off, signs out, or changes the server. When a removal fails, the system SHALL try again on the next launch until it succeeds.
+The system SHALL remove every Pocketwing item from Spotlight when the user turns the switch off, signs out, or changes the server. When a removal fails, the system SHALL try again on the next launch until it succeeds.
 
 #### Scenario: Sign-out
 

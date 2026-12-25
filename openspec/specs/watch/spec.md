@@ -190,7 +190,7 @@ The system SHALL end a send at once when the agent asks for something the app ca
 
 ### Requirement: Watch errors
 
-The system SHALL report a failed request with one of these codes and the watch SHALL word each for the user. `signed_out`: "Sign in to Pocketwing on your iPhone first." with no retry. `unavailable`, answered by the iOS app when Dart has not registered its handler yet: "Open Pocketwing on your iPhone, then try again." `phoneUnreachable`, raised on the watch when its connection to the phone is not active within about three seconds, the phone cannot be reached, or delivery fails: "Can't reach your iPhone." `failed`, for any other failure, including a request whose reply is malformed: "Something went wrong." `bad_request` reaches the watch as `failed`. Every error except `signed_out` SHALL offer "Try again".
+The system SHALL report a failed request with one of these codes and the watch SHALL word each for the user. `signed_out`: "Sign in to Hermes on your iPhone first." with no retry. `unavailable`, answered by the iOS app when Dart has not registered its handler yet: "Open Pocketwing on your iPhone, then try again." `phoneUnreachable`, raised on the watch when its connection to the phone is not active within about three seconds, the phone cannot be reached, or delivery fails: "Can't reach your iPhone." `failed`, for any other failure, including a request whose reply is malformed: "Something went wrong." `bad_request` reaches the watch as `failed`. Every error except `signed_out` SHALL offer "Try again".
 
 #### Scenario: Phone out of reach
 
@@ -199,7 +199,7 @@ The system SHALL report a failed request with one of these codes and the watch S
 
 #### Scenario: Phone app not ready
 
-- **WHEN** the phone's Hermes app has not registered its handler
+- **WHEN** the phone's Pocketwing app has not registered its handler
 - **THEN** the phone answers `unavailable` and the watch asks the user to open Pocketwing on the iPhone
 
 ### Requirement: Handoff from a watch chat

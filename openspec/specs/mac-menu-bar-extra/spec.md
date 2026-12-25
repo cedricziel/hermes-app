@@ -6,7 +6,7 @@ TBD - created by archiving change mac-menu-bar-extra. Update Purpose after archi
 ## Requirements
 
 ### Requirement: The app keeps running after its last window closes on macOS
-On macOS, closing the last window SHALL leave the app running with its Dock icon. Cmd-Q, Hermes > Quit and the menu bar item's Quit SHALL end it. The app SHALL never switch to an accessory (Dock-less) mode.
+On macOS, closing the last window SHALL leave the app running with its Dock icon. Cmd-Q, Pocketwing > Quit and the menu bar item's Quit SHALL end it. The app SHALL never switch to an accessory (Dock-less) mode.
 
 #### Scenario: Close the main window with a reply running
 - **WHEN** a reply is streaming and the user closes the main window, with no conversation window open

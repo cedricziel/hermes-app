@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines background process output in the Hermes app so users can inspect backend-reported activity without changing the agent protocol.
+Defines background process output in the Pocketwing app so users can inspect backend-reported activity without changing the agent protocol.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # quick-actions Specification
 
 ## Purpose
-Describes the items shown when the user long-presses the Hermes app icon on iOS and Android: New Chat, Dictate and the recent chats, what each opens, how the list follows the app's state, and what happens when nobody is signed in.
+Describes the items shown when the user long-presses the Pocketwing app icon on iOS and Android: New Chat, Dictate and the recent chats, what each opens, how the list follows the app's state, and what happens when nobody is signed in.
 
 ## Requirements
 
@@ -59,7 +59,7 @@ The recent chats SHALL be updated whenever the app records new state for its sur
 #### Scenario: Sign-out
 
 - **WHEN** the user signs out and long-presses the icon
-- **THEN** no Hermes item is listed
+- **THEN** no Pocketwing item is listed
 
 ### Requirement: Backend contract
 

@@ -1,6 +1,6 @@
 ## Purpose
 
-Defines gateway-driven list refresh in the Hermes app so users can inspect backend-reported activity without changing the agent protocol.
+Defines gateway-driven list refresh in the Pocketwing app so users can inspect backend-reported activity without changing the agent protocol.
 
 ## Requirements
 

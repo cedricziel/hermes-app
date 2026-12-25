@@ -7,11 +7,11 @@ Describes the iOS "Ask Hermes" App Intent, which sends a question to Hermes from
 
 ### Requirement: Asking Hermes
 
-The system SHALL offer on iOS an "Ask Hermes" App Intent with a required Question (text), an optional Profile and an optional Chat. When the Question is missing, Siri SHALL ask "What do you want to ask Hermes?". Without a Chat the intent SHALL start a new chat in the given Profile, or in the profile the app last reported as current when none is given, and with neither known in the server's default profile. With a Chat it SHALL continue that chat in the chat's own profile, and the Profile SHALL be ignored. The intent SHALL send the Question exactly as given, as one prompt, and SHALL NOT open the app. The App Shortcut phrases SHALL be "Ask Hermes" and "Ask Hermes something".
+The system SHALL offer on iOS an "Ask Hermes" App Intent with a required Question (text), an optional Profile and an optional Chat. When the Question is missing, Siri SHALL ask "What do you want to ask Hermes?". Without a Chat the intent SHALL start a new chat in the given Profile, or in the profile the app last reported as current when none is given, and with neither known in the server's default profile. With a Chat it SHALL continue that chat in the chat's own profile, and the Profile SHALL be ignored. The intent SHALL send the Question exactly as given, as one prompt, and SHALL NOT open the app. The App Shortcut phrases SHALL be "Ask Pocketwing" and "Ask Pocketwing something".
 
 #### Scenario: New chat per ask
 
-- **WHEN** the user says "Ask Hermes" and then "What's on my calendar today?"
+- **WHEN** the user says "Ask Pocketwing" and then "What's on my calendar today?"
 - **THEN** a new chat in the current profile receives that prompt, and the app does not open
 
 #### Scenario: Continue a chat

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines agent todo snapshots in the Hermes app so users can inspect backend-reported activity without changing the agent protocol.
+Defines agent todo snapshots in the Pocketwing app so users can inspect backend-reported activity without changing the agent protocol.
 
 ## Requirements
 

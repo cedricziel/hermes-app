@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines read-only agent reactions in the Hermes app so users can inspect backend-reported activity without changing the agent protocol.
+Defines read-only agent reactions in the Pocketwing app so users can inspect backend-reported activity without changing the agent protocol.
 
 ## Requirements
 

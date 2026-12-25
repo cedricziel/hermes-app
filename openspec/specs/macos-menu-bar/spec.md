@@ -15,7 +15,7 @@ On macOS the system SHALL set a native menu bar with these menus and items, in t
 - Edit: Undo (⌘Z), Redo (⇧⌘Z); Cut (⌘X), Copy (⌘C), Paste (⌘V), Select All (⌘A).
 - View: Show/Hide Sidebar (⌃⌘S), Show Inspector (⌥⌘I); Enter Full Screen.
 - Chat: Find… (⌘F); Pin or Unpin (⇧⌘P), Rename…, Copy Transcript; Archive, Delete… (⌘⌫).
-- Window: Minimize (⌘M), Zoom; Hermes (⌘0) followed by the open conversation windows; Bring All to Front.
+- Window: Minimize (⌘M), Zoom; Pocketwing (⌘0) followed by the open conversation windows; Bring All to Front.
 - Help: Pocketwing Help, which opens the project's README in the browser.
 
 An item SHALL be disabled while the screen in front offers no handler for it. Connection Details SHALL open the connection page, and Sign Out… SHALL ask "Sign out of the dashboard?" before signing out; it SHALL be disabled when the server needs no sign-in. On iOS and iPadOS the system SHALL add the commands described by the iPad keyboard commands capability to the system's menus instead of setting this menu bar. On other platforms the system SHALL NOT set a menu bar. No backend route is involved.
@@ -23,7 +23,7 @@ An item SHALL be disabled while the screen in front offers no handler for it. Co
 #### Scenario: Menus on macOS
 
 - **WHEN** the app runs on macOS
-- **THEN** the menu bar shows the Hermes, File, Edit, View, Chat, Window and Help menus with the items and shortcuts above
+- **THEN** the menu bar shows the Pocketwing, File, Edit, View, Chat, Window and Help menus with the items and shortcuts above
 
 #### Scenario: Not on other platforms
 

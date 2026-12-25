@@ -321,7 +321,7 @@ moves the real mouse pointer, so tell the user first if they are working.
 ## With no window (macOS)
 
 Closing the last window leaves the app running with its Dock icon (the main
-window is hidden, never closed); only Cmd-Q, Hermes > Quit or
+window is hidden, never closed); only Cmd-Q, Pocketwing > Quit or
 `dev-app.sh stop` ends it. Check after a change to the lifecycle,
 notification or schedule code:
 
@@ -1385,7 +1385,7 @@ set to `manual`, as `test/real_backend_contract_test.dart`'s scripted-model
 profile does) and leave it unanswered. Then, in the Shortcuts app with the app
 killed and again running:
 
-- "Pending Requests" (also "What does Hermes need" to Siri on a device): says
+- "Pending Requests" (also "What does Pocketwing need" to Siri on a device): says
   the count and the chat's title with "is waiting for your approval", never the
   command. Turn the server off: it says "As of <time>," with the last list.
   With App Lock on: "N requests are waiting. Open Pocketwing to see them.".

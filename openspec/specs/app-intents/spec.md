@@ -7,7 +7,7 @@ Describes the iOS App Intents that open Pocketwing from Siri, the Shortcuts app,
 
 ### Requirement: Opening intents
 
-The system SHALL offer on iOS three App Intents that open the Hermes app and do nothing else:
+The system SHALL offer on iOS three App Intents that open the Pocketwing app and do nothing else:
 
 - "Open Chat", with a required Chat parameter, SHALL open that chat in its profile, by the link `hermes://chat?profile=<profile>&id=<thread id>`;
 - "New Chat", with an optional Profile parameter, SHALL open a new chat by the link `hermes://new`, with `profile=<profile>` when a profile is given or known;
