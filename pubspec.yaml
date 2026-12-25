@@ -125,7 +125,8 @@ dependencies:
   audio_session: ^0.2.4
   # Plays the voice call's PCM on Android, macOS, Windows and Linux (a buffer
   # stream of s16le mono); never initialised on iOS, where CallKit's engine
-  # plays. Pinned exactly: the 5.3.0 release is days old.
+  # plays. Pinned exactly: the third-party notices are
+  # written for this version.
   flutter_soloud: 5.6.0
   flutter_user_certificates_android: ^0.1.0
   sqlite3: ^3.9.3
@@ -192,7 +193,7 @@ dev_dependencies:
   dart_pre_commit: ^6.1.5
   # tool/style_score.dart parses lib/ syntactically (and reads its allowlist
   # with yaml, above).
-  analyzer: ^14.7.0
+  analyzer: ^14.8.0
   args: ^2.7.0
 
 # flutter_soloud's build hook downloads prebuilt Opus/Ogg/Vorbis/FLAC archives

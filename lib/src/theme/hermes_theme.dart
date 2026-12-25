@@ -159,7 +159,8 @@ ThemeData _buildTheme({
   // dim the page with the design system's 0.6 scrim (`--h-scrim`). Not
   // zinc800: the idle outline of a dialog's text field and an unselected
   // effort segment are zinc800 and would vanish on it. Light keeps Material's
-  // own surface and scrim.
+  // own surface, but not its Material 3 scrim: at 32% a white overlay stands
+  // only 2.2:1 off the page.
   final overlaySurface = dark ? HermesColors.zinc900 : null;
   const overlayRadius = Radius.circular(_kOverlayRadius);
   final fieldRadius = BorderRadius.circular(10);
@@ -273,7 +274,7 @@ ThemeData _buildTheme({
               side: overlayEdge,
             ),
           )
-        : null,
+        : const DialogThemeData(barrierColor: Colors.black54),
     bottomSheetTheme: dark
         ? BottomSheetThemeData(
             backgroundColor: overlaySurface,
@@ -284,7 +285,8 @@ ThemeData _buildTheme({
               side: overlayEdge,
             ),
           )
-        : null,
+        : const BottomSheetThemeData(modalBarrierColor: Colors.black54),
+    drawerTheme: const DrawerThemeData(scrimColor: Colors.black54),
     // Material's pickers take surface and shape from their own themes.
     datePickerTheme: dark
         ? DatePickerThemeData(
