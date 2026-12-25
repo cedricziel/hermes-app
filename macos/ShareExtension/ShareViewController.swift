@@ -1,7 +1,7 @@
 import Cocoa
 import UniformTypeIdentifiers
 
-/// Copies whatever was shared into the App Group container and opens Hermes,
+/// Copies whatever was shared into the App Group container and opens Pocketwing,
 /// where the chat composer picks it up.
 class ShareViewController: NSViewController {
     override func loadView() {

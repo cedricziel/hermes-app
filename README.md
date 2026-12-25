@@ -1,4 +1,4 @@
-# hermes-app
+# Pocketwing
 
 <p>
   <a href="https://apps.apple.com/app/id6813797761">
@@ -38,7 +38,7 @@ the TestFlight beta for iPhone, iPad and Mac.
 
 The app checks for a newer version when it opens and offers to take you to it: in the App Store on iOS and macOS, on Google Play on Android, and on the GitHub release page on Linux and Windows. It finds nothing until the app is listed in a store.
 
-You need your own Hermes Agent dashboard to sign in (see [Getting started](#getting-started)). This is an independent app and is not affiliated with Nous Research.
+You need your own Hermes Agent dashboard to sign in (see [Getting started](#getting-started)). This is an independent app. It is not affiliated with or endorsed by Nous Research.
 
 ## Windows and Linux
 
@@ -208,11 +208,11 @@ Hermes Desktop; the code is in `lib/src/auth/`.
 
 On iPhone, iPad, and Mac, Handoff can reopen a saved chat on another device.
 Sign into the same Apple Account on both devices, enable Wi-Fi, Bluetooth,
-and Handoff, and install Hermes on each device. Open a saved chat, then select
-Hermes from the receiving device's Handoff suggestion. Both devices must be
+and Handoff, and install Pocketwing on each device. Open a saved chat, then select
+Pocketwing from the receiving device's Handoff suggestion. Both devices must be
 able to reach the dashboard. Each device signs into Hermes independently.
 
-If the receiving device uses another dashboard, Hermes asks before connecting
+If the receiving device uses another dashboard, Pocketwing asks before connecting
 to the incoming address. Changing dashboards clears the current session and
 local queued messages. App lock still requires an unlock before continuation.
 Handoff transfers the dashboard address, profile, and chat ID. Drafts,
@@ -221,7 +221,7 @@ Hosted group rooms and browser continuation are not supported.
 
 ## Receive messages from Hermes
 
-The optional [Hermes App messenger plugin](plugins/hermes-app/README.md) registers
+The optional [Pocketwing messenger plugin](plugins/hermes-app/README.md) registers
 the app as a Hermes messaging destination. Install it on your Hermes server to
 let the agent and scheduled jobs send text into new, saved chats you can open
 and reply to. Delivery works while the app is disconnected. The app announces

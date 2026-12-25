@@ -1,4 +1,4 @@
-Companion for Hermes Agent is a client for a Hermes Agent dashboard, an open-source AI agent server that people run themselves. The app has no backend of its own, so it only works with a server the user provides.
+Pocketwing is a client for a Hermes Agent dashboard, an open-source AI agent server that people run themselves. The app has no backend of its own, so it only works with a server the user provides.
 
 To try the app, use our demo server:
 1. On the first screen, enter the server address: {{DEMO_SERVER_URL}}

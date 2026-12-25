@@ -1,7 +1,7 @@
 import Foundation
 
 enum ConversationPresentation {
-  static let requestGuidance = "Answer in the Hermes notification, or open Hermes on your iPhone."
+  static let requestGuidance = "Answer in the Pocketwing notification, or open Pocketwing on your iPhone."
   static let leaveWaitingLabel = "Leave waiting view"
   static let leaveWaitingHint = "Hermes will keep waiting for your answer."
   enum DeliveryEvidence: Equatable { case unknown, submitting, accepted }

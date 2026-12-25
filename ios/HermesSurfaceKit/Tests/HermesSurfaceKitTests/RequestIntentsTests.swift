@@ -183,7 +183,7 @@ final class RequestSpeechTests: XCTestCase {
 
   func testOneRequestAndTheGenericKind() {
     XCTAssertEqual(
-      list([row("1", kind: .input)]), "1 request: Trip plan is waiting for you in Hermes.")
+      list([row("1", kind: .input)]), "1 request: Trip plan is waiting for you in Pocketwing.")
   }
 
   func testNothing() {
@@ -208,13 +208,13 @@ final class RequestSpeechTests: XCTestCase {
 
   func testCountOnly() {
     XCTAssertEqual(
-      RequestSpeech.countOnly(2), "2 requests are waiting. Open Hermes to see them.")
-    XCTAssertEqual(RequestSpeech.countOnly(1), "1 request is waiting. Open Hermes to see it.")
+      RequestSpeech.countOnly(2), "2 requests are waiting. Open Pocketwing to see them.")
+    XCTAssertEqual(RequestSpeech.countOnly(1), "1 request is waiting. Open Pocketwing to see it.")
     XCTAssertEqual(RequestSpeech.countOnly(0), "Nothing is waiting for you.")
     XCTAssertEqual(
       RequestSpeech.countOnly(
         2, asOf: date("2026-10-10T10:42:00Z"), locale: british, timeZone: utc),
-      "As of 10:42, 2 requests are waiting. Open Hermes to see them.")
+      "As of 10:42, 2 requests are waiting. Open Pocketwing to see them.")
   }
 
   func testAnEmptyTitleIsSpokenAsChat() {
@@ -289,7 +289,7 @@ final class PendingRequestsFlowTests: XCTestCase {
   func testGivesTheCountOnlyUnderAppLock() async {
     backend.pendingReply = PendingReply(outcome: .answered, count: 2, appLock: true, requests: [])
     let answer = await run()
-    XCTAssertEqual(answer.text, "2 requests are waiting. Open Hermes to see them.")
+    XCTAssertEqual(answer.text, "2 requests are waiting. Open Pocketwing to see them.")
     XCTAssertEqual(answer.rows, [])
   }
 
@@ -324,7 +324,7 @@ final class PendingRequestsFlowTests: XCTestCase {
     let answer = await run()
 
     XCTAssertEqual(
-      answer.text, "As of 10:42, 2 requests are waiting. Open Hermes to see them.")
+      answer.text, "As of 10:42, 2 requests are waiting. Open Pocketwing to see them.")
     XCTAssertEqual(answer.rows, [])
   }
 
@@ -337,7 +337,7 @@ final class PendingRequestsFlowTests: XCTestCase {
     let answer = await run()
 
     XCTAssertEqual(
-      answer.text, "As of 10:42, 2 requests are waiting. Open Hermes to see them.")
+      answer.text, "As of 10:42, 2 requests are waiting. Open Pocketwing to see them.")
     XCTAssertEqual(answer.rows, [])
   }
 
@@ -502,7 +502,7 @@ final class ApprovalAnswerFlowTests: XCTestCase {
       (.deviceLocked, "Unlock your iPhone first."),
       (.unreachable, "Can't reach your Hermes server."),
       (.unavailable, "Hermes isn't available right now."),
-      (.appLocked, "Open Hermes to answer this request."),
+      (.appLocked, "Open Pocketwing to answer this request."),
       (.gone, "That request is no longer waiting."),
     ]
     for (outcome, sentence) in cases {
@@ -521,7 +521,7 @@ final class ApprovalAnswerFlowTests: XCTestCase {
       (.deviceLocked, "Unlock your iPhone first."),
       (.unreachable, "Can't reach your Hermes server."),
       (.unavailable, "Hermes isn't available right now."),
-      (.appLocked, "Open Hermes to answer this request."),
+      (.appLocked, "Open Pocketwing to answer this request."),
       (.gone, "That request is no longer waiting."),
       (.failed, "Couldn't send your answer."),
     ]

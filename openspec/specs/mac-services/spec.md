@@ -40,11 +40,11 @@ The app SHALL open a new chat and put the selected text in its composer as a Mar
 
 ### Requirement: App not running, signed out or locked
 
-If Hermes is not running, invoking the service SHALL start it and deliver the quote after launch. If the app is not connected or not signed in, the quote SHALL be held while the user goes through server setup and sign-in, and SHALL open the new chat once the chat screen is shown. If app lock is on and the app is locked, the quote SHALL NOT be visible before unlock. A held quote SHALL be kept in memory only and SHALL NOT survive the process.
+If Pocketwing is not running, invoking the service SHALL start it and deliver the quote after launch. If the app is not connected or not signed in, the quote SHALL be held while the user goes through server setup and sign-in, and SHALL open the new chat once the chat screen is shown. If app lock is on and the app is locked, the quote SHALL NOT be visible before unlock. A held quote SHALL be kept in memory only and SHALL NOT survive the process.
 
 #### Scenario: Cold start
 
-- **WHEN** Hermes is not running and the user invokes the service
+- **WHEN** Pocketwing is not running and the user invokes the service
 - **THEN** Hermes launches and, once signed in, shows a new chat with the quote
 
 #### Scenario: Signed out

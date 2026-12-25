@@ -7,7 +7,7 @@ Describes the Lock Screen and StandBy widgets: the Needs you count in the access
 
 ### Requirement: Needs you on the Lock Screen
 
-The Needs you widget SHALL offer the Lock Screen's circular, rectangular and inline families. Circular SHALL show the number of open requests across profiles with a hand symbol. Rectangular SHALL show the number and the kind of the oldest open request ("Approval", "Question" or "Waiting for you") with its chat title. Inline SHALL read "N waiting in Hermes", or "Nothing waiting" when none is open. A tap SHALL open the chat of the oldest open request, or the chat list when none is open. The count and the labels SHALL stay visible on a locked device; the chat title SHALL be redacted while the device is locked, and SHALL be drawn as a redacted placeholder whenever App Lock is on, since the snapshot then holds no title. Signed out, the families SHALL show "Sign in" and open the app.
+The Needs you widget SHALL offer the Lock Screen's circular, rectangular and inline families. Circular SHALL show the number of open requests across profiles with a hand symbol. Rectangular SHALL show the number and the kind of the oldest open request ("Approval", "Question" or "Waiting for you") with its chat title. Inline SHALL read "N waiting in Pocketwing", or "Nothing waiting" when none is open. A tap SHALL open the chat of the oldest open request, or the chat list when none is open. The count and the labels SHALL stay visible on a locked device; the chat title SHALL be redacted while the device is locked, and SHALL be drawn as a redacted placeholder whenever App Lock is on, since the snapshot then holds no title. Signed out, the families SHALL show "Sign in" and open the app.
 
 #### Scenario: Count on a locked phone
 

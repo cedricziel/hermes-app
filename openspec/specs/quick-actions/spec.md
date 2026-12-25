@@ -34,7 +34,7 @@ On iOS and Android the app icon's long-press menu SHALL list, in this order: "Ne
 
 #### Scenario: Recent chat from a cold start
 
-- **WHEN** Hermes is not running and the user picks "Trip plan" from the icon menu
+- **WHEN** Pocketwing is not running and the user picks "Trip plan" from the icon menu
 - **THEN** Hermes starts and opens "Trip plan" in its profile
 
 #### Scenario: Dictate

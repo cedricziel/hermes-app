@@ -254,7 +254,7 @@ void main() {
       final help = menus.last;
       expect(
         [for (final item in help.groups.last) item.label],
-        ['About Hermes'],
+        ['About Pocketwing'],
       );
       expect(help.groups.length, greaterThan(1));
     });

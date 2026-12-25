@@ -63,11 +63,11 @@ The system SHALL remove every Hermes item from Spotlight when the user turns the
 
 ### Requirement: Opening a result
 
-Tapping a Hermes chat in Spotlight SHALL open Hermes on that chat in its profile, loading it if it is not among the loaded chats, whether or not the app was running. When the chat cannot be opened, the app SHALL show "Could not open that chat." Handoff activities SHALL remain ineligible for search.
+Tapping a Hermes chat in Spotlight SHALL open Pocketwing on that chat in its profile, loading it if it is not among the loaded chats, whether or not the app was running. When the chat cannot be opened, the app SHALL show "Could not open that chat." Handoff activities SHALL remain ineligible for search.
 
 #### Scenario: From a cold start
 
-- **WHEN** Hermes is not running and the user taps "Trip plan" in Spotlight
+- **WHEN** Pocketwing is not running and the user taps "Trip plan" in Spotlight
 - **THEN** Hermes starts and opens "Trip plan" in its profile
 
 #### Scenario: Chat deleted since

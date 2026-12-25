@@ -7,7 +7,7 @@ Describes the iOS App Intents that tell the user what Hermes is waiting for and 
 
 ### Requirement: Pending Requests intent
 
-The system SHALL offer on iOS a "Pending Requests" App Intent with an optional Profile that answers without opening the app. It SHALL read the requests waiting for the user across all profiles (or the given one) fresh from the server, and SHALL answer with their number and, oldest first, up to five entries naming the chat's title and the kind: "is waiting for your approval", "has a question for you" or "is waiting for you in Hermes"; more entries SHALL be summed up as "and N more". With none it SHALL answer "Nothing is waiting for you." Shortcuts SHALL receive the count and the list. The answer SHALL NOT include a command, a question, a secret's name or any reply text. When the server cannot be reached, nobody is signed in, or the device has not been unlocked since it started, it SHALL answer from the last list the app shared, prefixed with "As of <time>,". When there is none, it SHALL answer "Can't reach your Hermes server.", "Sign in to Hermes first." or "Unlock your iPhone first." respectively; when the app's background engine does not answer at all, "Hermes isn't available right now." Shortcuts SHALL receive the requests as Pending Request entities. The App Shortcut phrases SHALL be "What does Hermes need", "Hermes requests" and "Pending Hermes requests".
+The system SHALL offer on iOS a "Pending Requests" App Intent with an optional Profile that answers without opening the app. It SHALL read the requests waiting for the user across all profiles (or the given one) fresh from the server, and SHALL answer with their number and, oldest first, up to five entries naming the chat's title and the kind: "is waiting for your approval", "has a question for you" or "is waiting for you in Pocketwing"; more entries SHALL be summed up as "and N more". With none it SHALL answer "Nothing is waiting for you." Shortcuts SHALL receive the count and the list. The answer SHALL NOT include a command, a question, a secret's name or any reply text. When the server cannot be reached, nobody is signed in, or the device has not been unlocked since it started, it SHALL answer from the last list the app shared, prefixed with "As of <time>,". When there is none, it SHALL answer "Can't reach your Hermes server.", "Sign in to Hermes first." or "Unlock your iPhone first." respectively; when the app's background engine does not answer at all, "Hermes isn't available right now." Shortcuts SHALL receive the requests as Pending Request entities. The App Shortcut phrases SHALL be "What does Pocketwing need", "Pocketwing requests" and "Pending Pocketwing requests".
 
 #### Scenario: Two requests
 
@@ -26,16 +26,16 @@ The system SHALL offer on iOS a "Pending Requests" App Intent with an optional P
 
 ### Requirement: Pending Requests while locked
 
-"Pending Requests" SHALL run on a locked device without asking to unlock. When Hermes' App lock is on it SHALL answer with the count only: "N requests are waiting. Open Hermes to see them."
+"Pending Requests" SHALL run on a locked device without asking to unlock. When Pocketwing's App Lock is on it SHALL answer with the count only: "N requests are waiting. Open Pocketwing to see them."
 
 #### Scenario: App lock on
 
 - **WHEN** App lock is on and two requests wait
-- **THEN** the intent answers "2 requests are waiting. Open Hermes to see them." and names no chat
+- **THEN** the intent answers "2 requests are waiting. Open Pocketwing to see them." and names no chat
 
 ### Requirement: Answer Approval intent
 
-The system SHALL offer on iOS an "Answer Approval" App Intent with a required Request (an open approval), an optional Choice (Once, This session, Always, Deny) and an optional Profile that narrows the requests offered. It SHALL require the device to be unlocked (`authenticationRequired`) and SHALL NOT look anything up or send anything before it is. When nobody is signed in it SHALL answer "Sign in to Hermes first.", when the device has not been unlocked since it started "Unlock your iPhone first.", when the server cannot be reached "Can't reach your Hermes server.", and send nothing. With Hermes' App lock on it SHALL answer "Open Hermes to answer this request.", read nothing and send nothing, since the command would show past the lock. It SHALL look the approval up on the server before answering; when the approval is no longer waiting it SHALL answer "That request is no longer waiting." and send nothing. It SHALL offer only the choices Hermes offers for that approval: a Choice that is not offered SHALL end the intent with "Hermes doesn't offer <choice> for this request.", and a missing Choice SHALL be asked for among the offered ones. Before any choice other than Deny it SHALL show the command (and its description, when Hermes gives one) and ask for confirmation; cancelling SHALL send nothing. After answering it SHALL say "Approved once.", "Approved for this session.", "Approved always." or "Denied.", and the request SHALL disappear from the pending list the app shares. The answer SHALL be sent through the app's shared request-answering path (`answerOpenRequest` by request id), the same one notification buttons use.
+The system SHALL offer on iOS an "Answer Approval" App Intent with a required Request (an open approval), an optional Choice (Once, This session, Always, Deny) and an optional Profile that narrows the requests offered. It SHALL require the device to be unlocked (`authenticationRequired`) and SHALL NOT look anything up or send anything before it is. When nobody is signed in it SHALL answer "Sign in to Hermes first.", when the device has not been unlocked since it started "Unlock your iPhone first.", when the server cannot be reached "Can't reach your Hermes server.", and send nothing. With Pocketwing's App Lock on it SHALL answer "Open Pocketwing to answer this request.", read nothing and send nothing, since the command would show past the lock. It SHALL look the approval up on the server before answering; when the approval is no longer waiting it SHALL answer "That request is no longer waiting." and send nothing. It SHALL offer only the choices Hermes offers for that approval: a Choice that is not offered SHALL end the intent with "Hermes doesn't offer <choice> for this request.", and a missing Choice SHALL be asked for among the offered ones. Before any choice other than Deny it SHALL show the command (and its description, when Hermes gives one) and ask for confirmation; cancelling SHALL send nothing. After answering it SHALL say "Approved once.", "Approved for this session.", "Approved always." or "Denied.", and the request SHALL disappear from the pending list the app shares. The answer SHALL be sent through the app's shared request-answering path (`answerOpenRequest` by request id), the same one notification buttons use.
 
 #### Scenario: Approve once
 
@@ -60,7 +60,7 @@ The system SHALL offer on iOS an "Answer Approval" App Intent with a required Re
 #### Scenario: App lock on
 
 - **WHEN** App lock is on and the user runs "Answer Approval"
-- **THEN** the intent says "Open Hermes to answer this request." and neither reads nor sends anything
+- **THEN** the intent says "Open Pocketwing to answer this request." and neither reads nor sends anything
 
 #### Scenario: Declined
 

@@ -47,7 +47,7 @@ struct AskHermesIntent: AppIntent {
         IntentDialog(stringLiteral: AskAnswer.sentence(for: .appLocked)), alwaysConfirm: true)
       await AskHermes.service?.open(
         AskHermes.handOverLink(profile: target.profile, question: question))
-      return .result(value: "", dialog: IntentDialog(stringLiteral: "Opening Hermes."))
+      return .result(value: "", dialog: IntentDialog(stringLiteral: "Opening Pocketwing."))
     }
     return .result(value: answer.output, dialog: IntentDialog(stringLiteral: answer.spoken))
   }

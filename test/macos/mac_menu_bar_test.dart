@@ -100,7 +100,7 @@ void main() {
   testWidgets('sets the Mac menus in order', (tester) async {
     final channel = await pump(tester, const SizedBox());
     expect(channel.menus!.map((m) => m['label']), [
-      'Hermes',
+      'Pocketwing',
       'File',
       'Edit',
       'View',
@@ -108,8 +108,8 @@ void main() {
       'Window',
       'Help',
     ]);
-    expect(channel.labels('Hermes'), [
-      'About Hermes',
+    expect(channel.labels('Pocketwing'), [
+      'About Pocketwing',
       '-',
       'Settings…',
       '-',
@@ -156,7 +156,7 @@ void main() {
       'Archive',
       'Delete…',
     ]);
-    expect(channel.labels('Help'), ['Hermes Help']);
+    expect(channel.labels('Help'), ['Pocketwing Help']);
     expect(channel.item('File', 'New Chat')['shortcutTrigger'], isNotNull);
   }, variant: mac);
 
@@ -164,7 +164,7 @@ void main() {
     final channel = await pump(tester, const SizedBox());
     expect(channel.enabled('File', 'New Chat'), isFalse);
     expect(channel.enabled('Chat', 'Delete…'), isFalse);
-    expect(channel.enabled('Hermes', 'About Hermes'), isTrue);
+    expect(channel.enabled('Pocketwing', 'About Pocketwing'), isTrue);
     expect(channel.enabled('File', 'Close Window'), isTrue);
   }, variant: mac);
 
@@ -532,7 +532,7 @@ void main() {
     ) async {
       final channel = await pumpDe(tester);
       expect(channel.menus!.map((m) => m['label']), [
-        'Hermes',
+        'Pocketwing',
         'Ablage',
         'Bearbeiten',
         'Darstellung',
@@ -540,8 +540,8 @@ void main() {
         'Fenster',
         'Hilfe',
       ]);
-      expect(channel.labels('Hermes').take(6), [
-        'Über Hermes',
+      expect(channel.labels('Pocketwing').take(6), [
+        'Über Pocketwing',
         '-',
         'Einstellungen …',
         '-',
@@ -572,7 +572,7 @@ void main() {
         'Zurück',
       ]);
       expect(channel.labels('Chat'), contains('Chat als JSON exportieren …'));
-      expect(channel.labels('Hilfe'), ['Hermes-Hilfe']);
+      expect(channel.labels('Hilfe'), ['Pocketwing-Hilfe']);
     }, variant: mac);
 
     testWidgets('keeps a screen title and builds the menus again for a new '

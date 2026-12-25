@@ -80,7 +80,7 @@ void main() {
 
     expect(
       find.text(
-        'Alerts arrive while Hermes is running, including for a short time '
+        'Alerts arrive while Pocketwing is running, including for a short time '
         'after you leave it.',
       ),
       findsOneWidget,
@@ -103,7 +103,7 @@ void main() {
     await openDialog(tester);
 
     expect(
-      find.text('Turn on notifications for Hermes in system settings.'),
+      find.text('Turn on notifications for Pocketwing in system settings.'),
       findsOneWidget,
     );
   });
@@ -112,7 +112,7 @@ void main() {
     await openDialog(tester);
 
     expect(
-      find.text('Turn on notifications for Hermes in system settings.'),
+      find.text('Turn on notifications for Pocketwing in system settings.'),
       findsNothing,
     );
   });
@@ -126,7 +126,7 @@ void main() {
     await openDialog(tester);
 
     expect(
-      find.text('Turn on notifications for Hermes in system settings.'),
+      find.text('Turn on notifications for Pocketwing in system settings.'),
       findsNothing,
     );
   });
@@ -280,7 +280,7 @@ void main() {
 
   group('Live Activities', () {
     final tile = find.byKey(const Key('live-activities'));
-    const hint = 'Turn on Live Activities for Hermes in system settings.';
+    const hint = 'Turn on Live Activities for Pocketwing in system settings.';
     late FakeLiveActivityService service;
 
     Future<LiveActivities> activities(WidgetTester tester) async {

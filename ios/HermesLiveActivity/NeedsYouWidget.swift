@@ -98,7 +98,7 @@ private struct NeedsYouAccessoryView: View {
           .font(.headline)
           .widgetAccentable()
           .lineLimit(1)
-        Text(model.kindLabel ?? (model.status.isSignedOut ? "Open Hermes" : "Hermes"))
+        Text(model.kindLabel ?? (model.status.isSignedOut ? "Open Pocketwing" : "Pocketwing"))
           .font(.caption)
           .lineLimit(1)
       }

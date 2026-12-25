@@ -11,7 +11,7 @@ struct HermesNewChat: Widget {
       QuickLaunchView(entry: entry, actions: [.newChat])
     }
     .configurationDisplayName("New Chat")
-    .description("Start a new chat in Hermes.")
+    .description("Start a new chat in Pocketwing.")
     .supportedFamilies([.accessoryCircular, .systemSmall])
   }
 }

@@ -61,7 +61,7 @@ Future<void> runQuickPanel(String windowId, QuickPanelLaunch launch) async {
       ],
       child: Builder(
         builder: (context) => MaterialApp(
-          title: 'Hermes',
+          title: 'Pocketwing',
           debugShowCheckedModeBanner: false,
           localizationsDelegates: [
             ...AppLocalizations.localizationsDelegates,

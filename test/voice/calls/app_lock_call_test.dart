@@ -92,7 +92,7 @@ void main() {
     expect(find.text('End'), findsOneWidget);
     expect(find.textContaining('Private'), findsNothing);
     expect(find.textContaining('words:'), findsNothing);
-    expect(find.text('Hermes is locked'), findsOneWidget);
+    expect(find.text('Pocketwing is locked'), findsOneWidget);
   });
 
   testWidgets('End on the cover ends the call', (tester) async {
@@ -113,7 +113,7 @@ void main() {
       find.textContaining('Hands-free on', findRichText: true),
       findsNothing,
     );
-    expect(find.text('Hermes is locked'), findsOneWidget);
+    expect(find.text('Pocketwing is locked'), findsOneWidget);
   });
 
   testWidgets('the mark follows the microphone and goes with the call', (
@@ -159,7 +159,7 @@ void main() {
     expect(find.text('End'), findsNothing);
     expect(find.text('Dismiss'), findsNothing);
     expect(find.textContaining('Private'), findsNothing);
-    expect(find.text('Hermes is locked'), findsOneWidget);
+    expect(find.text('Pocketwing is locked'), findsOneWidget);
   });
 
   testWidgets('no call, no mark', (tester) async {
@@ -169,7 +169,7 @@ void main() {
       lock.didChangeAppLifecycleState(AppLifecycleState.paused);
     });
     await tester.pump();
-    expect(find.text('Hermes is locked'), findsOneWidget);
+    expect(find.text('Pocketwing is locked'), findsOneWidget);
     expect(
       find.textContaining('Hands-free on', findRichText: true),
       findsNothing,

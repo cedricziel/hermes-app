@@ -1,7 +1,7 @@
 import Cocoa
 import XCTest
 
-@testable import Hermes
+@testable import Pocketwing
 
 /// A stand-in for Dart: serves the content of the promised files and notes what
 /// was reported back.
@@ -229,7 +229,7 @@ class DragOutTests: XCTestCase {
   func testErrorsReadAsSentencesToAPerson() {
     for error in [DragOutError.fetchFailed, .timedOut, .unknownPromise] {
       let message = (error as NSError).localizedDescription
-      XCTAssertTrue(message.hasPrefix("Hermes"), message)
+      XCTAssertTrue(message.hasPrefix("Pocketwing"), message)
       XCTAssertFalse(message.contains("DragOutError"), message)
     }
   }

@@ -112,14 +112,14 @@ void main() {
     );
     expect(find.textContaining('This profile uses GPT-Live'), findsOneWidget);
     expect(
-      find.text('The call ends if you hide or minimise Hermes.'),
+      find.text('The call ends if you hide or minimise Pocketwing.'),
       findsOneWidget,
     );
     await tester.tap(find.text('Use dictation instead'));
     expect(dictation, 1);
 
     await pumpVoice(tester, _view(footer: VoiceCallFooter.androidLeave));
-    expect(find.text('The call ends if you leave Hermes.'), findsOneWidget);
+    expect(find.text('The call ends if you leave Pocketwing.'), findsOneWidget);
     expect(find.text('Use dictation instead'), findsNothing);
     await pumpVoice(tester, _view());
     expect(find.textContaining('The call ends if'), findsNothing);

@@ -28,8 +28,8 @@ void main() {
       for (final section in menuLayout) section.label(en): items(section),
     };
     expect(sections, {
-      'Hermes': [
-        'About Hermes',
+      'Pocketwing': [
+        'About Pocketwing',
         '-',
         'Settings… ⌘,',
         '-',
@@ -57,7 +57,7 @@ void main() {
         'Archive',
         'Delete…',
       ],
-      'Help': ['Hermes Help'],
+      'Help': ['Pocketwing Help'],
     });
   });
 

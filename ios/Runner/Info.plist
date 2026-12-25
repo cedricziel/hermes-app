@@ -15,7 +15,7 @@
 		<string>en</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>Hermes Companion</string>
+	<string>Pocketwing</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,7 +23,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Hermes</string>
+	<string>Pocketwing</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -88,18 +88,18 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Hermes uses the camera when you choose to take a photo to send in a chat.</string>
+	<string>Pocketwing uses the camera when you choose to take a photo to send in a chat.</string>
 	<!-- file_picker links DKImagePickerController, whose code references the
 	     location API. The app never calls it, but App Store validation
 	     (ITMS-90683) still wants a purpose string. -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hermes uses your microphone when you dictate, record a voice message, or start a voice call. Dictation may be processed on your device or Hermes server; voice messages and calls are sent to your Hermes server.</string>
+	<string>Pocketwing uses your microphone when you dictate, record a voice message, or start a voice call. Dictation may be processed on your device or Hermes server; voice messages and calls are sent to your Hermes server.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Hermes can read the location stored in a photo you attach to a chat.</string>
+	<string>Pocketwing can read the location stored in a photo you attach to a chat.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Hermes saves a photo to your library only when you choose Save Image from the share sheet.</string>
+	<string>Pocketwing saves a photo to your library only when you choose Save Image from the share sheet.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Hermes reads photos you share to it so you can send them in a chat.</string>
+	<string>Pocketwing reads photos you share to it so you can send them in a chat.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -122,7 +122,7 @@
 		</dict>
 	</dict>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Hermes uses Face ID to unlock the app when app lock is on.</string>
+	<string>Pocketwing uses Face ID to unlock the app when app lock is on.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

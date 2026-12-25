@@ -64,14 +64,14 @@ public struct AskAnswer: Equatable, Sendable {
     switch outcome {
     case .answered: return ""
     case .stillWorking: return "Still working — I'll notify you."
-    case .needsYou: return "Hermes needs your answer. Open the chat in Hermes."
+    case .needsYou: return "Hermes needs your answer. Open the chat in Pocketwing."
     case .folded: return "Added to the running chat."
     case .failed: return "Hermes couldn't answer."
     case .signedOut: return "Sign in to Hermes first."
     case .deviceLocked: return "Unlock your iPhone first."
     case .unreachable: return "Can't reach your Hermes server."
-    case .unavailable: return "Hermes isn't available right now. Open Hermes to check."
-    case .appLocked: return "Continue in Hermes to ask."
+    case .unavailable: return "Hermes isn't available right now. Open Pocketwing to check."
+    case .appLocked: return "Continue in Pocketwing to ask."
     }
   }
 }

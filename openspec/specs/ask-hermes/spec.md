@@ -21,7 +21,7 @@ The system SHALL offer on iOS an "Ask Hermes" App Intent with a required Questio
 
 ### Requirement: Answer in place
 
-The intent SHALL wait for the reply up to 25 seconds after it started, including the time needed to start Hermes in the background and connect. When the reply completes in time, the intent SHALL return its text: Siri speaks it with Markdown formatting removed, and Shortcuts receives the full text, cut at 4000 characters with an ellipsis, as the intent's output. A reply with no text SHALL be answered "Hermes replied without any text." A reply that fails SHALL be answered "Hermes couldn't answer." without the error text. When the agent asks for an approval, a clarifying answer, a secret or another input during the turn, the intent SHALL answer "Hermes needs your answer. Open the chat in Hermes." at once and SHALL post the request's notification as the notifications spec defines it.
+The intent SHALL wait for the reply up to 25 seconds after it started, including the time needed to start Hermes in the background and connect. When the reply completes in time, the intent SHALL return its text: Siri speaks it with Markdown formatting removed, and Shortcuts receives the full text, cut at 4000 characters with an ellipsis, as the intent's output. A reply with no text SHALL be answered "Hermes replied without any text." A reply that fails SHALL be answered "Hermes couldn't answer." without the error text. When the agent asks for an approval, a clarifying answer, a secret or another input during the turn, the intent SHALL answer "Hermes needs your answer. Open the chat in Pocketwing." at once and SHALL post the request's notification as the notifications spec defines it.
 
 #### Scenario: Quick reply
 
@@ -31,7 +31,7 @@ The intent SHALL wait for the reply up to 25 seconds after it started, including
 #### Scenario: Approval during the turn
 
 - **WHEN** the agent asks for approval to run a command during the ask
-- **THEN** the intent answers "Hermes needs your answer. Open the chat in Hermes.", the "Waiting for your approval" notification is posted, and the command is not spoken
+- **THEN** the intent answers "Hermes needs your answer. Open the chat in Pocketwing.", the "Waiting for your approval" notification is posted, and the command is not spoken
 
 #### Scenario: Failed reply
 
@@ -54,7 +54,7 @@ When the reply has not completed 25 seconds after the ask started, the intent SH
 
 ### Requirement: Locked device and App lock
 
-The intent SHALL run on a locked device without asking to unlock, once the device has been unlocked at least once since it started. The intent SHALL handle each outcome of the headless runtime explicitly and SHALL NOT send anything in any of them: before that first unlock (secure storage unreadable) it SHALL answer "Unlock your iPhone first."; when nobody is signed in it SHALL answer "Sign in to Hermes first."; when the server cannot be reached it SHALL answer "Can't reach your Hermes server."; when Hermes cannot start in the background at all it SHALL answer "Hermes isn't available right now. Open Hermes to check." When Hermes' App lock is on, the intent SHALL NOT answer in place: it SHALL ask to continue in the app, which requires unlocking the device, and SHALL then open the link `hermes://new?profile=<profile>&prompt=<question>`: a new chat in the Profile (or the Chat's profile) with the Question in the composer, unsent, behind the app's own lock screen. Nothing SHALL be sent to the server before the user sends it in the app.
+The intent SHALL run on a locked device without asking to unlock, once the device has been unlocked at least once since it started. The intent SHALL handle each outcome of the headless runtime explicitly and SHALL NOT send anything in any of them: before that first unlock (secure storage unreadable) it SHALL answer "Unlock your iPhone first."; when nobody is signed in it SHALL answer "Sign in to Hermes first."; when the server cannot be reached it SHALL answer "Can't reach your Hermes server."; when Hermes cannot start in the background at all it SHALL answer "Hermes isn't available right now. Open Pocketwing to check." When Pocketwing's App Lock is on, the intent SHALL NOT answer in place: it SHALL ask to continue in the app, which requires unlocking the device, and SHALL then open the link `hermes://new?profile=<profile>&prompt=<question>`: a new chat in the Profile (or the Chat's profile) with the Question in the composer, unsent, behind the app's own lock screen. Nothing SHALL be sent to the server before the user sends it in the app.
 
 #### Scenario: Locked phone
 

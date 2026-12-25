@@ -166,7 +166,7 @@ void main() {
   });
 
   test(
-    'answers nothing while App Lock is on and says to open Hermes',
+    'answers nothing while App Lock is on and says to open Pocketwing',
     () async {
       sender = RequestAnswerSender(
         transport: () => transport,

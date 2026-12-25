@@ -1075,8 +1075,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HermesWatch/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Hermes;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hermes records your voice message and sends it to your Hermes server to turn it into text.";
+				INFOPLIST_KEY_CFBundleDisplayName = Pocketwing;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pocketwing records your voice message and sends it to your Hermes server to turn it into text.";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.cedricziel.hermesApp;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1213,8 +1213,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HermesWatch/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Hermes;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hermes records your voice message and sends it to your Hermes server to turn it into text.";
+				INFOPLIST_KEY_CFBundleDisplayName = Pocketwing;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pocketwing records your voice message and sends it to your Hermes server to turn it into text.";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.cedricziel.hermesApp;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1294,8 +1294,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HermesWatch/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Hermes;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hermes records your voice message and sends it to your Hermes server to turn it into text.";
+				INFOPLIST_KEY_CFBundleDisplayName = Pocketwing;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pocketwing records your voice message and sends it to your Hermes server to turn it into text.";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.cedricziel.hermesApp;
 				LD_RUNPATH_SEARCH_PATHS = (

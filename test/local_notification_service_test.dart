@@ -1243,7 +1243,7 @@ void main() {
           final settings = plugin.settings!;
           expect(settings.linux!.defaultActionName, isNotEmpty);
           final windows = settings.windows!;
-          expect(windows.appName, 'Hermes');
+          expect(windows.appName, 'Pocketwing');
           expect(windows.appUserModelId, 'com.cedricziel.hermesApp');
           expect(
             windows.guid,

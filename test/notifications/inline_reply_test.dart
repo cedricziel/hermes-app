@@ -299,7 +299,7 @@ void main() {
   });
 
   group('App Lock', () {
-    test('on at arrival: nothing sent or kept, "Open Hermes to reply." under Hermes', () async {
+    test('on at arrival: nothing sent or kept, "Open Pocketwing to reply." under Hermes', () async {
       appLockAtArrival = true;
       appLockAtPost = true;
 
@@ -1138,7 +1138,7 @@ void main() {
       expect(notifications.shown, isEmpty);
     });
 
-    test('no "Open Hermes to reply." either', () async {
+    test('no "Open Pocketwing to reply." either', () async {
       appLockAtArrival = true;
       notifications.allowedAnswer = false;
 

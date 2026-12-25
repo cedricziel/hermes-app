@@ -4,9 +4,9 @@ extension HermesClientError {
   var message: String {
     switch self {
     case .contextChanged: "Your Hermes session changed. Open the chat list again."
-    case .updateRequired: "Update Hermes on your iPhone and Apple Watch, then open the phone app."
-    case .signedOut: "Sign in to Hermes on your iPhone first."
-    case .unavailable: "Open Hermes on your iPhone, then try again."
+    case .updateRequired: "Update Pocketwing on your iPhone and Apple Watch, then open the phone app."
+    case .signedOut: "Sign in to Pocketwing on your iPhone first."
+    case .unavailable: "Open Pocketwing on your iPhone, then try again."
     case .phoneUnreachable: "Can't reach your iPhone."
     case .notDelivered: "Your message did not reach your iPhone."
     case .recoveryCapacity: "Recovery is full. Forget an old pending request to free a slot, then try again."

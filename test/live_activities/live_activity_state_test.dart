@@ -76,7 +76,7 @@ void main() {
       'Working',
       'Waiting for your approval',
       'Has a question for you',
-      'Waiting for you in Hermes',
+      'Waiting for you in Pocketwing',
       'Reply ready',
       'Reply failed',
     ]);

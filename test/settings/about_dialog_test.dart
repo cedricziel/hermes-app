@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/l10n/l10n.dart';
 import 'package:hermes_app/src/settings/about_dialog.dart';
 import 'package:hermes_app/src/widgets/grouped_list.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../support/test_localizations.dart';
+
 void main() {
   setUp(() {
     PackageInfo.setMockInitialValues(
-      appName: 'Hermes',
+      appName: 'Pocketwing',
       packageName: 'com.cedricziel.hermesApp',
       version: '0.1.31',
       buildNumber: '1',
@@ -23,6 +26,40 @@ void main() {
     expect(find.widgetWithText(GroupedRow, 'Version'), findsOneWidget);
     expect(find.text('0.1.31'), findsOneWidget);
     expect(find.text('Report a bug'), findsOneWidget);
+  });
+
+  testWidgets('says the app is independent, in English and German', (
+    tester,
+  ) async {
+    for (final (locale, texts) in [
+      (
+        const Locale('en'),
+        [
+          'not affiliated with or endorsed by Nous Research',
+          'works with a Hermes Agent server that you run yourself',
+        ],
+      ),
+      (
+        const Locale('de'),
+        [
+          'in keiner Verbindung zu Nous Research',
+          'Hermes-Agent-Server, den du selbst betreibst',
+        ],
+      ),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: locale,
+          localizationsDelegates: kTestLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const AppAboutDialog(version: '0.1.31'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final text in texts) {
+        expect(find.textContaining(text), findsOneWidget);
+      }
+    }
   });
 
   testWidgets('opens the licenses through its row', (tester) async {

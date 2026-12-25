@@ -103,6 +103,18 @@ void main() {
     expect(bottom, lessThanOrEqualTo(560 - 300));
   });
 
+  testWidgets('says the app is not affiliated with Nous Research', (
+    tester,
+  ) async {
+    final auth = AuthController(tokenStore: MemoryTokenStore());
+    addTearDown(auth.dispose);
+    await pumpSetup(tester, auth);
+    expect(
+      find.textContaining('not affiliated with or endorsed by Nous Research'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('offers a way to report a bug', (tester) async {
     final auth = AuthController(tokenStore: MemoryTokenStore());
     await tester.runAsync(auth.bootstrap);

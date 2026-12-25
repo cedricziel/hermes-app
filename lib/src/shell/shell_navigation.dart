@@ -90,7 +90,7 @@ class ShellSidebar extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       const Text(
-                        'Hermes',
+                        'Pocketwing',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 15,

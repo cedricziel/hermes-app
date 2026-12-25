@@ -100,7 +100,7 @@ SingleActivator metaActivator(
 /// menus. The Mac adds the items the system provides (Services, Hide, Edit,
 /// Window and the like) around these.
 final menuLayout = <MenuSection>[
-  MenuSection('hermes', (_) => 'Hermes', [
+  MenuSection('hermes', (_) => 'Pocketwing', [
     [MenuEntry(MacCommand.about, (l10n) => l10n.macosMenuAbout)],
     [
       MenuEntry(

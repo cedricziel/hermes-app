@@ -144,7 +144,7 @@ void main() {
   group('icon', () {
     test('is idle with nothing to show', () {
       expect(tray.last.state, MenuBarIconState.idle);
-      expect(tray.titles, ['New Chat', 'Show Main Window', 'Quit Hermes']);
+      expect(tray.titles, ['New Chat', 'Show Main Window', 'Quit Pocketwing']);
     });
 
     test('works while a reply runs and idles when it is done', () async {
@@ -207,7 +207,7 @@ void main() {
         'Plan the trip',
         'New Chat',
         'Show Main Window',
-        'Quit Hermes',
+        'Quit Pocketwing',
       ]);
     });
 
@@ -292,7 +292,7 @@ void main() {
       link.disconnect(chat);
 
       expect(tray.last.state, MenuBarIconState.idle);
-      expect(tray.titles, ['New Chat', 'Show Main Window', 'Quit Hermes']);
+      expect(tray.titles, ['New Chat', 'Show Main Window', 'Quit Pocketwing']);
     });
 
     test('opening it sends nothing to the server', () async {
@@ -422,7 +422,7 @@ void main() {
       connect();
 
       await tray.pick('Show Main Window');
-      await tray.pick('Quit Hermes');
+      await tray.pick('Quit Pocketwing');
 
       expect(calls, ['show main', 'quit']);
     });
@@ -467,7 +467,7 @@ void main() {
       await tray.pick('Private plan');
       await tray.pick('New Chat');
       await tray.pick('Show Main Window');
-      await tray.pick('Quit Hermes');
+      await tray.pick('Quit Pocketwing');
 
       expect(_crumbs(trail), [
         'menubar.action {kind: approve, choice: once}',
@@ -516,10 +516,10 @@ void main() {
         expect(tray.titles, [
           '1 reply running',
           '1 request waiting',
-          'Unlock Hermes…',
+          'Unlock Pocketwing…',
           'New Chat',
           'Show Main Window',
-          'Quit Hermes',
+          'Quit Pocketwing',
         ]);
         expect(tray.last.state, MenuBarIconState.attention);
         final sent = jsonEncode([for (final i in tray.last.items) i.toJson()]);
@@ -549,10 +549,10 @@ void main() {
       await lockApp();
 
       expect(tray.titles, [
-        'Unlock Hermes…',
+        'Unlock Pocketwing…',
         'New Chat',
         'Show Main Window',
-        'Quit Hermes',
+        'Quit Pocketwing',
       ]);
     });
 
@@ -576,11 +576,11 @@ void main() {
       await raiseApproval();
       await lockApp();
 
-      await tray.pick('Unlock Hermes…');
+      await tray.pick('Unlock Pocketwing…');
       await pumpEventQueue();
 
       expect(calls, ['show main']);
-      expect(authenticator.reasons.last, 'Unlock Hermes');
+      expect(authenticator.reasons.last, 'Unlock Pocketwing');
       expect(lock.locked, isFalse);
       expect(tray.titles, contains('Run it'));
       expect(tray.submenuOf('rm -rf build'), contains('Allow once'));
@@ -591,11 +591,11 @@ void main() {
       await lockApp();
       authenticator.succeeds = false;
 
-      await tray.pick('Unlock Hermes…');
+      await tray.pick('Unlock Pocketwing…');
       await pumpEventQueue();
 
       expect(lock.locked, isTrue);
-      expect(tray.titles, contains('Unlock Hermes…'));
+      expect(tray.titles, contains('Unlock Pocketwing…'));
     });
 
     test('locking behind the always question sends nothing', () async {
@@ -625,10 +625,10 @@ void main() {
         await lockApp();
 
         expect(tray.last.urgent, isTrue);
-        expect(tray.titles, contains('Unlock Hermes…'));
+        expect(tray.titles, contains('Unlock Pocketwing…'));
 
         authenticator.succeeds = true;
-        await tray.pick('Unlock Hermes…');
+        await tray.pick('Unlock Pocketwing…');
         await pumpEventQueue();
 
         expect(tray.last.urgent, isFalse);
@@ -641,7 +641,7 @@ void main() {
       await raiseApproval();
       await lockApp();
 
-      await tray.pick('Unlock Hermes…');
+      await tray.pick('Unlock Pocketwing…');
 
       expect(_crumbs(trail), ['menubar.action {kind: unlock}']);
     });

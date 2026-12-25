@@ -21,7 +21,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleDisplayName</key>
-	<string>Hermes Companion</string>
+	<string>Pocketwing</string>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
@@ -65,9 +65,9 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hermes uses your microphone when you dictate, record a voice message, or start a voice call. Dictation may be processed on your device or Hermes server; voice messages and calls are sent to your Hermes server.</string>
+	<string>Pocketwing uses your microphone when you dictate, record a voice message, or start a voice call. Dictation may be processed on your device or Hermes server; voice messages and calls are sent to your Hermes server.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Hermes uses Face ID to unlock the app when app lock is on.</string>
+	<string>Pocketwing uses Face ID to unlock the app when app lock is on.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<!-- "Ask Hermes" in the Services menu: selected text opens a new chat with

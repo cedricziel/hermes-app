@@ -203,7 +203,7 @@ class ThreadSidebar extends StatelessWidget {
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
-                            'Hermes',
+                            'Pocketwing',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 15,

@@ -227,7 +227,7 @@ void main() {
       extra: [ChangeNotifierProvider<AppLockController>.value(value: lock)],
     );
     expect(lock.locked, isTrue);
-    expect(find.text('Hermes is locked'), findsOneWidget);
+    expect(find.text('Pocketwing is locked'), findsOneWidget);
 
     device.succeeds = true;
     await tester.tap(find.text('Unlock'));

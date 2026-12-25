@@ -36,14 +36,14 @@ final class AskAnswerTests: XCTestCase {
   func testEachOutcomeIsSaidInItsOwnWords() {
     let words: [AskOutcome: String] = [
       .stillWorking: "Still working — I'll notify you.",
-      .needsYou: "Hermes needs your answer. Open the chat in Hermes.",
+      .needsYou: "Hermes needs your answer. Open the chat in Pocketwing.",
       .folded: "Added to the running chat.",
       .failed: "Hermes couldn't answer.",
       .signedOut: "Sign in to Hermes first.",
       .deviceLocked: "Unlock your iPhone first.",
       .unreachable: "Can't reach your Hermes server.",
-      .unavailable: "Hermes isn't available right now. Open Hermes to check.",
-      .appLocked: "Continue in Hermes to ask.",
+      .unavailable: "Hermes isn't available right now. Open Pocketwing to check.",
+      .appLocked: "Continue in Pocketwing to ask.",
     ]
     for outcome in AskOutcome.allCases where outcome != .answered {
       let answer = AskAnswer(outcome, text: "ignored reply text")

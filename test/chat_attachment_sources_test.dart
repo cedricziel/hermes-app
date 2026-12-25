@@ -180,7 +180,7 @@ void main() {
       expect(
         find.text(
           'The camera is not available. '
-          'Check that Hermes may use it in Settings.',
+          'Check that Pocketwing may use it in Settings.',
         ),
         findsOneWidget,
       );

@@ -314,7 +314,7 @@ List<PlatformMenuItem> macMenus(
         group([
           item(
             MacCommand.showMainWindow,
-            'Hermes',
+            'Pocketwing',
             shortcut: metaActivator(LogicalKeyboardKey.digit0),
           ),
           for (final window in registry.windows)

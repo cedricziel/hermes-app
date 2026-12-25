@@ -72,7 +72,7 @@ class ChatHeader extends StatelessWidget {
     final line = folderLine;
     final below = line != null && workingDirectoryLineBelowBar(context);
     final titleText = Text(
-      displayTitle ?? thread?.title ?? 'Hermes',
+      displayTitle ?? thread?.title ?? 'Pocketwing',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),

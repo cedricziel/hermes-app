@@ -1,4 +1,4 @@
-# Hermes App messenger
+# Pocketwing messenger
 
 A Hermes Agent platform plugin maintained with hermes-app. It registers
 `hermes_app` as a messaging destination for `hermes send` and scheduled-job
@@ -7,7 +7,7 @@ prompt hint so the agent knows about the destination and its messaging skill.
 
 Delivery creates a new saved chat in the sending profile's `state.db`, using
 Hermes' session APIs (its storage interface since 0.23, the deprecated
-`hermes_state` methods before it). Hermes App finds it and posts a notification;
+`hermes_state` methods before it). Pocketwing finds it and posts a notification;
 tap it to open the chat in its profile, and reply as usual. Opening it marks it
 read on the dashboard. The dashboard's existing
 authenticated session API serves these chats. Nothing listens on a new port,
@@ -35,7 +35,7 @@ platforms:
     home_channel:
       platform: hermes_app
       chat_id: inbox
-      name: Hermes App inbox
+      name: Pocketwing inbox
 ```
 
 Restart the dashboard/gateway normally after installation, then start a **new
@@ -56,7 +56,7 @@ hermes send --to hermes_app --file /absolute/path/to/report.txt
 ```
 
 The bare platform uses the home channel above. In a new agent conversation,
-ask “Send me a message in Hermes App.” The agent can load
+ask “Send me a message in Pocketwing.” The agent can load
 `hermes-app:messaging` and send with the CLI. Agent-generated text should be
 written to a file first, rather than interpolated into shell syntax.
 
@@ -65,12 +65,12 @@ cron delivery and the `hermes send` CLI are the ways out. The skill therefore
 sends only when the user asks, through the CLI, which needs a profile with the
 terminal tool.
 
-For scheduled output, select Hermes App in the schedule delivery picker, or
+For scheduled output, select Pocketwing in the schedule delivery picker, or
 use `deliver="hermes_app:inbox"` with Hermes' existing scheduler. Do not also
 ask the job's prompt to send: automatic delivery already sends the output.
 
 Every run delivered this way becomes a new chat, so a frequent job fills the
-inbox. Hermes App may also post a notification for each one once it finds it. With this plugin enabled and its home channel
+inbox. Pocketwing may also post a notification for each one once it finds it. With this plugin enabled and its home channel
 set, two other delivery settings can reach the inbox without naming it:
 `deliver=origin` on a job that has no origin (created through the API or a
 script) falls back to a home channel, which can be this one, and
@@ -105,7 +105,7 @@ script) falls back to a home channel, which can be this one, and
 - The gateway adapter captures its profile home at construction; standalone
   sends resolve the current profile for each call. One profile cannot choose
   another profile through a delivery target.
-- Sending while the app is disconnected works. Hermes App looks for new
+- Sending while the app is disconnected works. Pocketwing looks for new
   deliveries once a minute while it is open (Android, iOS, macOS) and during
   the iOS and Android background refresh, which the system schedules. Each
   delivery is announced once per device. There is no APNs/FCM push, so a
@@ -120,7 +120,7 @@ script) falls back to a home channel, which can be this one, and
   channel chats on messaging platforms get no hint, and neither do their
   direct messages.
 - Registering the `hermes_app` platform also gives chats the app starts this
-  plugin's platform hint ("You are chatting in Hermes App. Markdown is
+  plugin's platform hint ("You are chatting in Pocketwing. Markdown is
   supported."), unless the profile already replaces it with the hint Hermes
   App offers to write.
 

@@ -64,7 +64,7 @@ class QuickPanelView extends StatelessWidget {
                     child: TextButton.icon(
                       onPressed: onOpenInHermes,
                       icon: const AppIcon(AppIcons.openExternal, size: 16),
-                      label: const Text('Open in Hermes'),
+                      label: const Text('Open in Pocketwing'),
                     ),
                   ),
                 ],

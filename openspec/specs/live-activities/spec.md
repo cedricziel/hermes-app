@@ -101,7 +101,7 @@ The activity SHALL show the chat's title and exactly one of these states, each w
 - working: "Working", with a counter of the time since the send;
 - an approval request is open: "Waiting for your approval";
 - a clarifying question is open: "Has a question for you";
-- a secret or sudo request is open: "Waiting for you in Hermes";
+- a secret or sudo request is open: "Waiting for you in Pocketwing";
 - the reply completed: "Reply ready";
 - the reply completed with failure or broke (as defined in the notifications spec): "Reply failed".
 
@@ -134,7 +134,7 @@ An input request that expires or is withdrawn, or progress after it (streamed te
 
 ### Requirement: Nothing sensitive on a locked device
 
-The activity SHALL show only the chat's title, the state label, the elapsed time and the Hermes icon. It SHALL NOT show reply text, reasoning, tool names or arguments, the command of an approval, the text of a question, or the name of a secret. Data the app shares with the activity SHALL NOT include tokens, the server address or message content.
+The activity SHALL show only the chat's title, the state label, the elapsed time and the Pocketwing icon. It SHALL NOT show reply text, reasoning, tool names or arguments, the command of an approval, the text of a question, or the name of a secret. Data the app shares with the activity SHALL NOT include tokens, the server address or message content.
 
 #### Scenario: Approval for a command
 
@@ -148,16 +148,16 @@ The activity SHALL show only the chat's title, the state label, the elapsed time
 
 ### Requirement: Updates without a push channel
 
-The system SHALL update the activity only from the running app, since Hermes sends no pushes. While the app is not in the foreground and a reply is running, each update SHALL mark the activity to go stale one minute later (ActivityKit is driven in whole minutes). A stale activity SHALL keep its last state and add "Open Hermes for the latest". When the app returns to the foreground, the system SHALL clear the stale mark of every running activity, and once the chat connection has caught up (reconnect and replay, or a re-read of the chat) the activity SHALL show the current state. A finished state SHALL NOT go stale.
+The system SHALL update the activity only from the running app, since Hermes sends no pushes. While the app is not in the foreground and a reply is running, each update SHALL mark the activity to go stale one minute later (ActivityKit is driven in whole minutes). A stale activity SHALL keep its last state and add "Open Pocketwing for the latest". When the app returns to the foreground, the system SHALL clear the stale mark of every running activity, and once the chat connection has caught up (reconnect and replay, or a re-read of the chat) the activity SHALL show the current state. A finished state SHALL NOT go stale.
 
 #### Scenario: App suspended mid-reply
 
 - **WHEN** the user locks the phone while chat A's reply is working and the app is suspended
-- **THEN** after a minute without an update the activity says "Open Hermes for the latest"
+- **THEN** after a minute without an update the activity says "Open Pocketwing for the latest"
 
 #### Scenario: Returning to the app
 
-- **WHEN** the user opens Hermes again and the reply completed meanwhile
+- **WHEN** the user opens Pocketwing again and the reply completed meanwhile
 - **THEN** the activity shows "Reply ready" without the stale note
 
 #### Scenario: Reply finishes before suspension
@@ -200,7 +200,7 @@ The system SHALL NOT end an activity because the app went to the background or t
 
 ### Requirement: Tapping an activity opens its chat
 
-Tapping the activity on the Lock Screen or in the Dynamic Island SHALL open Hermes on the activity's chat, following the rules of "Tapping a notification opens its chat" in the notifications spec, including the profile match, a tap that started the app, and the message "Could not open that chat." when the chat cannot be opened.
+Tapping the activity on the Lock Screen or in the Dynamic Island SHALL open Pocketwing on the activity's chat, following the rules of "Tapping a notification opens its chat" in the notifications spec, including the profile match, a tap that started the app, and the message "Could not open that chat." when the chat cannot be opened.
 
 #### Scenario: Tap from the Lock Screen
 
@@ -214,7 +214,7 @@ Tapping the activity on the Lock Screen or in the Dynamic Island SHALL open Herm
 
 ### Requirement: Live Activities setting
 
-On iOS the Notifications dialog SHALL contain a "Live Activities" switch, on by default, that explains that a running reply is shown on the Lock Screen and in the Dynamic Island while Hermes is running. It SHALL be independent of the "Notify me" switch and of the notification permission. When iOS reports that Live Activities are turned off for Hermes, the dialog SHALL show "Turn on Live Activities for Hermes in system settings." The switch SHALL be persisted across launches, and a change made while the saved value is loading SHALL win over the loaded value. On other platforms the switch SHALL NOT be shown.
+On iOS the Notifications dialog SHALL contain a "Live Activities" switch, on by default, that explains that a running reply is shown on the Lock Screen and in the Dynamic Island while Pocketwing is running. It SHALL be independent of the "Notify me" switch and of the notification permission. When iOS reports that Live Activities are turned off for Hermes, the dialog SHALL show "Turn on Live Activities for Pocketwing in system settings." The switch SHALL be persisted across launches, and a change made while the saved value is loading SHALL win over the loaded value. On other platforms the switch SHALL NOT be shown.
 
 #### Scenario: Default state
 
@@ -223,8 +223,8 @@ On iOS the Notifications dialog SHALL contain a "Live Activities" switch, on by 
 
 #### Scenario: Turned off in iOS
 
-- **WHEN** Live Activities are disabled for Hermes in iOS Settings
-- **THEN** the dialog shows "Turn on Live Activities for Hermes in system settings."
+- **WHEN** Live Activities are disabled for Pocketwing in iOS Settings
+- **THEN** the dialog shows "Turn on Live Activities for Pocketwing in system settings."
 
 #### Scenario: Other platforms
 
@@ -242,7 +242,7 @@ The feature SHALL rely only on the gateway events the chat already handles over 
 
 ### Requirement: Watch Smart Stack presentation
 
-On iOS 18 and watchOS 11 or later, the activity SHALL declare a compact `small` presentation, which watchOS shows in the Smart Stack of a paired Apple Watch. It SHALL show the Hermes icon in the state's tint, the chat's title on one line, one short state word and, in the working state, the time since the send. While the activity is stale and the reply has not finished, it SHALL show "Open Hermes" in place of the state word and the time. The state word SHALL be "Working" for working, "Waiting for you" for an approval request, a question or a request that needs the user in Hermes, "Done" for a ready reply and "Failed" for a failed one. The presentation SHALL follow "Nothing sensitive on a locked device": it SHALL NOT show reply text, reasoning, tool names or arguments, the command of an approval, the text of a question or the name of a secret. The system SHALL start an activity only for a reply sent from the phone; a turn sent from the watch SHALL get none, because the phone app handles it in the background, where iOS does not allow an activity to start.
+On iOS 18 and watchOS 11 or later, the activity SHALL declare a compact `small` presentation, which watchOS shows in the Smart Stack of a paired Apple Watch. It SHALL show the Pocketwing icon in the state's tint, the chat's title on one line, one short state word and, in the working state, the time since the send. While the activity is stale and the reply has not finished, it SHALL show "Open Pocketwing" in place of the state word and the time. The state word SHALL be "Working" for working, "Waiting for you" for an approval request, a question or a request that needs the user in Hermes, "Done" for a ready reply and "Failed" for a failed one. The presentation SHALL follow "Nothing sensitive on a locked device": it SHALL NOT show reply text, reasoning, tool names or arguments, the command of an approval, the text of a question or the name of a secret. The system SHALL start an activity only for a reply sent from the phone; a turn sent from the watch SHALL get none, because the phone app handles it in the background, where iOS does not allow an activity to start.
 
 #### Scenario: Working reply
 
@@ -262,7 +262,7 @@ On iOS 18 and watchOS 11 or later, the activity SHALL declare a compact `small` 
 #### Scenario: Stale activity
 
 - **WHEN** the activity has gone stale while the reply had not finished, because iOS suspended the app
-- **THEN** the card shows "Open Hermes" instead of the state word and the counter, as the Lock Screen does
+- **THEN** the card shows "Open Pocketwing" instead of the state word and the counter, as the Lock Screen does
 
 #### Scenario: Turn sent from the watch
 

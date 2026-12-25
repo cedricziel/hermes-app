@@ -24,19 +24,19 @@
   "@@x-area-api": "",
 
   "@@x-area-app_lock": "",
-  "appLockFooterAndroid": "Hermes asks for your fingerprint, face or screen lock when you open it and when you come back to it.",
+  "appLockFooterAndroid": "Pocketwing asks for your fingerprint, face or screen lock when you open it and when you come back to it.",
   "@appLockFooterAndroid": {
     "description": "Explains App Lock on Android, under its switch."
   },
-  "appLockFooterApple": "Hermes asks for Face ID, Touch ID or your device passcode when you open it and when you come back to it.",
+  "appLockFooterApple": "Pocketwing asks for Face ID, Touch ID or your device passcode when you open it and when you come back to it.",
   "@appLockFooterApple": {
     "description": "Explains App Lock on iOS and macOS, under its switch."
   },
-  "appLockFooterLinux": "App Lock would ask your system to confirm it is you when you open Hermes.",
+  "appLockFooterLinux": "App Lock would ask your system to confirm it is you when you open Pocketwing.",
   "@appLockFooterLinux": {
     "description": "Explains App Lock on Linux, under its switch."
   },
-  "appLockFooterWindows": "Hermes asks for Windows Hello (face, fingerprint or PIN) when you open it and when you come back to it.",
+  "appLockFooterWindows": "Pocketwing asks for Windows Hello (face, fingerprint or PIN) when you open it and when you come back to it.",
   "@appLockFooterWindows": {
     "description": "Explains App Lock on Windows, under its switch."
   },
@@ -72,7 +72,7 @@
   "@appLockTitle": {
     "description": "Title of the App Lock dialog."
   },
-  "appLockUnavailableLinux": "App Lock is not available on Linux: there is no system prompt Hermes can use to confirm it is you.",
+  "appLockUnavailableLinux": "App Lock is not available on Linux: there is no system prompt Pocketwing can use to confirm it is you.",
   "@appLockUnavailableLinux": {
     "description": "Note shown on Linux, where App Lock cannot be turned on."
   },
@@ -1260,7 +1260,7 @@
   },
 
   "@@x-area-chat/attachments": "",
-  "chatAttachmentsCameraUnavailable": "The camera is not available. Check that Hermes may use it in Settings.",
+  "chatAttachmentsCameraUnavailable": "The camera is not available. Check that Pocketwing may use it in Settings.",
   "@chatAttachmentsCameraUnavailable": {
     "description": "Snackbar when the camera cannot be opened for an attachment."
   },
@@ -7227,7 +7227,7 @@
   "@macosCompressConversation": {
     "description": "Mac menu bar, Chat menu item: asks to summarize the open chat's earlier messages to free up context; opens a confirmation. Title case, keep it short."
   },
-  "macosMenuAbout": "About Hermes",
+  "macosMenuAbout": "About Pocketwing",
   "@macosMenuAbout": {
     "description": "Hermes menu: opens the About dialog."
   },
@@ -7303,7 +7303,7 @@
   "@macosMenuHelp": {
     "description": "Title of the Help menu in the menu bar; the system name."
   },
-  "macosMenuHermesHelp": "Hermes Help",
+  "macosMenuHermesHelp": "Pocketwing Help",
   "@macosMenuHermesHelp": {
     "description": "Help menu: opens the help page in the browser."
   },
@@ -8288,7 +8288,7 @@
   "@@x-area-network": "",
 
   "@@x-area-notifications": "",
-  "notificationsDeniedWarning": "Turn on notifications for Hermes in system settings.",
+  "notificationsDeniedWarning": "Turn on notifications for Pocketwing in system settings.",
   "@notificationsDeniedWarning": {
     "description": "Warning under the Notify me switch after the system refused notifications; the Open settings button sits under it. Keep it to two lines."
   },
@@ -10374,7 +10374,7 @@
       }
     }
   },
-  "screensCleartextHttpsUnavailable": "{host} doesn't answer over https://. Hermes keeps using http:// for now and will ask again next time.",
+  "screensCleartextHttpsUnavailable": "{host} doesn't answer over https://. Pocketwing keeps using http:// for now and will ask again next time.",
   "@screensCleartextHttpsUnavailable": {
     "description": "Snackbar after choosing https:// for an already saved unencrypted server that does not answer over https://.",
     "placeholders": {
@@ -10388,7 +10388,7 @@
   "@screensCleartextKeepAction": {
     "description": "Action of the alert about an already saved unencrypted server that keeps using http://."
   },
-  "screensCleartextSavedBody": "{host} is not on your local network or a VPN, and Hermes has been sending your password, sign-in tokens and chats to it over http://, unencrypted. Anyone on the way can read them.\n\nSwitch to its https:// address if the server has one.",
+  "screensCleartextSavedBody": "{host} is not on your local network or a VPN, and Pocketwing has been sending your password, sign-in tokens and chats to it over http://, unencrypted. Anyone on the way can read them.\n\nSwitch to its https:// address if the server has one.",
   "@screensCleartextSavedBody": {
     "description": "Body of the alert about an already saved server that is reached over http:// across the internet.",
     "placeholders": {
@@ -12189,13 +12189,17 @@
   },
 
   "@@x-area-settings": "",
-  "settingsAboutHermes": "About Hermes",
+  "settingsAboutHermes": "About Pocketwing",
   "@settingsAboutHermes": {
     "description": "Settings row that opens the About dialog."
   },
   "settingsAboutLicenses": "Open source licenses",
   "@settingsAboutLicenses": {
     "description": "About dialog row that opens the list of open source licenses."
+  },
+  "settingsAboutNotAffiliated": "This is an independent app. It is not affiliated with or endorsed by Nous Research. It works with a Hermes Agent server that you run yourself.",
+  "@settingsAboutNotAffiliated": {
+    "description": "Legal notice in the About dialog and on the first connect screen. Nous Research and Hermes Agent are names; never translate them."
   },
   "settingsAboutTitle": "About",
   "@settingsAboutTitle": {
@@ -14242,11 +14246,11 @@
   "@voiceCallEnd": {
     "description": "Label of the round control that ends the call; also the accessible name of the End action in the Hands-free strip."
   },
-  "voiceCallFooterAndroid": "The call ends if you leave Hermes.",
+  "voiceCallFooterAndroid": "The call ends if you leave Pocketwing.",
   "@voiceCallFooterAndroid": {
     "description": "Footnote on Android: leaving the app ends the call."
   },
-  "voiceCallFooterDesktop": "The call ends if you hide or minimise Hermes.",
+  "voiceCallFooterDesktop": "The call ends if you hide or minimise Pocketwing.",
   "@voiceCallFooterDesktop": {
     "description": "Footnote on desktop: hiding or minimising the app window ends the call."
   },
@@ -14450,7 +14454,7 @@
   "@voiceNoticeInterruptedTitle": {
     "description": "Title of the notice after another call or app took the audio."
   },
-  "voiceNoticeLeftDetail": "You left Hermes, so the microphone was closed. Your turns are in the chat.",
+  "voiceNoticeLeftDetail": "You left Pocketwing, so the microphone was closed. Your turns are in the chat.",
   "@voiceNoticeLeftDetail": {
     "description": "Detail of the notice after the user left the app during a call."
   },

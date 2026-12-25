@@ -18,7 +18,7 @@ class HandoffDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppAlertDialog(
     title: Text(
-      error == null ? 'Continue in Hermes' : 'Could not continue this chat',
+      error == null ? 'Continue in Pocketwing' : 'Could not continue this chat',
     ),
     content: Column(
       mainAxisSize: MainAxisSize.min,

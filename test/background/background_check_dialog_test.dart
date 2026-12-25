@@ -63,14 +63,14 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Turn on notifications for Hermes in system settings.'),
+        find.text('Turn on notifications for Pocketwing in system settings.'),
         findsOneWidget,
       );
       permission.complete(true);
       await tester.pumpAndSettle();
       expect(find.text('Notifications: Allowed'), findsOneWidget);
       expect(
-        find.text('Turn on notifications for Hermes in system settings.'),
+        find.text('Turn on notifications for Pocketwing in system settings.'),
         findsNothing,
       );
       await tester.pumpWidget(const SizedBox.shrink());

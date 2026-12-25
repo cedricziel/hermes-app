@@ -227,7 +227,7 @@ source from sessions"` shows it with source `hermes_app`, and `messages`
 
 When `cua_repl` is available, use it for native UI actions and screenshots.
 Bind the exact app path under this checkout's
-`build/macos/Build/Products/Debug/Hermes.app`; the installed app can share its
+`build/macos/Build/Products/Debug/Pocketwing.app`; the installed app can share its
 name and bundle ID. Read the accessibility tree after each action before
 reusing element indices. Check that the account row shows the throwaway
 server URL before interacting.
@@ -256,7 +256,7 @@ Accessibility API. It needs Accessibility permission for the terminal.
 ```bash
 xcrun swiftc -O scripts/ax.swift -o .dart_tool/hermes-dev/ax   # once
 A=.dart_tool/hermes-dev/ax
-PID=$(pgrep -f "$PWD/build/macos/.*Hermes.app/Contents/MacOS" | head -1)
+PID=$(pgrep -f "$PWD/build/macos/.*Pocketwing.app/Contents/MacOS" | head -1)
 $A $PID wake              # always first
 $A $PID texts             # what is on screen, with roles and frames
 $A $PID press Kanban      # first pressable element whose name contains the text
@@ -308,10 +308,10 @@ moves the real mouse pointer, so tell the user first if they are working.
   dump below. Use it to find a Finder window to
   drag from (`open` a directory of throwaway files, or script Finder to
   place its window over an empty part of the app).
-- Focus the app by pid, not by name: an installed Hermes app has the same
-  process name, so `set frontmost of (first process whose name is "Hermes")`
+- Focus the app by pid, not by name: an installed Pocketwing app has the same
+  process name, so `set frontmost of (first process whose name is "Pocketwing")`
   can raise the user's own window over yours and the clicks land in it. Take
-  the pid from `pgrep -fl "<repo>/build/macos/.*Hermes.app"` and use
+  the pid from `pgrep -fl "<repo>/build/macos/.*Pocketwing.app"` and use
   `whose unix id is <pid>`. If clicks seem to do nothing, take a full-screen
   `screencapture -x` to see which window is on top.
 - The `screenshot` command brings the app to the front and hands focus back,
@@ -358,15 +358,15 @@ approval waiting:
   and `exclamationmark.bubble` while an approval or question waits, dark on a
   light menu bar and light on a dark one.
 - Open the menu: running replies, "Needs you" rows, then New Chat, Show Main
-  Window and Quit Hermes. An approval is a submenu with its command and the
+  Window and Quit Pocketwing. An approval is a submenu with its command and the
   choices the card offers; picking "Allow once" answers it and the card shows
   it answered.
 - With the main window closed, picking a reply or New Chat brings the window
-  back on that chat; Quit Hermes ends the process.
+  back on that chat; Quit Pocketwing ends the process.
 - Settings > Menu bar item off removes the item at once and keeps it off after
   a relaunch; closing the last window still leaves the app running.
 - Signed out (or on the sign-in screen) the menu shows only New Chat, Show
-  Main Window and Quit Hermes.
+  Main Window and Quit Pocketwing.
 
 ## The surface snapshot (iOS simulator)
 
@@ -402,7 +402,7 @@ removes the results. Handoff must stay out of search.
 
 The Recent chats, Needs you and Board widgets live in the `HermesLiveActivity`
 extension and draw only the snapshot above. Install the debug app, long-press
-the Home Screen, tap "+" and search "Hermes": add each widget in each size.
+the Home Screen, tap "+" and search "Pocketwing": add each widget in each size.
 The gallery shows made-up content; the placed widget shows the snapshot, so
 open a chat and let a reply finish, and it appears within a moment (the store
 reloads every kind in `kSurfaceWidgetKinds` after each
@@ -411,7 +411,7 @@ chat or tab. Lock the device (Cmd-L) and look at the lock screen or StandBy
 view: titles and snippets are redacted, counts stay. For App Lock turn it on,
 background the app and look at the unlocked Home Screen: rows show grey bars
 instead of titles, with ages, kinds and counts intact. Sign out
-and every widget reads "Open Hermes to sign in". Reload failures and the daily
+and every widget reads "Open Pocketwing to sign in". Reload failures and the daily
 `widgets.installed` report show in the telemetry as `widgets.reload_failed` and
 `widgets.installed`. A quick look without the simulator: the pure models run
 with `swift test` in `ios/HermesSurfaceKit`.
@@ -420,7 +420,7 @@ Lock Screen and StandBy widgets share the extension: Needs you also offers
 circular, rectangular and inline, and New Chat, Dictate (both circular and
 small) and the medium Quick launch are widgets of their own. Lock the
 simulator (Cmd-L), wake it, long-press the Lock Screen, tap Customize, then
-the widget row under the clock, and search "Hermes". For StandBy, use a phone
+the widget row under the clock, and search "Pocketwing". For StandBy, use a phone
 simulator with the device lying sideways: in Settings > StandBy turn it on,
 then rotate the simulator (Cmd-arrow) while it is locked; the small widgets
 show there. Raise an approval and check the circular count and the rectangular
@@ -489,11 +489,11 @@ tap Send, and:
   user rows), and the answer arrives as a notification after the next refresh
   and in the chat;
 - stop the backend (`scripts/dev-backend.sh stop`) and reply: "Reply not sent.
-  Open Hermes to try again." appears; tap it and the text is in the composer,
+  Open Pocketwing to try again." appears; tap it and the text is in the composer,
   unsent. Kill the backend while the prompt is in flight instead and expect
   "Couldn't confirm your reply was sent." and no text kept;
 - turn App Lock on: the Reply notifications are withdrawn and new replies post
-  without the action; a stale one answers "Open Hermes to reply." under
+  without the action; a stale one answers "Open Pocketwing to reply." under
   "Hermes". Sign out: they are withdrawn too;
 - on macOS repeat with the app running, hidden and not running (a cold launch
   must handle the reply once and not open the chat).
@@ -754,7 +754,7 @@ with real data is `read_window_below`, and its channel exists on macOS only.
   confirm it. With the chat closed, App Lock on, another chat selected, or a
   profile switch still loading, the app declines with `4404` and the tool
   answers "No Hermes Desktop window is showing this chat …".
-- In System Settings > Privacy & Security > Screen Recording, leave Hermes
+- In System Settings > Privacy & Security > Screen Recording, leave Pocketwing
   ungranted first: the answer has empty `title` values and a `note`, and no
   permission dialog opens. Grant it, relaunch, and titles appear.
 - The Linux Xvfb loop cannot show this: there is no native channel there and
@@ -1199,7 +1199,7 @@ it on the real window; a widget test only reaches the fake.
   key again. Hold Space: one toggle.
 - With the panel open, select another card and press Space: the panel swaps to
   that file.
-- Watch Console (`log stream --predicate 'process == "Hermes"'`) while doing
+- Watch Console (`log stream --predicate 'process == "Pocketwing"'`) while doing
   this: no "has no controller" or "will raise" line from QLPreviewPanel. Check
   it from the main window, a conversation window and the quick panel.
 - Double-click at the pace you really do, slowly too (Settings > Accessibility >
@@ -1325,13 +1325,13 @@ the three controls read only the surface snapshot, so sign in and load chats
 first. Siri is not available in the simulator and `xcrun simctl` can neither
 run an intent nor tap, so use a simulator window (Simulator.app) or a device.
 
-- Shortcuts app: the "Hermes" tile lists New Chat, Dictate and Open Chat (the
+- Shortcuts app: the "Pocketwing" tile lists New Chat, Dictate and Open Chat (the
   App Shortcuts); tap one to run it. In the editor, add "Open Chat" and open
   its Chat parameter: the recent chats are listed newest first, with the
   profile as subtitle when chats of several profiles are offered; an unnamed
   chat reads "New chat" with profile and age. With App Lock on no chats are
   listed.
-- Controls: Control Center, "+" , "Add a control", search "Hermes": New Chat,
+- Controls: Control Center, "+" , "Add a control", search "Pocketwing": New Chat,
   Dictate and Open Chat (choose a chat when adding it; the label stays "Open
   Chat", never the title). On the Lock Screen they ask to unlock first. The Action button and
   the Lock Screen's control slots take the same controls.
@@ -1348,7 +1348,7 @@ run an intent nor tap, so use a simulator window (Simulator.app) or a device.
 
 ### Ask Hermes (iOS)
 
-"Ask Hermes" is in the Shortcuts app's "Hermes" tile; Siri is not available in
+"Ask Hermes" is in the Shortcuts app's "Pocketwing" tile; Siri is not available in
 the simulator, so run it from Shortcuts. Start the backend with
 `HERMES_DEV_MODEL_CALLS=1` (`scripts/dev-backend.sh`) and sign in once.
 
@@ -1361,7 +1361,7 @@ the simulator, so run it from Shortcuts. Start the backend with
   working — I'll notify you." and a "Reply ready" notification arrives when it
   finishes, if the app is still alive. An answer given in place posts none.
 - An approval: ask something that needs a command and expect "Hermes needs your
-  answer. Open the chat in Hermes." plus the approval notification, never the
+  answer. Open the chat in Pocketwing." plus the approval notification, never the
   command in the dialog.
 - Signed out, no network or server down: "Sign in to Hermes first.", "Can't
   reach your Hermes server." Nothing is sent in either.
@@ -1388,14 +1388,14 @@ killed and again running:
 - "Pending Requests" (also "What does Hermes need" to Siri on a device): says
   the count and the chat's title with "is waiting for your approval", never the
   command. Turn the server off: it says "As of <time>," with the last list.
-  With App Lock on: "N requests are waiting. Open Hermes to see them.".
+  With App Lock on: "N requests are waiting. Open Pocketwing to see them.".
 - "Answer Approval": the Request parameter lists the approval by chat title,
   "Approval" and its age. It asks to unlock, then asks which Choice when none is
   set, then shows the command and asks to confirm. Check Once (the chat goes
   on), Deny (no confirmation), a Choice the approval does not offer, and
   answering in the app first ("That request is no longer waiting."). The
   request should leave the list and the app icon badge afterwards.
-- With App Lock on: "Open Hermes to answer this request.", nothing is sent.
+- With App Lock on: "Open Pocketwing to answer this request.", nothing is sent.
 - The Dart side logs `intent.answer_approval` (`outcome`, `choice`) when
   telemetry is on; the command must not appear in any attribute.
 

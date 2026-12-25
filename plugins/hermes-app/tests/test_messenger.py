@@ -61,7 +61,7 @@ class MessengerTest(unittest.TestCase):
                 "enabled": enabled,
                 "gateway_restart_notification": False,
                 "home_channel": {
-                    "platform": "hermes_app", "chat_id": "inbox", "name": "Hermes App inbox",
+                    "platform": "hermes_app", "chat_id": "inbox", "name": "Pocketwing inbox",
                 },
             }},
         }), encoding="utf-8")
@@ -187,11 +187,11 @@ class MessengerTest(unittest.TestCase):
         self.assertTrue(two.get("success"), two)
         self.assert_delivery(
             {"success": True, "session_id": one["session_id"]},
-            "Here is the report.\n\n(1 attachment was not delivered: Hermes App messages are text only.)",
+            "Here is the report.\n\n(1 attachment was not delivered: Pocketwing messages are text only.)",
         )
         self.assert_delivery(
             {"success": True, "session_id": two["session_id"]},
-            "Both files.\n\n(2 attachments were not delivered: Hermes App messages are text only.)",
+            "Both files.\n\n(2 attachments were not delivered: Pocketwing messages are text only.)",
         )
 
     def test_messages_over_the_size_cap_are_rejected_with_a_clear_error(self):

@@ -10,13 +10,13 @@ Describes the native menu bar of the macOS app: its menus, items and keyboard sh
 
 On macOS the system SHALL set a native menu bar with these menus and items, in this order:
 
-- Hermes: About Hermes; Settings… (⌘,); Connection Details, Sign Out…; Services; Hide Hermes (⌘H), Hide Others (⌥⌘H), Show All; Quit Hermes (⌘Q).
+- Pocketwing: About Pocketwing; Settings… (⌘,); Connection Details, Sign Out…; Services; Hide Pocketwing (⌘H), Hide Others (⌥⌘H), Show All; Quit Pocketwing (⌘Q).
 - File: New Chat (⌘N), Open in New Window (⌥⌘O); Close Window (⌘W).
 - Edit: Undo (⌘Z), Redo (⇧⌘Z); Cut (⌘X), Copy (⌘C), Paste (⌘V), Select All (⌘A).
 - View: Show/Hide Sidebar (⌃⌘S), Show Inspector (⌥⌘I); Enter Full Screen.
 - Chat: Find… (⌘F); Pin or Unpin (⇧⌘P), Rename…, Copy Transcript; Archive, Delete… (⌘⌫).
 - Window: Minimize (⌘M), Zoom; Hermes (⌘0) followed by the open conversation windows; Bring All to Front.
-- Help: Hermes Help, which opens the project's README in the browser.
+- Help: Pocketwing Help, which opens the project's README in the browser.
 
 An item SHALL be disabled while the screen in front offers no handler for it. Connection Details SHALL open the connection page, and Sign Out… SHALL ask "Sign out of the dashboard?" before signing out; it SHALL be disabled when the server needs no sign-in. On iOS and iPadOS the system SHALL add the commands described by the iPad keyboard commands capability to the system's menus instead of setting this menu bar. On other platforms the system SHALL NOT set a menu bar. No backend route is involved.
 
@@ -42,7 +42,7 @@ An item SHALL be disabled while the screen in front offers no handler for it. Co
 
 #### Scenario: Sign Out from the menu
 
-- **WHEN** the user chooses Sign Out… in the Hermes menu and cancels the question
+- **WHEN** the user chooses Sign Out… in the Pocketwing menu and cancels the question
 - **THEN** the user stays signed in; confirming with Sign Out signs out
 
 ### Requirement: Chat commands in the menu bar

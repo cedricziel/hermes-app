@@ -92,11 +92,11 @@ static void my_application_activate(GApplication* application) {
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "Hermes");
+    gtk_header_bar_set_title(header_bar, "Pocketwing");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    gtk_window_set_title(window, "Hermes");
+    gtk_window_set_title(window, "Pocketwing");
   }
 
   // After both title paths, so the icon is set whichever one ran.
@@ -150,7 +150,7 @@ static gint my_application_command_line(GApplication* application,
   MyApplication* self = MY_APPLICATION(application);
   GList* windows = gtk_application_get_windows(GTK_APPLICATION(application));
   if (windows != nullptr) {
-    g_message("Hermes: a later launch reached the running instance");
+    g_message("Pocketwing: a later launch reached the running instance");
     gtk_window_present(GTK_WINDOW(windows->data));
     return 0;
   }

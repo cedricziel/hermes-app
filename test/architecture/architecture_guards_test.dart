@@ -688,7 +688,7 @@ List<Hit> _doctorFix() {
 /// A string literal as the `title:` of a `MacCommandHandler(`, or as the label
 /// of a `MenuEntry(` or `MenuSection(`, and in the menu code itself any literal
 /// `title:` or `label:` argument or first argument of the Edit-menu helper.
-/// The brand label `'Hermes'` (the app menu and the Window menu's main-window
+/// The brand label `'Pocketwing'` (the app menu and the Window menu's main-window
 /// item) is the one literal that is the same in every language.
 List<Hit> _menuLiteralLabels() {
   final handlerTitle = RegExp(r"""\btitle\s*:[^,()]*?['"]""");
@@ -696,16 +696,16 @@ List<Hit> _menuLiteralLabels() {
     r"""\bMenuEntry\(\s*MacCommand\.\w+\s*,\s*(?:\(\w*\)\s*=>\s*)?['"]""",
   );
   final sectionLabel = RegExp(
-    r"""\bMenuSection\(\s*['"]\w+['"]\s*,\s*(?:\(\w*\)\s*=>\s*)?['"](?!Hermes['"])""",
+    r"""\bMenuSection\(\s*['"]\w+['"]\s*,\s*(?:\(\w*\)\s*=>\s*)?['"](?!Pocketwing['"])""",
   );
   // Menu code builds its labels in helpers (`edit('Undo', ...)`,
   // `run(..., title: 'Pin')`, `PlatformMenu(label: 'Edit')`), so there every
   // `title:` and `label:` argument and the Edit helper's first argument count.
   final menuLabel = RegExp(
-    r"""\b(?:title|label)\s*:[^,()]*?['"](?!Hermes['"])""",
+    r"""\b(?:title|label)\s*:[^,()]*?['"](?!Pocketwing['"])""",
   );
   final helperLabel = RegExp(
-    r"""\b(?:edit|item)\(\s*(?:MacCommand\.\w+\s*,\s*)?['"](?!Hermes['"])""",
+    r"""\b(?:edit|item)\(\s*(?:MacCommand\.\w+\s*,\s*)?['"](?!Pocketwing['"])""",
   );
   const menuFiles = {
     'lib/src/macos/mac_menu_bar.dart',
@@ -1220,11 +1220,11 @@ const _englishNullFallbackNotVisibleText = <String, ExactAllow>{
   ),
   'lib/src/chat/widgets/chat_header.dart': ExactAllow(
     1,
-    "the product name 'Hermes'",
+    "the product name 'Pocketwing'",
   ),
   'lib/src/chat/chat_screen_layout.dart': ExactAllow(
     1,
-    "the product name 'Hermes'",
+    "the product name 'Pocketwing'",
   ),
   'lib/src/chat/chat_screen_navigation.dart': ExactAllow(
     1,

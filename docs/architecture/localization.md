@@ -112,7 +112,7 @@ the same time without touching the same lines:
   ...
 
   "@@x-area-settings": "",
-  "settingsAboutHermes": "About Hermes",
+  "settingsAboutHermes": "About Pocketwing",
   ...
 
   "@@x-end": ""

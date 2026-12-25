@@ -327,7 +327,7 @@ The system SHALL let the user create a profile from the Mac switcher's "New Prof
 
 ### Requirement: Account footer on macOS
 
-On macOS the bottom of the sidebar SHALL show the signed-in user's initials and name (the server host when the dashboard reports no user) with the server's host, above a hairline. A click SHALL open a menu headed "Signed in to the dashboard" ("Connected to the dashboard" without sign-in) with "Settings… ⌘,", "Connection Details" and, when the server needs sign-in, "Sign Out", which asks "Sign out of the dashboard?" first. Settings… SHALL open a list of the app's settings (Appearance, Notifications, App Lock, About Hermes, Change Server) that opens the same dialogs the account menu opens on other platforms.
+On macOS the bottom of the sidebar SHALL show the signed-in user's initials and name (the server host when the dashboard reports no user) with the server's host, above a hairline. A click SHALL open a menu headed "Signed in to the dashboard" ("Connected to the dashboard" without sign-in) with "Settings… ⌘,", "Connection Details" and, when the server needs sign-in, "Sign Out", which asks "Sign out of the dashboard?" first. Settings… SHALL open a list of the app's settings (Appearance, Notifications, App Lock, About Pocketwing, Change Server) that opens the same dialogs the account menu opens on other platforms.
 
 #### Scenario: Settings from the footer
 

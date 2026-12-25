@@ -207,7 +207,7 @@ void main() {
       find.textContaining('What is on today?', findRichText: true),
       findsNothing,
     );
-    expect(find.text('Hermes is locked'), findsOneWidget);
+    expect(find.text('Pocketwing is locked'), findsOneWidget);
     expect(h.call.ended, isFalse);
   });
 }

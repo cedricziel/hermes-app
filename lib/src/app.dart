@@ -183,7 +183,7 @@ class _HermesAppState extends State<HermesApp> {
         _pushedRoutes,
         _modalRoutes,
       ],
-      title: 'Hermes',
+      title: 'Pocketwing',
       debugShowCheckedModeBanner: false,
       localizationsDelegates: [
         ...AppLocalizations.localizationsDelegates,

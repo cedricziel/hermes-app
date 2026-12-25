@@ -160,7 +160,7 @@ class _NotificationsDialog extends StatelessWidget {
                   key: const Key('live-activities'),
                   title: 'Live Activities',
                   warning: allowed == false
-                      ? 'Turn on Live Activities for Hermes in system '
+                      ? 'Turn on Live Activities for Pocketwing in system '
                             'settings.'
                       : null,
                   value: settings.liveActivities,
@@ -180,7 +180,7 @@ class _NotificationsDialog extends StatelessWidget {
             ),
           ),
         const GroupedDialogNote(
-          'Alerts arrive while Hermes is running, including for a short '
+          'Alerts arrive while Pocketwing is running, including for a short '
           'time after you leave it.',
         ),
       ],

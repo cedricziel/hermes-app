@@ -2,7 +2,7 @@ import UIKit
 import UniformTypeIdentifiers
 import receive_sharing_intent
 
-/// Copies whatever was shared into the App Group container and opens Hermes,
+/// Copies whatever was shared into the App Group container and opens Pocketwing,
 /// where the chat composer picks it up.
 ///
 /// This replaces the plugin's `RSIShareViewController`, which never finishes

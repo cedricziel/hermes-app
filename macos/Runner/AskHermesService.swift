@@ -41,7 +41,7 @@ final class AskHermesService: NSObject {
             return message
         }
         guard let selection = pasteboard.string(forType: .string) else {
-            return drop("no_text", "Hermes needs selected text.")
+            return drop("no_text", "Pocketwing needs selected text.")
         }
         // Only blank lines at either end go; leading spaces of the first
         // line stay, or an indented selection would be misaligned.

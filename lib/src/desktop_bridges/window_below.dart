@@ -143,7 +143,7 @@ class WindowsUnavailable extends WindowEnumeration {
 
 /// The answer when the main window is not on screen: a decline, so another
 /// attached desktop can answer, not a result error.
-const kMainWindowNotOnScreen = 'The Hermes main window is not on screen.';
+const kMainWindowNotOnScreen = 'The Pocketwing main window is not on screen.';
 
 /// The stable code the native side sends with [kMainWindowNotOnScreen], so a
 /// reworded message never turns a decline into a result error.

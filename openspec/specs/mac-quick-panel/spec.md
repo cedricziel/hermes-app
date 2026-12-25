@@ -7,7 +7,7 @@ TBD - created by archiving change mac-quick-panel. Update Purpose after archive.
 
 ### Requirement: User-recorded global shortcut
 
-On macOS the app SHALL offer a Quick panel setting where the user records, changes or clears a global keyboard shortcut. There SHALL be no default shortcut. The recorder SHALL warn when the chord clashes with a system shortcut or a command in the app's menu bar. The shortcut SHALL work while Hermes is running, whether or not it is the frontmost app, and SHALL require no Accessibility or Input Monitoring permission. Other platforms SHALL NOT show the setting.
+On macOS the app SHALL offer a Quick panel setting where the user records, changes or clears a global keyboard shortcut. There SHALL be no default shortcut. The recorder SHALL warn when the chord clashes with a system shortcut or a command in the app's menu bar. The shortcut SHALL work while Pocketwing is running, whether or not it is the frontmost app, and SHALL require no Accessibility or Input Monitoring permission. Other platforms SHALL NOT show the setting.
 
 #### Scenario: Record a shortcut
 - **WHEN** the user records Option-Space in Settings
@@ -57,12 +57,12 @@ Showing the panel within 5 minutes of its last send or reply event, with the mai
 - **WHEN** the panel is shown 6 minutes after its last activity, or after the current profile changed
 - **THEN** the panel is empty
 
-### Requirement: Open in Hermes
+### Requirement: Open in Pocketwing
 
-"Open in Hermes" (button and Command-O) SHALL open the panel's chat in a conversation window, or focus that window if one already shows the chat, and hide the panel. The next show SHALL start empty.
+"Open in Pocketwing" (button and Command-O) SHALL open the panel's chat in a conversation window, or focus that window if one already shows the chat, and hide the panel. The next show SHALL start empty.
 
 #### Scenario: Move to a window
-- **WHEN** a reply is streaming and the user chooses Open in Hermes
+- **WHEN** a reply is streaming and the user chooses Open in Pocketwing
 - **THEN** a conversation window shows the chat with the reply still streaming and the panel hides
 
 ### Requirement: Backend contract
