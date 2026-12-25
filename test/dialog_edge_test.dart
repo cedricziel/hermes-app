@@ -121,6 +121,13 @@ class _Shot {
   }
 }
 
+Future<_Shot> _decode(WidgetTester tester, List<int> png) async =>
+    (await tester.runAsync(() async {
+      final codec = await ui.instantiateImageCodec(Uint8List.fromList(png));
+      final image = (await codec.getNextFrame()).image;
+      return _Shot(image.width, (await image.toByteData())!);
+    }))!;
+
 /// Opens [name] under [theme] at [size] and measures what is drawn: the
 /// backdrop under the scrim, the overlay's surface and its left edge.
 Future<({Color scrim, Color surface, Color edge})> _measure(
@@ -168,12 +175,7 @@ Future<({Color scrim, Color surface, Color edge})> _measure(
       await file.writeAsBytes(png);
     });
   }
-  final shot = (await tester.runAsync(() async {
-    final codec = await ui.instantiateImageCodec(Uint8List.fromList(png));
-    final image = (await codec.getNextFrame()).image;
-    final data = (await image.toByteData())!;
-    return _Shot(image.width, data);
-  }))!;
+  final shot = await _decode(tester, png);
 
   // The left edge at mid height: its x is whole where the top edge's y is
   // often half a pixel, which would split the 1 px border over two rows.
@@ -226,6 +228,37 @@ void main() {
         });
       }
     }
+  }
+
+  for (final MapEntry(key: mode, value: theme) in themes.entries) {
+    testWidgets('an open drawer dims the page by at least half ($mode)', (
+      tester,
+    ) async {
+      final rec = ScreenshotRecorder('dialog-edge');
+      await rec.start(tester, phoneSize);
+      final scaffold = GlobalKey<ScaffoldState>();
+      await tester.pumpWidget(
+        rec.frame(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: theme,
+            home: Scaffold(
+              key: scaffold,
+              backgroundColor: Colors.white,
+              drawer: const Drawer(),
+            ),
+          ),
+        ),
+      );
+      scaffold.currentState!.openDrawer();
+      await tester.pumpAndSettle();
+      final shot = await _decode(
+        tester,
+        await rec.render(tester, pixelRatio: 1),
+      );
+      final page = shot.at(shot.width - 2, 2);
+      expect(page.r, lessThanOrEqualTo(0.5), reason: 'white page drawn $page');
+    });
   }
 
   for (final MapEntry(key: mode, value: theme) in themes.entries) {
