@@ -286,6 +286,7 @@ ThemeData _buildTheme({
             ),
           )
         : const BottomSheetThemeData(modalBarrierColor: Colors.black54),
+    drawerTheme: const DrawerThemeData(scrimColor: Colors.black54),
     // Material's pickers take surface and shape from their own themes.
     datePickerTheme: dark
         ? DatePickerThemeData(
