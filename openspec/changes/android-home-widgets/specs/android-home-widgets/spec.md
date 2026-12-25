@@ -104,7 +104,7 @@ The widgets SHALL be declared for the home screen only and SHALL NOT be offered 
 #### Scenario: Picker
 
 - **WHEN** the user opens the widget picker with chats in the app
-- **THEN** the Hermes previews show sample titles, not the user's
+- **THEN** the Pocketwing previews show sample titles, not the user's
 
 #### Scenario: Lock screen
 

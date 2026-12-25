@@ -4,7 +4,7 @@ The watch waits for approvals and questions without explaining where the user ca
 
 ## What Changes
 
-- Explain that approvals and questions can be answered in the Hermes notification or on iPhone.
+- Explain that approvals and questions can be answered in the Pocketwing notification or on iPhone.
 - Replace Stop waiting with Leave waiting view and explain that the request remains pending.
 - Keep unsupported secret and sudo input on the phone.
 

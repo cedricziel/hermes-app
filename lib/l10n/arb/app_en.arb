@@ -7229,7 +7229,7 @@
   },
   "macosMenuAbout": "About Pocketwing",
   "@macosMenuAbout": {
-    "description": "Hermes menu: opens the About dialog."
+    "description": "Pocketwing menu: opens the About dialog."
   },
   "macosMenuArchive": "Archive",
   "@macosMenuArchive": {
@@ -7253,7 +7253,7 @@
   },
   "macosMenuConnectionDetails": "Connection Details",
   "@macosMenuConnectionDetails": {
-    "description": "Hermes menu: opens the connection page."
+    "description": "Pocketwing menu: opens the connection page."
   },
   "macosMenuCopy": "Copy",
   "@macosMenuCopy": {
@@ -7369,7 +7369,7 @@
   },
   "macosMenuSettings": "Settings…",
   "@macosMenuSettings": {
-    "description": "Hermes menu: opens Settings."
+    "description": "Pocketwing menu: opens Settings."
   },
   "macosMenuShowFiles": "Show Files",
   "@macosMenuShowFiles": {
@@ -7381,7 +7381,7 @@
   },
   "macosMenuSignOut": "Sign Out…",
   "@macosMenuSignOut": {
-    "description": "Hermes menu: signs out after a confirmation."
+    "description": "Pocketwing menu: signs out after a confirmation."
   },
   "macosMenuUndo": "Undo",
   "@macosMenuUndo": {

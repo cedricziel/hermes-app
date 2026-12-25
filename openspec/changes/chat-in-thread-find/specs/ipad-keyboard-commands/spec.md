@@ -4,7 +4,7 @@
 
 ### Requirement: iPad menu bar commands
 
-On iPadOS the system SHALL add these items, in this order: Pocketwing: About Pocketwing, Settings… (⌘,), Connection Details, Sign Out…; File: New Chat (⌘N); Edit: Find in Conversation… (⌥⌘F); View: Back (⌘[); Chat: Find… (⌘F), Pin or Unpin (⇧⌘P), Rename…, Copy Transcript, Archive, Delete…; Help: Hermes Help. Each SHALL do what the same macOS item does. The system's Find and Format menus, New Window, Open in New Window, Close Window, Show Sidebar, Show Inspector and the window list SHALL NOT be shown.
+On iPadOS the system SHALL add these items, in this order: Pocketwing: About Pocketwing, Settings… (⌘,), Connection Details, Sign Out…; File: New Chat (⌘N); Edit: Find in Conversation… (⌥⌘F); View: Back (⌘[); Chat: Find… (⌘F), Pin or Unpin (⇧⌘P), Rename…, Copy Transcript, Archive, Delete…; Help: Pocketwing Help. Each SHALL do what the same macOS item does. The system's Find and Format menus, New Window, Open in New Window, Close Window, Show Sidebar, Show Inspector and the window list SHALL NOT be shown.
 
 #### Scenario: Holding Command
 
