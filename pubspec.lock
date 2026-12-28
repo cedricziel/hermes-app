@@ -575,10 +575,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_file_dialog
-      sha256: "3765fca2a6babe983730a3105e9d652d852fe463c44bb7713344f11bec40d393"
+      sha256: "75ec32e015c7ace9eb203b2dda246ec269b2b3001da76bf67e70ec5a2fdbf674"
       url: "https://pub.dev"
     source: hosted
-    version: "3.3.6"
+    version: "3.3.8"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -716,10 +716,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_soloud
-      sha256: "7876261b7307c84898cdc5b1992f0940445b1cacc92b5d70dc0fd8980d4ad32a"
+      sha256: "8ba769d6f837b84b764d76f95d38a78f9c2557dfd2e5591d3fc818b031582507"
       url: "https://pub.dev"
     source: hosted
-    version: "5.6.0"
+    version: "5.6.1"
   flutter_svg:
     dependency: transitive
     description:
@@ -1047,10 +1047,10 @@ packages:
     dependency: "direct main"
     description:
       name: local_auth
-      sha256: ecf24edf2283c509ecd217e3595f6f71034b68888d28ad1dae6bfa0857b816ac
+      sha256: "7086d17207bf055ffeccaa2877683507b9a240556aed26993a35461f233bb5fe"
       url: "https://pub.dev"
     source: hosted
-    version: "3.0.2"
+    version: "3.0.4"
   local_auth_android:
     dependency: transitive
     description:
@@ -1353,10 +1353,10 @@ packages:
     dependency: "direct main"
     description:
       name: path_provider
-      sha256: a7f4874f987173da295a61c181b8ee71dab59b332a486b391babf26a1b884825
+      sha256: "0c96a414722bb63f2aa059adef62ff675bb019630b02d45813aedd09669fd413"
       url: "https://pub.dev"
     source: hosted
-    version: "2.1.6"
+    version: "2.1.7"
   path_provider_android:
     dependency: transitive
     description:

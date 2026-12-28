@@ -92,7 +92,7 @@ dependencies:
   characters: ^1.4.1
   upgrader: ^14.0.0
   version: ^3.0.2
-  local_auth: ^3.0.2
+  local_auth: ^3.0.4
   file_picker: ^13.6.3
   image_picker: ^1.2.4
   desktop_drop: ^0.8.4
@@ -101,7 +101,7 @@ dependencies:
   # platforms (open_filex is mobile only).
   open_file: ^4.0.0
   # The app's cache directory, where media the agent sent is downloaded.
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   connectivity_plus: ^7.3.1
   # App version shown in the About dialog.
   package_info_plus: ^10.2.2
@@ -127,14 +127,14 @@ dependencies:
   # stream of s16le mono); never initialised on iOS, where CallKit's engine
   # plays. Pinned exactly: the third-party notices are
   # written for this version.
-  flutter_soloud: 5.6.0
+  flutter_soloud: 5.6.1
   flutter_user_certificates_android: ^0.1.0
   sqlite3: ^3.9.3
   # Save a staged file from its path, so it is never read into memory: the
   # document picker on iOS and Android (flutter_file_dialog) and the save
   # panel on desktop (file_selector, then File.copy). file_picker only saves
   # from bytes.
-  flutter_file_dialog: ^3.3.6
+  flutter_file_dialog: ^3.3.8
   file_selector: ^1.1.0
   # The system share sheet for a staged file (iOS and Android; desktop shows
   # Save and Open with only), by path so the file is never read into memory.
