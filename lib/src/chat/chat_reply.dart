@@ -615,7 +615,9 @@ void _settleTool(ChatMessage reply, ToolFinished event) {
   var i = event.id.isEmpty
       ? -1
       : reply.toolCalls.indexWhere((c) => running(c) && c.id == event.id);
-  if (i < 0) {
+  // A settle rebuilt from history names its call by id alone (see
+  // [ToolFinished.byIdOnly]): a same-named call still running is another one.
+  if (i < 0 && !event.byIdOnly) {
     i = reply.toolCalls.indexWhere((c) => running(c) && c.name == event.name);
   }
   if (i < 0) return;

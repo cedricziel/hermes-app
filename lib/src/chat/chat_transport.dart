@@ -469,6 +469,7 @@ final class ToolFinished extends ChatEvent {
     this.diff = '',
     this.duration,
     this.labels = const [],
+    this.byIdOnly = false,
   });
 
   /// The id of the call this finishes; empty when Hermes sent none, and the
@@ -495,6 +496,12 @@ final class ToolFinished extends ChatEvent {
   /// How long the call ran, when Hermes timed it.
   final Duration? duration;
   final List<ToolLabel> labels;
+
+  /// The end is rebuilt from the session's history, not streamed: only the
+  /// call [id] names is settled. A call of the same [name] that is still
+  /// running is another one, and the rebuild may well be about a call this
+  /// reply never saw start.
+  final bool byIdOnly;
 }
 
 /// A running tool call reported its own progress (`tool.progress`): an MCP

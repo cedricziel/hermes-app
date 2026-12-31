@@ -531,6 +531,39 @@ void main() {
     expect(reply.toolCalls.single.status, ToolCallStatus.completed);
   });
 
+  test('a settle rebuilt from history takes its id only, never a same-named '
+      'call still running', () {
+    final reply = _placeholder();
+    applyReplyEvent(reply, const ToolStarted(id: 'a', name: 'terminal'));
+
+    // The history shows call 'b' finished, whose start this reply never saw: a
+    // fallback on the name would end 'a' for it.
+    applyReplyEvent(
+      reply,
+      const ToolFinished(id: 'b', name: 'terminal', byIdOnly: true),
+    );
+
+    expect(reply.toolCalls.single.status, ToolCallStatus.running);
+  });
+
+  test('a settle rebuilt from history ends the call its id names', () {
+    final reply = _placeholder();
+    applyReplyEvent(reply, const ToolStarted(id: 'a', name: 'terminal'));
+
+    applyReplyEvent(
+      reply,
+      const ToolFinished(
+        id: 'a',
+        name: 'terminal',
+        byIdOnly: true,
+        result: 'done',
+      ),
+    );
+
+    expect(reply.toolCalls.single.status, ToolCallStatus.completed);
+    expect(reply.toolCalls.single.result, 'done');
+  });
+
   test('a started call keeps its id and arguments, and a finished one its '
       'result data, diff and duration', () {
     final reply = _placeholder();
